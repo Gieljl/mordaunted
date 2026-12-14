@@ -1,0 +1,192 @@
+/* Mordaunted homepage: the same old-map palette as the game. */
+:root {
+  --bg: #16120d;
+  --panel: #241c14;
+  --panel2: #30261b;
+  --line: #54442f;
+  --text: #f2e8cf;
+  --muted: #c3b493;
+  --accent: #d9ae4f;
+  --serif: "Palatino Linotype", "Book Antiqua", Palatino, "URW Palladio L", "P052", Georgia, serif;
+}
+body {
+  background: radial-gradient(ellipse at top, #2b2116 0%, var(--bg) 60%) fixed;
+}
+.hm {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 20px 40px;
+  color: var(--text);
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.hm h1,
+.hm h2,
+.hm h3,
+.hm b,
+.hm-tagline,
+.hm-btn {
+  font-family: var(--serif);
+}
+.hm-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 56px 0 32px;
+  color: var(--accent);
+}
+.hm-hero h1 {
+  margin: 8px 0 0;
+  font-size: clamp(44px, 9vw, 76px);
+  letter-spacing: 0.02em;
+  line-height: 1.05;
+}
+.hm-tagline {
+  margin: 6px 0 18px;
+  font-style: italic;
+  font-size: clamp(18px, 3.4vw, 24px);
+}
+.hm-hero p {
+  max-width: 620px;
+  color: var(--text);
+}
+.hm-hero .hm-tagline {
+  color: var(--accent);
+}
+.hm-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 22px 0 12px;
+}
+.hm-btn {
+  display: inline-block;
+  padding: 12px 26px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel2);
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.hm-btn:hover {
+  border-color: var(--accent);
+}
+.hm-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #1b1a12;
+}
+.hm-small,
+.hm small {
+  color: var(--muted);
+  font-size: 14px;
+}
+.hm-section {
+  margin-top: 40px;
+}
+.hm-section h2 {
+  margin: 0 0 14px;
+  color: var(--accent);
+  font-size: 28px;
+  text-align: center;
+}
+.hm-lead {
+  text-align: center;
+  color: var(--muted);
+  margin: -6px 0 16px;
+}
+.hm-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.hm-steps li,
+.hm-map,
+.hm-faction {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.hm-steps li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  counter-increment: step;
+}
+.hm-steps b::before {
+  content: counter(step) ". ";
+  color: var(--accent);
+}
+.hm-steps b {
+  font-size: 20px;
+}
+.hm-factions,
+.hm-maps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px;
+}
+.hm-faction {
+  border-top: 4px solid var(--side);
+}
+.hm-faction h3 {
+  margin: 0 0 10px;
+  color: var(--light);
+  font-size: 21px;
+}
+.hm-faction ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+.hm-faction li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.hm-faction li > span:last-child {
+  display: flex;
+  flex-direction: column;
+}
+.hm-chip {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+  background: var(--side);
+  color: #fff;
+}
+.hm-map {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.hm-map b {
+  font-size: 19px;
+}
+.hm-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 0;
+}
+.hm-footer {
+  margin-top: 30px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}

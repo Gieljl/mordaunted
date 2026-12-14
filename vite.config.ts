@@ -1,0 +1,28 @@
+/// <reference types="vitest/config" />
+import path from "node:path";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite";
+
+// Served by GitHub Pages as a project site at /<repo>/. BASE_PATH lets the
+// workflow pass the path it gets from Pages (or "/" for a custom domain).
+const base = process.env.BASE_PATH ?? "/mordaunted/";
+
+export default defineConfig({
+  base,
+  plugins: [react()],
+  build: {
+    outDir: "dist",
+    rollupOptions: {
+      // Two pages: the homepage and the game.
+      input: {
+        home: path.resolve(__dirname, "index.html"),
+        play: path.resolve(__dirname, "play/index.html"),
+      },
+    },
+  },
+  test: {
+    globals: true,
+    environment: "jsdom",
+    include: ["src/**/*.test.{ts,tsx}"],
+  },
+});
