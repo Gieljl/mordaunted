@@ -20,6 +20,8 @@ export const SQUADS: Squad[] = ["A", "B", "C"];
 /** Company accent colours: a ring and letter on each token, on top of the side's own colour. */
 export const SQUAD_COLORS: Record<Squad, string> = { A: "#f2c14e", B: "#e8e8e8", C: "#8fdc6a" };
 export const SQUAD_COLOR_NAMES: Record<Squad, string> = { A: "gold", B: "silver", C: "green" };
+/** Darker company colours for the letter on a token's white disc, where the light ones would not read. */
+export const SQUAD_INK: Record<Squad, string> = { A: "#b07d10", B: "#6f7780", C: "#3d8a25" };
 export type UnitKind = "rifles" | "pathfinder" | "heavy" | "marksman";
 
 export type UnitId =
@@ -420,8 +422,8 @@ export const TERRAIN: Record<Terrain, { name: string; cover: number; passable: b
   woods: { name: "Forest", cover: 1, passable: true, note: "Cover +1." },
   ridge: { name: "Hills", cover: 1, passable: true, note: "Cover +1." },
   ruins: { name: "Ruins", cover: 2, passable: true, note: "Old stone walls. Cover +2." },
-  water: { name: "Deep water", cover: 0, passable: false, note: "Impassable. Units can attack across." },
-  bridge: { name: "Bridge", cover: 0, passable: true, note: "An old stone bridge, the way across the water. No cover." },
+  water: { name: "Stream", cover: 0, passable: true, note: "A shallow stream through the fields. No cover." },
+  bridge: { name: "Old bridge", cover: 0, passable: true, note: "An old footbridge over the stream. No cover." },
 };
 
 const TERRAIN_CHARS: Record<string, Terrain> = {
@@ -491,13 +493,13 @@ export const SCENARIOS: Scenario[] = [
   makeScenario({
     id: "crossroads",
     name: "The Old Crossroads",
-    blurb: "A small vale with a line of hills and the ruins of old watchtowers. Quick to learn.",
+    blurb: "A small vale with a line of hills, a stream and the ruins of old watchtowers. Quick to learn.",
     map: [
-      " .w.u. ",
+      " .w.u~ ",
       "..r.~..",
-      ".u.r.u.",
+      ".u.rbu.",
       "..r.~..",
-      " .w.u. ",
+      " .w.u~ ",
     ],
     objectives: [
       [3, 2, 2],
@@ -514,7 +516,7 @@ export const SCENARIOS: Scenario[] = [
   makeScenario({
     id: "riverline",
     name: "The River Fords",
-    blurb: "A small vale cut by a deep river. Two old bridges are the only way across.",
+    blurb: "A small vale cut by a shallow river with two old bridges.",
     map: [
       " w.u ",
       "..r..",

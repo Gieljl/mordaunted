@@ -217,9 +217,9 @@ function ShadowShape({ type, tag }: { type: CardType; tag: React.ReactNode }) {
   }
 }
 
-export function GlyphShape({ type, side, tagColor }: { type: CardType; side: Side; tagColor?: string }) {
+export function GlyphShape({ type, side, tagColor, noTag }: { type: CardType; side: Side; tagColor?: string; noTag?: boolean }) {
   const squad = CARDS[type].squad;
-  const tag = squad && CARDS[type].kind ? <SquadTag letter={squad} color={tagColor} /> : null;
+  const tag = squad && CARDS[type].kind && !noTag ? <SquadTag letter={squad} color={tagColor} /> : null;
   return side === 0 ? <AllianceShape type={type} tag={tag} /> : <ShadowShape type={type} tag={tag} />;
 }
 
@@ -227,6 +227,31 @@ export function Glyph({ type, side, size = 24 }: { type: CardType; side: Side; s
   return (
     <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
       <GlyphShape type={type} side={side} />
+    </svg>
+  );
+}
+
+/**
+ * Faction emblems in a 24x24 box: an eight-rayed star for the Alliance, a
+ * slit eye in flames for the Shadow.
+ */
+export function FactionShape({ side }: { side: Side }) {
+  return side === 0 ? (
+    <path
+      fill="currentColor"
+      d="M12 1l1.6 6.1 4.9-4-2.4 5.9 6.3.2-5.4 3.1 4.3 4.6-6.1-1.3.3 6.4L12 17.6 8.5 22l.3-6.4-6.1 1.3L7 12.3 1.6 9.2l6.3-.2-2.4-5.9 4.9 4z"
+    />
+  ) : (
+    <g fill="currentColor">
+      <path fillRule="evenodd" d="M1.5 12C5 6.5 8.5 4.5 12 4.5S19 6.5 22.5 12C19 17.5 15.5 19.5 12 19.5S5 17.5 1.5 12zM12 6.5c-1.3 1.4-1.8 3.4-1.8 5.5s.5 4.1 1.8 5.5c1.3-1.4 1.8-3.4 1.8-5.5s-.5-4.1-1.8-5.5z" />
+    </g>
+  );
+}
+
+export function FactionMark({ side, size = 20 }: { side: Side; size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" style={{ flex: "none" }}>
+      <FactionShape side={side} />
     </svg>
   );
 }

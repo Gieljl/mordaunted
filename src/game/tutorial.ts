@@ -74,17 +74,17 @@ export const TUTORIAL: TutorialStep[] = [
   {
     title: "How you win",
     focus: "score",
-    text: `Hexes with a ★ are objectives. Your ${kind("rifles")} capture one by raising your banner on it. Your victory points are the ★ values of the objectives you control right now: if the enemy captures one back, you lose those points. Control ${goal} at the end of a round and you win. The bar at the top shows the points, the round and the goal. The ⚑ mark shows who holds the initiative token.`,
+    text: `Hexes with a ★ are objectives. Your ${kind("rifles")} capture one by raising your banner on it. Your victory points are the ★ values of the objectives you control right now: if the enemy captures one back, you lose those points. Control ${goal} at the end of a round and you win. The bar at the top shows the points, the round and the goal. The button in the middle, in its holder's colour, shows who holds the initiative; tap it for a short explanation.`,
   },
   {
     title: "The map",
     focus: "map",
-    text: `A +1 or +2 badge on a hex is cover: units standing there are harder to hit. ${TERRAIN.water.name} (⦸) cannot be entered. The tent at your edge of the map is your camp, where units return to the board. Tap any hex to see what is on it; drag and pinch (or use the + and − buttons) to zoom.`,
+    text: `A +1 or +2 badge on a hex is cover: units standing there are harder to hit. The tent at your edge of the map is your camp, where units return to the board. Tap any hex to see what is on it; drag and pinch (or use the + and − buttons) to zoom.`,
   },
   {
     title: "Your host",
     focus: "map",
-    text: `You have three companies, A, B and C. Each company has ${kind("rifles")} (shield and spear), ${kind("pathfinder")} (footprints) and ${kind("heavy")} (bow); the small letter on a token is its company. The ${kind("marksman")} (pointed hat) works alone. Every token has your side's colour; its ring and letter show the company: ${colours}. At the start only the ${kind("rifles")} and ${kind("pathfinder")} of companies A and B are on the map, each company on one hex. Company C, the ${kind("heavy")} and the ${kind("marksman")} wait in your reserve.`,
+    text: `You have three companies, A, B and C. Each company has ${kind("rifles")} (shield and spear), ${kind("pathfinder")} (boot prints) and ${kind("heavy")} (bow). The ${kind("marksman")} (pointed hat) works alone. Every token has your side's colour with its emblem on top. Below it, the letter on the white disc is the company (${colours}) and the number in the shield is its armour. At the start only the ${kind("rifles")} and ${kind("pathfinder")} of companies A and B are on the map, each company on one hex. Company C, the ${kind("heavy")} and the ${kind("marksman")} wait in your reserve.`,
   },
   {
     title: "Units and their cards",
@@ -100,18 +100,18 @@ export const TUTORIAL: TutorialStep[] = [
     title: "Bid for initiative",
     focus: "hand",
     card: "captain",
-    text: `A round starts with a secret bid: each player gives up one card. The higher initiative goes first. Tap the ${n("captain")} (initiative 8) and press “Bid this card”. A bid card is not used for its actions.`,
+    text: `A round starts with a secret bid: each player gives up one card. The higher initiative goes first. Tap the ${n("captain")} (initiative 8) and press “Bid”. A bid card is not used for its actions.`,
     expect: (a) => a.t === "bid" && a.side === 0,
   },
   {
     title: "You go first",
     focus: "score",
-    text: "Your 8 beat the enemy bid, so you give your orders first and keep the initiative token ⚑. On a tie, the holder of the token goes first. You now play your other cards one at a time, one action per card.",
+    text: "Your 8 beat the enemy bid, so you give your orders first and keep the initiative. On a tie, the holder of the token goes first. You now play your other cards one at a time, one action per card.",
   },
   {
     title: "Paths",
     focus: "map",
-    text: `Look at the small footprint marks: those hexes are your paths. ${kind("pathfinder")} may enter any hex. ${kind("rifles")} and ${kind("heavy")} can only move over hexes on your paths. At the start that is your start hexes and the ring of hexes around them.`,
+    text: `Look at the small boot-print marks: those hexes are your paths. ${kind("pathfinder")} may enter any hex. ${kind("rifles")} and ${kind("heavy")} can only move over hexes on your paths. At the start that is your start hexes and the ring of hexes around them.`,
   },
   {
     title: "Scout the way",
@@ -123,7 +123,7 @@ export const TUTORIAL: TutorialStep[] = [
   {
     title: "New paths",
     focus: "map",
-    text: `New footprint marks appeared where your ${kind("pathfinder")} went. Your other units can follow them there now; they can never enter a hex your ${kind("pathfinder")} have not entered first. The enemy's paths show a paw.`,
+    text: `New boot-print marks appeared where your ${kind("pathfinder")} went. Your other units can follow them there now; they can never enter a hex your ${kind("pathfinder")} have not entered first. The enemy's paths show a jagged spearhead.`,
   },
   {
     title: `${act("riflesA", "move")} the ${kind("rifles")}`,
@@ -193,7 +193,7 @@ export const TUTORIAL: TutorialStep[] = [
   {
     title: "Forces, log and replay",
     focus: "tools",
-    text: "Forces (top right) lists every unit's cards in play, reserve and losses, and your Dread supply. Log shows what happened, and ⟲ Replay steps back through the battle. The ☰ menu has the full rules under “How to play”.",
+    text: "Forces (left of the map) lists every unit's cards in play, reserve and losses. Log (right) shows what happened, and ⟲ Replay steps back through the battle. The ⓘ button on a selected card explains its actions; the ☰ menu has the full rules.",
   },
   {
     title: "You are ready",

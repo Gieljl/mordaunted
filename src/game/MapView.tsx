@@ -1,5 +1,5 @@
 import * as React from "react";
-import { CARDS, SIDES, SQUAD_COLORS, Scenario, Side, TERRAIN, cardDef, colOf, mirrorHex, rowOf } from "./engine/data";
+import { ARMOR, CARDS, SIDES, SQUAD_INK, Scenario, Side, TERRAIN, cardDef, colOf, mirrorHex, neighbors, rowOf } from "./engine/data";
 import { GameState, Unit, strength } from "./engine/engine";
 import { GlyphShape, PathMark } from "./Glyph";
 
@@ -90,45 +90,66 @@ function TerrainArt({ terrain, x, y }: { terrain: string; x: number; y: number }
           <rect x={x + 20} y={y + 9} width="6" height="3.5" rx="1" fill="#7f7764" transform={`rotate(-15 ${x + 23} ${y + 10})`} />
         </g>
       );
-    case "water":
-      return (
-        <g pointerEvents="none">
-          <g fill="none" stroke="#a9c6cf" strokeWidth="1.4" strokeLinecap="round" opacity="0.55">
-            {[-16, -2, 12].map((dy, i) => (
-              <path key={dy} d={`M${x - 22 + i * 4} ${y + dy}q4 -3 8 0t8 0t8 0t8 0`} />
-            ))}
-          </g>
-          {/* no-entry mark: units cannot move onto this hex */}
-          <circle cx={x} cy={y} r="8" fill="#e9dfc4" stroke="#7d2018" strokeWidth="2.5" />
-          <path d={`M${x - 5} ${y + 5}L${x + 5} ${y - 5}`} stroke="#7d2018" strokeWidth="2.5" strokeLinecap="round" />
-        </g>
-      );
-    case "bridge":
-      // An old stone bridge arching over the river.
-      return (
-        <g pointerEvents="none">
-          <g fill="none" stroke="#a9c6cf" strokeWidth="1.3" strokeLinecap="round" opacity="0.5">
-            <path d={`M${x - 30} ${y - 18}q4 -3 8 0t8 0`} />
-            <path d={`M${x + 14} ${y + 20}q4 -3 8 0t8 0`} />
-          </g>
-          <path
-            d={`M${x - 14} ${y - 34}H${x + 14}V${y + 34}H${x - 14}Z`}
-            fill="#a39478"
-            stroke="#4b3f2c"
-            strokeWidth="1.5"
-          />
-          {[-26, -15, -4, 7, 18, 29].map((dy) => (
-            <path key={dy} d={`M${x - 14} ${y + dy}h28`} stroke="#6f6249" strokeWidth="0.9" />
-          ))}
-          {[-20, -9, 2, 13, 24].map((dy, i) => (
-            <path key={dy} d={`M${x + (i % 2 ? -4 : 4)} ${y + dy - 5}v11`} stroke="#6f6249" strokeWidth="0.9" />
-          ))}
-          <path d={`M${x - 14} ${y - 34}V${y + 34}M${x + 14} ${y - 34}V${y + 34}`} stroke="#3b3122" strokeWidth="3" />
-        </g>
-      );
     default:
       return null;
   }
+}
+
+type Pt = { x: number; y: number };
+const isRiver = (t: string | null) => t === "water" || t === "bridge";
+
+/**
+ * Where the stream leaves a hex: the middle of each edge shared with another
+ * stream hex. A stream end that meets no other stream runs straight on to the
+ * opposite edge, so it flows off the map or fades out instead of stopping.
+ */
+function riverEnds(sc: Scenario, hex: number): Pt[] {
+  const c = hexCenter(sc, hex);
+  const mid = (n: number) => {
+    const o = hexCenter(sc, n);
+    return { x: (c.x + o.x) / 2, y: (c.y + o.y) / 2 };
+  };
+  const ends = neighbors(sc, hex).filter((n) => isRiver(sc.terrain[n])).map(mid);
+  if (ends.length === 1) ends.push({ x: 2 * c.x - ends[0].x, y: 2 * c.y - ends[0].y });
+  if (ends.length === 0) ends.push({ x: c.x - HEX_W / 2, y: c.y }, { x: c.x + HEX_W / 2, y: c.y });
+  return ends;
+}
+
+/** A shallow stream across a field hex, with a small old bridge on bridge hexes. Decoration only. */
+function Stream({ sc, hex, bridge }: { sc: Scenario; hex: number; bridge: boolean }) {
+  const c = hexCenter(sc, hex);
+  const ends = riverEnds(sc, hex);
+  // Curves leave each edge square to it, so streams join neatly across hexes.
+  const toward = (p: Pt, k: number) => `${(p.x + (c.x - p.x) * k).toFixed(1)} ${(p.y + (c.y - p.y) * k).toFixed(1)}`;
+  const d =
+    ends.length === 2
+      ? `M${ends[0].x.toFixed(1)} ${ends[0].y.toFixed(1)}C${toward(ends[0], 0.6)} ${toward(ends[1], 0.6)} ${ends[1].x.toFixed(1)} ${ends[1].y.toFixed(1)}`
+      : ends.map((p) => `M${p.x.toFixed(1)} ${p.y.toFixed(1)}L${c.x} ${c.y}`).join("");
+  const angle = (Math.atan2(ends[1].y - ends[0].y, ends[1].x - ends[0].x) * 180) / Math.PI;
+  return (
+    <g pointerEvents="none">
+      <path d={d} fill="none" stroke="#7b7650" strokeWidth="15" opacity="0.45" />
+      <path d={d} fill="none" stroke="#4f7a8a" strokeWidth="11" />
+      <path d={d} fill="none" stroke="#9cc0c8" strokeWidth="1.6" strokeDasharray="5 9" strokeLinecap="round" opacity="0.8" />
+      {bridge && (
+        // A small old footbridge across the stream.
+        <g transform={`translate(${c.x} ${c.y}) rotate(${angle.toFixed(1)})`}>
+          <ellipse cx="0" cy="0" rx="11" ry="15" fill="#1d2416" opacity="0.25" />
+          <path d="M-7 -14Q0 -11.5 7 -14V14Q0 11.5 -7 14Z" fill="#9a8c70" stroke="#4b3f2c" strokeWidth="1.2" strokeLinejoin="round" />
+          {[-9, -4.5, 0, 4.5, 9].map((y) => (
+            <path key={y} d={`M-7 ${y}h14`} stroke="#6f6249" strokeWidth="0.8" />
+          ))}
+          <path d="M-7.5 -14.5V14.5M7.5 -14.5V14.5" stroke="#3b3122" strokeWidth="2" strokeLinecap="round" />
+          {[-14.5, 14.5].map((y) => (
+            <g key={y} fill="#5a4b35">
+              <circle cx="-7.5" cy={y} r="1.8" />
+              <circle cx="7.5" cy={y} r="1.8" />
+            </g>
+          ))}
+        </g>
+      )}
+    </g>
+  );
 }
 
 const SPREAD: Array<Array<[number, number]>> = [
@@ -297,8 +318,9 @@ export function MapView(props: MapProps) {
             const isTarget = targetSet.has(hex);
             return (
               <g key={hex} onClick={() => tap(hex)} className={isTarget ? "md-hex md-hex-target" : "md-hex"}>
-                <polygon points={hexPoints(x, y, S - 1.5)} className={`md-t-${terrain}`} />
-                <TerrainArt terrain={terrain} x={x} y={y} />
+                <polygon points={hexPoints(x, y, S - 1.5)} className={`md-t-${isRiver(terrain) ? "plains" : terrain}`} />
+                <TerrainArt terrain={isRiver(terrain) ? "plains" : terrain} x={x} y={y} />
+                {isRiver(terrain) && <Stream sc={sc} hex={hex} bridge={terrain === "bridge"} />}
                 {value !== undefined && (
                   <polygon
                     points={hexPoints(x, y, S - 5)}
@@ -408,26 +430,34 @@ export function MapView(props: MapProps) {
                   style={{ transform: `translate(${x}px, ${y}px) scale(${slot.scale})` }}
                   pointerEvents="none"
                 >
-                  {u.pinned && <circle r="24" fill="none" stroke="#111" strokeWidth="5" strokeDasharray="5 5" />}
-                  {u.pinned && <circle r="24" fill="none" stroke="#ffd84a" strokeWidth="3" strokeDasharray="5 5" />}
-                  {/* Side colour fills the token; the company colour rings it (dark outline outside). */}
+                  {u.pinned && <circle r="25" fill="none" stroke="#111" strokeWidth="5" strokeDasharray="5 5" />}
+                  {u.pinned && <circle r="25" fill="none" stroke="#ffd84a" strokeWidth="3" strokeDasharray="5 5" />}
+                  {/* Side colour fills the token: the emblem on the top half, company and armour below. */}
                   {u.side === 0 ? (
-                    <>
-                      <circle r="20" fill="#10130f" />
-                      <circle r="17.5" fill={side.color} stroke={squad ? SQUAD_COLORS[squad] : "#10130f"} strokeWidth={squad ? 3.5 : 2.5} />
-                    </>
+                    <circle r="20" fill={side.color} stroke="#10130f" strokeWidth="2.5" />
                   ) : (
-                    <>
-                      <rect x="-19.5" y="-19.5" width="39" height="39" rx="4" fill="#10130f" />
-                      <rect x="-17" y="-17" width="34" height="34" rx="2.5" fill={side.color} stroke={squad ? SQUAD_COLORS[squad] : "#10130f"} strokeWidth={squad ? 3.5 : 2.5} />
-                    </>
+                    <rect x="-19" y="-19" width="38" height="38" rx="3" fill={side.color} stroke="#10130f" strokeWidth="2.5" />
                   )}
-                  <g transform="translate(-13 -15) scale(1.08)" color="#fff">
-                    <GlyphShape type={u.id} side={u.side} tagColor={squad ? SQUAD_COLORS[squad] : undefined} />
+                  <g transform="translate(-9.5 -17) scale(0.8)" color="#fff">
+                    <GlyphShape type={u.id} side={u.side} noTag />
                   </g>
-                  <rect x={-pillW / 2} y="13" width={pillW} height="10" rx="5" fill="#10130f" />
+                  {squad && (
+                    <g>
+                      <circle cx="-6.5" cy="8.5" r="6.2" fill="#fff" stroke="#10130f" strokeWidth="0.8" />
+                      <text x="-6.5" y="12" textAnchor="middle" className="md-tok-letter" fill={SQUAD_INK[squad]}>
+                        {squad}
+                      </text>
+                    </g>
+                  )}
+                  <g transform={`translate(${squad ? 6.5 : 0} 8.5)`}>
+                    <path d="M-5.6 -6.4H5.6V-0.5C5.6 3.6 2.6 6 0 7.2C-2.6 6 -5.6 3.6 -5.6 -0.5Z" fill="#fff" stroke="#10130f" strokeWidth="0.8" strokeLinejoin="round" />
+                    <text x="0" y="3" textAnchor="middle" className="md-tok-armor">
+                      {ARMOR[u.id]}
+                    </text>
+                  </g>
+                  <rect x={-pillW / 2} y="19" width={pillW} height="9" rx="4.5" fill="#10130f" />
                   {Array.from({ length: n }, (_, i) => (
-                    <circle key={i} cx={-((n - 1) * 7) / 2 + i * 7} cy="18" r="2.4" fill="#fff" />
+                    <circle key={i} cx={-((n - 1) * 7) / 2 + i * 7} cy="23.5" r="2.3" fill="#fff" />
                   ))}
                   {u.pinned && (
                     <g>
