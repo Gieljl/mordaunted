@@ -242,27 +242,28 @@
   cursor: pointer;
 }
 .md-hex polygon {
-  stroke: #10130f;
-  stroke-width: 1;
+  stroke: #0b100e;
+  stroke-width: 1.5;
 }
+/* Terrain in the muted tones of an old campaign map. */
 .md-t-plains {
-  fill: #e4d5ab;
+  fill: #c9bc8c;
 }
 .md-t-woods {
-  fill: #a8b582;
+  fill: #8e9564;
 }
 .md-t-ridge {
-  fill: #d2b07a;
+  fill: #bfa06a;
 }
 .md-t-ruins {
-  fill: #c1b6a0;
+  fill: #b0a68c;
 }
 .md-t-water,
 .md-t-bridge {
-  fill: #8fb3c2;
+  fill: #4f7384;
 }
 .md-art {
-  opacity: 0.45;
+  opacity: 0.8;
   pointer-events: none;
 }
 .md-cover {

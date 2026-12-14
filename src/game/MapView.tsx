@@ -18,49 +18,112 @@ const hexPoints = (cx: number, cy: number, size: number) =>
     return `${(cx + size * Math.cos(a)).toFixed(1)},${(cy + size * Math.sin(a)).toFixed(1)}`;
   }).join(" ");
 
+/** Deterministic jitter so each hex's art differs a little but never flickers. */
+const jitter = (x: number, y: number, k: number) => {
+  const v = Math.sin(x * 12.9898 + y * 78.233 + k * 37.719) * 43758.5453;
+  return v - Math.floor(v);
+};
+
+/** A small tree: a round deciduous crown or a pointed pine, with a trunk. */
+function Tree({ x, y, s = 1, pine }: { x: number; y: number; s?: number; pine?: boolean }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <ellipse cx="0" cy="9.5" rx="6" ry="1.8" fill="#1d2416" opacity="0.35" />
+      <path d="M0 9V3" stroke="#4a3622" strokeWidth="1.8" strokeLinecap="round" />
+      {pine ? (
+        <path d="M0 -9L6 2H2.5L7 6H-7L-2.5 2H-6Z" fill="#3e5230" stroke="#24301c" strokeWidth="0.8" strokeLinejoin="round" />
+      ) : (
+        <>
+          <circle cx="0" cy="-1" r="6.5" fill="#4e6436" stroke="#2a361d" strokeWidth="0.8" />
+          <circle cx="-2" cy="-3" r="2.6" fill="#62784a" />
+        </>
+      )}
+    </g>
+  );
+}
+
 function TerrainArt({ terrain, x, y }: { terrain: string; x: number; y: number }) {
   switch (terrain) {
+    case "plains":
+      // A few tufts of grass.
+      return (
+        <g className="md-art" stroke="#7d7446" strokeWidth="1.1" strokeLinecap="round" fill="none">
+          {[0, 1, 2].map((k) => {
+            const dx = (jitter(x, y, k) - 0.5) * 36;
+            const dy = (jitter(x, y, k + 5) - 0.5) * 24;
+            return <path key={k} d={`M${x + dx - 3} ${y + dy}l1.5 -4M${x + dx} ${y + dy}v-5M${x + dx + 3} ${y + dy}l-1.5 -4`} />;
+          })}
+        </g>
+      );
     case "woods":
       return (
-        <g className="md-art" fill="#4f6b3a">
-          {[[-17, -6], [15, -10], [-2, -22]].map(([dx, dy], i) => (
-            <path key={i} d={`M${x + dx} ${y + dy - 8}l7 13h-14z`} />
-          ))}
+        <g pointerEvents="none">
+          <Tree x={x - 17} y={y - 4} s={1.05} />
+          <Tree x={x + 15} y={y - 9} s={1.15} pine />
+          <Tree x={x - 2} y={y - 19} s={0.95} pine />
+          <Tree x={x + 4} y={y + 6} s={0.8} />
         </g>
       );
     case "ridge":
+      // Rolling hills with hatched slopes.
       return (
-        <g className="md-art" fill="none" stroke="#7a5a2c" strokeWidth="2">
-          <path d={`M${x - 24} ${y - 4}q24 -22 48 0`} />
-          <path d={`M${x - 15} ${y + 6}q15 -14 30 0`} />
+        <g pointerEvents="none">
+          <path d={`M${x - 30} ${y + 6}Q${x - 14} ${y - 18} ${x + 2} ${y + 6}Z`} fill="#a98a55" />
+          <path d={`M${x - 8} ${y + 8}Q${x + 12} ${y - 24} ${x + 31} ${y + 8}Z`} fill="#9c7d4a" />
+          <g stroke="#5e4626" strokeWidth="1.2" fill="none" strokeLinecap="round" opacity="0.7">
+            <path d={`M${x - 30} ${y + 6}Q${x - 14} ${y - 18} ${x + 2} ${y + 6}`} />
+            <path d={`M${x - 8} ${y + 8}Q${x + 12} ${y - 24} ${x + 31} ${y + 8}`} />
+            <path d={`M${x + 16} ${y - 5}l3 6M${x + 20} ${y - 3}l3 6M${x + 24} ${y}l2.5 5M${x - 10} ${y - 2}l3 5M${x - 6} ${y + 1}l2.5 4`} />
+          </g>
         </g>
       );
     case "ruins":
+      // Broken walls, a fallen arch and a lone column.
       return (
-        <g className="md-art" fill="none" stroke="#55524a" strokeWidth="2">
-          <path d={`M${x - 22} ${y - 2}v-12h12 M${x + 8} ${y - 18}h13v11 M${x - 6} ${y - 22}h8`} />
+        <g pointerEvents="none" stroke="#3f3a30" strokeWidth="1" strokeLinejoin="round">
+          <path d={`M${x - 26} ${y + 6}V${y - 8}l3 -3v-3h5v6h3v10z`} fill="#8d8572" />
+          <path d={`M${x - 26} ${y - 2}h14M${x - 22} ${y + 2}h7`} fill="none" opacity="0.6" />
+          <path d={`M${x + 4} ${y + 8}V${y - 10}A9 9 0 0 1 ${x + 22} ${y - 10}V${y - 4}l-2 2V${y + 8}h-4V${y - 9}A5 5 0 0 0 ${x + 8} ${y - 9}V${y + 8}z`} fill="#9b927d" />
+          <path d={`M${x - 6} ${y + 9}V${y - 16}h5V${y - 13}l-1 2v20z`} fill="#a9a08a" />
+          <path d={`M${x - 8} ${y - 16}h9`} strokeWidth="1.6" />
+          <ellipse cx={x - 14} cy={y + 12} rx="4" ry="2" fill="#7f7764" />
+          <rect x={x + 20} y={y + 9} width="6" height="3.5" rx="1" fill="#7f7764" transform={`rotate(-15 ${x + 23} ${y + 10})`} />
         </g>
       );
     case "water":
       return (
         <g pointerEvents="none">
-          <g className="md-art" fill="none" stroke="#3f7396" strokeWidth="2" strokeLinecap="round">
-            {[-14, 14].map((dy) => (
-              <path key={dy} d={`M${x - 20} ${y + dy}q5 -5 10 0t10 0t10 0t10 0`} />
+          <g fill="none" stroke="#a9c6cf" strokeWidth="1.4" strokeLinecap="round" opacity="0.55">
+            {[-16, -2, 12].map((dy, i) => (
+              <path key={dy} d={`M${x - 22 + i * 4} ${y + dy}q4 -3 8 0t8 0t8 0t8 0`} />
             ))}
           </g>
           {/* no-entry mark: units cannot move onto this hex */}
-          <circle cx={x} cy={y} r="9" fill="#f3f0e4" stroke="#8c1c1c" strokeWidth="3" />
-          <path d={`M${x - 6} ${y + 6}L${x + 6} ${y - 6}`} stroke="#8c1c1c" strokeWidth="3" strokeLinecap="round" />
+          <circle cx={x} cy={y} r="8" fill="#e9dfc4" stroke="#7d2018" strokeWidth="2.5" />
+          <path d={`M${x - 5} ${y + 5}L${x + 5} ${y - 5}`} stroke="#7d2018" strokeWidth="2.5" strokeLinecap="round" />
         </g>
       );
     case "bridge":
+      // An old stone bridge arching over the river.
       return (
         <g pointerEvents="none">
-          <rect x={x - 13} y={y - 33} width="26" height="66" fill="#a37c4c" stroke="#4f3a1f" strokeWidth="2" />
-          {[-22, -11, 0, 11, 22].map((dy) => (
-            <path key={dy} d={`M${x - 13} ${y + dy}h26`} stroke="#4f3a1f" strokeWidth="1.5" opacity="0.6" />
+          <g fill="none" stroke="#a9c6cf" strokeWidth="1.3" strokeLinecap="round" opacity="0.5">
+            <path d={`M${x - 30} ${y - 18}q4 -3 8 0t8 0`} />
+            <path d={`M${x + 14} ${y + 20}q4 -3 8 0t8 0`} />
+          </g>
+          <path
+            d={`M${x - 14} ${y - 34}H${x + 14}V${y + 34}H${x - 14}Z`}
+            fill="#a39478"
+            stroke="#4b3f2c"
+            strokeWidth="1.5"
+          />
+          {[-26, -15, -4, 7, 18, 29].map((dy) => (
+            <path key={dy} d={`M${x - 14} ${y + dy}h28`} stroke="#6f6249" strokeWidth="0.9" />
           ))}
+          {[-20, -9, 2, 13, 24].map((dy, i) => (
+            <path key={dy} d={`M${x + (i % 2 ? -4 : 4)} ${y + dy - 5}v11`} stroke="#6f6249" strokeWidth="0.9" />
+          ))}
+          <path d={`M${x - 14} ${y - 34}V${y + 34}M${x + 14} ${y - 34}V${y + 34}`} stroke="#3b3122" strokeWidth="3" />
         </g>
       );
     default:
