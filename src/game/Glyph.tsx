@@ -27,13 +27,17 @@ function BigLetter({ letter }: { letter: string }) {
 const line = { fill: "none", stroke: "currentColor", strokeWidth: 2.6, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 const solid = { fill: "currentColor" } as const;
 
-/** Two footprints: the Alliance's scouts and their paths. */
+/** Two boot prints: the Alliance's scouts and their paths. */
+const Sole = () => (
+  <>
+    <path d="M0 -6.2C2.6 -6.2 3.4 -3.4 3.2 -1C3 1 2.2 1.8 0 1.8S-3 1 -3.2 -1C-3.4 -3.4 -2.6 -6.2 0 -6.2z" />
+    <path d="M-2.4 3.4H2.4V5.6C2.4 6.8 1.4 7.4 0 7.4S-2.4 6.8 -2.4 5.6z" />
+  </>
+);
 const Footprints = () => (
   <g {...solid}>
-    <ellipse cx="6.5" cy="13" rx="2.6" ry="4.6" transform="rotate(-10 6.5 13)" />
-    <circle cx="7.3" cy="19.6" r="1.9" />
-    <ellipse cx="14" cy="6.5" rx="2.6" ry="4.6" transform="rotate(10 14 6.5)" />
-    <circle cx="13" cy="13.1" r="1.9" />
+    <g transform="translate(6.5 14) rotate(-8)"><Sole /></g>
+    <g transform="translate(14.5 7.5) rotate(8)"><Sole /></g>
   </g>
 );
 
