@@ -15,8 +15,8 @@ export default defineConfig({
     rollupOptions: {
       // Two pages: the homepage and the game.
       input: {
-        home: path.resolve(__dirname, "index.html"),
-        play: path.resolve(__dirname, "play/index.html"),
+        home: path.resolve(import.meta.dirname, "index.html"),
+        play: path.resolve(import.meta.dirname, "play/index.html"),
       },
     },
   },
