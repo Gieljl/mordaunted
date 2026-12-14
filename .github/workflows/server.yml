@@ -1,0 +1,53 @@
+name: Deploy the online server
+
+# Deploys server/ (a Cloudflare Worker) when it or the rules engine changes on
+# main. Needs the repository secrets CLOUDFLARE_API_TOKEN and
+# CLOUDFLARE_ACCOUNT_ID; without them this workflow does nothing.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "server/**"
+      - "src/game/engine/**"
+      - ".github/workflows/server.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: server
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy worker
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Checkout
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install, test and deploy
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: |
+          yarn install --frozen-lockfile
+          yarn test --run
+          cd server
+          yarn install --frozen-lockfile
+          yarn typecheck
+          yarn deploy
+
+      - name: Skipped
+        if: env.CLOUDFLARE_API_TOKEN == ''
+        run: echo "No CLOUDFLARE_API_TOKEN secret set; the online server was not deployed."
