@@ -41,13 +41,10 @@ const Footprints = () => (
   </g>
 );
 
-/** A clawed orc foot: the Shadow's scouts and their paths. */
+/** A crude jagged spearhead scratched as a trail sign: the Shadow's scouts and their paths. */
 const Paw = () => (
   <g {...solid}>
-    <path d="M6 9.5C6 8 8 7.4 11 7.4S16 8 16 9.5L15.2 16C14.8 19 13.2 20.4 11 20.4S7.2 19 6.8 16z" />
-    <path d="M6.2 9.6L4.2 2.6L8.6 7.8z" />
-    <path d="M9.2 7.6L11 0.8L12.8 7.6z" />
-    <path d="M13.4 7.8L17.8 2.6L15.8 9.6z" />
+    <path d="M11 0.6L17.6 10.4L14.2 9.6L15.4 13.4L12.4 12.4V21.4H9.6V12.4L6.6 13.4L7.8 9.6L4.4 10.4z" />
   </g>
 );
 
@@ -234,7 +231,7 @@ export function Glyph({ type, side, size = 24 }: { type: CardType; side: Side; s
   );
 }
 
-/** Path mark: a hex the side's scouts have opened for its other units (boot prints or a clawed foot). */
+/** Path mark: a hex the side's scouts have opened for its other units (boot prints or a jagged spearhead). */
 export function PathMark({ x, y, side, color, title }: { x: number; y: number; side: Side; color: string; title: string }) {
   return (
     <g transform={`translate(${x} ${y}) scale(0.8)`} pointerEvents="none">
