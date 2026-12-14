@@ -41,14 +41,13 @@ const Footprints = () => (
   </g>
 );
 
-/** A wolf's paw: the Shadow's scouts and their paths. */
+/** A clawed orc foot: the Shadow's scouts and their paths. */
 const Paw = () => (
   <g {...solid}>
-    <path d="M5.5 14.5C5.5 11 9 9.8 11 9.8s5.5 1.2 5.5 4.7c0 3-2.5 4.3-5.5 4.3s-5.5-1.3-5.5-4.3z" />
-    <ellipse cx="3.6" cy="9" rx="1.8" ry="2.4" transform="rotate(-25 3.6 9)" />
-    <ellipse cx="8" cy="4.6" rx="1.9" ry="2.6" transform="rotate(-10 8 4.6)" />
-    <ellipse cx="14" cy="4.6" rx="1.9" ry="2.6" transform="rotate(10 14 4.6)" />
-    <ellipse cx="18.4" cy="9" rx="1.8" ry="2.4" transform="rotate(25 18.4 9)" />
+    <path d="M6 9.5C6 8 8 7.4 11 7.4S16 8 16 9.5L15.2 16C14.8 19 13.2 20.4 11 20.4S7.2 19 6.8 16z" />
+    <path d="M6.2 9.6L4.2 2.6L8.6 7.8z" />
+    <path d="M9.2 7.6L11 0.8L12.8 7.6z" />
+    <path d="M13.4 7.8L17.8 2.6L15.8 9.6z" />
   </g>
 );
 
@@ -235,7 +234,7 @@ export function Glyph({ type, side, size = 24 }: { type: CardType; side: Side; s
   );
 }
 
-/** Path mark: a hex the side's scouts have opened for its other units (footprints or a paw). */
+/** Path mark: a hex the side's scouts have opened for its other units (boot prints or a clawed foot). */
 export function PathMark({ x, y, side, color, title }: { x: number; y: number; side: Side; color: string; title: string }) {
   return (
     <g transform={`translate(${x} ${y}) scale(0.8)`} pointerEvents="none">
