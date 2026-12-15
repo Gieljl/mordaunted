@@ -4,7 +4,8 @@ name: Deploy the online server
 # main. Needs the repository secrets CLOUDFLARE_API_TOKEN and
 # CLOUDFLARE_ACCOUNT_ID; without them this workflow does nothing. When the
 # repository secrets VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY are set, they
-# are stored on the worker too (keys for push notifications).
+# are stored on the worker too (keys for push notifications), and so is
+# FEEDBACK_GITHUB_TOKEN (creates issues from the feedback button).
 
 on:
   push:
@@ -31,6 +32,7 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
       VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+      FEEDBACK_GITHUB_TOKEN: ${{ secrets.FEEDBACK_GITHUB_TOKEN }}
     steps:
       - name: Checkout
         if: env.CLOUDFLARE_API_TOKEN != ''
@@ -52,13 +54,19 @@ jobs:
           yarn typecheck
           yarn deploy
 
-      - name: Store the push notification keys on the worker
-        if: env.CLOUDFLARE_API_TOKEN != '' && env.VAPID_PUBLIC_KEY != '' && env.VAPID_PRIVATE_KEY != ''
+      - name: Store the secrets on the worker
+        if: env.CLOUDFLARE_API_TOKEN != '' && (env.VAPID_PRIVATE_KEY != '' || env.FEEDBACK_GITHUB_TOKEN != '')
         working-directory: server
         run: |
-          node -e 'require("fs").writeFileSync(process.env.RUNNER_TEMP + "/vapid.json", JSON.stringify({ VAPID_PUBLIC_KEY: process.env.VAPID_PUBLIC_KEY.trim(), VAPID_PRIVATE_KEY: process.env.VAPID_PRIVATE_KEY.trim() }))'
-          npx wrangler secret bulk "$RUNNER_TEMP/vapid.json"
-          rm "$RUNNER_TEMP/vapid.json"
+          node -e '
+            const keys = ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "FEEDBACK_GITHUB_TOKEN"];
+            const out = {};
+            for (const k of keys) if (process.env[k]) out[k] = process.env[k].trim();
+            console.log("Storing: " + Object.keys(out).join(", "));
+            require("fs").writeFileSync(process.env.RUNNER_TEMP + "/secrets.json", JSON.stringify(out));
+          '
+          npx wrangler secret bulk "$RUNNER_TEMP/secrets.json"
+          rm "$RUNNER_TEMP/secrets.json"
 
       - name: Skipped
         if: env.CLOUDFLARE_API_TOKEN == ''

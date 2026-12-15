@@ -15,6 +15,14 @@ export const CLOCKS: Record<Clock, { name: string; text: string }> = {
   async: { name: "Async", text: "Play at your own pace: up to 24 hours for each move, with a notification when it is your turn." },
 };
 
+/** One chat line (see server/src/match.ts). */
+export interface ChatMessage {
+  id: number;
+  side: Side;
+  text: string;
+  at: number;
+}
+
 /** The server's view of a match for one player (see server/src/match.ts). */
 export interface MatchView {
   id: string;
@@ -29,6 +37,10 @@ export interface MatchView {
   push: boolean;
   /** Per side: the player's name, if they gave one. */
   names: [string | null, string | null];
+  /** The chat between the players (absent from servers before the chat). */
+  chat?: ChatMessage[];
+  /** This player has muted the opponent's chat. */
+  muted?: boolean;
 }
 
 /** Short state of one battle from the server (see summaryOf in server/src/match.ts). */
@@ -40,6 +52,7 @@ export interface MatchSummary {
   deadline: number | null;
   won: boolean | null;
   opponent: string | null;
+  foeChat?: number;
   updatedAt: number;
 }
 
@@ -62,6 +75,11 @@ export interface OnlineEntry {
   /** When my time for the current move runs out. */
   deadline?: number | null;
   updatedAt?: number;
+  /** Id of the opponent's latest chat line, and of the last one read on this device. */
+  foeChat?: number;
+  chatSeen?: number;
+  /** This player muted the opponent's chat. */
+  muted?: boolean;
   /** The server no longer knows this battle (expired). */
   gone?: boolean;
 }
@@ -136,6 +154,8 @@ export function noteView(view: MatchView): OnlineEntry | null {
     won: view.result ? view.result.winner === view.side : undefined,
     opponent: view.names?.[view.side === 0 ? 1 : 0] ?? entry.opponent ?? null,
     deadline: view.deadlines[view.side],
+    foeChat: lastFoeChat(view),
+    muted: !!view.muted,
     updatedAt: Date.now(),
   };
   if (view.status !== "waiting") delete next.invite;
@@ -158,12 +178,35 @@ export async function refreshGames(): Promise<OnlineEntry[]> {
     const g = byId.get(e.id);
     if (!g) return e;
     if ("error" in g) return g.status === 404 ? { ...e, gone: true, myMove: false } : e;
-    const fresh: OnlineEntry = { ...e, status: g.status, myMove: g.myMove, deadline: g.deadline, won: g.won ?? undefined, opponent: g.opponent ?? e.opponent ?? null, updatedAt: g.updatedAt };
+    const fresh: OnlineEntry = {
+      ...e,
+      status: g.status,
+      myMove: g.myMove,
+      deadline: g.deadline,
+      won: g.won ?? undefined,
+      opponent: g.opponent ?? e.opponent ?? null,
+      foeChat: g.foeChat ?? e.foeChat,
+      updatedAt: g.updatedAt,
+    };
     if (g.status !== "waiting") delete fresh.invite;
     return fresh;
   });
   storeGames(next);
   return sortGames(next);
+}
+
+/** Id of the opponent's latest chat line in a view (0: none). */
+export const lastFoeChat = (view: MatchView) => [...(view.chat ?? [])].reverse().find((c) => c.side !== view.side)?.id ?? 0;
+
+/** Unread chat lines from the opponent in a stored battle (muted chats never count). */
+export const unreadChat = (e: OnlineEntry) => !e.muted && (e.foeChat ?? 0) > (e.chatSeen ?? 0);
+
+/** Remember that this device has read the chat up to line `id`. */
+export function markChatSeen(gameId: string, id: number) {
+  const list = listGames();
+  const entry = list.find((e) => e.id === gameId);
+  if (!entry || (entry.chatSeen ?? 0) >= id) return;
+  storeGames(list.map((e) => (e.id === gameId ? { ...e, chatSeen: id } : e)));
 }
 
 export const mustMove = (view: MatchView, side: Side = view.side) => {
@@ -217,7 +260,12 @@ export const api = {
   act: (e: OnlineEntry, action: Action) => call<MatchView>(`/games/${e.id}/action`, { token: e.token, body: { action } }),
   resign: (e: OnlineEntry) => call<MatchView>(`/games/${e.id}/resign`, { token: e.token, body: {} }),
   push: (e: OnlineEntry, subscription: PushSubscriptionJSON) => call<MatchView>(`/games/${e.id}/push`, { token: e.token, body: { subscription } }),
+  chat: (e: OnlineEntry, text: string) => call<MatchView>(`/games/${e.id}/chat`, { token: e.token, body: { text } }),
+  mute: (e: OnlineEntry, muted: boolean) => call<MatchView>(`/games/${e.id}/mute`, { token: e.token, body: { muted } }),
   vapid: () => call<{ publicKey: string | null }>("/vapid"),
+  /** Player feedback: the server turns it into a GitHub issue. */
+  feedback: (input: { kind: string; message: string; context?: Record<string, string | number>; website?: string }) =>
+    call<{ number: number; url: string }>("/feedback", { body: input }),
   /** Every earlier position as this player saw it, for analysis. */
   history: (e: OnlineEntry) => call<{ version: number; steps: GameState[] }>(`/games/${e.id}/history`, { token: e.token }),
 };

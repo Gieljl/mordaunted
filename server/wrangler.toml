@@ -13,12 +13,22 @@ ALLOWED_ORIGINS = "https://mordaunted.yasat.nl,https://gieljl.github.io,http://l
 # Opened when a notification is tapped.
 PLAY_URL = "https://mordaunted.yasat.nl/play/"
 VAPID_SUBJECT = "https://mordaunted.yasat.nl/"
-# VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY are secrets: `wrangler secret put …`.
+# Feedback from the game becomes an issue in this repository.
+FEEDBACK_REPO = "Gieljl/mordaunted"
+# VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and FEEDBACK_GITHUB_TOKEN are secrets: `wrangler secret put …`.
 
 [[durable_objects.bindings]]
 name = "GAMES"
 class_name = "GameRoom"
 
+[[durable_objects.bindings]]
+name = "LIMITS"
+class_name = "FeedbackLimiter"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["GameRoom"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["FeedbackLimiter"]

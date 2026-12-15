@@ -6,6 +6,8 @@
 //
 // Routes (JSON; the player token goes in "Authorization: Bearer <token>"):
 //   GET  /vapid                      { publicKey } for push subscriptions
+//   POST /feedback                   { kind, message, context } → { number, url }: a GitHub issue
+//                                    (503 when no token is set: the app then opens GitHub's own form)
 //   POST /games                      { scenarioId, clock, side, name } → { id, token, side, invite, view }
 //   POST /games/status               { games: [{ id, token }] } → { games: [summary | { id, error }] }
 //                                    the state of all of a player's battles in one request
@@ -17,6 +19,8 @@
 //   POST /games/:id/action           { action } → view
 //   POST /games/:id/resign           → view
 //   POST /games/:id/push             { subscription } → view
+//   POST /games/:id/chat             { text } → view (both players get the new view)
+//   POST /games/:id/mute             { muted } → view: no chat notifications from the opponent
 //   GET  /games/:id/ws?token=…       WebSocket: { type: "view", view } on every change;
 //                                    send { type: "visible", visible } when the app is shown or hidden
 
@@ -29,6 +33,9 @@ import {
   act,
   addPush,
   callOf,
+  chatNotice,
+  say,
+  setMuted,
   createMatch,
   dropPush,
   dueWarnings,
@@ -46,9 +53,15 @@ import {
   viewOf,
 } from "./match";
 import { Vapid, sendPush } from "./webpush";
+import { FEEDBACK_PER_HOUR, FeedbackInput, feedbackIssue } from "./feedback";
 
 export interface Env {
   GAMES: DurableObjectNamespace<GameRoom>;
+  LIMITS: DurableObjectNamespace<FeedbackLimiter>;
+  /** GitHub token allowed to create issues in FEEDBACK_REPO (a secret). */
+  FEEDBACK_GITHUB_TOKEN: string;
+  /** "owner/repo" that feedback issues go to. */
+  FEEDBACK_REPO: string;
   VAPID_PUBLIC_KEY: string;
   VAPID_PRIVATE_KEY: string;
   /** mailto: or https: contact for push services. */
@@ -84,6 +97,40 @@ async function body<T>(req: Request): Promise<T> {
 }
 
 // ------------------------------------------------------------------ worker
+
+/** Create a GitHub issue from a player's feedback. */
+async function feedback(req: Request, env: Env): Promise<Response> {
+  if (!env.FEEDBACK_GITHUB_TOKEN || !env.FEEDBACK_REPO) return json({ error: "Feedback is not set up on the server." }, 503);
+  const issue = feedbackIssue(await body<FeedbackInput>(req));
+  // A few messages per sender per hour. The address is only hashed, never stored or sent on.
+  const ip = req.headers.get("CF-Connecting-IP") ?? "unknown";
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`mordaunted-feedback:${ip}`)));
+  const key = Array.from(hash.slice(0, 12), (b) => b.toString(16).padStart(2, "0")).join("");
+  const limit = await env.LIMITS.get(env.LIMITS.idFromName(key)).fetch("https://limit/");
+  if (limit.status === 429) return json({ error: "Thanks! You have sent a lot of feedback this hour: please try again later." }, 429);
+
+  const post = (payload: object) =>
+    fetch(`https://api.github.com/repos/${env.FEEDBACK_REPO}/issues`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${env.FEEDBACK_GITHUB_TOKEN}`,
+        Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "mordaunted-feedback",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+  let res = await post(issue);
+  // A token that may not set labels still gets the issue through.
+  if (res.status === 403 || res.status === 422) res = await post({ title: issue.title, body: issue.body });
+  if (!res.ok) {
+    console.error("feedback issue failed", res.status, await res.text().catch(() => ""));
+    return json({ error: "Your feedback could not be sent right now." }, 502);
+  }
+  const created = (await res.json()) as { number: number; html_url: string };
+  return json({ number: created.number, url: created.html_url });
+}
 
 /** Ask each match a player is in for its summary, at most 50 at once. */
 async function statuses(req: Request, env: Env) {
@@ -125,6 +172,7 @@ export default {
       if (parts.length === 1 && parts[0] === "vapid" && req.method === "GET") {
         return cors(req, env, json({ publicKey: env.VAPID_PUBLIC_KEY || null }));
       }
+      if (parts.length === 1 && parts[0] === "feedback" && req.method === "POST") return cors(req, env, await feedback(req, env));
       if (parts[0] !== "games") return cors(req, env, json({ error: "Not found." }, 404));
       if (parts.length === 2 && parts[1] === "status" && req.method === "POST") {
         return cors(req, env, json({ games: await statuses(req, env) }));
@@ -189,12 +237,12 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   /** Tell `side` what happened, by push, unless they are watching already. */
-  private async notify(m: Match, side: Side, text: { title: string; body: string }) {
+  private async notify(m: Match, side: Side, text: { title: string; body: string }, tag = `mordaunted-${m.id}`) {
     const vapid = this.vapid;
     if (!vapid || !m.push[side].length || this.watching(side)) return;
     const { title, body } = text;
     const base = this.env.PLAY_URL || "/";
-    const msg = { title, body, url: `${base}${base.includes("?") ? "&" : "?"}game=${m.id}`, tag: `mordaunted-${m.id}` };
+    const msg = { title, body, url: `${base}${base.includes("?") ? "&" : "?"}game=${m.id}`, tag };
     let gone = false;
     await Promise.all(
       m.push[side].map(async (sub) => {
@@ -295,6 +343,22 @@ export class GameRoom extends DurableObject<Env> {
         await this.changed(m, before, side);
         return json(viewOf(m, side));
       }
+      if (parts[0] === "chat" && req.method === "POST") {
+        const { text } = await body<{ text?: unknown }>(req);
+        const msg = say(m, side, text, now);
+        await this.save(m);
+        this.broadcast(m);
+        const note = chatNotice(m, msg);
+        // Chat has its own notification, so it does not replace "your turn".
+        if (note) this.ctx.waitUntil(this.notify(m, side === 0 ? 1 : 0, note, `mordaunted-chat-${m.id}`));
+        return json(viewOf(m, side));
+      }
+      if (parts[0] === "mute" && req.method === "POST") {
+        const { muted } = await body<{ muted?: boolean }>(req);
+        setMuted(m, side, !!muted);
+        await this.save(m);
+        return json(viewOf(m, side));
+      }
       if (parts[0] === "push" && req.method === "POST") {
         const { subscription } = await body<{ subscription: Parameters<typeof addPush>[2] }>(req);
         addPush(m, side, subscription);
@@ -350,5 +414,25 @@ export class GameRoom extends DurableObject<Env> {
     const warn = dueWarnings(m, now);
     await this.save(m);
     await Promise.all(warn.map((side) => this.notify(m, side, warningNotice(m, side))));
+  }
+}
+
+// ------------------------------------------------------------------ feedback limit
+
+/** Counts one sender's feedback messages: at most FEEDBACK_PER_HOUR in an hour. */
+export class FeedbackLimiter extends DurableObject<Env> {
+  async fetch(): Promise<Response> {
+    const now = Date.now();
+    const hour = 60 * 60 * 1000;
+    const times = ((await this.ctx.storage.get<number[]>("times")) ?? []).filter((t) => t > now - hour);
+    if (times.length >= FEEDBACK_PER_HOUR) return new Response(null, { status: 429 });
+    times.push(now);
+    await this.ctx.storage.put("times", times);
+    await this.ctx.storage.setAlarm(now + hour);
+    return new Response(null, { status: 204 });
+  }
+
+  async alarm() {
+    await this.ctx.storage.deleteAll();
   }
 }
