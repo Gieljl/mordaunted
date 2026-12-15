@@ -250,10 +250,12 @@ export function OnlineList({
   const mine = games.filter((g) => g.myMove && !g.gone).length;
   return (
     <>
-      <h3>
-        {title}
-        {mine > 0 && <span className="md-badge" aria-label={`${mine} waiting for your move`}>{mine}</span>}
-      </h3>
+      {title && (
+        <h3>
+          {title}
+          {mine > 0 && <span className="md-badge" aria-label={`${mine} waiting for your move`}>{mine}</span>}
+        </h3>
+      )}
       <ul className="md-online-list">
         {games.map((g) => {
           const sc = getScenario(g.scenarioId);
