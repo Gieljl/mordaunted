@@ -8,10 +8,9 @@
   --ink: #241a10;
   --faded: #6e5a3c;
   --rubric: #962b1f;
-  /* two tones between the vellum and the ink, for the bars around the map */
+  /* tones between the vellum and the ink: the prompt bar and the map's sheet */
   --tan: #b59b6b;
   --umber: #5e4932;
-  --on-umber: #e9dcb8;
   --display: "Almendra", "Palatino Linotype", Georgia, serif;
   --book: "Brygada 1918", "Palatino Linotype", Georgia, serif;
   --banner: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%);
@@ -151,16 +150,8 @@
   gap: 8px;
   padding: 6px 8px;
   border-bottom: 1px solid var(--ink);
-  background-color: var(--umber);
+  background-color: var(--vellum);
   background-image: var(--texture);
-  color: var(--on-umber);
-}
-.md-top .md-icon {
-  border-color: #e9dcb880;
-}
-.md-top .md-icon:hover:not(:disabled) {
-  color: #fff;
-  border-color: var(--on-umber);
 }
 .md-score {
   flex: 1;
@@ -204,7 +195,7 @@
   font: 700 15px/1.1 var(--book);
 }
 .md-round small {
-  color: #cdb990;
+  color: var(--faded);
   font: italic 12px var(--book);
 }
 /* pinned: a side with no infantry on the board */
@@ -619,7 +610,7 @@
   grid-area: bottom;
   min-width: 0;
   border-top: 1px solid var(--ink);
-  background-color: var(--umber);
+  background-color: var(--vellum);
   background-image: var(--texture);
 }
 .md-hand {
@@ -645,13 +636,13 @@
   font: 700 16px var(--display);
 }
 .md-hand-label span {
-  color: #cdb990;
+  color: var(--faded);
   font-style: italic;
 }
 .md-root .md-hand-empty {
   align-self: center;
   padding: 20px 0;
-  color: #cdb990;
+  color: var(--faded);
   font-style: italic;
 }
 .md-card {

@@ -53,7 +53,7 @@ import {
   unitOf,
 } from "./engine/engine";
 import { aiAction } from "./engine/ai";
-import { FactionMark, Glyph, MordauntedLogo } from "./Glyph";
+import { FactionMark, Glyph, MordauntedLogo, PennantIcon } from "./Glyph";
 import { MapView } from "./MapView";
 import { TUTORIAL, TutorialStep, cardTypeOf, newTutorialGame } from "./tutorial";
 
@@ -857,7 +857,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       } else if (ev.kind === "move") {
         if (ev.side !== viewer || inReplay) row = `${SIDES[ev.side].name} ${cardDef(ev.unit, ev.side).name} moves.`;
       } else if (ev.kind === "capture") {
-        row = `${SIDES[ev.side].name} ${cardDef(ev.unit, ev.side).name} raises the banner on ★${sc.objectives[ev.to]}.`;
+        row = `${SIDES[ev.side].name} ${cardDef(ev.unit, ev.side).name} raises the banner on an objective worth ${sc.objectives[ev.to]} VP.`;
       } else {
         row = ev.text;
       }
@@ -881,13 +881,13 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         {value !== undefined &&
           (easy ? (
             <div>
-              ★ Objective worth {value} VP ·{" "}
+              <PennantIcon value={value} owner={owner} size={16} /> Objective worth {value} VP ·{" "}
               {owner === undefined ? "unclaimed" : <>
                 controlled by the <b style={{ color: SIDES[owner].ink }}>{SIDES[owner].name}</b>
               </>}
             </div>
           ) : (
-            <div>★{value} · {owner === undefined ? <span className="md-muted">unclaimed</span> : <b style={{ color: SIDES[owner].ink }}>{SIDES[owner].name}</b>}</div>
+            <div><PennantIcon value={value} owner={owner} size={16} /> {value} VP · {owner === undefined ? <span className="md-muted">unclaimed</span> : <b style={{ color: SIDES[owner].ink }}>{SIDES[owner].name}</b>}</div>
           ))}
         {here.map((unit) => (
           <button key={unit.side + unit.id} className="md-inspect-unit" onClick={() => setInfo({ type: unit.id, side: unit.side })}>
@@ -1084,7 +1084,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       <header className="md-top">
         <button className="md-icon md-menu-btn" onClick={() => setMenu((m) => !m)} aria-label="Menu" aria-expanded={menu}>☰</button>
         <div className={`md-score${glow("score")}`} aria-label="Victory points">
-          <b className="md-score-side" style={{ color: SIDES[0].light }}>
+          <b className="md-score-side" style={{ color: SIDES[0].ink }}>
             <FactionMark side={0} size={16} />
             <span className="md-score-name">{SIDES[0].name}</span> {shown.players[0].vp}
             {pinnedTag(0)}
@@ -1098,7 +1098,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           >
             <FactionMark side={holder} size={22} />
           </button>
-          <b className="md-score-side" style={{ color: SIDES[1].light }}>
+          <b className="md-score-side" style={{ color: SIDES[1].ink }}>
             {pinnedTag(1)}
             {shown.players[1].vp} <span className="md-score-name">{SIDES[1].name}</span>
             <FactionMark side={1} size={16} />
@@ -1106,7 +1106,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         </div>
         <span className="md-round" title={`Round ${shown.round}. Control ${sc.target} of ${totalVp(sc)} victory points at the end of a round to win.`}>
           R{shown.round}
-          <small>★{sc.target}/{totalVp(sc)}</small>
+          <small><PennantIcon size={11} /> {sc.target}/{totalVp(sc)}</small>
         </span>
         {menu && (
           <div className="md-menu" onClick={() => setMenu(false)}>
@@ -1227,7 +1227,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           />
         )}
         <div className={`md-hand${glow("hand")}${inReplay ? " md-hand-off" : ""}${easy ? " md-hand-easy" : ""}`} aria-label="Your hand">
-          <div className="md-hand-label" style={{ color: SIDES[viewer].light }}>
+          <div className="md-hand-label" style={{ color: SIDES[viewer].ink }}>
             <b>{SIDES[viewer].name}</b>
             <span title="Cards in your deck">deck {me.deck.length}</span>
             <span title="Cards in your discard pile">discard {me.discard.length}</span>

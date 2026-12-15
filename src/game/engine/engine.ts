@@ -52,7 +52,7 @@ export interface PlayerState {
   played: Card[];
   reserve: Record<CardType, number>;
   lost: Record<CardType, number>;
-  /** Victory points: the ★ value of the objectives this side controls right now. */
+  /** Victory points: the pennant value of the objectives this side controls right now. */
   vp: number;
 }
 
@@ -895,7 +895,7 @@ function advance(state: GameState) {
   }
 }
 
-/** Victory points follow control: each side has the ★ value of the objectives it holds. */
+/** Victory points follow control: each side has the pennant value of the objectives it holds. */
 function updateVp(state: GameState) {
   const sc = scenarioOf(state);
   const held: [number, number] = [0, 0];

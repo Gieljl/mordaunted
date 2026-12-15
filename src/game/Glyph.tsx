@@ -256,6 +256,21 @@ export function FactionMark({ side, size = 20 }: { side: Side; size?: number }) 
   );
 }
 
+/** An objective pennant, as printed on the map: parchment when unclaimed, the owner's colour when held; optionally with its value. */
+export function PennantIcon({ value, owner, size = 14 }: { value?: number; owner?: Side; size?: number }) {
+  const held = owner !== undefined;
+  return (
+    <svg viewBox="-7 -8.5 14 17" width={(size * 14) / 17} height={size} aria-hidden="true" style={{ flex: "none", verticalAlign: "-0.15em" }}>
+      <path d="M-6 -7.5H6V7.5L0 3.6L-6 7.5Z" fill={held ? SIDES[owner].color : "#eee2bf"} stroke={held ? SIDES[owner].dark : "#5b4a31"} strokeWidth="1" strokeLinejoin="round" />
+      {value !== undefined && (
+        <text y="1.7" textAnchor="middle" fontSize="9" fontWeight="700" fill={held ? "#fff" : "#2b1f12"} fontFamily="'Brygada 1918', Georgia, serif">
+          {value}
+        </text>
+      )}
+    </svg>
+  );
+}
+
 /** The parchment of tokens and markers on the map. */
 export const VELLUM = "#efe3c0";
 

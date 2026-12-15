@@ -537,7 +537,7 @@ export const SCENARIOS: Scenario[] = [
   }),
 ];
 
-/** All victory points on the map: the ★ values of every objective added up. */
+/** All victory points on the map: the pennant values of every objective added up. */
 export const totalVp = (sc: Scenario) => Object.values(sc.objectives).reduce((a, b) => a + b, 0);
 
 /** Dread cards per side in all: in the starting deck plus the supply. */
