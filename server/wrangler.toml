@@ -2,13 +2,17 @@
 name = "mordaunted"
 main = "src/worker.ts"
 compatibility_date = "2026-12-01"
+# Served at https://mordaunted.<account>.workers.dev; no preview URLs per version.
+workers_dev = true
+preview_urls = false
 
 [vars]
-# Origins allowed to call the API: the GitHub Pages site and local development.
-ALLOWED_ORIGINS = "https://gieljl.github.io,http://localhost:5173,http://localhost:4173"
+# Origins allowed to call the API: the site (custom domain, and GitHub Pages
+# which redirects there) and local development.
+ALLOWED_ORIGINS = "https://mordaunted.yasat.nl,https://gieljl.github.io,http://localhost:5173,http://localhost:4173"
 # Opened when a notification is tapped.
-PLAY_URL = "https://gieljl.github.io/mordaunted/play/"
-VAPID_SUBJECT = "https://gieljl.github.io/mordaunted/"
+PLAY_URL = "https://mordaunted.yasat.nl/play/"
+VAPID_SUBJECT = "https://mordaunted.yasat.nl/"
 # VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY are secrets: `wrangler secret put …`.
 
 [[durable_objects.bindings]]
