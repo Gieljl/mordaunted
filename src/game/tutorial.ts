@@ -193,7 +193,7 @@ export const TUTORIAL: TutorialStep[] = [
   {
     title: "Forces, log and replay",
     focus: "tools",
-    text: "Forces (left of the map) lists every unit's cards in play, reserve and losses. Log (right) shows what happened, and ⟲ Replay steps back through the battle. The ⓘ button on a selected card explains its actions; the ☰ menu has the full rules.",
+    text: "Forces (left of the map) lists every unit's cards in play, reserve and losses. Log (right) shows what happened, and ⟲ Replay steps back through the battle. The ⓘ button on a selected card explains its actions; the ☰ menu has the full rules. Below Forces you switch between the Beginner view, with every action and rule spelled out, and the shorter Advanced view.",
   },
   {
     title: "You are ready",

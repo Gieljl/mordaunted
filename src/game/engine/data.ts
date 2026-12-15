@@ -8,11 +8,12 @@ export const other = (s: Side): Side => (s === 0 ? 1 : 0);
 /**
  * The two factions. Both play by exactly the same rules; only names and looks
  * differ. Side 0 (bottom of the map, the player against the computer) is the
- * Alliance of Elves and Men, side 1 the armies of the Shadow.
+ * Alliance of Elves and Men, side 1 the armies of the Shadow. `ink` is the
+ * side's colour for text on the vellum page.
  */
 export const SIDES = [
-  { name: "Alliance", full: "Alliance of Elves and Men", color: "#3d6fb6", dark: "#1d3a66", light: "#a9cbff" },
-  { name: "Shadow", full: "Armies of the Shadow", color: "#b0382c", dark: "#5c1711", light: "#ffb2a3" },
+  { name: "Alliance", full: "Alliance of Elves and Men", color: "#3d6fb6", dark: "#1d3a66", light: "#a9cbff", ink: "#2a5390" },
+  { name: "Shadow", full: "Armies of the Shadow", color: "#b0382c", dark: "#5c1711", light: "#ffb2a3", ink: "#962b1f" },
 ] as const;
 
 export type Squad = "A" | "B" | "C";

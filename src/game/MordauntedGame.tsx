@@ -76,6 +76,28 @@ const commit = (prev: Saved, action: Action): Saved => ({
 });
 
 const STORAGE_KEY = "mordaunted:v1";
+const VIEW_KEY = "mordaunted:view";
+
+/** Advanced: short labels, details on demand. Beginner: every action and rule spelled out. */
+type View = "advanced" | "beginner";
+const loadView = (): View => {
+  try {
+    return localStorage.getItem(VIEW_KEY) === "beginner" ? "beginner" : "advanced";
+  } catch {
+    return "advanced";
+  }
+};
+
+/** An open book (beginner view) or crossed swords (advanced view). */
+const ViewIcon = ({ easy }: { easy: boolean }) => (
+  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    {easy ? (
+      <path d="M12 6.5C9.5 4.8 6.5 4.5 3 5v13c3.5-.5 6.5-.2 9 1.5 2.5-1.7 5.5-2 9-1.5V5c-3.5-.5-6.5-.2-9 1.5zm0 0v13" />
+    ) : (
+      <path d="M4 4l11 11m2 2l3 3M15 17l2-2M20 4L9 15m-2 2l-3 3m5-3l-2-2" />
+    )}
+  </svg>
+);
 
 function loadSaved(): Saved | null {
   try {
@@ -191,7 +213,7 @@ function ActChip({ spec }: { spec: ActionSpec }) {
   );
 }
 
-function CardFace({ card, side, selected, tag, dim, hint, onClick }: { card: Card; side: Side; selected?: boolean; tag?: string; dim?: boolean; hint?: boolean; onClick?: () => void }) {
+function CardFace({ card, side, selected, tag, dim, hint, easy, onClick }: { card: Card; side: Side; selected?: boolean; tag?: string; dim?: boolean; hint?: boolean; easy?: boolean; onClick?: () => void }) {
   const def = cardDef(card.type, side);
   return (
     <button
@@ -206,6 +228,7 @@ function CardFace({ card, side, selected, tag, dim, hint, onClick }: { card: Car
         <Glyph type={card.type} side={side} size={30} />
       </span>
       <span className="md-card-name">{def.name}</span>
+      {easy && <span className="md-card-acts">{def.actions.map((a) => a.name).join(" · ") || "No action"}</span>}
       {tag && <span className="md-card-tag">{tag}</span>}
     </button>
   );
@@ -249,7 +272,7 @@ function Forces({ game, viewer, onInfo }: { game: GameState; viewer: Side; onInf
         const mine = side === viewer;
         return (
           <section key={side}>
-            <h3 style={{ color: SIDES[side].light }}>
+            <h3 style={{ color: SIDES[side].ink }}>
               {SIDES[side].name} {mine ? "(you)" : "(enemy)"}
             </h3>
             <p className="md-muted">
@@ -330,7 +353,7 @@ function AttackRow({ ev }: { ev: Extract<GameEvent, { kind: "attack" }> }) {
   return (
     <>
       <span>
-        <b style={{ color: SIDES[ev.side].light }}>{SIDES[ev.side].name} {cardDef(ev.unit, ev.side).name}</b>: {actName(ev.unit, ev.suppress ? "suppress" : "shoot", ev.side)} at {cardDef(ev.target, other(ev.side)).name}
+        <b style={{ color: SIDES[ev.side].ink }}>{SIDES[ev.side].name} {cardDef(ev.unit, ev.side).name}</b>: {actName(ev.unit, ev.suppress ? "suppress" : "shoot", ev.side)} at {cardDef(ev.target, other(ev.side)).name}
       </span>
       <span className="md-dice" aria-label={rolling ? "Rolling" : `Rolled ${ev.rolls.join(", ")}`}>
         {(rolling ? faces : ev.rolls).map((r, i) => (
@@ -579,6 +602,15 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const [drawer, setDrawer] = React.useState(false);
   const [menu, setMenu] = React.useState(false);
   const [dialog, setDialog] = React.useState<null | "rules" | "new" | "init" | { pinned: Side }>(null);
+  const [view, setView] = React.useState<View>(loadView);
+  const easy = view === "beginner";
+  React.useEffect(() => {
+    try {
+      localStorage.setItem(VIEW_KEY, view);
+    } catch {
+      /* no storage: the choice lasts this visit */
+    }
+  }, [view]);
   /** Why a greyed-out action cannot be used, shown after tapping it. */
   const [why, setWhy] = React.useState<string | null>(null);
   const [info, setInfo] = React.useState<{ type: CardType; side: Side } | null>(null);
@@ -774,14 +806,14 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
 
   // ---- prompt: one clear instruction per moment
   let prompt: string;
-  if (inReplay) prompt = `Replay · round ${shown.round}`;
-  else if (game.phase === "over") prompt = `${SIDES[game.winner!].name} wins`;
-  else if (game.phase === "bid") prompt = myTurn ? "Bid a card" : "Enemy is bidding…";
-  else if (!myTurn) prompt = `${SIDES[game.active].name} gives orders…`;
-  else if (pending && chosenHex === null) prompt = `${pending.spec.name}: tap a hex`;
-  else if (pending) prompt = `${pending.spec.name}: confirm`;
-  else if (selCard) prompt = "Choose an action";
-  else prompt = `Play a card · ${hand.length} left`;
+  if (inReplay) prompt = easy ? `Replay: step ${replayIndex + 1} of ${replaySteps.length} · round ${shown.round}` : `Replay · round ${shown.round}`;
+  else if (game.phase === "over") prompt = easy ? `${SIDES[game.winner!].name} wins the battle.` : `${SIDES[game.winner!].name} wins`;
+  else if (game.phase === "bid") prompt = myTurn ? (easy ? "Pick one card to bid for initiative" : "Bid a card") : easy ? "Waiting for the enemy bid…" : "Enemy is bidding…";
+  else if (!myTurn) prompt = easy ? `${SIDES[game.active].name} is giving orders…` : `${SIDES[game.active].name} gives orders…`;
+  else if (pending && chosenHex === null) prompt = easy ? `${pending.spec.name}: tap a highlighted hex` : `${pending.spec.name}: tap a hex`;
+  else if (pending) prompt = easy ? `${pending.spec.name}: confirm or pick another hex` : `${pending.spec.name}: confirm`;
+  else if (selCard) prompt = easy ? `Choose an action for ${selDef!.name}` : "Choose an action";
+  else prompt = easy ? `Your orders: play a card (${hand.length} left)` : `Play a card · ${hand.length} left`;
   const step = game.phase === "bid" ? 0 : game.phase === "play" ? 1 : 2;
 
   // ---- event banner: one row per thing that just happened
@@ -791,25 +823,35 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       if (ev.kind === "attack") {
         row = <AttackRow ev={ev} />;
       } else if (ev.kind === "bid") {
+        const you = ev.winner === viewer && !inReplay && mode === "ai";
         row = (
           <>
             <span className="md-banner-bid">
               <FactionMark side={0} size={15} />
-              <b style={{ color: SIDES[0].light }}>{ev.types[0] ? CARDS[ev.types[0]!].initiative : 0}</b>
+              <b style={{ color: SIDES[0].ink }}>{ev.types[0] ? CARDS[ev.types[0]!].initiative : 0}</b>
               :
-              <b style={{ color: SIDES[1].light }}>{ev.types[1] ? CARDS[ev.types[1]!].initiative : 0}</b>
+              <b style={{ color: SIDES[1].ink }}>{ev.types[1] ? CARDS[ev.types[1]!].initiative : 0}</b>
               <FactionMark side={1} size={15} />
             </span>
             <b>
-              {ev.winner === viewer && !inReplay && mode === "ai" ? "You go first" : `${SIDES[ev.winner].name} goes first`}
-              {ev.tie ? <span className="md-muted"> (tie)</span> : null}
+              {you ? "You go first" : `${SIDES[ev.winner].name} goes first`}
+              {easy
+                ? ev.tie
+                  ? " (tie: the initiative holder goes first)"
+                  : ev.changed
+                    ? you ? " and take the initiative" : " and takes the initiative"
+                    : ""
+                : ev.tie
+                  ? <span className="md-muted"> (tie)</span>
+                  : null}
             </b>
           </>
         );
       } else if (ev.kind === "score") {
         row = (
           <>
-            End of round · <b style={{ color: SIDES[0].light }}>{ev.held[0]}</b> : <b style={{ color: SIDES[1].light }}>{ev.held[1]}</b> VP
+            {easy ? "End of round, control: " : "End of round · "}
+            <b style={{ color: SIDES[0].ink }}>{easy ? `${SIDES[0].name} ` : ""}{ev.held[0]}</b> : <b style={{ color: SIDES[1].ink }}>{ev.held[1]}{easy ? ` ${SIDES[1].name}` : ""}</b> VP
           </>
         );
       } else if (ev.kind === "move") {
@@ -835,21 +877,30 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       <div className="md-inspect">
         <button className="md-icon" onClick={() => setInspect(null)} aria-label="Close">✕</button>
         <b>{terrain.name}</b>
-        {terrain.cover > 0 && <span className="md-muted"> · cover +{terrain.cover}</span>}
-        {value !== undefined && (
-          <div>★{value} · {owner === undefined ? <span className="md-muted">unclaimed</span> : <b style={{ color: SIDES[owner].light }}>{SIDES[owner].name}</b>}</div>
-        )}
+        {easy ? <span className="md-muted"> {terrain.note}</span> : terrain.cover > 0 && <span className="md-muted"> · cover +{terrain.cover}</span>}
+        {value !== undefined &&
+          (easy ? (
+            <div>
+              ★ Objective worth {value} VP ·{" "}
+              {owner === undefined ? "unclaimed" : <>
+                <b style={{ color: SIDES[owner].ink }}>{SIDES[owner].name}</b> banner: controlled by the {SIDES[owner].name}
+              </>}
+            </div>
+          ) : (
+            <div>★{value} · {owner === undefined ? <span className="md-muted">unclaimed</span> : <b style={{ color: SIDES[owner].ink }}>{SIDES[owner].name}</b>}</div>
+          ))}
         {here.map((unit) => (
           <button key={unit.side + unit.id} className="md-inspect-unit" onClick={() => setInfo({ type: unit.id, side: unit.side })}>
             <span className="md-chip" style={{ background: SIDES[unit.side].color }}>
               <Glyph type={unit.id} side={unit.side} size={18} />
             </span>
-            <b style={{ color: SIDES[unit.side].light }}>{cardDef(unit.id, unit.side).name}</b>
+            <b style={{ color: SIDES[unit.side].ink }}>{cardDef(unit.id, unit.side).name}</b>
             <span className="md-muted">
               {" "}
-              {strength(shown, unit.side, unit.id)} <CardIcon />
+              {easy ? `armour ${ARMOR[unit.id]} · ${strength(shown, unit.side, unit.id)} card(s) left` : <>{strength(shown, unit.side, unit.id)} <CardIcon /></>}
               {unit.takingCover ? " · taking cover" : ""}
             </span>
+            {easy && <span className="md-inspect-acts">{cardDef(unit.id, unit.side).actions.map((a) => a.name).join(" · ")}</span>}
           </button>
         ))}
       </div>
@@ -861,18 +912,27 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   if (selCard && selDef) {
     let body: React.ReactNode;
     if (pending) {
-      let detail: React.ReactNode = <span className="md-muted">Tap a highlighted hex.</span>;
+      let detail: React.ReactNode = <span className="md-muted">{easy ? (isAttack ? "Tap a highlighted hex with an enemy unit." : "Tap a highlighted hex on the map.") : "Tap a highlighted hex."}</span>;
       if (chosenHex !== null && isAttack && actor) {
         const choices = targetsAt(chosenHex);
         const target = choices.find((u) => u.id === chosenTarget) ?? choices[0];
         const o = attackOdds(game, actor, target, pendingAct as "shoot" | "suppress");
         detail = (
           <>
-            <b>{cardDef(target.id, foe).name}</b> · {o.dice} <DieIcon /> need <b>{o.need}+</b> · <b>{pct(o.chance)}</b>
-            <span className="md-muted" title="Defence: armour + cover + distance. A 0 always hits.">
-              {" "}
-              ({o.armor}+{o.cover}+{o.dist})
-            </span>
+            {easy ? (
+              <span>
+                Target <b>{cardDef(target.id, foe).name}</b>: {o.dice} d10, need <b>{o.need}+</b> or a 0 · <b>{pct(o.chance)}</b> to {pendingAct === "suppress" ? "drive it into cover" : "hit"}
+                <span className="md-muted"> (armour {o.armor} + cover {o.cover} + distance {o.dist})</span>
+              </span>
+            ) : (
+              <>
+                <b>{cardDef(target.id, foe).name}</b> · {o.dice} <DieIcon /> need <b>{o.need}+</b> · <b>{pct(o.chance)}</b>
+                <span className="md-muted" title="Defence: armour + cover + distance. A 0 always hits.">
+                  {" "}
+                  ({o.armor}+{o.cover}+{o.dist})
+                </span>
+              </>
+            )}
             {choices.length > 1 && (
               <span className="md-unit-pick">
                 {choices.map((u) => (
@@ -888,7 +948,19 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         const t = TERRAIN[sc.terrain[chosenHex]!];
         const marks = kindOf(actor.id) === "pathfinder" ? newPaths(game, viewer, actor.hex, chosenHex).length : 0;
         const dread = scoutCost(game, viewer, marks);
-        detail = (
+        detail = easy ? (
+          <span>
+            Move {actor.id !== selUnit?.id ? `${cardDef(actor.id, viewer).name} ` : ""}
+            {distance(sc, actor.hex, chosenHex)} hex to <b>{t.name}</b> <span className="md-muted">({t.note})</span>
+            {marks > 0 && (
+              <>
+                {" "}
+                Marks {marks} new path{marks === 1 ? "" : "s"}:{" "}
+                {dread ? `${dread} Dread from your supply goes onto your discard pile.` : "your Dread supply is empty, so it costs nothing."}
+              </>
+            )}
+          </span>
+        ) : (
           <>
             {actor.id !== selUnit?.id ? `${cardDef(actor.id, viewer).name} ` : ""}→ <b>{t.name}</b>
             {t.cover > 0 && <span className="md-muted"> · cover +{t.cover}</span>}
@@ -914,17 +986,36 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         </div>
       );
     } else if (game.phase === "bid") {
-      body = myTurn ? (
+      const bid = myTurn ? (
         <button className="md-btn md-primary md-block md-bid-btn" onClick={() => dispatch({ t: "bid", side: viewer, cardId: selCard.id })}>
-          Bid <span className="md-initbox">{selDef.initiative}</span>
+          {easy ? "Bid this card · initiative" : "Bid"} <span className="md-initbox">{selDef.initiative}</span>
         </button>
       ) : null;
+      body = easy ? (
+        <>
+          {bid}
+          <p className="md-explain">
+            A bid card is discarded without using its actions. The cards you keep are your orders this round. The higher initiative goes first; on a tie,{" "}
+            {game.initiative === viewer ? "you keep" : `the ${SIDES[game.initiative].name} keeps`} the initiative and {game.initiative === viewer ? "go" : "goes"} first.
+          </p>
+          <CardInfo type={selCard.type} side={viewer} />
+        </>
+      ) : (
+        bid
+      );
     } else if (!myTurn) {
-      body = <p className="md-muted">Not your turn yet.</p>;
+      body = easy ? (
+        <>
+          <p className="md-explain">You can play this card when it is your turn.</p>
+          <CardInfo type={selCard.type} side={viewer} />
+        </>
+      ) : (
+        <p className="md-muted">Not your turn yet.</p>
+      );
     } else {
       body = (
         <>
-          <div className="md-opts">
+          <div className={easy ? "md-opts md-opts-long" : "md-opts"}>
             {options.map((o) => (
               <button
                 key={o.key}
@@ -932,12 +1023,16 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
                 aria-disabled={!o.enabled}
                 onClick={() => pickOption(o)}
               >
-                {o.spec.name}
-                <ActChip spec={o.spec} />
+                <span className="md-opt-name">
+                  {o.spec.name}
+                  <ActChip spec={o.spec} />
+                </span>
+                {easy && <span className="md-opt-text">{o.spec.text}</span>}
+                {easy && !o.enabled && o.reason && <em className="md-opt-reason">{o.reason}</em>}
               </button>
             ))}
           </div>
-          {why && <p className="md-why">{why}</p>}
+          {why && !easy && <p className="md-why">{why}</p>}
         </>
       );
     }
@@ -949,10 +1044,11 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           </span>
           <div>
             <b>{selDef.name}</b>
+            {easy && <span className="md-muted">initiative</span>}
             <span className="md-initbox" title="Initiative">{selDef.initiative}</span>
             {selUnit && (
               <span className="md-muted md-panel-cards" title="Cards of this unit in your deck">
-                {strength(game, viewer, selCard.type)} <CardIcon />
+                {strength(game, viewer, selCard.type)} {easy ? `card${strength(game, viewer, selCard.type) === 1 ? "" : "s"} · armour ${ARMOR[selUnit.id]}` : <CardIcon />}
               </span>
             )}
             {selUnit?.takingCover && <span className="md-pinned">taking cover</span>}
@@ -988,7 +1084,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       <header className="md-top">
         <button className="md-icon md-menu-btn" onClick={() => setMenu((m) => !m)} aria-label="Menu" aria-expanded={menu}>☰</button>
         <div className={`md-score${glow("score")}`} aria-label="Victory points">
-          <b className="md-score-side" style={{ color: SIDES[0].light }}>
+          <b className="md-score-side" style={{ color: SIDES[0].ink }}>
             <FactionMark side={0} size={16} />
             <span className="md-score-name">{SIDES[0].name}</span> {shown.players[0].vp}
             {pinnedTag(0)}
@@ -1002,7 +1098,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           >
             <FactionMark side={holder} size={22} />
           </button>
-          <b className="md-score-side" style={{ color: SIDES[1].light }}>
+          <b className="md-score-side" style={{ color: SIDES[1].ink }}>
             {pinnedTag(1)}
             {shown.players[1].vp} <span className="md-score-name">{SIDES[1].name}</span>
             <FactionMark side={1} size={16} />
@@ -1052,6 +1148,15 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <FactionMark side={viewer} size={18} />
             Forces
           </button>
+          <button
+            className="md-view-btn"
+            onClick={() => setView(easy ? "advanced" : "beginner")}
+            aria-label={easy ? "Beginner view: more explanation. Switch to advanced view" : "Advanced view. Switch to beginner view with more explanation"}
+            title={easy ? "Beginner view: actions and rules spelled out" : "Advanced view: short labels, details under the i button"}
+          >
+            <ViewIcon easy={easy} />
+            {easy ? "Beginner" : "Advanced"}
+          </button>
         </div>
         <div className={`md-tools${glow("tools")}`}>
           <button
@@ -1100,7 +1205,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <p>
               <b>{replayIndex + 1}</b>
               <span className="md-muted">/{replaySteps.length}</span> · R{shown.round} ·{" "}
-              <b style={{ color: SIDES[0].light }}>{shown.players[0].vp}</b> : <b style={{ color: SIDES[1].light }}>{shown.players[1].vp}</b>
+              <b style={{ color: SIDES[0].ink }}>{shown.players[0].vp}</b> : <b style={{ color: SIDES[1].ink }}>{shown.players[1].vp}</b>
             </p>
             <button className="md-icon" onClick={() => setReplay(0)} aria-label="First step">⏮</button>
             <button className="md-icon" onClick={() => setReplay(Math.max(0, replayIndex - 1))} aria-label="Previous step">◀</button>
@@ -1121,19 +1226,21 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             onEnd={() => setTutorial(TUTORIAL.length)}
           />
         )}
-        <div className={`md-hand${glow("hand")}${inReplay ? " md-hand-off" : ""}`} aria-label="Your hand">
-          <div className="md-hand-label" style={{ color: SIDES[viewer].light }}>
+        <div className={`md-hand${glow("hand")}${inReplay ? " md-hand-off" : ""}${easy ? " md-hand-easy" : ""}`} aria-label="Your hand">
+          <div className="md-hand-label" style={{ color: SIDES[viewer].ink }}>
             <b>{SIDES[viewer].name}</b>
             <span title="Cards in your deck">deck {me.deck.length}</span>
             <span title="Cards in your discard pile">discard {me.discard.length}</span>
+            {easy && <span title="Cards played this round">played {me.played.length}</span>}
           </div>
-          {bidCard && <CardFace card={bidCard} side={viewer} dim tag="Your bid" />}
+          {bidCard && <CardFace card={bidCard} side={viewer} dim tag="Your bid" easy={easy} />}
           {hand.map((card) => (
             <CardFace
               key={card.id}
               card={card}
               side={viewer}
               selected={card.id === sel}
+              easy={easy}
               dim={!!lockCard && card.type !== lockCard}
               hint={!!lockCard && card.type === lockCard && card.id !== sel}
               onClick={() => {
@@ -1177,7 +1284,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       {dialog !== null && typeof dialog === "object" && (
         <Modal title="Pinned" onClose={() => setDialog(null)}>
           <p>
-            <b style={{ color: SIDES[dialog.pinned].light }}>{SIDES[dialog.pinned].name}</b> has no {lookName("rifles", dialog.pinned)} on the board.
+            <b style={{ color: SIDES[dialog.pinned].ink }}>{SIDES[dialog.pinned].name}</b> has no {lookName("rifles", dialog.pinned)} on the board.
           </p>
           <ul className="md-bullets">
             <li>At the end of the round a pinned side loses, unless it reached its goal.</li>
@@ -1192,7 +1299,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <span className="md-init-btn md-init-static" style={{ background: SIDES[holder].color }}>
               <FactionMark side={holder} size={22} />
             </span>
-            <b style={{ color: SIDES[holder].light }}>{holder === viewer && mode === "ai" ? "You hold" : `${SIDES[holder].name} holds`} the initiative.</b>
+            <b style={{ color: SIDES[holder].ink }}>{holder === viewer && mode === "ai" ? "You hold" : `${SIDES[holder].name} holds`} the initiative.</b>
           </p>
           <ul className="md-bullets">
             <li>Each round both sides bid one card: the highest initiative number gives orders first.</li>
@@ -1221,7 +1328,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         <div className="md-backdrop md-handover">
           <div className="md-modal">
             <div className="md-modal-body">
-              <h2 style={{ color: SIDES[viewer].light }}>{SIDES[viewer].name}'s turn</h2>
+              <h2 style={{ color: SIDES[viewer].ink }}>{SIDES[viewer].name}'s turn</h2>
               <p>Pass the device to the player of the {SIDES[viewer].full}. {game.phase === "bid" ? "Time to bid for initiative." : "Time to give orders."}</p>
               <button className="md-btn md-primary md-block" onClick={() => { setHandover(viewer); setSel(null); clearChoice(); }}>
                 I lead the {SIDES[viewer].name}: show my hand
@@ -1233,7 +1340,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       {game.phase === "over" && !overSeen && (
         <Modal title={mode === "ai" ? (game.winner === 0 ? "Victory" : "Defeat") : `${SIDES[game.winner!].name} wins`} onClose={() => setOverSeen(true)}>
           <p>
-            Final control: <b style={{ color: SIDES[0].light }}>{SIDES[0].name} {game.players[0].vp}</b> : <b style={{ color: SIDES[1].light }}>{game.players[1].vp} {SIDES[1].name}</b> after {game.round} rounds.
+            Final control: <b style={{ color: SIDES[0].ink }}>{SIDES[0].name} {game.players[0].vp}</b> : <b style={{ color: SIDES[1].ink }}>{game.players[1].vp} {SIDES[1].name}</b> after {game.round} rounds.
           </p>
           <p className="md-muted">{game.log[game.log.length - 1]?.text}</p>
           <div className="md-row">
