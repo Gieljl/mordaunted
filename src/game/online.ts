@@ -218,6 +218,9 @@ export const api = {
   resign: (e: OnlineEntry) => call<MatchView>(`/games/${e.id}/resign`, { token: e.token, body: {} }),
   push: (e: OnlineEntry, subscription: PushSubscriptionJSON) => call<MatchView>(`/games/${e.id}/push`, { token: e.token, body: { subscription } }),
   vapid: () => call<{ publicKey: string | null }>("/vapid"),
+  /** Player feedback: the server turns it into a GitHub issue. */
+  feedback: (input: { kind: string; message: string; context?: Record<string, string | number>; website?: string }) =>
+    call<{ number: number; url: string }>("/feedback", { body: input }),
   /** Every earlier position as this player saw it, for analysis. */
   history: (e: OnlineEntry) => call<{ version: number; steps: GameState[] }>(`/games/${e.id}/history`, { token: e.token }),
 };

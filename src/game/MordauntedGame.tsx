@@ -1,3 +1,4 @@
+import { FeedbackForm, FeedbackIcon } from "./Feedback";
 import * as React from "react";
 import "./mordaunted.css";
 import {
@@ -646,6 +647,7 @@ function Setup({
   const [clock, setClock] = React.useState<Clock>("realtime");
   const [side, setSide] = React.useState<Side | "random">("random");
   const newGameRef = React.useRef<HTMLElement>(null);
+  const [feedback, setFeedback] = React.useState(false);
   // "New online battle" from inside a battle: show the new game area right away.
   React.useEffect(() => {
     if (initialMode === "online") newGameRef.current?.scrollIntoView({ block: "start" });
@@ -749,9 +751,27 @@ function Setup({
         <button className="md-btn md-block" onClick={onExit}>
           ← Back to the homepage
         </button>
+        <p className="md-center">
+          <button className="md-feedback-link" onClick={() => setFeedback(true)}>
+            <FeedbackIcon /> Feedback or found a bug?
+          </button>
+        </p>
       </div>
+      {feedback && (
+        <Modal title="Send feedback" onClose={() => setFeedback(false)}>
+          <FeedbackForm details={{ Screen: "Start", ...deviceDetails() }} onClose={() => setFeedback(false)} />
+        </Modal>
+      )}
     </div>
   );
+}
+
+/** What every feedback report says about the device, besides the game. */
+function deviceDetails(): Record<string, string> {
+  return {
+    Viewport: `${window.innerWidth}×${window.innerHeight}`,
+    Browser: navigator.userAgent,
+  };
 }
 
 // ------------------------------------------------------------ main screen
@@ -766,7 +786,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const [inspect, setInspect] = React.useState<number | null>(null);
   const [drawer, setDrawer] = React.useState(false);
   const [menu, setMenu] = React.useState(false);
-  const [dialog, setDialog] = React.useState<null | "rules" | "new" | "init" | "resign" | "notify" | "battles" | { pinned: Side }>(null);
+  const [dialog, setDialog] = React.useState<null | "rules" | "new" | "init" | "resign" | "notify" | "battles" | "feedback" | { pinned: Side }>(null);
   const [view, setView] = React.useState<View>(loadView);
   const easy = view === "beginner";
   React.useEffect(() => {
@@ -1573,6 +1593,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           <div className="md-menu" onClick={() => setMenu(false)}>
             <button onClick={onExit}>← Back to the homepage</button>
             <button onClick={() => setDialog("rules")}>How to play</button>
+            <button onClick={() => setDialog("feedback")}>Send feedback</button>
             {hasOthers && <button onClick={() => setDialog("battles")}>Your online battles{othersWaiting ? ` (${othersWaiting} waiting)` : ""}</button>}
             {net ? (
               <>
@@ -1803,6 +1824,22 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <li>On a tie, the holder goes first.</li>
             <li>A bid card is discarded; its actions are not used.</li>
           </ul>
+        </Modal>
+      )}
+      {dialog === "feedback" && (
+        <Modal title="Send feedback" onClose={() => setDialog(null)}>
+          <FeedbackForm
+            details={{
+              Screen: "Battle",
+              Mode: net ? `online (${net.view.clock})` : session?.tutorial ? "tutorial" : mode,
+              Battlefield: SCENARIOS.find((x) => x.id === game.scenarioId)?.name ?? game.scenarioId,
+              Round: game.round,
+              Phase: game.phase,
+              View: view,
+              ...deviceDetails(),
+            }}
+            onClose={() => setDialog(null)}
+          />
         </Modal>
       )}
       {dialog === "rules" && (

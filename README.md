@@ -53,7 +53,9 @@ Then start the app against it: `VITE_ONLINE_SERVER=http://127.0.0.1:8787 yarn de
 3. In the GitHub repository settings add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. `.github/workflows/server.yml` then deploys `server/` on every push to `main` that touches it or the engine (or deploy by hand with `yarn --cwd server deploy`).
 4. Add the repository variable `ONLINE_SERVER_URL` with the worker's address (e.g. `https://mordaunted.<account>.workers.dev`) and redeploy the site (the variable is read when the site is built). Without it, the online option is shown as not available.
 
-`server/wrangler.toml` sets the allowed origins (`ALLOWED_ORIGINS`) and the page notifications open (`PLAY_URL`); change them when the site moves to another domain.
+5. For the feedback button: create a fine-grained GitHub token with access to only this repository and the permission *Issues: Read and write*, and store it as the repository secret `FEEDBACK_GITHUB_TOKEN`. The deploy workflow puts it on the worker, which then turns feedback into issues (labelled `bug`, `enhancement` or `question`, at most 5 per player per hour). Without it the button opens GitHub's own new-issue form, filled in, which needs a GitHub account.
+
+`server/wrangler.toml` sets the allowed origins (`ALLOWED_ORIGINS`), the page notifications open (`PLAY_URL`) and the repository feedback goes to (`FEEDBACK_REPO`); change them when the site moves to another domain.
 
 ## Deployment
 
