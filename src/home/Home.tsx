@@ -60,8 +60,8 @@ export function Home() {
           new paths, call up the reserves.
         </p>
         <p>
-          <span className="hm-num">iii.</span> Your banners on the objectives are your score. Hold enough of them at the
-          end of a round and the vale is yours.
+          <span className="hm-num">iii.</span> Your banners on the objectives are your score. Raise enough of them and
+          the vale is yours at once.
         </p>
       </section>
 

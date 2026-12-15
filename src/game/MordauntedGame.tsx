@@ -486,7 +486,6 @@ function Rules() {
       <ol>
         <li><b>Bid.</b> Both players draw 4 cards and secretly bid one. The higher initiative number goes first and takes the initiative (the button in the middle of the top bar, in the holder's colour). On a tie, the holder keeps it and goes first. Bid cards are discarded. In round 1 the token goes to a random player.</li>
         <li><b>Orders.</b> The leader plays all remaining cards one at a time, choosing one action per card (or discarding it, or letting it fall back). Then the other player does the same.</li>
-        <li><b>Check.</b> Your victory points are the values of the objectives you control right now (the numbers on their pennants). If you control the goal (or more) at the end of a round, you win. Otherwise a side with no infantry on the board is pinned and loses (see below). After round {ROUND_CAP} the side controlling the most wins.</li>
       </ol>
       <h3>Cards and units</h3>
       <p>Your host has three companies, A, B and C, each with {KIND_NAME.rifles.toLowerCase()}, {KIND_NAME.pathfinder.toLowerCase()} and {KIND_NAME.heavy.toLowerCase()}, plus one {KIND_NAME.marksman.toLowerCase()}. A unit card orders the matching token on the map. Only infantry can capture objectives. Names are given as Alliance | Shadow.</p>
@@ -508,10 +507,13 @@ function Rules() {
       <h3>Control</h3>
       <p>Capturing an objective raises your banner on it: its pennant takes your colour, you control it and its value counts as your victory points. It stays yours when your units leave. The enemy can take control by capturing the hex with its own infantry, even while your units stand on it: the pennant changes colour and you lose those points. Units may end a move on a hex with enemy units, but not move through it.</p>
       <p>Goals: {SCENARIOS.map((sc) => `on ${sc.name} control ${goalText(sc.id)}`).join("; ")}.</p>
-      <h3>Pinning the enemy</h3>
-      <p>
-        If your opponent has no infantry ({look("rifles")}) on the board at the end of a round, you have pinned the enemy and you win, unless they reached their goal. If both sides are pinned and neither has won, the battle ends: the side with the most victory points wins, and on a tie the holder of the initiative wins. Infantry knocked off the board can still return at the camp through Reinforce before the round ends.
-      </p>
+      <h3>End of the battle</h3>
+      <p>The battle ends in one of two ways:</p>
+      <ul>
+        <li><b>The goal.</b> Your victory points are the values of the objectives you control right now (the numbers on their pennants). As soon as you control the goal or more, you win at once, without completing the round.</li>
+        <li><b>Pinning the enemy.</b> If your opponent has no infantry ({look("rifles")}) on the board at the end of a round, you have pinned the enemy and you win. Infantry knocked off the board can still return at the camp through Reinforce before the round ends. If both sides are pinned, the side with the most victory points wins; on a tie, the holder of the initiative.</li>
+      </ul>
+      <p>Should neither happen, the battle stops after round {ROUND_CAP} and the side controlling the most victory points wins.</p>
       <h3>Paths</h3>
       <p>Scouts ({look("pathfinder")}) move freely. Infantry and archers may only enter hexes on your paths, marked in your colour with boot prints for the {SIDES[0].name} and a jagged spearhead for the {SIDES[1].name}. The hero ({look("marksman")}) does not need a path either, but does not make one. You start with paths on your start hexes, your camp and every hex next to them; every hex your scouts enter (their route included) joins them for good. For each new path marker your scouts place, take 1 Dread from your own supply and put it on your discard pile; if the supply runs short, take as many as are left.</p>
       <h3>Attacks</h3>
@@ -600,7 +602,7 @@ function BattlefieldPicker({ scenario, setScenario }: { scenario: string; setSce
         <MapView state={preview} scenario={sc} targets={[]} targetKind={null} chosenHex={null} focusHex={null} inspectHex={null} onHexTap={() => undefined} />
       </div>
       <p className="md-field-note">
-        {sc.blurb} <span className="md-muted">Control {sc.target} of {totalVp(sc)} VP at the end of a round to win.</span>
+        {sc.blurb} <span className="md-muted">Control {sc.target} of {totalVp(sc)} VP to win.</span>
       </p>
     </div>
   );
@@ -1555,7 +1557,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <FactionMark side={1} size={16} />
           </b>
         </div>
-        <span className="md-round" title={`Round ${shown.round}. Control ${sc.target} of ${totalVp(sc)} victory points at the end of a round to win.`}>
+        <span className="md-round" title={`Round ${shown.round}. Control ${sc.target} of ${totalVp(sc)} victory points to win.`}>
           R{shown.round}
           <small><PennantIcon size={11} /> {sc.target}/{totalVp(sc)}</small>
         </span>
@@ -1784,7 +1786,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <b style={{ color: SIDES[dialog.pinned].ink }}>{SIDES[dialog.pinned].name}</b> has no {lookName("rifles", dialog.pinned)} on the board.
           </p>
           <ul className="md-bullets">
-            <li>At the end of the round a pinned side loses, unless it reached its goal.</li>
+            <li>At the end of the round a pinned side loses.</li>
             <li>Reinforce brings infantry back at the camp before then.</li>
             <li>Both sides pinned: most victory points win; on a tie, the initiative.</li>
           </ul>

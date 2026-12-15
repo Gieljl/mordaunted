@@ -360,7 +360,7 @@ export function newGame(scenarioId: string, seed: number, options: SetupOptions 
   }
   state.initiative = rand(state) < 0.5 ? 0 : 1;
   if (options.initiative !== undefined) state.initiative = options.initiative;
-  log(state, null, `${sc.name}: control ${sc.target} victory points at the end of a round to win.`);
+  log(state, null, `${sc.name}: control ${sc.target} victory points to win.`);
   startRound(state);
   return state;
 }
@@ -479,7 +479,7 @@ export function reinforceable(state: GameState, side: Side, pool?: CardType[]): 
 
 /**
  * Pinned: the side has no infantry (the only units that can capture) on the
- * board. Checked at the end of each round, after the objectives: a pinned side
+ * board. Checked at the end of each round: a pinned side
  * loses, and when both are pinned the most victory points win (the initiative
  * breaks a tie).
  */
@@ -691,6 +691,12 @@ export function applyAction(prev: GameState, action: Action): GameState {
   // A card that falls back goes to the reserve, not to the played pile.
   if (action.act !== "fallback") p.played.push(card);
 
+  // Reaching the goal ends the battle at once, without finishing the round.
+  const target = scenarioOf(state).target;
+  for (const side of [0, 1] as Side[]) {
+    const vp = state.players[side].vp;
+    if (vp >= target) return finish(state, side, `${SIDES[side].name} controls ${vp} victory points, the goal.`);
+  }
   for (const side of [0, 1] as Side[]) {
     if (defeated(state, side)) return finish(state, other(side), `${SIDES[side].name} has no units left.`);
   }
@@ -923,22 +929,17 @@ function updateVp(state: GameState) {
 }
 
 function endRound(state: GameState) {
-  const sc = scenarioOf(state);
   // Cards played this round (bids included) reach the discard pile only now.
   for (const p of state.players) {
     p.discard.push(...p.played);
     p.played = [];
   }
   // No points are scored here: victory points are the objectives a side
-  // controls. A side that still controls the goal at the end of a round wins.
+  // controls, and reaching the goal already ended the battle during play.
   const [a, b] = [state.players[0].vp, state.players[1].vp];
   log(state, null, `End of round ${state.round}: ${SIDES[0].name} controls ${a} VP, ${SIDES[1].name} ${b} VP.`);
   emit(state, { kind: "score", held: [a, b] });
   const leader: Side = a === b ? state.initiative : a > b ? 0 : 1;
-  if (a >= sc.target || b >= sc.target) {
-    finish(state, leader, `${SIDES[leader].name} holds ${Math.max(a, b)} victory points at the end of the round.`);
-    return;
-  }
   // Pinning the enemy: a side with no infantry on the board cannot hold its ground.
   const pin = [isPinned(state, 0), isPinned(state, 1)];
   if (pin[0] && pin[1]) {

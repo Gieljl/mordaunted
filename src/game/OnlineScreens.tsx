@@ -128,7 +128,9 @@ export function Lobby({ entry, view, onView, onLeave }: { entry: OnlineEntry; vi
   const sc = getScenario(view.scenarioId);
   const me = view.names?.[view.side];
   const text = `${me ? `${me} invites you` : "Join me"} for a battle of Mordaunted on ${sc.name} (${CLOCKS[view.clock].name}). You lead the ${SIDES[(1 - view.side) as Side].name}.`;
-  const shareData = url ? { title: "Mordaunted", text, url } : null;
+  // The link goes inside the text, not in a separate url field: many apps (WhatsApp,
+  // Messages, mail) keep only the text of a share and silently drop the url.
+  const shareData = url ? { title: "Mordaunted", text: `${text}\n${url}` } : null;
   // The share sheet only where the browser has one (phones, Safari, Chrome on Windows and macOS).
   const canShare = !!shareData && typeof navigator.share === "function" && (!navigator.canShare || navigator.canShare(shareData));
   const flash = (state: "ok" | "manual") => {
@@ -242,7 +244,7 @@ export function JoinScreen({
             </p>
             <NameField name={name} setName={setName} />
             <p className="md-muted md-note">
-              {CLOCKS[preview.clock].name}: {CLOCKS[preview.clock].text} Control {sc.target} of {totalVp(sc)} VP at the end of a round to win.
+              {CLOCKS[preview.clock].name}: {CLOCKS[preview.clock].text} Control {sc.target} of {totalVp(sc)} VP to win.
             </p>
             <button className="md-btn md-primary md-block" disabled={busy} onClick={onAccept}>
               {busy ? "Joining…" : "Accept and play"}

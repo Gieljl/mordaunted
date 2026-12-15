@@ -403,7 +403,37 @@ describe("mordaunted engine", () => {
     }
   });
 
-  it("a side controlling the goal at the end of a round wins", () => {
+  it("reaching the goal ends the battle at once, in the middle of a round", () => {
+    let s = newGame("riverline", 24);
+    const sc = getScenario("riverline");
+    const objs = Object.keys(sc.objectives).map(Number);
+    // Side 0 already controls objectives just short of the goal; one capture reaches it.
+    const last = objs.reduce((a, b) => (sc.objectives[b] > sc.objectives[a] ? b : a));
+    let held = 0;
+    for (const h of objs) {
+      if (h === last || held + sc.objectives[last] >= sc.target) continue;
+      s.flags[h] = 0;
+      held += sc.objectives[h];
+    }
+    expect(held).toBeLessThan(sc.target);
+    expect(held + sc.objectives[last]).toBeGreaterThanOrEqual(sc.target);
+    s.players[0].vp = held;
+    unitOf(s, 0, "riflesA").hex = last;
+    s.phase = "play";
+    s.active = 0;
+    s.turnsDone = 0;
+    s.players[0].hand = [{ id: 7710, type: "riflesA" }, { id: 7711, type: "static" }];
+    s.players[1].hand = [{ id: 7712, type: "static" }];
+    const round = s.round;
+    s = applyAction(s, { t: "play", side: 0, cardId: 7710, act: "capture" });
+    expect(s.phase).toBe("over");
+    expect(s.winner).toBe(0);
+    expect(s.round).toBe(round);
+    // the rest of the round is not played
+    expect(s.players[0].hand.map((c) => c.id)).toEqual([7711]);
+  });
+
+  it("a side controlling the goal wins", () => {
     let s = newGame("riverline", 23);
     const sc = getScenario("riverline");
     const objs = Object.keys(sc.objectives).map(Number).slice(0, sc.target);

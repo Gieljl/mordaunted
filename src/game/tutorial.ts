@@ -74,7 +74,7 @@ export const TUTORIAL: TutorialStep[] = [
   {
     title: "How you win",
     focus: "score",
-    text: `Hexes with a pennant at the top are objectives; its number is what the objective is worth. Your ${kind("rifles")} capture one by raising your banner on it: the pennant takes your colour. Your victory points are the numbers on the pennants you hold right now: if the enemy captures one back, you lose those points. Control ${goal} at the end of a round and you win. You also win if the enemy has no ${kind("rifles")} left on the board at the end of a round: they are pinned. The bar at the top shows the points, the round and the goal. The button in the middle, in its holder's colour, shows who holds the initiative; tap it for a short explanation.`,
+    text: `Hexes with a pennant at the top are objectives; its number is what the objective is worth. Your ${kind("rifles")} capture one by raising your banner on it: the pennant takes your colour. Your victory points are the numbers on the pennants you hold right now: if the enemy captures one back, you lose those points. Control ${goal} and you win at once, even in the middle of a round. You also win if the enemy has no ${kind("rifles")} left on the board at the end of a round: they are pinned. The bar at the top shows the points, the round and the goal. The button in the middle, in its holder's colour, shows who holds the initiative; tap it for a short explanation.`,
   },
   {
     title: "The map",
