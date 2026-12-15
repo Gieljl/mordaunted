@@ -6,6 +6,8 @@
   --paper: #f1e6c6;
   --desk: #d9c596;
   --ink: #241a10;
+  /* a lighter brown for filled chips and buttons */
+  --bark: #6a5034;
   --faded: #6e5a3c;
   --rubric: #962b1f;
   /* tones between the vellum and the ink: the prompt bar and the map's sheet */
@@ -89,7 +91,7 @@
 .md-root .md-primary {
   padding: 8px 26px 9px;
   border: 0;
-  background: var(--ink);
+  background: var(--bark);
   color: var(--vellum);
   clip-path: var(--banner);
 }
@@ -277,8 +279,8 @@
   font: 600 12.5px var(--book);
 }
 .md-steps .md-step-on {
-  border-color: var(--ink);
-  background: var(--ink);
+  border-color: var(--bark);
+  background: var(--bark);
   color: var(--vellum);
   font-weight: 700;
 }
@@ -369,7 +371,7 @@
   stroke-dasharray: 3 4;
 }
 .md-hl-inspect {
-  stroke: var(--ink) !important;
+  stroke: var(--bark) !important;
   stroke-width: 3 !important;
 }
 .md-hl-chosen {
@@ -435,7 +437,7 @@
   box-shadow: none;
 }
 .md-tools button[aria-pressed="true"] {
-  background: var(--ink);
+  background: var(--bark);
   color: var(--vellum);
 }
 .md-tools-left button:first-child {
@@ -688,7 +690,7 @@
   height: 26px;
   display: grid;
   place-items: center;
-  background: var(--ink);
+  background: var(--bark);
   color: var(--vellum);
   font: 700 15px var(--book);
 }
@@ -716,7 +718,7 @@
 .md-card-tag {
   position: absolute;
   inset: auto 0 0 0;
-  background: var(--ink);
+  background: var(--bark);
   color: var(--vellum);
   font-size: 11px;
   font-style: italic;
@@ -829,7 +831,7 @@
   min-width: 25px;
   height: 25px;
   padding: 0 4px;
-  background: var(--ink);
+  background: var(--bark);
   color: var(--vellum);
   font: 700 15px var(--book);
 }
@@ -840,7 +842,7 @@
   height: 26px;
   margin-left: 10px;
   padding-bottom: 3px;
-  background: var(--ink);
+  background: var(--bark);
   color: var(--vellum);
   font: 700 14px var(--book);
   clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%);
@@ -863,7 +865,7 @@
   padding: 8px 24px 9px;
   border: 0;
   border-radius: 0;
-  background: var(--ink);
+  background: var(--bark);
   color: var(--vellum);
   clip-path: var(--banner);
   text-align: center;
@@ -990,7 +992,7 @@
   text-align: left;
 }
 .md-unit-pick button[aria-pressed="true"] {
-  background: var(--ink);
+  background: var(--bark);
   color: var(--vellum);
 }
 .md-replay {
