@@ -2,7 +2,7 @@
 import { aiAction } from "../../src/game/engine/ai";
 import type { Side } from "../../src/game/engine/data";
 import { mustAct } from "../../src/game/engine/engine";
-import { CLOCK_MS, Match, MatchError, act, addPush, cleanName, createMatch, invitePreview, joinMatch, nextAlarm, notice, resign, sideOf, summaryOf, timeouts, viewOf } from "./match";
+import { CLOCK_MS, Match, MatchError, WARN_BEFORE, act, addPush, cleanName, dueWarnings, historyOf, warningNotice, createMatch, invitePreview, joinMatch, nextAlarm, notice, resign, sideOf, summaryOf, timeouts, viewOf } from "./match";
 
 const T0 = 1_700_000_000_000;
 
@@ -178,5 +178,49 @@ describe("online match", () => {
     resign(a, 1, T0 + 5);
     expect(summaryOf(a, 0)).toMatchObject({ status: "over", won: true, myMove: false });
     expect(summaryOf(b, 1).status).toBe("playing");
+  });
+
+  it("async: warns once when an hour is left, again for the next deadline", () => {
+    const m = started("async");
+    const d = m.deadlines[0]!;
+    expect(nextAlarm(m)).toBe(d - WARN_BEFORE);
+    expect(dueWarnings(m, d - WARN_BEFORE - 1)).toEqual([]);
+    expect(dueWarnings(m, d - WARN_BEFORE).sort()).toEqual([0, 1]);
+    expect(dueWarnings(m, d - 1000)).toEqual([]);
+    expect(nextAlarm(m)).toBe(d);
+    expect(warningNotice(m, 0).title).toBe("One hour left");
+    // A move gives a new deadline and a new warning.
+    act(m, 0, aiAction(m.state, 0)!, d - 1000);
+    act(m, 1, aiAction(m.state, 1)!, d - 900);
+    const leader = m.state.active;
+    expect(m.warned![leader]).toBe(false);
+    expect(dueWarnings(m, m.deadlines[leader]! - WARN_BEFORE)).toEqual([leader]);
+  });
+
+  it("realtime: no hour warning", () => {
+    const m = started("realtime");
+    expect(dueWarnings(m, m.deadlines[0]! - 1000)).toEqual([]);
+    expect(nextAlarm(m)).toBe(m.deadlines[0]);
+  });
+
+  it("rebuilds every earlier position as each side saw it", () => {
+    const m = started("async");
+    let now = T0;
+    for (let i = 0; i < 30 && !m.result; i++) step(m, (now += 1000));
+    const h0 = historyOf(m, 0)!;
+    const h1 = historyOf(m, 1)!;
+    expect(h0.length).toBeGreaterThan(3);
+    expect(h0.length).toBe(h1.length);
+    // The last step is the current position.
+    expect(h0[h0.length - 1].units).toEqual(m.state.units);
+    for (const v of h0) {
+      expect(v.seed).toBe(0);
+      expect(v.log).toEqual([]);
+      expect(v.players[1].hand.every((c) => c.id < 0)).toBe(true);
+    }
+    resign(m, 1, now + 1);
+    const after = historyOf(m, 0)!;
+    expect(after.length).toBe(h0.length + 1);
+    expect(after[after.length - 1].phase).toBe("over");
   });
 });

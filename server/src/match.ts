@@ -15,6 +15,10 @@ export const CLOCK_MS: Record<Clock, number> = {
   async: 24 * 60 * 60 * 1000,
 };
 
+/** Async play warns a player once when this much of their time is left. */
+export const WARN_BEFORE = 60 * 60 * 1000;
+const warns = (m: Match) => CLOCK_MS[m.clock] > 2 * WARN_BEFORE;
+
 /** An invite nobody accepts is thrown away after a week; a finished match after 30 days. */
 export const INVITE_TTL = 7 * 24 * 60 * 60 * 1000;
 export const FINISHED_TTL = 30 * 24 * 60 * 60 * 1000;
@@ -43,6 +47,10 @@ export interface Match {
   deadlines: [number | null, number | null];
   /** Per side: which turn its deadline belongs to ("round:phase"), to know when a new turn starts. */
   turnKeys: [string | null, string | null];
+  /** Per side: the "one hour left" notice for the current deadline has been sent. */
+  warned?: [boolean, boolean];
+  /** Seed of the opening position: with `actions` it rebuilds every earlier position (for analysis). */
+  seed?: number;
   push: [PushSub[], PushSub[]];
   /** How the match ended, once it has. */
   result: null | { winner: Side; by: "victory" | "resign" | "timeout"; at: number };
@@ -122,6 +130,8 @@ export function createMatch(o: CreateOptions): Match {
     actions: [],
     deadlines: [null, null],
     turnKeys: [null, null],
+    warned: [false, false],
+    seed: o.seed,
     push: [[], []],
     result: null,
     updatedAt: o.now,
@@ -185,7 +195,10 @@ function updateClocks(m: Match, actor: Side | null, now: number) {
     const key = `${s.round}:${s.phase}`;
     // A new turn starts the clock afresh. Async play gives a full day for every move.
     const fresh = m.turnKeys[side] !== key || m.deadlines[side] === null || (m.clock === "async" && actor === side);
-    if (fresh) m.deadlines[side] = now + CLOCK_MS[m.clock];
+    if (fresh) {
+      m.deadlines[side] = now + CLOCK_MS[m.clock];
+      (m.warned ??= [false, false])[side] = false;
+    }
     m.turnKeys[side] = key;
   }
 }
@@ -242,9 +255,64 @@ export function timeouts(m: Match, now: number): Side | null {
 export function nextAlarm(m: Match): number {
   if (!m.startedAt) return m.createdAt + INVITE_TTL;
   if (m.result) return m.result.at + FINISHED_TTL;
-  const times = m.deadlines.filter((d): d is number => d !== null);
+  const times: number[] = [];
+  for (const side of [0, 1] as Side[]) {
+    const d = m.deadlines[side];
+    if (d === null) continue;
+    times.push(d);
+    if (warns(m) && !m.warned?.[side]) times.push(d - WARN_BEFORE);
+  }
   // Every live match has a running clock; the fallback only guards against a stuck state.
   return times.length ? Math.min(...times) : m.updatedAt + FINISHED_TTL;
+}
+
+/**
+ * Sides whose clock has less than an hour left and who were not warned yet
+ * (async only). Marks them as warned.
+ */
+export function dueWarnings(m: Match, now: number): Side[] {
+  if (m.result || !m.startedAt || !warns(m)) return [];
+  const due = ([0, 1] as Side[]).filter((s) => {
+    const d = m.deadlines[s];
+    return d !== null && now >= d - WARN_BEFORE && now < d && !m.warned?.[s];
+  });
+  for (const s of due) (m.warned ??= [false, false])[s] = true;
+  return due;
+}
+
+/** The notice for a player with an hour left. */
+export function warningNotice(m: Match, side: Side): { title: string; body: string } {
+  const vs = namesOf(m)[other(side)];
+  return {
+    title: `One hour left${vs ? ` vs ${vs}` : ""}`,
+    body: `${m.state.phase === "bid" ? "Place your bid" : "Give your orders"} within the hour, or you lose the battle on time.`,
+  };
+}
+
+/**
+ * Every earlier position as this side saw it, for analysis: the positions
+ * after each action that changed something on the board. Each is the side's
+ * own view (viewFor), so nothing hidden at the time is revealed. The log is
+ * left out (the live game has it).
+ */
+export function historyOf(m: Match, side: Side): GameState[] | null {
+  if (m.seed === undefined) return null;
+  const steps: GameState[] = [];
+  let s = newGame(m.scenarioId, m.seed);
+  for (const action of m.actions) {
+    s = applyAction(s, action);
+    if (!s.events.length) continue;
+    const v = viewFor(s, side);
+    v.log = [];
+    steps.push(v);
+  }
+  // A resignation or timeout ends the game without an action: show that last position too.
+  if (m.result && m.result.by !== "victory") {
+    const v = viewFor(m.state, side);
+    v.log = [];
+    steps.push(v);
+  }
+  return steps;
 }
 
 /** The match is old enough to delete. */

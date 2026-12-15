@@ -218,6 +218,8 @@ export const api = {
   resign: (e: OnlineEntry) => call<MatchView>(`/games/${e.id}/resign`, { token: e.token, body: {} }),
   push: (e: OnlineEntry, subscription: PushSubscriptionJSON) => call<MatchView>(`/games/${e.id}/push`, { token: e.token, body: { subscription } }),
   vapid: () => call<{ publicKey: string | null }>("/vapid"),
+  /** Every earlier position as this player saw it, for analysis. */
+  history: (e: OnlineEntry) => call<{ version: number; steps: GameState[] }>(`/games/${e.id}/history`, { token: e.token }),
 };
 
 /** Parse "?join=<id>.<key>" from the address bar. */
@@ -366,10 +368,11 @@ export async function reusePush(entry: OnlineEntry): Promise<MatchView | null> {
   return sub ? api.push(entry, sub.toJSON()) : null;
 }
 
-/** Time left as "9:41" or "23 h", for the clock display. */
+/** Time left in whole hours ("23 h"), and as "59:41" once less than an hour is left. */
 export function timeLeft(deadline: number, now: number): string {
   const ms = Math.max(0, deadline - now);
-  if (ms >= 3_600_000) return `${Math.floor(ms / 3_600_000)} h ${Math.floor((ms % 3_600_000) / 60_000)} min`;
+  // Hours are rounded down, so the clock never promises more time than there is.
+  if (ms >= 3_600_000) return `${Math.floor(ms / 3_600_000)} h`;
   const s = Math.ceil(ms / 1000);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
