@@ -7,7 +7,7 @@
   --desk: #d9c596;
   --ink: #241a10;
   /* a lighter brown for filled chips and buttons */
-  --bark: #6a5034;
+  --bark: #5f4730;
   --faded: #6e5a3c;
   --rubric: #962b1f;
   /* tones between the vellum and the ink: the prompt bar and the map's sheet */
@@ -15,7 +15,8 @@
   --umber: #7a6244;
   --display: "Almendra", "Palatino Linotype", Georgia, serif;
   --book: "Brygada 1918", "Palatino Linotype", Georgia, serif;
-  --banner: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%);
+  /* buttons: a plate with cut corners, like the Shadow counters */
+  --banner: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px), 0 7px);
   --texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .1 0 0 0 .1 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
   position: fixed;
   inset: 0;
@@ -848,7 +849,7 @@
   clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%);
 }
 
-/* actions: banner-cut ink buttons, a number chip where it matters */
+/* actions: cut-corner plates, a number chip where it matters */
 .md-opts {
   display: flex;
   flex-wrap: wrap;
@@ -884,7 +885,6 @@
   border: 1px solid var(--ink);
   background: transparent;
   color: var(--ink);
-  clip-path: none;
 }
 .md-root .md-opt-hold:hover {
   background: transparent;
@@ -896,7 +896,6 @@
   border: 1px dashed var(--faded);
   background: transparent;
   color: var(--faded);
-  clip-path: none;
 }
 .md-actchip {
   display: inline-flex;
