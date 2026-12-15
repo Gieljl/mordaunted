@@ -446,15 +446,6 @@ export function MapView(props: MapProps) {
                 <polygon points={hexPoints(x, y, S - 1.5)} className={`md-t-${isRiver(terrain) ? "plains" : terrain}`} />
                 <TerrainArt terrain={isRiver(terrain) ? "plains" : terrain} x={x} y={y} />
                 {isRiver(terrain) && <Stream sc={sc} hex={hex} bridge={terrain === "bridge"} />}
-                {value !== undefined && (
-                  <polygon
-                    points={hexPoints(x, y, S - 5)}
-                    fill="none"
-                    stroke={owner === undefined ? "#3a3526" : SIDES[owner].color}
-                    strokeWidth={owner === undefined ? 2.5 : 5}
-                    strokeDasharray={owner === undefined ? "6 4" : undefined}
-                  />
-                )}
                 {cover > 0 && <CoverShield x={x} y={y} cover={cover} />}
                 {value !== undefined && <Pennant x={x} y={y} value={value} owner={owner} />}
                 {isTarget && (
@@ -466,15 +457,6 @@ export function MapView(props: MapProps) {
                 {hex === focusHex && <polygon points={hexPoints(x, y, S - 3)} className="md-hl md-hl-focus" />}
                 {hex === inspectHex && <polygon points={hexPoints(x, y, S - 3)} className="md-hl md-hl-inspect" />}
                 {hex === chosenHex && <polygon points={hexPoints(x, y, S - 3)} className="md-hl md-hl-chosen" />}
-              </g>
-            );
-          })}
-
-          {spawns.map(([hex, side]) => {
-            const { x, y } = hexCenter(sc, hex);
-            return (
-              <g key={`spawn-${side}`} pointerEvents="none">
-                <polygon points={hexPoints(x, y, S - 7)} fill="none" stroke={SIDES[side].color} strokeWidth="3" strokeDasharray="2 5" strokeLinecap="round" />
               </g>
             );
           })}
