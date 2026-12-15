@@ -42,7 +42,7 @@ export function Home() {
           <a className="hm-btn" href={PLAY}>
             Take the field
           </a>
-          <p className="hm-small">Plays in the browser. Against the computer or a friend on the same screen, with a guided first battle.</p>
+          <p className="hm-small">Plays in the browser. Against the computer, a friend on the same screen or a friend online with an invite link, with a guided first battle.</p>
         </div>
         <div className="hm-hero-crest" aria-hidden="true">
           <MordauntedLogo size={230} />

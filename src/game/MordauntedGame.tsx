@@ -56,8 +56,41 @@ import { aiAction } from "./engine/ai";
 import { FactionMark, Glyph, MordauntedLogo, PennantIcon } from "./Glyph";
 import { MapView } from "./MapView";
 import { TUTORIAL, TutorialStep, cardTypeOf, newTutorialGame } from "./tutorial";
+import {
+  CLOCKS,
+  Clock,
+  LinkStatus,
+  MatchView,
+  OnlineEntry,
+  api,
+  clearUrl,
+  connect,
+  forgetGame,
+  gameFromUrl,
+  inviteFromUrl,
+  listGames,
+  noteView,
+  onlineAvailable,
+  playerName,
+  refreshGames,
+  registerWorker,
+  reusePush,
+  saveGame,
+  setPlayerName,
+  sortGames,
+  timeLeft,
+} from "./online";
+import { JoinScreen, Lobby, OnlineList, OnlineOptions, PushSwitch } from "./OnlineScreens";
 
-type Mode = "ai" | "hotseat";
+type Mode = "ai" | "hotseat" | "online";
+
+/** What starting a battle asks for; clock and side only matter online. */
+interface StartChoice {
+  scenario: string;
+  mode: Mode;
+  clock: Clock;
+  side: Side | "random";
+}
 
 interface Saved {
   mode: Mode;
@@ -536,9 +569,46 @@ function Coach({ step, index, compact, onNext, onSkip, onEnd }: { step: Tutorial
   );
 }
 
-function Setup({ onStart, onTutorial, onExit, canResume, onResume }: { onStart: (scenario: string, mode: Mode) => void; onTutorial: () => void; onExit: () => void; canResume: boolean; onResume: () => void }) {
+function Setup({
+  onStart,
+  onTutorial,
+  onExit,
+  canResume,
+  onResume,
+  online,
+  onOpenOnline,
+  onForgetOnline,
+  busy,
+  error,
+  name,
+  setName,
+  now,
+  initialMode,
+}: {
+  onStart: (choice: StartChoice) => void;
+  onTutorial: () => void;
+  onExit: () => void;
+  canResume: boolean;
+  onResume: () => void;
+  online: OnlineEntry[];
+  onOpenOnline: (e: OnlineEntry) => void;
+  onForgetOnline: (e: OnlineEntry) => void;
+  busy: boolean;
+  error: string | null;
+  name: string;
+  setName: (n: string) => void;
+  now: number;
+  initialMode: Mode;
+}) {
   const [scenario, setScenario] = React.useState(SCENARIOS[0].id);
-  const [mode, setMode] = React.useState<Mode>("ai");
+  const [mode, setMode] = React.useState<Mode>(initialMode);
+  const newOnline = React.useRef<HTMLHeadingElement>(null);
+  // "New online battle" from inside a battle: show the online choices right away.
+  React.useEffect(() => {
+    if (initialMode === "online") newOnline.current?.scrollIntoView({ block: "start" });
+  }, [initialMode]);
+  const [clock, setClock] = React.useState<Clock>("realtime");
+  const [side, setSide] = React.useState<Side | "random">("random");
   return (
     <div className="md-setup">
       <div className="md-setup-card">
@@ -552,6 +622,7 @@ function Setup({ onStart, onTutorial, onExit, canResume, onResume }: { onStart: 
             Continue saved battle
           </button>
         )}
+        <OnlineList games={online} now={now} onOpen={onOpenOnline} onForget={onForgetOnline} />
         <h3>Battlefield</h3>
         <div className="md-choices">
           {SCENARIOS.map((s) => (
@@ -572,13 +643,29 @@ function Setup({ onStart, onTutorial, onExit, canResume, onResume }: { onStart: 
             <b>Pass and play</b>
             <span>Two players share this device: one leads the {SIDES[0].name}, the other the {SIDES[1].name}.</span>
           </button>
-          <button className="md-choice" disabled>
-            <b>Online (coming soon)</b>
-            <span>Turn-based with 1 to 3 days per turn and notifications.</span>
+          <button
+            className={mode === "online" ? "md-choice md-choice-on" : "md-choice"}
+            onClick={() => setMode("online")}
+            aria-pressed={mode === "online"}
+            disabled={!onlineAvailable}
+          >
+            <b>Online: 1 versus 1{onlineAvailable ? "" : " (not available)"}</b>
+            <span>
+              {onlineAvailable
+                ? "Invite a friend with a link and play on your own devices, in realtime or at your own pace."
+                : "Online play needs the Mordaunted server, which is not set up for this site."}
+            </span>
           </button>
         </div>
-        <button className="md-btn md-primary md-block" onClick={() => onStart(scenario, mode)}>
-          {canResume ? "Start new battle" : "Start battle"}
+        {mode === "online" && (
+          <>
+            <span ref={newOnline} />
+            <OnlineOptions clock={clock} setClock={setClock} side={side} setSide={setSide} name={name} setName={setName} />
+          </>
+        )}
+        {error && <p className="md-error">{error}</p>}
+        <button className="md-btn md-primary md-block" disabled={busy} onClick={() => onStart({ scenario, mode, clock, side })}>
+          {mode === "online" ? (busy ? "Creating…" : "Create invite") : canResume ? "Start new battle" : "Start battle"}
         </button>
         <button className="md-btn md-block md-tut-start" onClick={onTutorial}>
           New to Mordaunted? Play the tutorial
@@ -603,7 +690,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const [inspect, setInspect] = React.useState<number | null>(null);
   const [drawer, setDrawer] = React.useState(false);
   const [menu, setMenu] = React.useState(false);
-  const [dialog, setDialog] = React.useState<null | "rules" | "new" | "init" | { pinned: Side }>(null);
+  const [dialog, setDialog] = React.useState<null | "rules" | "new" | "init" | "resign" | "notify" | "battles" | { pinned: Side }>(null);
   const [view, setView] = React.useState<View>(loadView);
   const easy = view === "beginner";
   React.useEffect(() => {
@@ -623,6 +710,185 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   /** Index into the replay steps, or null when playing live. */
   const [replay, setReplay] = React.useState<number | null>(null);
 
+  // ---- online play: the open battle, its live link and this device's list of battles
+  const [net, setNet] = React.useState<{ entry: OnlineEntry; view: MatchView } | null>(null);
+  const [link, setLink] = React.useState<LinkStatus>("connecting");
+  const [onlineList, setOnlineList] = React.useState<OnlineEntry[]>(() => sortGames(listGames()));
+  const [name, setNameState] = React.useState(playerName);
+  const setName = (n: string) => {
+    setNameState(n);
+    setPlayerName(n);
+  };
+  /** The opponent choice the setup screen opens with ("New online battle" opens it on online). */
+  const [startMode, setStartMode] = React.useState<Mode>("ai");
+  const [netBusy, setNetBusy] = React.useState(false);
+  const [netError, setNetError] = React.useState<string | null>(null);
+  const [invite, setInvite] = React.useState(inviteFromUrl);
+  const [invitePreview, setInvitePreview] = React.useState<Awaited<ReturnType<typeof api.preview>> | null>(null);
+  const [now, setNow] = React.useState(Date.now);
+  const errText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
+
+  /** Take a newer view of the open battle (views can arrive by request and by WebSocket). */
+  const takeView = React.useCallback((view: MatchView) => {
+    setNet((prev) => (prev && prev.entry.id === view.id && view.version >= prev.view.version ? { ...prev, view } : prev));
+    noteView(view);
+    setOnlineList(sortGames(listGames()));
+  }, []);
+
+  /** Open another battle from inside one (or from a local game). */
+  const switchTo = (entry: OnlineEntry) => {
+    setDialog(null);
+    setMenu(false);
+    setDrawer(false);
+    void openOnline(entry);
+  };
+
+  const openOnline = React.useCallback(
+    async (entry: OnlineEntry) => {
+      setNetBusy(true);
+      setNetError(null);
+      try {
+        const view = await api.get(entry);
+        noteView(view);
+        setOnlineList(sortGames(listGames()));
+        setNet({ entry, view });
+        setOverSeen(false);
+        setSel(null);
+        setPending(null);
+        setChosenHex(null);
+        setChosenTarget(null);
+        setReinforce(null);
+        setReplay(null);
+        setInSetup(false);
+      } catch (e) {
+        setNetError(errText(e));
+      } finally {
+        setNetBusy(false);
+      }
+    },
+    [],
+  );
+
+  const leaveOnline = () => {
+    setNet(null);
+    setNetError(null);
+    setInSetup(true);
+    setOnlineList(sortGames(listGames()));
+  };
+
+  // The service worker shows notifications; register it early so a tap on one can find the app.
+  React.useEffect(() => {
+    if (onlineAvailable) registerWorker()?.catch(() => undefined);
+  }, []);
+
+  // Opened from a notification (?game=…): go straight to that battle.
+  React.useEffect(() => {
+    const id = gameFromUrl();
+    if (!id) return;
+    clearUrl();
+    const entry = listGames().find((e) => e.id === id);
+    if (entry) void openOnline(entry);
+  }, [openOnline]);
+
+  // Opened from an invite link (?join=…): look the invite up.
+  React.useEffect(() => {
+    if (!invite) return;
+    const mine = listGames().find((e) => e.id === invite.id);
+    if (mine) {
+      // Our own invite, or one already accepted on this device.
+      clearUrl();
+      setInvite(null);
+      void openOnline(mine);
+      return;
+    }
+    setNetError(null);
+    api.preview(invite.id, invite.invite).then(setInvitePreview, (e) => setNetError(errText(e)));
+  }, [invite, openOnline]);
+
+  // Live link to the open battle.
+  const netKey = net ? `${net.entry.id}:${net.entry.token}` : null;
+  React.useEffect(() => {
+    if (!net) return;
+    return connect(net.entry, takeView, setLink);
+    // Reconnect only when another battle is opened.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [netKey, takeView]);
+
+  // The clocks tick once a second, for the open battle and the list of battles.
+  const ticking = onlineAvailable && (!!net || onlineList.some((e) => e.myMove && e.deadline));
+  React.useEffect(() => {
+    if (!ticking) return;
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, [ticking]);
+
+  // All of this device's battles are checked in one request: on start, every
+  // 30 seconds while the app is on screen, and when it comes back on screen.
+  // That keeps "your move" in the list right while another battle is open.
+  const haveOnline = onlineList.length > 0;
+  React.useEffect(() => {
+    if (!onlineAvailable || !haveOnline) return;
+    let stop = false;
+    const refresh = () => {
+      if (document.visibilityState !== "visible") return;
+      refreshGames().then((list) => !stop && setOnlineList(list), () => undefined);
+    };
+    refresh();
+    const t = window.setInterval(refresh, 30_000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      stop = true;
+      window.clearInterval(t);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [haveOnline, inSetup]);
+
+  const createOnline = async (choice: StartChoice) => {
+    setNetBusy(true);
+    setNetError(null);
+    try {
+      const res = await api.create(choice.scenario, choice.clock, choice.side, name);
+      const entry: OnlineEntry = { id: res.id, token: res.token, side: res.side, scenarioId: choice.scenario, clock: choice.clock, invite: res.invite, createdAt: Date.now(), status: "waiting" };
+      saveGame(entry);
+      setOnlineList(sortGames(listGames()));
+      // This browser may already have notifications on for another battle.
+      const withPush = await reusePush(entry).catch(() => null);
+      setNet({ entry, view: withPush ?? res.view });
+      setOverSeen(false);
+      setInSetup(false);
+    } catch (e) {
+      setNetError(errText(e));
+    } finally {
+      setNetBusy(false);
+    }
+  };
+
+  const acceptInvite = async () => {
+    if (!invite || !invitePreview) return;
+    setNetBusy(true);
+    setNetError(null);
+    try {
+      const res = await api.join(invite.id, invite.invite, name);
+      const entry: OnlineEntry = { id: invite.id, token: res.token, side: res.side, scenarioId: invitePreview.scenarioId, clock: invitePreview.clock, createdAt: Date.now(), status: "playing" };
+      saveGame(entry);
+      noteView(res.view);
+      setOnlineList(sortGames(listGames()));
+      clearUrl();
+      setInvite(null);
+      setInvitePreview(null);
+      const withPush = await reusePush(entry).catch(() => null);
+      setNet({ entry, view: withPush ?? res.view });
+      setOverSeen(false);
+      setSel(null);
+      setReplay(null);
+      setInSetup(false);
+    } catch (e) {
+      setNetError(errText(e));
+    } finally {
+      setNetBusy(false);
+    }
+  };
+
   React.useEffect(() => {
     try {
       if (saved) localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
@@ -640,6 +906,23 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   };
 
   const dispatch = (action: Action) => {
+    if (net) {
+      // Online: the server checks the action and answers with the new view.
+      const entry = net.entry;
+      setNetBusy(true);
+      setNetError(null);
+      api
+        .act(entry, action)
+        .then(takeView, (e) => {
+          setNetError(errText(e));
+          api.get(entry).then(takeView, () => undefined);
+        })
+        .finally(() => setNetBusy(false));
+      setSel(null);
+      clearChoice();
+      setInspect(null);
+      return;
+    }
     setSaved((prev) => {
       if (!prev) return prev;
       try {
@@ -653,8 +936,10 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     setInspect(null);
   };
 
-  const game = saved?.game ?? null;
-  const mode = saved?.mode ?? "ai";
+  // An open online battle is shown like a saved one, without its history.
+  const session: Saved | null = net ? { mode: "online", start: net.view.game, actions: [], game: net.view.game } : saved;
+  const game = session?.game ?? null;
+  const mode = session?.mode ?? "ai";
 
   // Computer opponent: bids at once (hidden), then plays one order at a time
   // with a pause so the player can follow what happens.
@@ -679,20 +964,20 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   // Replay: the engine is deterministic, so every earlier position can be
   // rebuilt from the start state and the list of actions.
   const replaySteps = React.useMemo(() => {
-    if (replay === null || !saved) return [];
+    if (replay === null || !session) return [];
     const steps: GameState[] = [];
-    let s = saved.start;
-    for (const action of saved.actions) {
+    let s = session.start;
+    for (const action of session.actions) {
       s = applyAction(s, action);
       if (s.events.length) steps.push(s);
     }
     return steps;
-  }, [replay, saved]);
+  }, [replay, session]);
 
   // Tutorial: move on once the player did what the step asks, or the game got there.
   React.useEffect(() => {
     const tut = saved?.tutorial;
-    if (!saved || !tut || inSetup) return;
+    if (!saved || !tut || inSetup || net) return;
     const step = TUTORIAL[tut.step];
     if (!step || !(step.expect || step.when)) return;
     const fresh = saved.actions.slice(tut.mark);
@@ -700,16 +985,61 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     if (did || step.when?.(saved.game)) {
       setSaved((prev) => (prev?.tutorial ? { ...prev, tutorial: { step: prev.tutorial.step + 1, mark: prev.actions.length } } : prev));
     }
-  }, [saved, inSetup]);
+  }, [saved, inSetup, net]);
 
-  if (!game || !saved || inSetup) {
+  if (invite && !net) {
+    return (
+      <div className="md-root">
+        <JoinScreen
+          preview={invitePreview}
+          error={netError}
+          busy={netBusy}
+          name={name}
+          setName={setName}
+          onAccept={acceptInvite}
+          onCancel={() => {
+            clearUrl();
+            setInvite(null);
+            setInvitePreview(null);
+            setNetError(null);
+          }}
+        />
+      </div>
+    );
+  }
+
+  if (net && net.view.status === "waiting") {
+    return (
+      <div className="md-root">
+        <Lobby entry={net.entry} view={net.view} onView={takeView} onLeave={leaveOnline} />
+      </div>
+    );
+  }
+
+  if (!game || !session || inSetup) {
     return (
       <div className="md-root">
         <Setup
-          canResume={!!game && game.phase !== "over"}
-          onResume={() => setInSetup(false)}
+          online={onlineList}
+          onOpenOnline={(entry) => void openOnline(entry)}
+          onForgetOnline={(entry) => {
+            forgetGame(entry.id);
+            setOnlineList(sortGames(listGames()));
+          }}
+          busy={netBusy}
+          error={netError}
+          name={name}
+          setName={setName}
+          now={now}
+          initialMode={startMode}
+          canResume={!!saved && saved.game.phase !== "over"}
+          onResume={() => {
+            setNet(null);
+            setInSetup(false);
+          }}
           onExit={onExit}
           onTutorial={() => {
+            setNet(null);
             const start = newTutorialGame();
             setSaved({ mode: "ai", start, actions: [], game: start, tutorial: { step: 0, mark: 0 } });
             setReplay(null);
@@ -718,7 +1048,12 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             clearChoice();
             setInSetup(false);
           }}
-          onStart={(scenario, m) => {
+          onStart={({ scenario, mode: m, clock, side }) => {
+            if (m === "online") {
+              void createOnline({ scenario, mode: m, clock, side });
+              return;
+            }
+            setNet(null);
             const start = newGame(scenario, (Math.random() * 2 ** 31) | 0);
             setSaved({ mode: m, start, actions: [], game: start });
             setReplay(null);
@@ -733,23 +1068,28 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     );
   }
 
-  const live = saved.game;
+  const live = session.game;
   const inReplay = replay !== null && replaySteps.length > 0;
   const replayIndex = inReplay ? Math.min(replay!, replaySteps.length - 1) : 0;
   const shown = inReplay ? replaySteps[replayIndex] : live;
   const sc = getScenario(game.scenarioId);
-  const viewer: Side =
-    mode === "ai" ? 0 : game.phase === "bid" ? (game.bidReady[0] ? 1 : 0) : game.phase === "play" ? game.active : handover;
+  const viewer: Side = net
+    ? net.view.side
+    : mode === "ai" ? 0 : game.phase === "bid" ? (game.bidReady[0] ? 1 : 0) : game.phase === "play" ? game.active : handover;
+  /** Other online battles waiting for my move. */
+  const othersWaiting = onlineList.filter((e) => e.myMove && !e.gone && e.id !== net?.entry.id).length;
+  /** Other online battles to switch to (the one on screen does not count). */
+  const hasOthers = onlineList.some((e) => e.id !== net?.entry.id);
   const needHandover = mode === "hotseat" && game.phase !== "over" && handover !== viewer;
   const me = game.players[viewer];
   const foe = other(viewer);
-  const myTurn = game.phase === "bid" ? !game.bidReady[viewer] : game.phase === "play" && game.active === viewer;
+  const myTurn = (game.phase === "bid" ? !game.bidReady[viewer] : game.phase === "play" && game.active === viewer) && !(net && netBusy);
   const hand = me.hand;
   const selCard = hand.find((c) => c.id === sel) ?? null;
   const selDef = selCard ? cardDef(selCard.type, viewer) : null;
   const selUnit = selCard && selDef!.role === "unit" ? unitOf(game, viewer, selCard.type as UnitId) : null;
   // Tutorial: the step may ask for one card and certain actions only.
-  const tutIndex = saved.tutorial?.step ?? TUTORIAL.length;
+  const tutIndex = session.tutorial?.step ?? TUTORIAL.length;
   const tutStep = !inReplay && game.phase !== "over" ? TUTORIAL[tutIndex] : undefined;
   const lockCard = tutStep?.card && hand.some((c) => c.type === tutStep.card) ? tutStep.card : null;
   const glow = (part: TutorialStep["focus"]) => (tutStep?.focus === part ? " md-tut-glow" : "");
@@ -810,6 +1150,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   let prompt: string;
   if (inReplay) prompt = easy ? `Replay: step ${replayIndex + 1} of ${replaySteps.length} · round ${shown.round}` : `Replay · round ${shown.round}`;
   else if (game.phase === "over") prompt = easy ? `${SIDES[game.winner!].name} wins the battle.` : `${SIDES[game.winner!].name} wins`;
+  else if (net && netBusy) prompt = easy ? "Sending your orders…" : "Sending…";
   else if (game.phase === "bid") prompt = myTurn ? (easy ? "Pick one card to bid for initiative" : "Bid a card") : easy ? "Waiting for the enemy bid…" : "Enemy is bidding…";
   else if (!myTurn) prompt = easy ? `${SIDES[game.active].name} is giving orders…` : `${SIDES[game.active].name} gives orders…`;
   else if (pending && chosenHex === null) prompt = easy ? `${pending.spec.name}: tap a highlighted hex` : `${pending.spec.name}: tap a hex`;
@@ -1110,11 +1451,30 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           R{shown.round}
           <small><PennantIcon size={11} /> {sc.target}/{totalVp(sc)}</small>
         </span>
+        {hasOthers && (
+          <button
+            className="md-btn md-battles-btn"
+            onClick={() => setDialog("battles")}
+            aria-label={`Online battles${othersWaiting ? `, ${othersWaiting} waiting for your move` : ""}`}
+            title="Your online battles"
+          >
+            ⚔{othersWaiting > 0 && <span className="md-badge">{othersWaiting}</span>}
+          </button>
+        )}
         {menu && (
           <div className="md-menu" onClick={() => setMenu(false)}>
             <button onClick={onExit}>← Back to the homepage</button>
             <button onClick={() => setDialog("rules")}>How to play</button>
-            <button onClick={() => setDialog("new")}>New battle</button>
+            {hasOthers && <button onClick={() => setDialog("battles")}>Your online battles{othersWaiting ? ` (${othersWaiting} waiting)` : ""}</button>}
+            {net ? (
+              <>
+                <button onClick={leaveOnline}>Back to the menu</button>
+                <button onClick={() => setDialog("notify")}>Notifications</button>
+                {net.view.status === "playing" && <button onClick={() => setDialog("resign")}>Yield the field (resign)</button>}
+              </>
+            ) : (
+              <button onClick={() => setDialog("new")}>New battle</button>
+            )}
           </div>
         )}
       </header>
@@ -1126,6 +1486,24 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           ))}
         </ol>
         <p aria-live="polite">{prompt}</p>
+        {net && net.view.status === "playing" && (
+          <div className="md-clock" role="timer">
+            {([viewer, foe] as Side[]).map((side) => {
+              const d = net.view.deadlines[side];
+              if (d === null) return null;
+              const short = d - now < (net.view.clock === "realtime" ? 60_000 : 3_600_000);
+              return (
+                <span key={side} className={short ? "md-clock-run md-clock-short" : "md-clock-run"} title={side === viewer ? "Time left for your move" : "Time left for the enemy's move"}>
+                  <b style={{ color: SIDES[side].ink }}>{side === viewer ? "You" : net.view.names?.[side] ?? SIDES[side].name}</b> ⏳ {timeLeft(d, now)}
+                </span>
+              );
+            })}
+            <span className="md-muted">
+              {net.view.names?.[foe] ? `vs ${net.view.names[foe]} · ` : ""}
+              {CLOCKS[net.view.clock].name} · {link === "live" ? "● live" : link === "connecting" ? "connecting…" : "offline, retrying…"}
+            </span>
+          </div>
+        )}
       </div>
 
       <main className={`md-main${glow("map")}`}>
@@ -1145,6 +1523,12 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           </div>
         )}
         {inspectBox}
+        {net && netError && (
+          <div className="md-net-error" role="alert">
+            {netError}
+            <button className="md-icon" onClick={() => setNetError(null)} aria-label="Dismiss">✕</button>
+          </div>
+        )}
         <div className={`md-tools md-tools-left${glow("tools")}`}>
           <button onClick={() => setDrawer(true)} aria-label="Forces">
             <FactionMark side={viewer} size={18} />
@@ -1161,7 +1545,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           </button>
         </div>
         <div className={`md-tools${glow("tools")}`}>
-          <button
+          {!net && <button
             onClick={() => {
               setSel(null);
               clearChoice();
@@ -1169,13 +1553,13 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               setLogOpen(false);
               setReplay(inReplay ? null : Number.MAX_SAFE_INTEGER);
             }}
-            disabled={!saved.actions.length}
+            disabled={!session.actions.length}
             aria-pressed={inReplay}
             aria-label={inReplay ? "Back to the game" : "Replay earlier actions"}
           >
             <span className="md-tool-ico">⟲</span>
             {inReplay ? "Live" : "Replay"}
-          </button>
+          </button>}
           <button
             onClick={() => {
               setSel(null);
@@ -1326,6 +1710,58 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           </div>
         </Modal>
       )}
+      {dialog === "resign" && net && (
+        <Modal title="Yield the field?" onClose={() => setDialog(null)}>
+          <p>Your opponent wins the battle at once.</p>
+          <div className="md-row">
+            <button className="md-btn" onClick={() => setDialog(null)}>Fight on</button>
+            <button
+              className="md-btn md-primary"
+              onClick={() => {
+                setDialog(null);
+                api.resign(net.entry).then(takeView, (e) => setNetError(errText(e)));
+              }}
+            >
+              Resign
+            </button>
+          </div>
+        </Modal>
+      )}
+      {dialog === "battles" && (
+        <Modal title="Your online battles" onClose={() => setDialog(null)}>
+          <p className="md-muted">Every invite is a battle of its own: play several at once, with different people. A tap opens one; this battle keeps running.</p>
+          <OnlineList
+            games={onlineList}
+            now={now}
+            current={net?.entry.id}
+            title="Battles"
+            onOpen={switchTo}
+            onForget={(entry) => {
+              forgetGame(entry.id);
+              setOnlineList(sortGames(listGames()));
+            }}
+          />
+          {netError && <p className="md-error">{netError}</p>}
+          <div className="md-row">
+            <button
+              className="md-btn md-primary"
+              onClick={() => {
+                setDialog(null);
+                setStartMode("online");
+                leaveOnline();
+              }}
+            >
+              New online battle
+            </button>
+          </div>
+        </Modal>
+      )}
+      {dialog === "notify" && net && (
+        <Modal title="Notifications" onClose={() => setDialog(null)}>
+          <p className="md-muted">When the app is closed, a notification tells you that your opponent has moved and when it is your turn.</p>
+          <PushSwitch entry={net.entry} view={net.view} onView={takeView} />
+        </Modal>
+      )}
       {needHandover && (
         <div className="md-backdrop md-handover">
           <div className="md-modal">
@@ -1340,16 +1776,22 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         </div>
       )}
       {game.phase === "over" && !overSeen && (
-        <Modal title={mode === "ai" ? (game.winner === 0 ? "Victory" : "Defeat") : `${SIDES[game.winner!].name} wins`} onClose={() => setOverSeen(true)}>
+        <Modal title={mode === "ai" || net ? (game.winner === viewer ? "Victory" : "Defeat") : `${SIDES[game.winner!].name} wins`} onClose={() => setOverSeen(true)}>
           <p>
             Final control: <b style={{ color: SIDES[0].ink }}>{SIDES[0].name} {game.players[0].vp}</b> : <b style={{ color: SIDES[1].ink }}>{game.players[1].vp} {SIDES[1].name}</b> after {game.round} rounds.
           </p>
           <p className="md-muted">{game.log[game.log.length - 1]?.text}</p>
           <div className="md-row">
             <button className="md-btn" onClick={onExit}>Homepage</button>
-            <button className="md-btn md-primary" onClick={() => { setSaved(null); localStorage.removeItem(STORAGE_KEY); setInSetup(true); }}>
-              New battle
-            </button>
+            {net ? (
+              <button className="md-btn md-primary" onClick={leaveOnline}>
+                To the menu
+              </button>
+            ) : (
+              <button className="md-btn md-primary" onClick={() => { setSaved(null); localStorage.removeItem(STORAGE_KEY); setInSetup(true); }}>
+                New battle
+              </button>
+            )}
           </div>
         </Modal>
       )}

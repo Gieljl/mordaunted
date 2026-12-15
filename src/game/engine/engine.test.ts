@@ -148,7 +148,15 @@ describe("mordaunted engine", () => {
     const s = newGame("crossroads", 3);
     const v = viewFor(s, 0);
     expect(v.players[0].hand).toEqual(s.players[0].hand);
-    expect(v.players[1].hand.every((c) => c.type === "static")).toBe(true);
+    expect(v.players[1].hand).toHaveLength(s.players[1].hand.length);
+    expect(v.players[1].hand.every((c) => c.id < 0)).toBe(true);
+    expect(v.seed).toBe(0);
+    // Card counts stay public, the bid included.
+    const bid = s.players[1].hand[0];
+    const after = applyAction(s, { t: "bid", side: 1, cardId: bid.id });
+    const v2 = viewFor(after, 0);
+    expect(v2.bids[1]).toBeNull();
+    for (const type of CARD_TYPES) expect(strength(v2, 1, type)).toBe(strength(after, 1, type));
   });
 
   it("a unit taking cover can only regroup", () => {

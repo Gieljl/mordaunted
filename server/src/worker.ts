@@ -1,0 +1,339 @@
+// Mordaunted online server: a Cloudflare Worker with one Durable Object per
+// match. The Durable Object keeps the full game state (with the hidden hands
+// and the seed), checks every action with the same rules engine as the app,
+// sends each player only their own view, runs the clocks with an alarm and
+// sends a push notification when a player's app is closed.
+//
+// Routes (JSON; the player token goes in "Authorization: Bearer <token>"):
+//   GET  /vapid                      { publicKey } for push subscriptions
+//   POST /games                      { scenarioId, clock, side, name } → { id, token, side, invite, view }
+//   POST /games/status               { games: [{ id, token }] } → { games: [summary | { id, error }] }
+//                                    the state of all of a player's battles in one request
+//   GET  /games/:id/invite/:key      what the invite is for (and who sent it), before accepting it
+//   POST /games/:id/join             { invite, name } → { token, side, view }
+//   GET  /games/:id/summary          → summary
+//   GET  /games/:id                  → view
+//   POST /games/:id/action           { action } → view
+//   POST /games/:id/resign           → view
+//   POST /games/:id/push             { subscription } → view
+//   GET  /games/:id/ws?token=…       WebSocket: { type: "view", view } on every change;
+//                                    send { type: "visible", visible } when the app is shown or hidden
+
+import { DurableObject } from "cloudflare:workers";
+import type { Side } from "../../src/game/engine/data";
+import {
+  Clock,
+  Match,
+  MatchError,
+  act,
+  addPush,
+  callOf,
+  createMatch,
+  dropPush,
+  expired,
+  invitePreview,
+  joinMatch,
+  nextAlarm,
+  notice,
+  resign,
+  sideOf,
+  summaryOf,
+  timeouts,
+  viewOf,
+} from "./match";
+import { Vapid, sendPush } from "./webpush";
+
+export interface Env {
+  GAMES: DurableObjectNamespace<GameRoom>;
+  VAPID_PUBLIC_KEY: string;
+  VAPID_PRIVATE_KEY: string;
+  /** mailto: or https: contact for push services. */
+  VAPID_SUBJECT: string;
+  /** Comma-separated origins allowed to call the API, or "*". */
+  ALLOWED_ORIGINS: string;
+  /** Where the game is played, for links in notifications, e.g. https://example.github.io/mordaunted/play/ */
+  PLAY_URL: string;
+}
+
+const randomId = (bytes: number) => {
+  const b = crypto.getRandomValues(new Uint8Array(bytes));
+  return btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+};
+
+const json = (data: unknown, status = 200) =>
+  new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
+
+const fail = (e: unknown) => {
+  if (e instanceof MatchError) return json({ error: e.message }, e.status);
+  console.error(e);
+  return json({ error: "Something went wrong on the server." }, 500);
+};
+
+const bearer = (req: Request) => req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ?? null;
+
+async function body<T>(req: Request): Promise<T> {
+  try {
+    return (await req.json()) as T;
+  } catch {
+    throw new MatchError("Expected a JSON body.");
+  }
+}
+
+// ------------------------------------------------------------------ worker
+
+/** Ask each match a player is in for its summary, at most 50 at once. */
+async function statuses(req: Request, env: Env) {
+  const { games } = await body<{ games?: Array<{ id?: unknown; token?: unknown }> }>(req);
+  if (!Array.isArray(games) || games.length > 50) throw new MatchError("Expected a list of at most 50 battles.");
+  return Promise.all(
+    games.map(async ({ id, token }) => {
+      if (typeof id !== "string" || typeof token !== "string" || !/^[A-Za-z0-9_-]{6,32}$/.test(id)) return { id, error: "Not found.", status: 404 };
+      const stub = env.GAMES.get(env.GAMES.idFromName(id));
+      const res = await stub.fetch(new Request("https://room/summary", { headers: { Authorization: `Bearer ${token}` } }));
+      const data = (await res.json()) as Record<string, unknown>;
+      return res.ok ? data : { id, error: data.error ?? "Not found.", status: res.status };
+    }),
+  );
+}
+
+function cors(req: Request, env: Env, res: Response): Response {
+  const origin = req.headers.get("Origin");
+  const allowed = (env.ALLOWED_ORIGINS || "*").split(",").map((s) => s.trim());
+  if (res.status === 101) return res;
+  const out = new Response(res.body, res);
+  if (allowed.includes("*")) out.headers.set("Access-Control-Allow-Origin", "*");
+  else if (origin && allowed.includes(origin)) {
+    out.headers.set("Access-Control-Allow-Origin", origin);
+    out.headers.set("Vary", "Origin");
+  }
+  out.headers.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  out.headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  out.headers.set("Access-Control-Max-Age", "86400");
+  return out;
+}
+
+export default {
+  async fetch(req: Request, env: Env): Promise<Response> {
+    if (req.method === "OPTIONS") return cors(req, env, new Response(null, { status: 204 }));
+    const url = new URL(req.url);
+    const parts = url.pathname.split("/").filter(Boolean);
+    try {
+      if (parts.length === 1 && parts[0] === "vapid" && req.method === "GET") {
+        return cors(req, env, json({ publicKey: env.VAPID_PUBLIC_KEY || null }));
+      }
+      if (parts[0] !== "games") return cors(req, env, json({ error: "Not found." }, 404));
+      if (parts.length === 2 && parts[1] === "status" && req.method === "POST") {
+        return cors(req, env, json({ games: await statuses(req, env) }));
+      }
+      // A new match gets a fresh id; everything else goes to the match's own object.
+      const id = parts.length === 1 && req.method === "POST" ? randomId(9) : parts[1];
+      if (!id || !/^[A-Za-z0-9_-]{6,32}$/.test(id)) return cors(req, env, json({ error: "Not found." }, 404));
+      const stub = env.GAMES.get(env.GAMES.idFromName(id));
+      const inner = new URL(req.url);
+      inner.pathname = parts.length === 1 ? `/create/${id}` : "/" + parts.slice(2).join("/");
+      return cors(req, env, await stub.fetch(new Request(inner, req)));
+    } catch (e) {
+      return cors(req, env, fail(e));
+    }
+  },
+} satisfies ExportedHandler<Env>;
+
+// ------------------------------------------------------------------ match room
+
+interface SocketInfo {
+  side: Side;
+  visible: boolean;
+}
+
+export class GameRoom extends DurableObject<Env> {
+  private match: Match | null | undefined;
+
+  private async load(): Promise<Match> {
+    if (this.match === undefined) this.match = (await this.ctx.storage.get<Match>("match")) ?? null;
+    if (!this.match) throw new MatchError("This battle does not exist (any more).", 404);
+    return this.match;
+  }
+
+  private async save(m: Match) {
+    this.match = m;
+    await this.ctx.storage.put("match", m);
+    await this.ctx.storage.setAlarm(nextAlarm(m));
+  }
+
+  private get vapid(): Vapid | null {
+    const { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT } = this.env;
+    if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) return null;
+    return { publicKey: VAPID_PUBLIC_KEY, privateKey: VAPID_PRIVATE_KEY, subject: VAPID_SUBJECT || "mailto:mordaunted@example.com" };
+  }
+
+  /** Send both players their new view over their open connections. */
+  private broadcast(m: Match) {
+    for (const ws of this.ctx.getWebSockets()) {
+      const info = ws.deserializeAttachment() as SocketInfo | null;
+      if (!info) continue;
+      try {
+        ws.send(JSON.stringify({ type: "view", view: viewOf(m, info.side) }));
+      } catch {
+        /* closed meanwhile */
+      }
+    }
+  }
+
+  /** Is the app open and on screen for this side right now? */
+  private watching(side: Side): boolean {
+    return this.ctx.getWebSockets(String(side)).some((ws) => (ws.deserializeAttachment() as SocketInfo | null)?.visible);
+  }
+
+  /** Tell `side` what happened, by push, unless they are watching already. */
+  private async notify(m: Match, side: Side, text: { title: string; body: string }) {
+    const vapid = this.vapid;
+    if (!vapid || !m.push[side].length || this.watching(side)) return;
+    const { title, body } = text;
+    const base = this.env.PLAY_URL || "/";
+    const msg = { title, body, url: `${base}${base.includes("?") ? "&" : "?"}game=${m.id}`, tag: `mordaunted-${m.id}` };
+    let gone = false;
+    await Promise.all(
+      m.push[side].map(async (sub) => {
+        try {
+          if ((await sendPush(vapid, sub, msg)) === "gone") {
+            dropPush(m, sub.endpoint);
+            gone = true;
+          }
+        } catch (e) {
+          console.error("push failed", e);
+        }
+      }),
+    );
+    if (gone) await this.save(m);
+  }
+
+  /** Save, update both players and notify whoever did not cause the change. */
+  private async changed(m: Match, before: Match["state"], actor: Side | null, text?: { title: string; body: string }) {
+    await this.save(m);
+    this.broadcast(m);
+    const targets = ([0, 1] as Side[]).filter((s) => s !== actor && m.tokens[s]);
+    this.ctx.waitUntil(Promise.all(targets.map((s) => this.notify(m, s, text ?? notice(m, s, before)))));
+  }
+
+  async fetch(req: Request): Promise<Response> {
+    const url = new URL(req.url);
+    const parts = url.pathname.split("/").filter(Boolean);
+    const now = Date.now();
+    try {
+      // New match.
+      if (parts[0] === "create" && req.method === "POST") {
+        if (await this.ctx.storage.get("match")) throw new MatchError("Please try again.", 409);
+        const o = await body<{ scenarioId: string; clock: Clock; side: Side | "random"; name?: string }>(req);
+        const hostSide: Side = o.side === 0 || o.side === 1 ? o.side : Math.random() < 0.5 ? 0 : 1;
+        const token = randomId(24);
+        const invite = randomId(12);
+        const m = createMatch({
+          id: parts[1],
+          scenarioId: o.scenarioId,
+          clock: o.clock,
+          hostSide,
+          hostToken: token,
+          hostName: o.name,
+          invite,
+          seed: crypto.getRandomValues(new Uint32Array(1))[0] | 0,
+          now,
+        });
+        await this.save(m);
+        return json({ id: m.id, token, side: hostSide, invite, view: viewOf(m, hostSide) });
+      }
+
+      const m = await this.load();
+      const before = m.state;
+
+      // A clock may have run out since the last alarm (alarms can be a little late).
+      const late = timeouts(m, now);
+      if (late !== null) await this.changed(m, before, null);
+
+      if (parts[0] === "invite" && req.method === "GET") return json(invitePreview(m, parts[1] ?? ""));
+
+      if (parts[0] === "join" && req.method === "POST") {
+        const { invite, name } = await body<{ invite: string; name?: string }>(req);
+        const token = randomId(24);
+        const side = joinMatch(m, invite, token, now, name);
+        await this.changed(m, m.state, side, {
+          title: `${m.names[side] ?? "Your opponent"} has joined`,
+          body: `The battle begins: ${callOf(m, side)} accepted your invite. Place your bid.`,
+        });
+        return json({ token, side, view: viewOf(m, side) });
+      }
+
+      if (parts[0] === "ws") {
+        if (req.headers.get("Upgrade") !== "websocket") throw new MatchError("Expected a WebSocket.", 426);
+        const side = sideOf(m, url.searchParams.get("token"));
+        const pair = new WebSocketPair();
+        this.ctx.acceptWebSocket(pair[1], [String(side)]);
+        pair[1].serializeAttachment({ side, visible: true } satisfies SocketInfo);
+        pair[1].send(JSON.stringify({ type: "view", view: viewOf(m, side) }));
+        return new Response(null, { status: 101, webSocket: pair[0] });
+      }
+
+      const side = sideOf(m, bearer(req));
+      if (parts.length === 0 && req.method === "GET") return json(viewOf(m, side));
+      if (parts[0] === "summary" && req.method === "GET") return json(summaryOf(m, side));
+      if (parts[0] === "action" && req.method === "POST") {
+        const { action } = await body<{ action: Parameters<typeof act>[2] }>(req);
+        act(m, side, action, now);
+        await this.changed(m, before, side);
+        return json(viewOf(m, side));
+      }
+      if (parts[0] === "resign" && req.method === "POST") {
+        resign(m, side, now);
+        await this.changed(m, before, side);
+        return json(viewOf(m, side));
+      }
+      if (parts[0] === "push" && req.method === "POST") {
+        const { subscription } = await body<{ subscription: Parameters<typeof addPush>[2] }>(req);
+        addPush(m, side, subscription);
+        await this.save(m);
+        return json(viewOf(m, side));
+      }
+      throw new MatchError("Not found.", 404);
+    } catch (e) {
+      return fail(e);
+    }
+  }
+
+  async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer) {
+    const info = ws.deserializeAttachment() as SocketInfo | null;
+    if (!info || typeof message !== "string") return;
+    try {
+      const msg = JSON.parse(message) as { type?: string; visible?: boolean };
+      if (msg.type === "visible") ws.serializeAttachment({ ...info, visible: !!msg.visible });
+      else if (msg.type === "ping") ws.send(JSON.stringify({ type: "pong" }));
+    } catch {
+      /* ignore malformed messages */
+    }
+  }
+
+  async webSocketClose(ws: WebSocket, code: number) {
+    try {
+      ws.close(code === 1005 || code === 1006 ? 1000 : code);
+    } catch {
+      /* already closed */
+    }
+  }
+
+  async alarm() {
+    let m: Match;
+    try {
+      m = await this.load();
+    } catch {
+      return;
+    }
+    const now = Date.now();
+    if (expired(m, now)) {
+      for (const ws of this.ctx.getWebSockets()) ws.close(1000, "expired");
+      this.match = null;
+      await this.ctx.storage.deleteAll();
+      return;
+    }
+    const before = m.state;
+    if (timeouts(m, now) !== null) await this.changed(m, before, null);
+    else await this.ctx.storage.setAlarm(nextAlarm(m));
+  }
+}

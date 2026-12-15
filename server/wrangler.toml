@@ -1,0 +1,20 @@
+# Mordaunted online server. Deploy with `yarn deploy` (see README.md).
+name = "mordaunted"
+main = "src/worker.ts"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Origins allowed to call the API: the GitHub Pages site and local development.
+ALLOWED_ORIGINS = "https://gieljl.github.io,http://localhost:5173,http://localhost:4173"
+# Opened when a notification is tapped.
+PLAY_URL = "https://gieljl.github.io/mordaunted/play/"
+VAPID_SUBJECT = "https://gieljl.github.io/mordaunted/"
+# VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY are secrets: `wrangler secret put …`.
+
+[[durable_objects.bindings]]
+name = "GAMES"
+class_name = "GameRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["GameRoom"]

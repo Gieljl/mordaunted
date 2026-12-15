@@ -37,6 +37,9 @@ jobs:
       - name: Typecheck
         run: yarn typecheck
 
+      - name: Typecheck the online server
+        run: yarn --cwd server install --frozen-lockfile && yarn --cwd server typecheck
+
       - name: Run tests
         run: yarn test --run
         env:
@@ -73,6 +76,8 @@ jobs:
         env:
           # "/mordaunted/" on gieljl.github.io, "/" once a custom domain is set.
           BASE_PATH: ${{ steps.pages.outputs.base_path }}/
+          # Address of the online server (server/). Without it, online play is shown as not available.
+          VITE_ONLINE_SERVER: ${{ vars.ONLINE_SERVER_URL }}
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

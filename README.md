@@ -11,6 +11,9 @@ Play it at **https://gieljl.github.io/mordaunted/**.
 | `index.html`, `src/home/` | The homepage |
 | `play/index.html`, `src/game/` | The game: React UI, map and tutorial |
 | `src/game/engine/` | Rules engine (pure reducer, seeded RNG), card data, faction themes and the computer opponent |
+| `src/game/online.ts`, `src/game/OnlineScreens.tsx` | Online play in the app: invites, live link, clocks, push notifications |
+| `public/sw.js`, `public/manifest.webmanifest` | Service worker that shows notifications; web app manifest (Add to Home Screen) |
+| `server/` | Online server: a Cloudflare Worker with one Durable Object per match |
 
 ```sh
 yarn install
@@ -18,6 +21,39 @@ yarn dev        # local server
 yarn test       # unit tests (vitest)
 yarn build      # typecheck and build into dist/
 ```
+
+## Online play (1 versus 1)
+
+The host picks a battlefield, a clock and a side, and gets an invite link. Whoever opens the link and accepts it plays the other side. There are no accounts: each player gets a secret token, kept in that browser's localStorage.
+
+- **Realtime**: at most 10 minutes for each turn (a bid, or all of a round's orders).
+- **Async**: up to 24 hours for each move.
+
+A player whose clock runs out loses the battle; a player can also resign.
+
+You can have several battles running at once, with different people: every invite is a battle of its own. Players give a name (stored on the device, no account) so the list shows who each battle is against. The menu lists all battles with *your move* first and the time you have left; inside a battle the ⚔ button (with a badge for other battles waiting on you) switches straight to another one. The app checks all battles in one request (`POST /games/status`) every 30 seconds while it is on screen, and notifications name the opponent (“Your turn vs Anna”). The server keeps the full game state, checks every action with the same rules engine (`src/game/engine/`) and sends each player only their own view (`viewFor`): the enemy's hand, deck order, pending bid and the random seed stay on the server. Updates arrive over a WebSocket while the app is open. When a player's app is closed or in the background, the server sends a Web Push notification once the opponent has moved. On iPhone and iPad, web push only works after *Add to Home Screen*.
+
+Matches are stored in the Durable Object; an invite nobody accepts is deleted after 7 days, a finished match after 30 days.
+
+### Running it locally
+
+```sh
+cd server
+yarn install
+yarn vapid-keys > .dev.vars   # VAPID keys for push notifications
+yarn dev                      # http://127.0.0.1:8787
+```
+
+Then start the app against it: `VITE_ONLINE_SERVER=http://127.0.0.1:8787 yarn dev`, and open http://localhost:5173/mordaunted/play/ in two browsers.
+
+### Deploying the server
+
+1. Create a Cloudflare account (the free plan includes Durable Objects) and an API token with the *Edit Cloudflare Workers* template.
+2. Generate VAPID keys once with `yarn --cwd server vapid-keys` and store them: `npx wrangler secret put VAPID_PUBLIC_KEY` and `npx wrangler secret put VAPID_PRIVATE_KEY` (run in `server/`). Keep the same keys afterwards, or existing notification subscriptions stop working.
+3. In the GitHub repository settings add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. `.github/workflows/server.yml` then deploys `server/` on every push to `main` that touches it or the engine (or deploy by hand with `yarn --cwd server deploy`).
+4. Add the repository variable `ONLINE_SERVER_URL` with the worker's address (e.g. `https://mordaunted.<account>.workers.dev`) and redeploy the site. Without it, the online option is shown as not available.
+
+`server/wrangler.toml` sets the allowed origins (`ALLOWED_ORIGINS`) and the page notifications open (`PLAY_URL`); change them when the site moves to another domain.
 
 ## Deployment
 

@@ -1,0 +1,182 @@
+// @vitest-environment node
+import { aiAction } from "../../src/game/engine/ai";
+import type { Side } from "../../src/game/engine/data";
+import { mustAct } from "../../src/game/engine/engine";
+import { CLOCK_MS, Match, MatchError, act, addPush, cleanName, createMatch, invitePreview, joinMatch, nextAlarm, notice, resign, sideOf, summaryOf, timeouts, viewOf } from "./match";
+
+const T0 = 1_700_000_000_000;
+
+const fresh = (clock: "realtime" | "async" = "realtime", hostSide: Side = 0): Match =>
+  createMatch({ id: "abcdef", scenarioId: "crossroads", clock, hostSide, hostToken: "host", invite: "inv", seed: 42, now: T0 });
+
+const started = (clock: "realtime" | "async" = "realtime") => {
+  const m = fresh(clock);
+  joinMatch(m, "inv", "guest", T0);
+  return m;
+};
+
+/** Let the computer play one action for whichever side must act. */
+const step = (m: Match, now: number): Side => {
+  const side: Side = mustAct(m.state, 0) ? 0 : 1;
+  act(m, side, aiAction(m.state, side)!, now);
+  return side;
+};
+
+describe("online match", () => {
+  it("waits for the guest, then starts both bid clocks", () => {
+    const m = fresh();
+    expect(viewOf(m, 0).status).toBe("waiting");
+    expect(() => act(m, 0, aiAction(m.state, 0)!, T0)).toThrow(MatchError);
+    expect(joinMatch(m, "inv", "guest", T0 + 5)).toBe(1);
+    expect(m.deadlines).toEqual([T0 + 5 + CLOCK_MS.realtime, T0 + 5 + CLOCK_MS.realtime]);
+    expect(viewOf(m, 1).status).toBe("playing");
+  });
+
+  it("uses an invite only once and knows players by their token", () => {
+    const m = started();
+    expect(() => joinMatch(m, "inv", "intruder", T0)).toThrow(/already been used/);
+    expect(sideOf(m, "host")).toBe(0);
+    expect(sideOf(m, "guest")).toBe(1);
+    expect(() => sideOf(m, "nope")).toThrow(MatchError);
+    expect(() => sideOf(m, null)).toThrow(MatchError);
+  });
+
+  it("the host may play either side", () => {
+    const m = fresh("async", 1);
+    expect(joinMatch(m, "inv", "guest", T0)).toBe(0);
+    expect(sideOf(m, "host")).toBe(1);
+  });
+
+  it("refuses moves for the other army or out of turn", () => {
+    const m = started();
+    const bid = aiAction(m.state, 1)!;
+    expect(() => act(m, 0, bid, T0)).toThrow(/not your army/);
+    act(m, 1, bid, T0);
+    expect(() => act(m, 1, bid, T0)).toThrow(MatchError);
+  });
+
+  it("hides the opponent's hand and the seed", () => {
+    const m = started();
+    const v = viewOf(m, 0).game;
+    expect(v.seed).toBe(0);
+    expect(v.players[1].hand.every((c) => c.id < 0)).toBe(true);
+    expect(v.players[0].hand).toEqual(m.state.players[0].hand);
+  });
+
+  it("realtime: one clock per turn, not per card", () => {
+    const m = started("realtime");
+    let now = T0;
+    // Both bid; the leader's order clock starts when the orders begin.
+    step(m, (now += 1000));
+    step(m, (now += 1000));
+    expect(m.state.phase).toBe("play");
+    const leader = m.state.active;
+    const start = m.deadlines[leader]!;
+    expect(start).toBe(now + CLOCK_MS.realtime);
+    expect(m.deadlines[leader === 0 ? 1 : 0]).toBeNull();
+    step(m, (now += 60_000));
+    if (m.state.phase === "play" && m.state.active === leader) expect(m.deadlines[leader]).toBe(start);
+  });
+
+  it("async: a full day for every move", () => {
+    const m = started("async");
+    let now = T0;
+    step(m, (now += 1000));
+    step(m, (now += 1000));
+    const leader = m.state.active;
+    step(m, (now += 3_600_000));
+    if (m.state.phase === "play" && m.state.active === leader) expect(m.deadlines[leader]).toBe(now + CLOCK_MS.async);
+  });
+
+  it("a player whose clock runs out loses", () => {
+    const m = started("realtime");
+    act(m, 0, aiAction(m.state, 0)!, T0 + 1000);
+    expect(nextAlarm(m)).toBe(T0 + CLOCK_MS.realtime);
+    expect(timeouts(m, T0 + CLOCK_MS.realtime - 1)).toBeNull();
+    expect(timeouts(m, T0 + CLOCK_MS.realtime)).toBe(1);
+    expect(m.state.phase).toBe("over");
+    expect(m.result).toMatchObject({ winner: 0, by: "timeout" });
+    expect(m.deadlines).toEqual([null, null]);
+    expect(notice(m, 0, m.state).title).toBe("Victory!");
+    expect(() => act(m, 1, aiAction(m.state, 1) ?? ({} as never), T0)).toThrow(MatchError);
+  });
+
+  it("a move after the deadline is refused", () => {
+    const m = started("realtime");
+    expect(() => act(m, 0, aiAction(m.state, 0)!, T0 + CLOCK_MS.realtime + 1)).toThrow(/over|Time/);
+    expect(m.result?.by).toBe("timeout");
+  });
+
+  it("resigning hands the win to the opponent", () => {
+    const m = started();
+    resign(m, 1, T0 + 10);
+    expect(m.result).toMatchObject({ winner: 0, by: "resign" });
+    expect(m.state.winner).toBe(0);
+  });
+
+  it("plays a whole battle to the end", () => {
+    const m = started("async");
+    let now = T0;
+    for (let i = 0; i < 5000 && !m.result; i++) step(m, (now += 1000));
+    expect(m.result?.by).toBe("victory");
+    expect(m.actions.length).toBeGreaterThan(10);
+  });
+
+  it("tells the opponent when it is their turn", () => {
+    const m = started();
+    const before = m.state;
+    act(m, 0, aiAction(m.state, 0)!, T0 + 1);
+    expect(notice(m, 1, before)).toMatchObject({ title: expect.stringContaining("moved"), body: expect.stringContaining("bid") });
+    const before2 = m.state;
+    act(m, 1, aiAction(m.state, 1)!, T0 + 2);
+    const leader = m.state.active;
+    if (leader === 0) expect(notice(m, 0, before2).title).toBe("Your turn");
+  });
+
+  it("keeps valid push subscriptions only", () => {
+    const m = started();
+    expect(() => addPush(m, 0, { endpoint: "http://x", keys: { p256dh: "a", auth: "b" } })).toThrow(MatchError);
+    addPush(m, 0, { endpoint: "https://push.example/1", keys: { p256dh: "a", auth: "b" } });
+    addPush(m, 0, { endpoint: "https://push.example/1", keys: { p256dh: "a", auth: "c" } });
+    expect(m.push[0]).toHaveLength(1);
+    expect(viewOf(m, 0).push).toBe(true);
+    expect(viewOf(m, 1).push).toBe(false);
+  });
+
+  it("names the players, cleaned up", () => {
+    expect(cleanName("  Jan \n de  Vries <b> ")).toBe("Jan de Vries b");
+    expect(cleanName("   ")).toBeNull();
+    expect(cleanName(42)).toBeNull();
+    expect(cleanName("x".repeat(40))).toHaveLength(24);
+    const m = createMatch({ id: "named1", scenarioId: "crossroads", clock: "async", hostSide: 1, hostToken: "h", hostName: "Anna", invite: "inv", seed: 1, now: T0 });
+    expect(invitePreview(m, "inv")).toMatchObject({ side: 0, host: "Anna" });
+    joinMatch(m, "inv", "g", T0, "Bram");
+    expect(viewOf(m, 0).names).toEqual(["Bram", "Anna"]);
+    expect(summaryOf(m, 0).opponent).toBe("Anna");
+    expect(summaryOf(m, 1).opponent).toBe("Bram");
+    const before = m.state;
+    const side: Side = m.state.bidReady[0] ? 1 : 0;
+    act(m, 0, aiAction(m.state, 0)!, T0 + 1);
+    expect(side).toBe(0);
+    expect(notice(m, 1, before).title).toBe("Bram (Alliance) moved");
+    resign(m, 0, T0 + 2);
+    expect(notice(m, 1, m.state)).toMatchObject({ title: "Victory vs Bram!", body: "Bram (Alliance) yielded the field." });
+  });
+
+  it("keeps several matches apart and sums each one up", () => {
+    const a = started("realtime");
+    const b = createMatch({ id: "second", scenarioId: "riverline", clock: "async", hostSide: 0, hostToken: "host", invite: "inv2", seed: 7, now: T0 });
+    // The same host token in another match means nothing there until it is that match's token.
+    expect(summaryOf(b, 0)).toMatchObject({ status: "waiting", myMove: false, deadline: null, opponent: null });
+    joinMatch(b, "inv2", "other-guest", T0);
+    act(a, 0, aiAction(a.state, 0)!, T0 + 1);
+    expect(summaryOf(a, 0)).toMatchObject({ status: "playing", myMove: false, deadline: null });
+    expect(summaryOf(a, 1)).toMatchObject({ myMove: true, deadline: T0 + CLOCK_MS.realtime });
+    expect(summaryOf(b, 0)).toMatchObject({ myMove: true, deadline: T0 + CLOCK_MS.async });
+    expect(sideOf(b, "other-guest")).toBe(1);
+    expect(() => sideOf(b, "guest")).toThrow(MatchError);
+    resign(a, 1, T0 + 5);
+    expect(summaryOf(a, 0)).toMatchObject({ status: "over", won: true, myMove: false });
+    expect(summaryOf(b, 1).status).toBe("playing");
+  });
+});

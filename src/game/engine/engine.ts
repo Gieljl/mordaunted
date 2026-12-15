@@ -971,20 +971,45 @@ function finish(state: GameState, winner: Side, text: string): GameState {
   return state;
 }
 
+/**
+ * End the game in favour of the other side without playing on: used online
+ * when a player resigns or lets the clock run out.
+ */
+export function concede(prev: GameState, side: Side, text: string): GameState {
+  const state: GameState = JSON.parse(JSON.stringify(prev));
+  if (state.phase === "over") return state;
+  state.events = [];
+  emit(state, { kind: "other", side, text });
+  return finish(state, other(side), text);
+}
+
+/** Does this side have to act now: bid, or give orders? */
+export function mustAct(state: GameState, side: Side): boolean {
+  if (state.phase === "bid") return !state.bidReady[side];
+  return state.phase === "play" && state.active === side;
+}
+
 // ---------------------------------------------------------------- views
 
 /**
  * What one side is allowed to know. An online server sends this instead of
- * the full state: the opponent's hand, deck order and pending bid are hidden.
+ * the full state. How many cards of each type the enemy still has is public
+ * (the dots under its tokens), but not which of them are in its hand, the
+ * order of its deck or its pending bid: those cards are pooled, sorted by
+ * type and renumbered. The seed is removed, so the future cannot be computed.
  */
 export function viewFor(state: GameState, side: Side): GameState {
   const view: GameState = JSON.parse(JSON.stringify(state));
   const foe = other(side);
-  const hidden = (cards: Card[]): Card[] => cards.map((c) => ({ id: c.id, type: "static" as CardType }));
-  view.players[foe].hand = hidden(view.players[foe].hand);
-  view.players[foe].deck = hidden(view.players[foe].deck);
+  const p = view.players[foe];
+  const pool = [...p.hand, ...p.deck, ...(view.bids[foe] ? [view.bids[foe]!] : [])]
+    .map((c) => c.type)
+    .sort((a, b) => CARD_TYPES.indexOf(a) - CARD_TYPES.indexOf(b))
+    .map((type, i): Card => ({ id: -1 - i, type }));
+  p.hand = pool.slice(0, p.hand.length);
+  p.deck = pool.slice(p.hand.length);
+  view.bids[foe] = null;
   view.players[side].deck = [...view.players[side].deck].sort((x, y) => x.id - y.id);
-  if (view.bids[foe]) view.bids[foe] = { id: view.bids[foe]!.id, type: "static" };
   view.seed = 0;
   return view;
 }
