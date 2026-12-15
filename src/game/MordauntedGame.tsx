@@ -1084,7 +1084,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       <header className="md-top">
         <button className="md-icon md-menu-btn" onClick={() => setMenu((m) => !m)} aria-label="Menu" aria-expanded={menu}>☰</button>
         <div className={`md-score${glow("score")}`} aria-label="Victory points">
-          <b className="md-score-side" style={{ color: SIDES[0].ink }}>
+          <b className="md-score-side" style={{ color: SIDES[0].light }}>
             <FactionMark side={0} size={16} />
             <span className="md-score-name">{SIDES[0].name}</span> {shown.players[0].vp}
             {pinnedTag(0)}
@@ -1098,7 +1098,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           >
             <FactionMark side={holder} size={22} />
           </button>
-          <b className="md-score-side" style={{ color: SIDES[1].ink }}>
+          <b className="md-score-side" style={{ color: SIDES[1].light }}>
             {pinnedTag(1)}
             {shown.players[1].vp} <span className="md-score-name">{SIDES[1].name}</span>
             <FactionMark side={1} size={16} />
@@ -1227,7 +1227,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           />
         )}
         <div className={`md-hand${glow("hand")}${inReplay ? " md-hand-off" : ""}${easy ? " md-hand-easy" : ""}`} aria-label="Your hand">
-          <div className="md-hand-label" style={{ color: SIDES[viewer].ink }}>
+          <div className="md-hand-label" style={{ color: SIDES[viewer].light }}>
             <b>{SIDES[viewer].name}</b>
             <span title="Cards in your deck">deck {me.deck.length}</span>
             <span title="Cards in your discard pile">discard {me.discard.length}</span>

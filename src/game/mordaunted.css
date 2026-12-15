@@ -8,6 +8,10 @@
   --ink: #241a10;
   --faded: #6e5a3c;
   --rubric: #962b1f;
+  /* two tones between the vellum and the ink, for the bars around the map */
+  --tan: #b59b6b;
+  --umber: #5e4932;
+  --on-umber: #e9dcb8;
   --display: "Almendra", "Palatino Linotype", Georgia, serif;
   --book: "Brygada 1918", "Palatino Linotype", Georgia, serif;
   --banner: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%);
@@ -141,11 +145,22 @@
 .md-top {
   grid-area: top;
   position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 6px 8px;
   border-bottom: 1px solid var(--ink);
+  background-color: var(--umber);
+  background-image: var(--texture);
+  color: var(--on-umber);
+}
+.md-top .md-icon {
+  border-color: #e9dcb880;
+}
+.md-top .md-icon:hover:not(:disabled) {
+  color: #fff;
+  border-color: var(--on-umber);
 }
 .md-score {
   flex: 1;
@@ -160,9 +175,10 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font: 700 19px/1 var(--display);
+  font: 700 19px/1 var(--book);
 }
 .md-score-name {
+  font-family: var(--display);
   font-size: inherit;
 }
 .md-root .md-init-btn {
@@ -185,10 +201,10 @@
   flex-direction: column;
   align-items: center;
   min-width: 40px;
-  font: 700 16px/1.05 var(--display);
+  font: 700 15px/1.1 var(--book);
 }
 .md-round small {
-  color: var(--faded);
+  color: #cdb990;
   font: italic 12px var(--book);
 }
 /* pinned: a side with no infantry on the board */
@@ -243,6 +259,8 @@
   gap: 12px;
   padding: 6px 10px;
   border-bottom: 1px solid var(--ink);
+  background-color: var(--tan);
+  background-image: var(--texture);
 }
 .md-prompt-me {
   border-bottom: 3px solid var(--side);
@@ -251,7 +269,7 @@
   font: 700 18px/1.2 var(--display);
 }
 .md-prompt:not(.md-prompt-me) p {
-  color: var(--faded);
+  color: #46361f;
 }
 .md-steps {
   display: flex;
@@ -263,9 +281,9 @@
 }
 .md-steps li {
   padding: 1px 8px 2px;
-  border: 1px solid var(--faded);
-  color: var(--faded);
-  font: 13px var(--display);
+  border: 1px solid #46361f99;
+  color: #46361f;
+  font: 600 12.5px var(--book);
 }
 .md-steps .md-step-on {
   border-color: var(--ink);
@@ -320,10 +338,9 @@
   opacity: 0.8;
   pointer-events: none;
 }
-.md-cover,
-.md-obj {
-  font: 800 9.5px var(--book);
-  fill: #fff;
+.md-cover {
+  font: 700 9.5px var(--book);
+  fill: var(--ink);
   pointer-events: none;
 }
 .md-pin {
@@ -494,7 +511,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font: 700 18px var(--display);
+  font: 700 17px var(--book);
 }
 .md-dice {
   display: inline-flex;
@@ -595,7 +612,7 @@
   grid-area: bottom;
   min-width: 0;
   border-top: 1px solid var(--ink);
-  background-color: var(--desk);
+  background-color: var(--umber);
   background-image: var(--texture);
 }
 .md-hand {
@@ -621,12 +638,13 @@
   font: 700 16px var(--display);
 }
 .md-hand-label span {
-  color: var(--faded);
+  color: #cdb990;
   font-style: italic;
 }
-.md-hand-empty {
+.md-root .md-hand-empty {
   align-self: center;
   padding: 20px 0;
+  color: #cdb990;
   font-style: italic;
 }
 .md-card {
@@ -644,7 +662,7 @@
   border-top: 5px solid var(--side);
   border-radius: 0;
   background: #f6edd2;
-  box-shadow: 0 2px 5px #3b2a1440;
+  box-shadow: 0 2px 6px #1a120a66;
   transition: transform 0.12s, box-shadow 0.12s;
 }
 .md-root .md-card {
@@ -675,7 +693,7 @@
   place-items: center;
   background: var(--ink);
   color: var(--vellum);
-  font: 700 16px var(--display);
+  font: 700 15px var(--book);
 }
 .md-card-glyph {
   position: absolute;
@@ -816,7 +834,7 @@
   padding: 0 4px;
   background: var(--ink);
   color: var(--vellum);
-  font: 700 16px var(--display);
+  font: 700 15px var(--book);
 }
 .md-shieldbox {
   display: inline-grid;
@@ -827,7 +845,7 @@
   padding-bottom: 3px;
   background: var(--ink);
   color: var(--vellum);
-  font: 700 15px var(--display);
+  font: 700 14px var(--book);
   clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%);
 }
 
@@ -988,7 +1006,7 @@
 .md-replay p {
   flex: 1 0 100%;
   text-align: center;
-  font: 700 18px var(--display);
+  font: 600 17px var(--book);
 }
 .md-replay .md-icon {
   width: 46px;
@@ -1272,7 +1290,7 @@
 .md-stepper b {
   min-width: 18px;
   text-align: center;
-  font: 700 20px var(--display);
+  font: 700 18px var(--book);
 }
 
 /* ---------- setup: a page like the homepage, set flush left */

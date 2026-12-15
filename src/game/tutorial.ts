@@ -74,12 +74,12 @@ export const TUTORIAL: TutorialStep[] = [
   {
     title: "How you win",
     focus: "score",
-    text: `Hexes with a ★ are objectives. Your ${kind("rifles")} capture one by raising your banner on it. Your victory points are the ★ values of the objectives you control right now: if the enemy captures one back, you lose those points. Control ${goal} at the end of a round and you win. You also win if the enemy has no ${kind("rifles")} left on the board at the end of a round: they are pinned. The bar at the top shows the points, the round and the goal. The button in the middle, in its holder's colour, shows who holds the initiative; tap it for a short explanation.`,
+    text: `Hexes with gilded stars at the top are objectives, worth one victory point per star; the stars take the colour of whoever controls them. Your ${kind("rifles")} capture one by raising your banner on it. Your victory points are the stars of the objectives you control right now: if the enemy captures one back, you lose those points. Control ${goal} at the end of a round and you win. You also win if the enemy has no ${kind("rifles")} left on the board at the end of a round: they are pinned. The bar at the top shows the points, the round and the goal. The button in the middle, in its holder's colour, shows who holds the initiative; tap it for a short explanation.`,
   },
   {
     title: "The map",
     focus: "map",
-    text: `A +1 or +2 badge on a hex is cover: units standing there are harder to hit. The tent at your edge of the map is your camp, where units return to the board. Tap any hex to see what is on it; drag and pinch (or use the + and − buttons) to zoom.`,
+    text: `A small shield with +1 or +2 at the bottom of a hex is cover: units standing there are harder to hit. The tent at your edge of the map is your camp, where units return to the board. Tap any hex to see what is on it; drag and pinch (or use the + and − buttons) to zoom.`,
   },
   {
     title: "Your host",

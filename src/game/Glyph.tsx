@@ -257,9 +257,9 @@ export function FactionMark({ side, size = 20 }: { side: Side; size?: number }) 
 }
 
 /** Path mark: a hex the side's scouts have opened for its other units (boot prints or a jagged spearhead). */
-export function PathMark({ x, y, side, color, title }: { x: number; y: number; side: Side; color: string; title: string }) {
+export function PathMark({ x, y, side, color, title, scale = 1 }: { x: number; y: number; side: Side; color: string; title: string; scale?: number }) {
   return (
-    <g transform={`translate(${x} ${y}) scale(0.8)`} pointerEvents="none">
+    <g transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(0.8 * scale).toFixed(3)})`} pointerEvents="none">
       <title>{title}</title>
       <circle r="7.5" fill={color} stroke="#10130f" strokeWidth="1.5" />
       {side === 0 ? (
