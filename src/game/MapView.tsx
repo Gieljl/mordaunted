@@ -8,8 +8,8 @@ const S = 40;
 const HEX_W = Math.sqrt(3) * S;
 const PAD = 6;
 
-/** Unit tokens: a parchment counter, 40 across, with a thin rim in the side's colour and a fine inner line. */
-const RIM = 2;
+/** Unit tokens: a parchment counter, 40 across, with a rim in the side's colour. */
+const RIM = 3.2;
 const TOKEN_R = 19.9 - RIM / 2;
 const TOKEN_H = 18.9 - RIM / 2;
 const INNER_R = TOKEN_R - RIM / 2 - 2.4;
@@ -18,7 +18,7 @@ const INNER_H = TOKEN_H - RIM / 2 - 2.4;
 const chamfer = (h: number, c: number) => `M${-h + c} ${-h}H${h - c}L${h} ${-h + c}V${h - c}L${h - c} ${h}H${-h + c}L${-h} ${h - c}V${-h + c}Z`;
 /** The armour shield on a token (the tile's cover shield at 60%). */
 const ARMOUR_SHIELD = "M-3.6 -3Q-1.44 -3.18 0 -4.02Q1.44 -3.18 3.6 -3V-0.18C3.6 2.16 1.98 3.36 0 4.02C-1.98 3.36 -3.6 2.16 -3.6 -0.18Z";
-/** One dot per card, strung along the bottom of the token's inner line. */
+/** One dot per card, in an arc (or row) just inside the bottom of the rim. */
 function cardDots(side: Side, n: number): [number, number][] {
   return Array.from({ length: n }, (_, i) => {
     const off = i - (n - 1) / 2;
@@ -278,8 +278,7 @@ function Pennant({ x, y, value, owner }: { x: number; y: number; value: number; 
         strokeWidth="1"
         strokeLinejoin="round"
       />
-      <path d="M-6 -5.6H6" stroke={held ? "#ffffff" : "#5b4a31"} strokeWidth="0.7" opacity="0.55" />
-      <text y="2.4" textAnchor="middle" className="md-obj" fill={held ? "#fff" : "#2b1f12"}>
+      <text y="1.7" textAnchor="middle" className="md-obj" fill={held ? "#fff" : "#2b1f12"}>
         {value}
       </text>
     </g>
@@ -559,12 +558,10 @@ export function MapView(props: MapProps) {
                   {u.side === 0 ? (
                     <>
                       <circle r={TOKEN_R} fill={VELLUM} stroke={side.color} strokeWidth={RIM} />
-                      <circle r={INNER_R} fill="none" stroke={side.color} strokeWidth="0.7" opacity="0.55" />
                     </>
                   ) : (
                     <>
                       <path d={chamfer(TOKEN_H, 5)} fill={VELLUM} stroke={side.color} strokeWidth={RIM} strokeLinejoin="round" />
-                      <path d={chamfer(INNER_H, 3.6)} fill="none" stroke={side.color} strokeWidth="0.7" opacity="0.55" />
                     </>
                   )}
                   {/* The emblem on the top half; company letter and armour below. */}
@@ -585,9 +582,9 @@ export function MapView(props: MapProps) {
                       {ARMOR[u.id]}
                     </text>
                   </g>
-                  {/* One dot per card, strung along the inner line at the bottom. */}
+                  {/* One dot per card, just inside the bottom of the rim. */}
                   {cardDots(u.side, n).map(([cx, cy], i) => (
-                    <circle key={i} cx={cx} cy={cy} r="1.35" fill={side.color} stroke={VELLUM} strokeWidth="0.6" />
+                    <circle key={i} cx={cx} cy={cy} r="1.35" fill={side.color} />
                   ))}
                   {u.takingCover && (
                     <g>

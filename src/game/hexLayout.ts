@@ -43,7 +43,7 @@ type Box = [number, number, number, number];
 const R = 37;
 const PAD = 1.6;
 /** Centre of the objective pennant (12 wide, 15 high). */
-export const PENNANT_Y = -25.5;
+export const PENNANT_Y = -22.5;
 /** Centre of the cover shield (12 wide, 13.4 high). */
 export const COVER_Y = 28.3;
 const PENNANT_BOX: Box = [-6, PENNANT_Y - 7.5, 6, PENNANT_Y + 7.5];
