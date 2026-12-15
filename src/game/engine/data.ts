@@ -18,11 +18,9 @@ export const SIDES = [
 
 export type Squad = "A" | "B" | "C";
 export const SQUADS: Squad[] = ["A", "B", "C"];
-/** Company accent colours: a ring and letter on each token, on top of the side's own colour. */
-export const SQUAD_COLORS: Record<Squad, string> = { A: "#f2c14e", B: "#e8e8e8", C: "#8fdc6a" };
+/** Company colours: the disc behind the company letter on each token. */
+export const SQUAD_COLORS: Record<Squad, string> = { A: "#d9a93a", B: "#aab1b8", C: "#74a94f" };
 export const SQUAD_COLOR_NAMES: Record<Squad, string> = { A: "gold", B: "silver", C: "green" };
-/** Darker company colours for the letter on a token's white disc, where the light ones would not read. */
-export const SQUAD_INK: Record<Squad, string> = { A: "#b07d10", B: "#6f7780", C: "#3d8a25" };
 export type UnitKind = "rifles" | "pathfinder" | "heavy" | "marksman";
 
 export type UnitId =

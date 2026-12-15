@@ -49,8 +49,8 @@ export const COVER_Y = 28.3;
 const PENNANT_BOX: Box = [-6, PENNANT_Y - 7.5, 6, PENNANT_Y + 7.5];
 const COVER_BOX: Box = [-6.6, COVER_Y - 7.3, 6.6, COVER_Y + 7.3];
 
-/** Unit token at scale 1: a 40-wide token with the strength pill below. */
-const UNIT_BOX: Box = [-20, -20, 20, 28];
+/** Unit token at scale 1: a 40-wide counter (its card dots sit inside the rim). */
+const UNIT_BOX: Box = [-20, -20, 20, 20];
 /** Taking cover adds a dashed ring and the COVER tag at the top right. */
 const UNIT_COVER_BOX: Box = [-27.5, -29.5, 38.5, 28];
 const PATH_BOX: Box = [-6.8, -6.8, 6.8, 6.8];

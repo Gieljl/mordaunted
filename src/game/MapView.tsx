@@ -1,12 +1,32 @@
 import * as React from "react";
-import { ARMOR, CARDS, SIDES, SQUAD_INK, Scenario, Side, TERRAIN, cardDef, colOf, mirrorHex, neighbors, rowOf } from "./engine/data";
+import { ARMOR, CARDS, SIDES, SQUAD_COLORS, Scenario, Side, TERRAIN, cardDef, colOf, mirrorHex, neighbors, rowOf } from "./engine/data";
 import { GameState, Unit, strength } from "./engine/engine";
-import { GlyphShape, PathMark } from "./Glyph";
+import { GlyphShape, PathMark, VELLUM } from "./Glyph";
 import { COVER_Y, HexLayout, PENNANT_Y, layoutHex } from "./hexLayout";
 
 const S = 40;
 const HEX_W = Math.sqrt(3) * S;
 const PAD = 6;
+
+/** Unit tokens: a parchment counter, 40 across, with a thin rim in the side's colour and a fine inner line. */
+const RIM = 2;
+const TOKEN_R = 19.9 - RIM / 2;
+const TOKEN_H = 18.9 - RIM / 2;
+const INNER_R = TOKEN_R - RIM / 2 - 2.4;
+const INNER_H = TOKEN_H - RIM / 2 - 2.4;
+/** A square of half-size h with its corners cut by c. */
+const chamfer = (h: number, c: number) => `M${-h + c} ${-h}H${h - c}L${h} ${-h + c}V${h - c}L${h - c} ${h}H${-h + c}L${-h} ${h - c}V${-h + c}Z`;
+/** The armour shield on a token (the tile's cover shield at 60%). */
+const ARMOUR_SHIELD = "M-3.6 -3Q-1.44 -3.18 0 -4.02Q1.44 -3.18 3.6 -3V-0.18C3.6 2.16 1.98 3.36 0 4.02C-1.98 3.36 -3.6 2.16 -3.6 -0.18Z";
+/** One dot per card, strung along the bottom of the token's inner line. */
+function cardDots(side: Side, n: number): [number, number][] {
+  return Array.from({ length: n }, (_, i) => {
+    const off = i - (n - 1) / 2;
+    if (side === 1) return [off * Math.min(3.9, 20 / Math.max(1, n - 1)), INNER_H];
+    const a = (off * 3.9) / INNER_R;
+    return [INNER_R * Math.sin(a), INNER_R * Math.cos(a)];
+  });
+}
 
 export const hexCenter = (sc: Scenario, hex: number) => {
   const r = rowOf(sc, hex);
@@ -479,11 +499,10 @@ export function MapView(props: MapProps) {
                 {l.camp && campSide !== undefined && (
                   <g transform={`translate(${(x + l.camp.x).toFixed(1)} ${(y + l.camp.y).toFixed(1)}) scale(${(0.8 * l.camp.s).toFixed(2)})`}>
                     <title>{`${SIDES[campSide].name} camp: reinforced units return here`}</title>
-                    <circle r="9" fill={SIDES[campSide].color} stroke="#10130f" strokeWidth="1.5" />
+                    <circle r="9" fill={VELLUM} stroke={SIDES[campSide].color} strokeWidth="1.2" />
                     {/* A tent: the camp where reinforced units return. */}
-                    <path d="M-6 5L0 -5.5L6 5Z" fill="#fff" />
-                    <path d="M-2 5L0 0.5L2 5Z" fill={SIDES[campSide].dark} />
-                    <path d="M0 -5.5V-7.5" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" />
+                    <path d="M-5.6 4.4L0 -5.2L5.6 4.4Z" fill={SIDES[campSide].ink} strokeLinejoin="round" />
+                    <path d="M-1.4 4.4L0 1.2L1.4 4.4Z" fill={VELLUM} />
                   </g>
                 )}
                 {paths.map((side, i) => (
@@ -493,7 +512,6 @@ export function MapView(props: MapProps) {
                     y={y + l.paths[i].y}
                     scale={l.paths[i].s}
                     side={side}
-                    color={SIDES[side].color}
                     title={`${SIDES[side].name} path: opened by their scouts`}
                   />
                 ))}
@@ -528,7 +546,6 @@ export function MapView(props: MapProps) {
               const n = strength(state, u.side, u.id);
               const side = SIDES[u.side];
               const squad = CARDS[u.id].squad;
-              const pillW = n * 7 + 5;
               return (
                 <g
                   key={`${u.side}-${u.id}`}
@@ -538,32 +555,39 @@ export function MapView(props: MapProps) {
                 >
                   {u.takingCover && <circle r="25" fill="none" stroke="#111" strokeWidth="5" strokeDasharray="5 5" />}
                   {u.takingCover && <circle r="25" fill="none" stroke="#ffd84a" strokeWidth="3" strokeDasharray="5 5" />}
-                  {/* Side colour fills the token: the emblem on the top half, company and armour below. */}
+                  {/* A parchment counter with a rim in the side's colour: round for the Alliance, a tile with cut corners for the Shadow. */}
                   {u.side === 0 ? (
-                    <circle r="20" fill={side.color} stroke="#10130f" strokeWidth="2.5" />
+                    <>
+                      <circle r={TOKEN_R} fill={VELLUM} stroke={side.color} strokeWidth={RIM} />
+                      <circle r={INNER_R} fill="none" stroke={side.color} strokeWidth="0.7" opacity="0.55" />
+                    </>
                   ) : (
-                    <rect x="-19" y="-19" width="38" height="38" rx="3" fill={side.color} stroke="#10130f" strokeWidth="2.5" />
+                    <>
+                      <path d={chamfer(TOKEN_H, 5)} fill={VELLUM} stroke={side.color} strokeWidth={RIM} strokeLinejoin="round" />
+                      <path d={chamfer(INNER_H, 3.6)} fill="none" stroke={side.color} strokeWidth="0.7" opacity="0.55" />
+                    </>
                   )}
-                  <g transform="translate(-9.5 -17) scale(0.8)" color="#fff">
+                  {/* The emblem on the top half; company letter and armour below. */}
+                  <g transform="translate(-6.75 -11.35) scale(0.5625)" color={side.ink}>
                     <GlyphShape type={u.id} side={u.side} noTag />
                   </g>
                   {squad && (
                     <g>
-                      <circle cx="-8" cy="8.5" r="6.2" fill="#fff" stroke="#10130f" strokeWidth="0.8" />
-                      <text x="-8" y="12" textAnchor="middle" className="md-tok-letter" fill={SQUAD_INK[squad]}>
+                      <circle cx="-5" cy="7" r="3.9" fill={SQUAD_COLORS[squad]} />
+                      <text x="-5" y="9.03" textAnchor="middle" className="md-tok-letter">
                         {squad}
                       </text>
                     </g>
                   )}
-                  <g transform={`translate(${squad ? 8 : 0} 8.5)`}>
-                    <path d="M-5.6 -6.4H5.6V-0.5C5.6 3.6 2.6 6 0 7.2C-2.6 6 -5.6 3.6 -5.6 -0.5Z" fill="#fff" stroke="#10130f" strokeWidth="0.8" strokeLinejoin="round" />
-                    <text x="0" y="3" textAnchor="middle" className="md-tok-armor">
+                  <g transform={`translate(${squad ? 5 : 0} 7)`} color={side.ink}>
+                    <path d={ARMOUR_SHIELD} fill="none" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" />
+                    <text y="1.74" textAnchor="middle" className="md-tok-armor" fill="currentColor">
                       {ARMOR[u.id]}
                     </text>
                   </g>
-                  <rect x={-pillW / 2} y="19" width={pillW} height="9" rx="4.5" fill="#10130f" />
-                  {Array.from({ length: n }, (_, i) => (
-                    <circle key={i} cx={-((n - 1) * 7) / 2 + i * 7} cy="23.5" r="2.3" fill="#fff" />
+                  {/* One dot per card, strung along the inner line at the bottom. */}
+                  {cardDots(u.side, n).map(([cx, cy], i) => (
+                    <circle key={i} cx={cx} cy={cy} r="1.35" fill={side.color} stroke={VELLUM} strokeWidth="0.6" />
                   ))}
                   {u.takingCover && (
                     <g>

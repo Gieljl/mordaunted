@@ -395,11 +395,11 @@
   opacity: 0.75;
 }
 .md-tok-letter {
-  font: 800 9.5px system-ui, sans-serif;
+  font: 800 5.85px system-ui, sans-serif;
+  fill: var(--ink);
 }
 .md-tok-armor {
-  font: 800 8.5px system-ui, sans-serif;
-  fill: var(--ink);
+  font: 700 5.2px var(--book);
 }
 
 /* map tools: Forces and the view switch on the left, Replay and Log on the right, zoom below */

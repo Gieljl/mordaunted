@@ -1,5 +1,5 @@
 import * as React from "react";
-import { CARDS, CardType, Side } from "./engine/data";
+import { CARDS, CardType, SIDES, Side } from "./engine/data";
 
 /**
  * Faction symbols drawn in a 24x24 box using currentColor. Each side has its
@@ -256,18 +256,21 @@ export function FactionMark({ side, size = 20 }: { side: Side; size?: number }) 
   );
 }
 
-/** Path mark: a hex the side's scouts have opened for its other units (boot prints or a jagged spearhead). */
-export function PathMark({ x, y, side, color, title, scale = 1 }: { x: number; y: number; side: Side; color: string; title: string; scale?: number }) {
+/** The parchment of tokens and markers on the map. */
+export const VELLUM = "#efe3c0";
+
+/** Path mark: a hex the side's scouts have opened for its other units (boot prints or a jagged spearhead), on a parchment disc. */
+export function PathMark({ x, y, side, title, scale = 1 }: { x: number; y: number; side: Side; title: string; scale?: number }) {
   return (
     <g transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(0.8 * scale).toFixed(3)})`} pointerEvents="none">
       <title>{title}</title>
-      <circle r="7.5" fill={color} stroke="#10130f" strokeWidth="1.5" />
+      <circle r="6.8" fill={VELLUM} stroke={SIDES[side].color} strokeWidth="1" />
       {side === 0 ? (
-        <g transform="translate(-4.8 -5.4) scale(0.46)" color="#fff">
+        <g transform="translate(-4.17 -4.7) scale(0.4)" color={SIDES[side].ink}>
           <Footprints />
         </g>
       ) : (
-        <g transform="translate(-5.1 -4.9) scale(0.46)" color="#fff">
+        <g transform="translate(-4.43 -4.26) scale(0.4)" color={SIDES[side].ink}>
           <Paw />
         </g>
       )}

@@ -84,12 +84,12 @@ export const TUTORIAL: TutorialStep[] = [
   {
     title: "Your host",
     focus: "map",
-    text: `You have three companies, A, B and C. Each company has ${kind("rifles")} (shield and spear), ${kind("pathfinder")} (boot prints) and ${kind("heavy")} (bow). The ${kind("marksman")} (pointed hat) works alone. Every token has your side's colour with its emblem on top. Below it, the letter on the white disc is the company (${colours}) and the number in the shield is its armour. At the start only the ${kind("rifles")} and ${kind("pathfinder")} of companies A and B are on the map, each company on one hex. Company C, the ${kind("heavy")} and the ${kind("marksman")} wait in your reserve.`,
+    text: `You have three companies, A, B and C. Each company has ${kind("rifles")} (shield and spear), ${kind("pathfinder")} (boot prints) and ${kind("heavy")} (bow). The ${kind("marksman")} (pointed hat) works alone. Every token is a parchment counter with a rim in your side's colour and its emblem on top. Below it, the letter on the coloured disc is the company (${colours}) and the number in the shield is its armour. At the start only the ${kind("rifles")} and ${kind("pathfinder")} of companies A and B are on the map, each company on one hex. Company C, the ${kind("heavy")} and the ${kind("marksman")} wait in your reserve.`,
   },
   {
     title: "Units and their cards",
     focus: "map",
-    text: "The dots under a token show how many cards of that unit are in your deck. Your deck is both your orders and your health: every hit a unit takes removes one of its cards. Each unit on the map starts with 1 card; the rest waits in your reserve, to be called in. Your deck also holds 2 Dread: dead cards with no action.",
+    text: "The dots along the bottom of a token's rim show how many cards of that unit are in your deck. Your deck is both your orders and your health: every hit a unit takes removes one of its cards. Each unit on the map starts with 1 card; the rest waits in your reserve, to be called in. Your deck also holds 2 Dread: dead cards with no action.",
   },
   {
     title: "Your hand",
