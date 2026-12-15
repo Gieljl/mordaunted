@@ -2,7 +2,7 @@ import * as React from "react";
 import { ARMOR, CARDS, SIDES, SQUAD_INK, Scenario, Side, TERRAIN, cardDef, colOf, mirrorHex, neighbors, rowOf } from "./engine/data";
 import { GameState, Unit, strength } from "./engine/engine";
 import { GlyphShape, PathMark } from "./Glyph";
-import { COVER_Y, HexLayout, STAR_GAP, STAR_R, STAR_Y, layoutHex } from "./hexLayout";
+import { COVER_Y, HexLayout, PENNANT_Y, layoutHex } from "./hexLayout";
 
 const S = 40;
 const HEX_W = Math.sqrt(3) * S;
@@ -241,41 +241,38 @@ function Stream({ sc, hex, bridge }: { sc: Scenario; hex: number; bridge: boolea
   );
 }
 
-/** A five-pointed star centred on (cx, cy). */
-const starPath = (cx: number, cy: number, R: number, r: number) =>
-  "M" +
-  Array.from({ length: 10 }, (_, i) => {
-    const a = -Math.PI / 2 + (i * Math.PI) / 5;
-    const l = i % 2 ? r : R;
-    return `${(cx + l * Math.cos(a)).toFixed(2)} ${(cy + l * Math.sin(a)).toFixed(2)}`;
-  }).join("L") +
-  "Z";
-
-/** Objective value printed at the top of the tile: one gilded star per victory point, in the holder's colour once taken. */
-function Stars({ x, y, value, owner }: { x: number; y: number; value: number; owner: Side | undefined }) {
+/**
+ * Objective value on a pennant hanging at the top of the tile: neutral
+ * vellum while nobody holds it, the holder's colour once they raise their
+ * banner there.
+ */
+function Pennant({ x, y, value, owner }: { x: number; y: number; value: number; owner: Side | undefined }) {
+  const held = owner !== undefined;
   return (
-    <g pointerEvents="none">
-      {Array.from({ length: value }, (_, i) => {
-        const cx = x + (i - (value - 1) / 2) * STAR_GAP;
-        return (
-          <g key={i}>
-            <path d={starPath(cx, y + STAR_Y, STAR_R, STAR_R * 0.46)} fill={owner === undefined ? "#d2a541" : SIDES[owner].color} stroke="#2b1f12" strokeWidth="1.1" strokeLinejoin="round" />
-            <path d={starPath(cx - 0.8, y + STAR_Y - 0.9, STAR_R * 0.42, STAR_R * 0.2)} fill="#fff" opacity={owner === undefined ? 0.45 : 0.3} />
-          </g>
-        );
-      })}
+    <g transform={`translate(${x} ${y + PENNANT_Y})`} pointerEvents="none">
+      <path d="M-6 -7.5H6V7.5L0 3.6L-6 7.5Z" fill="#1d150c" opacity="0.25" transform="translate(0.8 1)" />
+      <path
+        d="M-6 -7.5H6V7.5L0 3.6L-6 7.5Z"
+        fill={held ? SIDES[owner].color : "#eee2bf"}
+        stroke={held ? SIDES[owner].dark : "#5b4a31"}
+        strokeWidth="1"
+        strokeLinejoin="round"
+      />
+      <path d="M-6 -5.6H6" stroke={held ? "#ffffff" : "#5b4a31"} strokeWidth="0.7" opacity="0.55" />
+      <text y="2.4" textAnchor="middle" className="md-obj" fill={held ? "#fff" : "#2b1f12"}>
+        {value}
+      </text>
     </g>
   );
 }
 
-/** Cover bonus printed at the bottom of the tile, on a small shield. */
+/** Cover bonus printed on the tile: a small shield in a darker tone of the ground, with the bonus. */
 function CoverShield({ x, y, cover }: { x: number; y: number; cover: number }) {
   return (
     <g transform={`translate(${x} ${y + COVER_Y})`} pointerEvents="none">
-      <path d="M-7.5 -8.5H7.5V-0.5C7.5 4.5 3.6 7.4 0 9C-3.6 7.4 -7.5 4.5 -7.5 -0.5Z" fill="#efe2bc" stroke="#2b1f12" strokeWidth="1.1" strokeLinejoin="round" />
-      <path d="M-5.2 -6.3H5.2" stroke="#2b1f12" strokeWidth="0.6" opacity="0.5" />
-      <text y="3" textAnchor="middle" className="md-cover">
-        +{cover}
+      <path d="M-5.5 -6H5.5V-0.5C5.5 3.2 2.6 5.4 0 6.6C-2.6 5.4 -5.5 3.2 -5.5 -0.5Z" fill="#2b1f12" fillOpacity="0.2" />
+      <text y="2.6" textAnchor="middle" className="md-cover">
+        {cover}
       </text>
     </g>
   );
@@ -412,16 +409,15 @@ export function MapView(props: MapProps) {
         hex,
         layoutHex({
           units: (byHex.get(hex) ?? []).map((u) => ({ side: u.side, takingCover: !!u.takingCover })),
-          stars: value ?? 0,
+          objective: value !== undefined,
           cover: TERRAIN[terrain].cover,
-          flag: value !== undefined && state.flags[hex] !== undefined,
           camp: camps.has(hex),
           paths: ([0, 1] as Side[]).filter((side) => state.paths[side].includes(hex)),
         }),
       );
     });
     return { byHex, layouts };
-  }, [state.units, state.flags, state.paths, sc]);
+  }, [state.units, state.paths, sc]);
 
   return (
     <div className="md-map">
@@ -460,7 +456,7 @@ export function MapView(props: MapProps) {
                   />
                 )}
                 {cover > 0 && <CoverShield x={x} y={y} cover={cover} />}
-                {value !== undefined && <Stars x={x} y={y} value={value} owner={owner} />}
+                {value !== undefined && <Pennant x={x} y={y} value={value} owner={owner} />}
                 {isTarget && (
                   <polygon
                     points={hexPoints(x, y, S - 4)}
@@ -483,22 +479,13 @@ export function MapView(props: MapProps) {
             );
           })}
 
-          {/* Markers on the tiles: banners, camps and path marks, each in a free spot. */}
+          {/* Markers on the tiles: camps and path marks, each in a free spot. */}
           {[...layouts].map(([hex, l]) => {
             const { x, y } = hexCenter(sc, hex);
-            const owner = state.flags[hex] as Side | undefined;
             const campSide = spawns.find(([h]) => h === hex)?.[1];
             const paths = ([0, 1] as Side[]).filter((side) => state.paths[side].includes(hex));
             return (
               <g key={`mk-${hex}`} pointerEvents="none">
-                {l.flag && owner !== undefined && (
-                  // The banner stays on the hex after the units leave: it shows who controls it.
-                  <g transform={`translate(${(x + l.flag.x).toFixed(1)} ${(y + l.flag.y).toFixed(1)}) scale(${l.flag.s.toFixed(2)})`}>
-                    <title>{`${SIDES[owner].name} banner: controls this objective`}</title>
-                    <path d="M-5 11V-11" stroke="#2b1f12" strokeWidth="2.2" strokeLinecap="round" />
-                    <path d="M-4 -11h12l-3 4.5l3 4.5h-12z" fill={SIDES[owner].color} stroke="#2b1f12" strokeWidth="1.2" strokeLinejoin="round" />
-                  </g>
-                )}
                 {l.camp && campSide !== undefined && (
                   <g transform={`translate(${(x + l.camp.x).toFixed(1)} ${(y + l.camp.y).toFixed(1)}) scale(${(0.8 * l.camp.s).toFixed(2)})`}>
                     <title>{`${SIDES[campSide].name} camp: reinforced units return here`}</title>

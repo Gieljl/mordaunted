@@ -453,7 +453,7 @@ function Rules() {
       <ol>
         <li><b>Bid.</b> Both players draw 4 cards and secretly bid one. The higher initiative number goes first and takes the initiative (the button in the middle of the top bar, in the holder's colour). On a tie, the holder keeps it and goes first. Bid cards are discarded. In round 1 the token goes to a random player.</li>
         <li><b>Orders.</b> The leader plays all remaining cards one at a time, choosing one action per card (or discarding it). Then the other player does the same.</li>
-        <li><b>Check.</b> Your victory points are the ★ values of the objectives you control right now. If you control the goal (or more) at the end of a round, you win. Otherwise a side with no infantry on the board is pinned and loses (see below). After round {ROUND_CAP} the side controlling the most wins.</li>
+        <li><b>Check.</b> Your victory points are the values of the objectives you control right now (the numbers on their pennants). If you control the goal (or more) at the end of a round, you win. Otherwise a side with no infantry on the board is pinned and loses (see below). After round {ROUND_CAP} the side controlling the most wins.</li>
       </ol>
       <h3>Cards and units</h3>
       <p>Your host has three companies, A, B and C, each with {KIND_NAME.rifles.toLowerCase()}, {KIND_NAME.pathfinder.toLowerCase()} and {KIND_NAME.heavy.toLowerCase()}, plus one {KIND_NAME.marksman.toLowerCase()}. A unit card orders the matching token on the map. Only infantry can capture objectives. Names are given as Alliance | Shadow.</p>
@@ -473,7 +473,7 @@ function Rules() {
         Your starting deck holds the command cards, 1 infantry and 1 scouts card for companies A and B, and {START_DECK.static} Dread. All other unit cards wait in your reserve, ready to be called in. Only the infantry and scouts of companies A and B start on the map, each company together on one hex; company C, the archers and the hero join at your camp (the tent mark) when you reinforce them ({look("adjutant")} C brings in company C). Tokens show their side's colour and shape: round for the {SIDES[0].name}, square for the {SIDES[1].name}. The emblem sits on the top half; below it the letter on the white disc shows the company and the shield its armour. Companies: {SQUADS.map((q) => `${q} ${SQUAD_COLOR_NAMES[q]}`).join(", ")}.
       </p>
       <h3>Control</h3>
-      <p>Capturing an objective raises your banner on it: you control it and its ★ value counts as your victory points. The banner stays when your units leave. The enemy can take control by capturing the hex with its own infantry, even while your units stand on it: the banner changes colour and you lose those points. Units may end a move on a hex with enemy units, but not move through it.</p>
+      <p>Capturing an objective raises your banner on it: its pennant takes your colour, you control it and its value counts as your victory points. It stays yours when your units leave. The enemy can take control by capturing the hex with its own infantry, even while your units stand on it: the pennant changes colour and you lose those points. Units may end a move on a hex with enemy units, but not move through it.</p>
       <p>Goals: {SCENARIOS.map((sc) => `on ${sc.name} control ${goalText(sc.id)}`).join("; ")}.</p>
       <h3>Pinning the enemy</h3>
       <p>
@@ -883,7 +883,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <div>
               ★ Objective worth {value} VP ·{" "}
               {owner === undefined ? "unclaimed" : <>
-                <b style={{ color: SIDES[owner].ink }}>{SIDES[owner].name}</b> banner: controlled by the {SIDES[owner].name}
+                controlled by the <b style={{ color: SIDES[owner].ink }}>{SIDES[owner].name}</b>
               </>}
             </div>
           ) : (

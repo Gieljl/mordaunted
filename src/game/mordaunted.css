@@ -298,8 +298,9 @@
   position: relative;
   min-height: 0;
   overflow: hidden;
-  background: radial-gradient(ellipse at 50% 45%, #e3d1a4 0%, #d2bb88 70%, #c4ab76 100%);
-  box-shadow: inset 0 0 40px #6e5a3c40;
+  background-color: var(--umber);
+  background-image: radial-gradient(ellipse at 50% 45%, #ffffff0d 0%, transparent 55%, #1a120a4d 100%), var(--texture);
+  box-shadow: inset 0 0 40px #1a120a66;
 }
 .md-map,
 .md-map svg {
@@ -339,8 +340,13 @@
   pointer-events: none;
 }
 .md-cover {
-  font: 700 9.5px var(--book);
-  fill: var(--ink);
+  font: 700 7.5px var(--book);
+  fill: #2b1f12;
+  fill-opacity: 0.8;
+  pointer-events: none;
+}
+.md-obj {
+  font: 700 9px var(--book);
   pointer-events: none;
 }
 .md-pin {
@@ -435,7 +441,8 @@
 }
 .md-tools button:disabled,
 .md-zoom button:disabled {
-  opacity: 0.4;
+  color: #6e5a3c80;
+  box-shadow: none;
 }
 .md-tools button[aria-pressed="true"] {
   background: var(--ink);
