@@ -44,10 +44,10 @@ const R = 37;
 const PAD = 1.6;
 /** Centre of the objective pennant (12 wide, 15 high). */
 export const PENNANT_Y = -25.5;
-/** Centre of the cover shield (11 wide, 13 high). */
-export const COVER_Y = 28.5;
+/** Centre of the cover shield (12 wide, 13.4 high). */
+export const COVER_Y = 28.3;
 const PENNANT_BOX: Box = [-6, PENNANT_Y - 7.5, 6, PENNANT_Y + 7.5];
-const COVER_BOX: Box = [-5.5, COVER_Y - 6, 5.5, COVER_Y + 6.6];
+const COVER_BOX: Box = [-6.6, COVER_Y - 7.3, 6.6, COVER_Y + 7.3];
 
 /** Unit token at scale 1: a 40-wide token with the strength pill below. */
 const UNIT_BOX: Box = [-20, -20, 20, 28];

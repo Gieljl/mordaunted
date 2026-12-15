@@ -270,8 +270,16 @@ function Pennant({ x, y, value, owner }: { x: number; y: number; value: number; 
 function CoverShield({ x, y, cover }: { x: number; y: number; cover: number }) {
   return (
     <g transform={`translate(${x} ${y + COVER_Y})`} pointerEvents="none">
-      <path d="M-5.5 -6H5.5V1.2L0 6.6L-5.5 1.2Z" fill="#2b1f12" fillOpacity="0.2" stroke="#2b1f12" strokeOpacity="0.5" strokeWidth="0.9" strokeLinejoin="miter" />
-      <text y="2.6" textAnchor="middle" className="md-cover">
+      <path
+        d="M-6 -5Q-2.4 -5.3 0 -6.7Q2.4 -5.3 6 -5V-0.3C6 3.6 3.3 5.6 0 6.7C-3.3 5.6 -6 3.6 -6 -0.3Z"
+        fill="#2b1f12"
+        fillOpacity="0.14"
+        stroke="#2b1f12"
+        strokeOpacity="0.62"
+        strokeWidth="1.1"
+        strokeLinejoin="round"
+      />
+      <text y="2.5" textAnchor="middle" className="md-cover">
         {cover}
       </text>
     </g>
