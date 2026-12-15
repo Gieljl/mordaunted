@@ -7,6 +7,8 @@ import { COVER_Y, HexLayout, PENNANT_Y, layoutHex } from "./hexLayout";
 const S = 40;
 const HEX_W = Math.sqrt(3) * S;
 const PAD = 6;
+/** Tiles stop just short of the hex: the dark sheet shows through as a seam, with no drawn outline. */
+const TILE = S - 1.2;
 
 /** Unit tokens: a parchment counter, 40 across, with a rim in the side's colour. */
 const RIM = 3.2;
@@ -229,7 +231,7 @@ function Stream({ sc, hex, bridge }: { sc: Scenario; hex: number; bridge: boolea
   return (
     <g pointerEvents="none">
       <clipPath id={clip}>
-        <polygon points={hexPoints(c.x, c.y, S - 1.5)} />
+        <polygon points={hexPoints(c.x, c.y, TILE)} />
       </clipPath>
       <g clipPath={`url(#${clip})`}>
         {stretches.map((st, i) => (
@@ -470,7 +472,7 @@ export function MapView(props: MapProps) {
             const isTarget = targetSet.has(hex);
             return (
               <g key={hex} onClick={() => tap(hex)} className={isTarget ? "md-hex md-hex-target" : "md-hex"}>
-                <polygon points={hexPoints(x, y, S - 1.5)} className={`md-t-${isRiver(terrain) ? "plains" : terrain}`} />
+                <polygon points={hexPoints(x, y, TILE)} className={`md-t-${isRiver(terrain) ? "plains" : terrain}`} />
                 <TerrainArt terrain={isRiver(terrain) ? "plains" : terrain} x={x} y={y} />
                 {isRiver(terrain) && <Stream sc={sc} hex={hex} bridge={terrain === "bridge"} />}
                 {cover > 0 && <CoverShield x={x} y={y} cover={cover} />}

@@ -39,7 +39,7 @@ export interface HexLayout {
 
 type Box = [number, number, number, number];
 
-/** Usable radius: the tile is drawn at 38.5, keep a hair inside it. */
+/** Usable radius: the tile is drawn at 38.8, keep a little inside it. */
 const R = 37;
 const PAD = 1.6;
 /** Centre of the objective pennant (12 wide, 15 high). */
