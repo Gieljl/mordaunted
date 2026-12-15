@@ -21,7 +21,6 @@ import {
   RECOVER,
   ROUND_CAP,
   SIDES,
-  STACK_LIMIT,
   START_DECK,
   START_RESERVE,
   Scenario,
@@ -409,16 +408,13 @@ export function reachable(state: GameState, unit: Unit, steps: number): number[]
         if (seen.has(n) || !TERRAIN[sc.terrain[n]!].passable) continue;
         if (!free && !onPath(state, unit.side, n)) continue;
         seen.set(n, d);
-        // A unit may end its move on a hex with enemies (to contest it), but not move through it.
-        if (!unitsAt(state, n).some((u) => u.side !== unit.side)) next.push(n);
+        // Any number of units may share a hex, and enemies do not block a move.
+        next.push(n);
       }
     }
     frontier = next;
   }
-  // The stack limit counts friendly units only.
-  return [...seen.keys()].filter(
-    (h) => h !== unit.hex && unitsAt(state, h).filter((u) => u.side === unit.side).length < STACK_LIMIT,
-  );
+  return [...seen.keys()].filter((h) => h !== unit.hex);
 }
 
 export interface Odds {
@@ -459,10 +455,9 @@ export function spawnHex(state: GameState, side: Side): number {
   return side === 0 ? sc.spawn : mirrorHex(sc, sc.spawn);
 }
 
-/** A unit can return at the spawn hex if no enemy holds it and there is room. */
+/** A unit can return at the spawn hex if no enemy holds it. */
 export function spawnOpen(state: GameState, side: Side): boolean {
-  const here = unitsAt(state, spawnHex(state, side));
-  return here.every((u) => u.side === side) && here.length < STACK_LIMIT;
+  return unitsAt(state, spawnHex(state, side)).every((u) => u.side === side);
 }
 
 /** Reserve card types the side may currently bring in (optionally only from `pool`). */

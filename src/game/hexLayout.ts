@@ -98,14 +98,31 @@ const nearest = (home: { x: number; y: number }) => {
   return list;
 };
 
-/** Rows of units: one side in a row or a triangle; with both sides, the Shadow above and the Alliance below. */
+/** Split a list into rows of at most 3, as even as possible (7 becomes 3, 2, 2). */
+function chunk(idx: number[]): number[][] {
+  const n = Math.ceil(idx.length / 3);
+  const out: number[][] = [];
+  let at = 0;
+  for (let r = 0; r < n; r++) {
+    const size = Math.ceil((idx.length - at) / (n - r));
+    out.push(idx.slice(at, at + size));
+    at += size;
+  }
+  return out;
+}
+
+/**
+ * Rows of units: one side in a row or a triangle; with both sides, the Shadow
+ * above and the Alliance below. There is no limit per hex, so a crowd is
+ * split into rows of at most 3.
+ */
 function rows(units: HexContent["units"]): number[][] {
   const idx = units.map((_, i) => i);
   const mixed = units.some((u) => u.side !== units[0].side);
-  if (mixed) return [1, 0].map((side) => idx.filter((i) => units[i].side === side)).filter((r) => r.length);
+  if (mixed) return [1, 0].flatMap((side) => chunk(idx.filter((i) => units[i].side === side))).filter((r) => r.length);
   if (idx.length === 3) return [[idx[0]], [idx[1], idx[2]]];
-  if (idx.length > 3) return [idx.slice(0, Math.ceil(idx.length / 2)), idx.slice(Math.ceil(idx.length / 2))];
-  return [idx];
+  if (idx.length === 4) return [idx.slice(0, 2), idx.slice(2)];
+  return chunk(idx);
 }
 
 function startScale(units: HexContent["units"]): number {
@@ -156,7 +173,7 @@ export function layoutHex(content: HexContent): HexLayout {
 
   const s0 = startScale(content.units);
   let fallback: HexLayout | null = null;
-  for (let step = 0; step < 16; step++) {
+  for (let step = 0; step < 26; step++) {
     const s = s0 * Math.pow(0.93, step);
     const m = Math.max(0.72, 1 - 0.03 * step);
     // At this size, of all block positions where everything fits, keep the one

@@ -414,8 +414,6 @@ export const DIE = 10;
 /** Base defence of each unit kind. */
 export const ARMOR_BY_KIND: Record<UnitKind, number> = { rifles: 5, pathfinder: 6, heavy: 5, marksman: 6 };
 export const ARMOR = Object.fromEntries(UNIT_IDS.map((id) => [id, ARMOR_BY_KIND[kindOf(id)]])) as Record<UnitId, number>;
-/** Friendly units may share a hex, up to this many. */
-export const STACK_LIMIT = 3;
 /** After this round the side controlling the most victory points wins. */
 export const ROUND_CAP = 25;
 

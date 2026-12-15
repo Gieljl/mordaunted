@@ -386,21 +386,17 @@ describe("mordaunted engine", () => {
     expect(s.players[1].vp).toBe(2);
   });
 
-  it("units may end a move on a hex with enemies but not move through it", () => {
+  it("units move onto and through hexes with enemies, with no limit per hex", () => {
     const s = newGame("crossroads", 22);
     const sc = getScenario("crossroads");
     const pf = unitOf(s, 0, "pathA");
-    const foe = unitOf(s, 1, "pathA");
     const step = neighbors(sc, pf.hex).find((h) => sc.terrain[h] !== "water" && !s.units.some((u) => u.hex === h))!;
-    foe.hex = step;
+    // every enemy unit and three more friends crowd the next hex
+    for (const u of s.units) if (u.id !== "pathA" || u.side !== 0) u.hex = step;
     const reach = reachable(s, pf, 2);
     expect(reach).toContain(step);
-    // hexes only reachable through the enemy hex are not offered
-    const beyond = neighbors(sc, step).filter((h) => distance(sc, pf.hex, h) === 2);
-    for (const h of beyond) {
-      const other = neighbors(sc, pf.hex).some((m) => m !== step && neighbors(sc, m).includes(h) && sc.terrain[m] !== "water" && !s.units.some((u) => u.side === 1 && u.hex === m));
-      if (!other) expect(reach).not.toContain(h);
-    }
+    // hexes beyond it are reached through the enemy hex
+    for (const h of neighbors(sc, step).filter((h) => distance(sc, pf.hex, h) === 2 && sc.terrain[h] !== "water")) expect(reach).toContain(h);
   });
 
   it("reaching the goal ends the battle at once, in the middle of a round", () => {

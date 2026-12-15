@@ -1,7 +1,7 @@
 // A simple greedy opponent for offline play. It scores every legal
 // (card, action, target) and plays the best one.
 
-import { CARDS, CardType, STACK_LIMIT, Side, TERRAIN, UnitId, colOf, distance, kindOf, other, rowOf } from "./data";
+import { CARDS, CardType, Side, TERRAIN, UnitId, colOf, distance, kindOf, other, rowOf } from "./data";
 import {
   Action,
   Card,
@@ -15,10 +15,8 @@ import {
   reinforceable,
   scenarioOf,
   scoutCost,
-  spawnHex,
   strength,
   unitOf,
-  unitsAt,
 } from "./engine";
 
 interface Scored {
@@ -32,11 +30,9 @@ function reinforcePicks(state: GameState, side: Side, n: number, pool?: CardType
   const picks: CardType[] = [];
   const extra: Partial<Record<CardType, number>> = {};
   const isOff = (t: CardType) => CARDS[t].role === "unit" && unitOf(state, side, t as UnitId).hex < 0;
-  // Room left on the spawn hex for units returning to the board.
-  let room = STACK_LIMIT - unitsAt(state, spawnHex(state, side)).length;
   for (let i = 0; i < n; i++) {
     const choices = reinforceable(state, side, pool).filter(
-      (t) => reserve[t] > 0 && (!isOff(t) || extra[t] || room > 0),
+      (t) => reserve[t] > 0,
     );
     if (!choices.length) break;
     // Bring units back to the board first, then strengthen thin units.
@@ -45,7 +41,6 @@ function reinforcePicks(state: GameState, side: Side, n: number, pool?: CardType
       have(t) + (extra[t] ?? 0) - offBoard(t) - (CARDS[t].kind === "rifles" ? 1.5 : CARDS[t].kind === "heavy" ? 0.5 : 0);
     choices.sort((a, b) => weight(a) - weight(b));
     const pick = choices[0];
-    if (isOff(pick) && !extra[pick]) room -= 1;
     picks.push(pick);
     reserve[pick] -= 1;
     extra[pick] = (extra[pick] ?? 0) + 1;

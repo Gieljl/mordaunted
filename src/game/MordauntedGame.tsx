@@ -13,7 +13,6 @@ import {
   cardDef,
   lookName,
   ROUND_CAP,
-  STACK_LIMIT,
   START_DECK,
   START_RESERVE,
   STATIC_TOTAL,
@@ -47,7 +46,6 @@ import {
   newPaths,
   reinforceable,
   scoutCost,
-  spawnHex,
   strength,
   unitsAt,
   unitOf,
@@ -405,10 +403,6 @@ function ReinforceDialog({ game, side, title, max, pool, onConfirm, onClose }: {
   const types = reinforceable(game, side, pool);
   const count = (t: CardType) => picks.filter((x) => x === t).length;
   const isOff = (t: CardType) => CARDS[t].role === "unit" && unitOf(game, side, t as UnitId).hex < 0;
-  // Units returning to the board all land on the camp, which has limited room.
-  const room = STACK_LIMIT - unitsAt(game, spawnHex(game, side)).length;
-  const returning = new Set(picks.filter(isOff)).size;
-  const blocked = (t: CardType) => isOff(t) && count(t) === 0 && returning >= room;
   return (
     <Modal title={`${title}: pick up to ${max}`} onClose={onClose} wide>
       <p className="md-muted">
@@ -433,7 +427,7 @@ function ReinforceDialog({ game, side, title, max, pool, onConfirm, onClose }: {
                 </span>
                 {CARDS[type].role === "unit" && unitOf(game, side, type as UnitId).hex < 0 && (
                   <span className="md-return">
-                    {blocked(type) ? "Off the board: no room left at your camp this time" : "Off the board: returns at your camp"}
+                    Off the board: returns at your camp
                   </span>
                 )}
               </div>
@@ -442,7 +436,7 @@ function ReinforceDialog({ game, side, title, max, pool, onConfirm, onClose }: {
                   −
                 </button>
                 <b>{n}</b>
-                <button onClick={() => setPicks((ps) => [...ps, type])} disabled={picks.length >= max || n >= p.reserve[type] || blocked(type)} aria-label={`Add ${def.name}`}>
+                <button onClick={() => setPicks((ps) => [...ps, type])} disabled={picks.length >= max || n >= p.reserve[type]} aria-label={`Add ${def.name}`}>
                   +
                 </button>
               </div>
@@ -505,7 +499,7 @@ function Rules() {
         Your starting deck holds the command cards, 1 infantry and 1 scouts card for companies A and B, and {START_DECK.static} Dread. All other unit cards wait in your reserve, ready to be called in. Only the infantry and scouts of companies A and B start on the map, each company together on one hex; company C, the archers and the hero join at your camp (the tent mark) when you reinforce them ({look("adjutant")} C brings in company C). Tokens are parchment counters with a rim in their side's colour: round for the {SIDES[0].name}, a square with cut corners for the {SIDES[1].name}. The emblem sits on the top half; below it the letter on the coloured disc shows the company and the shield its armour. Companies: {SQUADS.map((q) => `${q} ${SQUAD_COLOR_NAMES[q]}`).join(", ")}.
       </p>
       <h3>Control</h3>
-      <p>Capturing an objective raises your banner on it: its pennant takes your colour, you control it and its value counts as your victory points. It stays yours when your units leave. The enemy can take control by capturing the hex with its own infantry, even while your units stand on it: the pennant changes colour and you lose those points. Units may end a move on a hex with enemy units, but not move through it.</p>
+      <p>Capturing an objective raises your banner on it: its pennant takes your colour, you control it and its value counts as your victory points. It stays yours when your units leave. The enemy can take control by capturing the hex with its own infantry, even while your units stand on it: the pennant changes colour and you lose those points. Units may move onto and through hexes with enemy units.</p>
       <p>Goals: {SCENARIOS.map((sc) => `on ${sc.name} control ${goalText(sc.id)}`).join("; ")}.</p>
       <h3>End of the battle</h3>
       <p>The battle ends in one of two ways:</p>
@@ -530,7 +524,7 @@ function Rules() {
           <li key={t.name}><b>{t.name}:</b> {t.note}</li>
         ))}
       </ul>
-      <p className="md-muted">Streams and their old bridges are decoration only: they can be crossed anywhere and give no cover. Up to three units of each side can share a hex, enemies included. A hex with enemy units stops your move there; it never blocks an attack.</p>
+      <p className="md-muted">Streams and their old bridges are decoration only: they can be crossed anywhere and give no cover. Any number of units can share a hex, enemies included. Enemy units never stop a move or block an attack.</p>
       <h3>Analyse</h3>
       <p>Tap Analyse (the magnifying glass) on the map to step back through every action of the battle, also online, then return to the live game. Log lists what happened; Forces, on the left, shows every unit's cards. The i button on a selected card explains its actions.</p>
     </div>
