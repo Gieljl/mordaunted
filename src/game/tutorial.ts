@@ -1,33 +1,39 @@
 // Mordaunted tutorial: a short scripted match against the computer. A coach
-// box walks through the rules and the screen one step at a time. A step
-// either waits for "Next", for a specific action of the player, or for the
-// game to reach a certain point (for example the enemy finishing its turn).
+// box walks through the rules and the screen one step at a time, and a
+// spotlight points at the part of the screen the step is about. A step either
+// waits for "Next", for a specific action of the player, or for the game to
+// reach a certain point (for example the enemy finishing its turn).
 
-import {
-  ActionId,
-  CardType,
-  SIDES,
-  SQUAD_COLOR_NAMES,
-  SQUADS,
-  Side,
-  TERRAIN,
-  actName,
-  cardDef,
-  getScenario,
-  lookName,
-  totalVp,
-} from "./engine/data";
-import { Action, Card, GameState, newGame } from "./engine/engine";
+import { ActionId, CardType, SIDES, Side, actName, cardDef, getScenario, lookName, totalVp } from "./engine/data";
+import { Action, Card, GameState, newGame, spawnHex } from "./engine/engine";
+
+/** Buttons and panels the coach can point at: the `data-tut` names in the battle screen. */
+export type TutorialSpot =
+  | "menu"
+  | "vp"
+  | "init"
+  | "round"
+  | "rulebook"
+  | "settings"
+  | "prompt"
+  | "hand"
+  | "forces"
+  | "tools"
+  | "zoom";
 
 export interface TutorialStep {
   title: string;
   text: string;
-  /** Part of the screen to make glow. */
-  focus?: "score" | "map" | "hand" | "forces" | "tools" | "prompt";
-  /** Only this card may be picked from the hand (when it is there). */
+  /** Buttons and panels to point at. */
+  spot?: TutorialSpot[];
+  /** Hexes to point at. */
+  hexes?: (game: GameState) => number[];
+  /** Only this card may be picked from the hand (when it is there). The spotlight follows the card, its action and its target. */
   card?: CardType;
   /** Only these actions are enabled on the card. */
   acts?: ActionId[];
+  /** The one option to point at, by its key, when the card has several for the same action. */
+  option?: string;
   /** The step is done once the player makes a matching action. */
   expect?: (action: Action, type: CardType | null) => boolean;
   /** The step is done once the game reaches this point. */
@@ -61,142 +67,139 @@ export function cardTypeOf(game: GameState, side: Side, id: number): CardType | 
 const n = (type: CardType) => cardDef(type, 0).name;
 const act = (type: CardType, id: ActionId) => actName(type, id, 0);
 const kind = (look: Parameters<typeof lookName>[0]) => lookName(look, 0);
-const colours = SQUADS.map((q) => `${q} ${SQUAD_COLOR_NAMES[q]}`).join(", ");
 
 const played = (act: ActionId | ActionId[], card?: CardType) => (a: Action, type: CardType | null) =>
   a.t === "play" && a.side === 0 && (Array.isArray(act) ? act : [act]).includes(a.act) && (!card || type === card);
 
+/** Where the player's units stand. */
+const myUnits = (g: GameState) => [...new Set(g.units.filter((u) => u.side === 0 && u.hex >= 0).map((u) => u.hex))];
+const objectives = (g: GameState) => Object.keys(getScenario(g.scenarioId).objectives).map(Number);
+
 export const TUTORIAL: TutorialStep[] = [
   {
     title: "Welcome to Mordaunted",
-    text: `This tutorial plays a short battle against the computer and explains the rules as you go. You lead the ${SIDES[0].full}: the round tokens at the bottom of the map. The ${SIDES[1].full} are the square tokens at the top.`,
+    text: `A short battle against the computer that teaches you the game as you play. You lead the ${SIDES[0].full}: the round tokens at the bottom. The ${SIDES[1].name} has the square tokens at the top.`,
   },
   {
-    title: "How you win",
-    focus: "score",
-    text: `Hexes with a pennant at the top are objectives; its number is what the objective is worth. Your ${kind("rifles")} capture one by raising your banner on it: the pennant takes your colour. Your victory points are the numbers on the pennants you hold right now: if the enemy captures one back, you lose those points. Control ${goal} and you win at once, even in the middle of a round. You also win if the enemy has no ${kind("rifles")} left on the board at the end of a round: they are pinned. The bar at the top shows the points, the round and the goal. The button in the middle, in its holder's colour, shows who holds the initiative; tap it for a short explanation.`,
+    title: "Help at hand",
+    spot: ["rulebook", "settings", "menu"],
+    text: "The book opens the Rulebook. The cog opens Settings: the Beginner or Advanced view, music and sound, and a guide to every button. The ☰ menu starts a new battle. On a computer, hover over a button to see what it does.",
   },
   {
-    title: "The map",
-    focus: "map",
-    text: `A small shield with +1 or +2 at the bottom of a hex is cover: units standing there are harder to hit. The tent at your edge of the map is your camp, where units return to the board. Tap any hex to see what is on it; drag and pinch (or use the + and − buttons) to zoom.`,
+    title: "Your troops",
+    hexes: myUnits,
+    text: `You start with two companies, A and B, each with ${kind("rifles")} and ${kind("pathfinder")} on one hex. The letter on a token is its company. The number in its shield is its armour: the higher, the harder to hit. More troops wait in your reserve and join later.`,
   },
   {
-    title: "Your host",
-    focus: "map",
-    text: `You have three companies, A, B and C. Each company has ${kind("rifles")} (shield and spear), ${kind("pathfinder")} (boot prints) and ${kind("heavy")} (bow). The ${kind("marksman")} (pointed hat) works alone. Every token is a parchment counter with a rim in your side's colour and its emblem on top. Below it, the letter on the coloured disc is the company (${colours}) and the number in the shield is its armour. At the start only the ${kind("rifles")} and ${kind("pathfinder")} of companies A and B are on the map, each company on one hex. Company C, the ${kind("heavy")} and the ${kind("marksman")} wait in your reserve.`,
+    title: "Objectives",
+    hexes: objectives,
+    text: `A hex with a pennant is an objective, worth the number on the pennant. Only ${kind("rifles")} can capture them. Control ${goal} and you win at once.`,
   },
   {
-    title: "Units and their cards",
-    focus: "map",
-    text: "The dots along the bottom of a token's rim show how many cards of that unit are in your deck. Your deck is both your orders and your health: every hit a unit takes removes one of its cards. Each unit on the map starts with 1 card; the rest waits in your reserve, to be called in. Your deck also holds 2 Dread: dead cards with no action.",
+    title: "The score",
+    spot: ["vp", "init", "round"],
+    text: `The top bar shows the victory points of both sides, the round, and the goal: ${tutorialMap.target} of ${totalVp(tutorialMap)}. The button in the middle shows who holds the initiative; tap it to learn more.`,
+  },
+  {
+    title: "Look around",
+    spot: ["zoom"],
+    text: "Tap a hex to see what is on it. Drag to move the map; pinch or use + and − to zoom.",
   },
   {
     title: "Your hand",
-    focus: "hand",
-    text: `Every round both players draw 4 cards. The number in the corner of a card is its initiative. Unit cards order their token; command cards (${kind("major")}, ${kind("captain")}, ${kind("adjutant")}s) have no token and steer your deck and your units.`,
+    spot: ["hand"],
+    text: `These are your cards: each round both sides draw 4. The number in the corner is the card's initiative. A unit card gives orders to its token; the ${kind("major")}, the ${kind("captain")} and the ${kind("adjutant")}s command your whole host.`,
   },
   {
     title: "Bid for initiative",
-    focus: "hand",
     card: "captain",
-    text: `A round starts with a secret bid: each player gives up one card. The higher initiative goes first. Tap the ${n("captain")} (initiative 8) and press “Bid”. A bid card is not used for its actions.`,
+    text: `Each round starts with a secret bid: both sides give up one card, and the higher initiative goes first. Tap the ${n("captain")} (8) and press Bid. A bid card is discarded without using its actions.`,
     expect: (a) => a.t === "bid" && a.side === 0,
   },
   {
     title: "You go first",
-    focus: "score",
-    text: "Your 8 beat the enemy bid, so you give your orders first and keep the initiative. On a tie, the holder of the token goes first. You now play your other cards one at a time, one action per card.",
+    spot: ["init"],
+    text: "Your 8 beat the enemy's bid: the initiative button turns your colour and you give your orders first. Now play your other cards, one at a time. Each card does one action.",
   },
   {
     title: "Paths",
-    focus: "map",
-    text: `Look at the small boot-print marks: those hexes are your paths. ${kind("pathfinder")} may enter any hex. ${kind("rifles")} and ${kind("heavy")} can only move over hexes on your paths. At the start that is your start hexes and the ring of hexes around them.`,
+    hexes: (g) => g.paths[0],
+    text: `The boot prints mark your paths. ${kind("pathfinder")} can go anywhere; your other troops only move along your paths.`,
   },
   {
     title: "Scout the way",
     card: "pathA",
     acts: ["move"],
-    text: `Tap ${n("pathA")}, choose ${act("pathA", "move")}, tap a highlighted hex (towards the centre is good) and confirm. Every hex they enter, their route included, becomes a path. Scouting has a price: each new path marker puts 1 Dread from your supply on your discard pile.`,
+    text: `Tap ${n("pathA")}, choose ${act("pathA", "move")}, tap a lit hex towards the centre and press Confirm. Every hex they enter becomes a path. Each new path costs 1 Dread: a useless card that goes onto your discard pile.`,
     expect: played("move", "pathA"),
   },
   {
-    title: "New paths",
-    focus: "map",
-    text: `New boot-print marks appeared where your ${kind("pathfinder")} went, and as many Dread cards went onto your discard pile. Your other units can follow them there now; they can never enter a hex your ${kind("pathfinder")} have not entered first. The enemy's paths show a jagged spearhead.`,
-  },
-  {
-    title: `${act("riflesA", "move")} the ${kind("rifles")}`,
+    title: `${act("riflesA", "move")}`,
     card: "riflesA",
     acts: ["move"],
-    text: `Tap ${n("riflesA")} and choose ${act("riflesA", "move")}. ${kind("rifles")} move 1 hex, and only hexes on your paths light up. Pick one and confirm. ${kind("rifles")} are the only units that can capture objectives.`,
+    text: `Now tap ${n("riflesA")} and choose ${act("riflesA", "move")}. ${kind("rifles")} move 1 hex, along your paths only. They are the only troops that capture objectives.`,
     expect: played("move", "riflesA"),
   },
   {
-    title: `${act("adjutantA", "push")} with the ${kind("adjutant")}`,
+    title: `${act("adjutantA", "push")}`,
     card: "adjutantA",
     acts: ["push"],
-    text: `Each company has a ${kind("adjutant")}. ${n("adjutantA")} can ${act("adjutantA", "push")}: it takes a company A card you played this round back into your hand. Tap ${n("adjutantA")} and choose “${act("adjutantA", "push")} ${n("riflesA")}”.`,
+    option: "push-riflesA",
+    text: `A ${kind("adjutant")} takes a card of its company that you played this round back into your hand. Tap ${n("adjutantA")} and choose ${act("adjutantA", "push")} ${n("riflesA")}.`,
     expect: played("push", "adjutantA"),
   },
   {
     title: "Play it again",
     card: "riflesA",
-    text: `${n("riflesA")} is back in your hand. Play it again: ${act("riflesA", "move")} once more, or ${act("riflesA", "shoot")} at any enemy unit with 2 dice.`,
+    acts: ["move", "shoot"],
+    text: `${n("riflesA")} is back in your hand. Play it again: ${act("riflesA", "move")} once more, or ${act("riflesA", "shoot")} at an enemy with 2 dice.`,
     // Whichever company A card was sent back, playing it again completes the step.
     expect: (a, type) => a.t === "play" && a.side === 0 && (type === "riflesA" || type === "pathA"),
   },
   {
-    title: "The enemy's orders",
-    text: `Your hand is empty, so the ${SIDES[1].name} gives its orders now. Watch the message bar above the map: it shows every move and dice roll. When the round is over, the game checks who controls enough victory points.`,
+    title: "The enemy's turn",
+    spot: ["prompt"],
+    text: `Your hand is empty, so the ${SIDES[1].name} gives its orders now. The bar above the map tells you what happens.`,
     when: (g) => g.round >= 2 || g.phase === "over",
   },
   {
     title: "A new round",
-    focus: "hand",
-    text: "Played cards went to your discard pile; when your deck runs out, the discard pile is shuffled into a new deck. You drew 4 new cards, one of them a Dread. Dread can only be bid (initiative 1) or discarded, so bidding it costs you nothing. Bid the Dread.",
     card: "static",
+    text: "Both sides drew 4 new cards. One of yours is a Dread: it has no actions, so it makes a cheap bid. Tap the Dread and press Bid.",
     expect: (a) => a.t === "bid" && a.side === 0,
   },
   {
     title: "Call in reinforcements",
     card: "major",
     acts: ["reinforce"],
-    text: `When it is your turn, tap the ${n("major")} (initiative 9) and choose ${act("major", "reinforce")}: pick up to 3 cards from your reserve. Pick ${n("heavyA")} and the ${n("marksman")}: units that are off the board join at your camp. Every card you pick goes to your discard pile, so it will come back to your hand after the next reshuffle.`,
+    text: `When it is your turn, tap the ${n("major")} and choose ${act("major", "reinforce")}. Pick ${n("heavyA")} and the ${n("marksman")} with their + buttons and press Add.`,
     expect: played("reinforce", "major"),
   },
   {
-    title: "More cards, more strength",
-    focus: "map",
-    text: `Calling in cards is how your host grows: more cards of a unit means it acts more often and survives more hits. The ${n("major")} can also ${act("major", "rally")} instead: draw two cards and play them right away.`,
-  },
-  {
-    title: "How attacks work",
-    text: "An attack rolls ten-sided dice numbered 0 to 9. A die hits when it reaches the target's defence: armour + cover + distance. Count the distance from the hex next to you up to and including the target's hex, so an adjacent target adds 1. A 0 always hits. There is no range limit: far targets are just harder to hit.",
+    title: "Your camp",
+    hexes: (g) => [spawnHex(g, 0)],
+    text: "New troops join at your camp, the tent at your edge of the map. Every card you call in goes onto your discard pile: the more cards a unit has, the more often it acts and the more hits it survives.",
   },
   {
     title: "Attack",
     card: "riflesB",
     acts: ["shoot"],
-    text: `Tap ${n("riflesB")} (or, if an enemy hit already took its card, any other unit) and choose ${act("riflesB", "shoot")}, then tap an enemy. The panel shows the defence and your chance before you confirm.`,
+    text: `Tap ${n("riflesB")} (or another unit), choose ${act("riflesB", "shoot")} and tap an enemy. The panel shows your chance to hit before you confirm.`,
     // Any attack completes the step: the infantry of company B may have lost its only card to an enemy hit.
     expect: played(["shoot", "suppress"]),
   },
   {
-    title: "Hits and cover",
-    text: `A hit removes one of the target's cards for good: from its hand first, then its discard pile, then its deck. A unit with no cards left leaves the board until it is called in again. The ${kind("heavy")}' ${act("heavyA", "suppress")} (4 dice) removes no card but drives the target into cover: it must spend its next card to Regroup. Keep your ${kind("rifles")} alive: a side with none on the board at the end of a round is pinned and loses.`,
+    title: "Hits",
+    text: `An attack rolls ten-sided dice. A die hits when it reaches the target's defence: armour + cover + distance. Each hit removes one of the unit's cards for good, and a unit without cards leaves the map. A side with no ${kind("rifles")} on the map at the end of a round is pinned and loses.`,
   },
   {
-    title: "More orders",
-    text: `The ${n("captain")} can ${act("captain", "reinforce")} 1 card or ${act("captain", "guide")} one of your units 1 hex. A ${kind("adjutant")} can also ${act("adjutantA", "reinforce")} 2 cards of its own company: ${n("adjutantC")} is how company C joins the battle. ${kind("rifles")} on an objective (a hex with a pennant) can ${act("riflesA", "capture")} to capture it. The pennant keeps your colour when your units leave, but enemy infantry can take the hex back, even while your units stand on it; units may end a move on a hex with enemies. ${kind("pathfinder")} can ${act("pathA", "fix")} (remove a Dread in your hand from the game and draw a card) or ${act("pathA", "conceal")} (give the enemy a Dread from their supply). The ${kind("heavy")} loose a ${act("heavyA", "shoot")} of 2 dice or an ${act("heavyA", "suppress")} of 4. The ${kind("marksman")} casts ${act("marksman", "shoot")} with 3 dice and may ${act("marksman", "move")} 1 hex without a path. The ${SIDES[1].name} has the same cards under other names: ${lookName("rifles", 1)}, ${lookName("pathfinder", 1)}, ${lookName("heavy", 1)} and a ${lookName("marksman", 1)}, led by the ${lookName("major", 1)}, a ${lookName("captain", 1)} and ${lookName("adjutant", 1)}s.`,
-  },
-  {
-    title: "Forces, log and replay",
-    focus: "tools",
-    text: "Forces (left of the map) lists every unit's cards in play, reserve and losses. Log (right) shows what happened, and ⟲ Replay steps back through the battle. The ⓘ button on a selected card explains its actions; the ☰ menu has the full rules. Below Forces you switch between the Beginner view, with every action and rule spelled out, and the shorter Advanced view.",
+    title: "Forces, Analyse and Log",
+    spot: ["forces", "tools"],
+    text: "Forces lists every unit's cards: on the map, in reserve and lost. Analyse steps back through the battle, and Log lists everything that happened.",
   },
   {
     title: "You are ready",
-    text: "That is everything. Play on and win this battle, or start a new one from the ☰ menu.",
+    spot: ["rulebook"],
+    text: `Play on and win: control ${goal}, or leave the enemy without ${kind("rifles")}. Select a card and tap i to read all its actions; the Rulebook has the rest.`,
   },
 ];

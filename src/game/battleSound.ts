@@ -1,0 +1,220 @@
+// The battle's sound and round cues: music, a sound for each event, and the
+// start of a round (a banner, the deck shuffled, new cards dealt into the hand).
+
+import * as React from "react";
+import { HAND_SIZE, Side } from "./engine/data";
+import { GameEvent, GameState } from "./engine/engine";
+import { Sfx, musicOutput, onAudioUnlocked, playSfx, unlockAudio, useSoundSettings } from "./audio";
+import { BattleMusic, prepareHall } from "./music";
+
+type IdleWindow = Window & {
+  requestIdleCallback?: (cb: () => void, options?: { timeout: number }) => number;
+  cancelIdleCallback?: (id: number) => void;
+};
+
+/** Run `fn` at the next quiet moment (at the latest after `timeout` ms); returns a cancel function. */
+function whenIdle(fn: () => void, timeout: number): () => void {
+  const w = window as IdleWindow;
+  if (w.requestIdleCallback && w.cancelIdleCallback) {
+    const id = w.requestIdleCallback(fn, { timeout });
+    return () => w.cancelIdleCallback!(id);
+  }
+  const id = window.setTimeout(fn, Math.min(timeout, 300));
+  return () => window.clearTimeout(id);
+}
+
+/**
+ * Get the music's hall ready in quiet moments, one piece of work in each, then
+ * call `then` in another. Returns a cancel function.
+ */
+function withHall(then: (out: { ctx: BaseAudioContext; out: AudioNode }) => void): () => void {
+  let cancel = () => {};
+  const step = () => {
+    const out = musicOutput();
+    if (!out) return;
+    if (prepareHall(out.ctx, out.out)) then(out);
+    else cancel = whenIdle(step, 1000);
+  };
+  cancel = whenIdle(step, 1000);
+  return () => cancel();
+}
+
+/** Sound may only start after a tap or a key press: wake it on every one (cheap once awake). */
+export function useAudioUnlock() {
+  React.useEffect(() => {
+    const wake = () => unlockAudio();
+    window.addEventListener("pointerdown", wake, true);
+    window.addEventListener("keydown", wake, true);
+    return () => {
+      window.removeEventListener("pointerdown", wake, true);
+      window.removeEventListener("keydown", wake, true);
+    };
+  }, []);
+}
+
+/** Battle music while `playing`; it fades out when the battle ends or the music is switched off. */
+export function useBattleMusic(playing: boolean, intensity: number) {
+  const { music } = useSoundSettings();
+  const [ready, setReady] = React.useState(false);
+  React.useEffect(() => onAudioUnlocked(() => setReady(true)), []);
+  const current = React.useRef<BattleMusic | null>(null);
+  const level = React.useRef(intensity);
+  level.current = intensity;
+  // Build the music's hall once sound is on, in quiet moments: not while a battle is being set up.
+  React.useEffect(() => {
+    if (!ready || !music) return;
+    return withHall(() => {});
+  }, [ready, music]);
+  React.useEffect(() => {
+    if (!ready || !playing || !music) return;
+    let m: BattleMusic | null = null;
+    // Start once the battle screen is drawn and the hall is ready: the music fades in anyway.
+    const cancel = withHall((out) => {
+      m = new BattleMusic(out.ctx, out.out);
+      m.intensity = level.current;
+      current.current = m;
+      m.play();
+    });
+    return () => {
+      cancel();
+      if (!m) return;
+      m.stop();
+      if (current.current === m) current.current = null;
+    };
+  }, [ready, playing, music]);
+  React.useEffect(() => {
+    if (current.current) current.current.intensity = intensity;
+  }, [intensity]);
+}
+
+/** Roughly how long each sound takes, so the sounds of one action follow each other. */
+const LENGTH: Partial<Record<Sfx, number>> = { march: 0.45, flip: 0.25, capture: 0.9, reinforce: 0.7, deal: 0.12, tap: 0.1 };
+
+const OTHER: Partial<Record<string, Sfx>> = {
+  reinforce: "reinforce",
+  rally: "deal",
+  push: "flip",
+  fix: "flip",
+  conceal: "flip",
+  guide: "march",
+  hold: "tap",
+  fallback: "flip",
+  recover: "tap",
+};
+
+/** The sound of each new event: cards turned over, marching feet, dice, blows and horn calls. */
+export function useEventSounds(events: Array<GameEvent & { n: number }>, live: boolean) {
+  const last = React.useRef(-1);
+  React.useEffect(() => {
+    const top = events.reduce((m, e) => Math.max(m, e.n), 0);
+    if (last.current < 0 || !live) {
+      // The events already on screen when the battle opens make no sound.
+      last.current = Math.max(last.current, top);
+      return;
+    }
+    const fresh = events.filter((e) => e.n > last.current);
+    last.current = Math.max(last.current, top);
+    let at = 0;
+    for (const ev of fresh) {
+      if (ev.kind === "attack") {
+        playSfx("dice", at);
+        const result: Sfx = ev.result === "miss" ? "miss" : ev.result === "eliminated" ? "eliminated" : ev.result === "cover" ? "cover" : "hit";
+        // The dice on screen tumble for 0.9 seconds before they show their faces.
+        playSfx(result, at + 0.9);
+        at += 1.4;
+        continue;
+      }
+      const sfx: Sfx | undefined =
+        ev.kind === "bid" ? "flip" : ev.kind === "move" ? "march" : ev.kind === "capture" ? "capture" : ev.kind === "other" && ev.act ? OTHER[ev.act] : undefined;
+      if (!sfx) continue;
+      playSfx(sfx, at);
+      at += LENGTH[sfx] ?? 0.3;
+    }
+  }, [events, live]);
+}
+
+export interface RoundBanner {
+  /** Changes every time, so the banner plays again. */
+  n: number;
+  round: number;
+  /** The discard pile was shuffled into a new deck to draw these cards. */
+  reshuffled: boolean;
+  /** The first round of a new battle. */
+  first: boolean;
+}
+
+/**
+ * Cards that just came into the viewer's hand, in the order they are dealt
+ * (they fly in from the deck), and the banner when a new round starts. Both
+ * are worked out while rendering, so a new card is drawn with its animation
+ * from the very first frame. The sounds follow in an effect.
+ */
+export function useRoundCues(game: GameState | null, viewer: Side, key: string, justStarted: boolean, live: boolean) {
+  const seen = React.useRef<{ key: string; ids: Set<number>; deck: number; round: number } | null>(null);
+  const dealt = React.useRef<{ batch: number; order: Map<number, number>; delayed: boolean; banner: RoundBanner | null }>({ batch: 0, order: new Map(), delayed: false, banner: null });
+  if (game && live) {
+    const p = game.players[viewer];
+    const ids = p.hand.map((c) => c.id);
+    const prev = seen.current;
+    if (!prev || prev.key !== key) {
+      // Another battle (or the other player of a pass-and-play battle): no cards fly in,
+      // except at the very start of a battle, which opens with round 1.
+      const opening = justStarted && game.round === 1 && game.phase === "bid" && !game.bidReady[viewer];
+      dealt.current = {
+        batch: dealt.current.batch + 1,
+        order: opening ? new Map(ids.map((id, i) => [id, i])) : new Map(),
+        delayed: opening,
+        banner: opening ? { n: dealt.current.batch + 1, round: 1, reshuffled: false, first: true } : null,
+      };
+    } else {
+      const fresh = ids.filter((id) => !prev.ids.has(id));
+      if (fresh.length) {
+        const newRound = game.round > prev.round;
+        dealt.current = {
+          batch: dealt.current.batch + 1,
+          order: new Map(fresh.map((id, i) => [id, i])),
+          delayed: newRound,
+          banner: newRound ? { n: dealt.current.batch + 1, round: game.round, reshuffled: prev.deck < Math.min(fresh.length, HAND_SIZE), first: false } : null,
+        };
+      }
+    }
+    seen.current = { key, ids: new Set(ids), deck: p.deck.length, round: game.round };
+  }
+  const { batch, order, delayed, banner } = dealt.current;
+
+  const [shown, setShown] = React.useState<RoundBanner | null>(null);
+  const played = React.useRef(0);
+  React.useEffect(() => {
+    if (!batch || played.current === batch) return;
+    const first = played.current === 0 && !banner;
+    played.current = batch;
+    if (first || !order.size) return;
+    let at = 0;
+    if (banner) {
+      setShown(banner);
+      playSfx("round");
+      at = 0.55;
+      if (banner.reshuffled) {
+        playSfx("shuffle", at);
+        at += 0.6;
+      }
+    }
+    for (let i = 0; i < order.size; i++) playSfx("deal", at + i * 0.1);
+  }, [batch, banner, order]);
+  React.useEffect(() => {
+    if (!shown) return;
+    const t = window.setTimeout(() => setShown(null), 2600);
+    return () => window.clearTimeout(t);
+  }, [shown]);
+
+  return { dealt: order, dealDelay: delayed ? 0.55 + (banner?.reshuffled ? 0.6 : 0) : 0, banner: shown };
+}
+
+/** A fanfare at the end of the battle, once. */
+export function useEndSound(over: boolean, won: boolean | null, live: boolean) {
+  const was = React.useRef(over);
+  React.useEffect(() => {
+    if (over && !was.current && live) playSfx(won === false ? "defeat" : "victory");
+    was.current = over;
+  }, [over, won, live]);
+}

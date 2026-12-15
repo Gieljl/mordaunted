@@ -89,7 +89,8 @@ export type GameEvent =
     }
   | { kind: "move"; side: Side; unit: UnitId; from: number; to: number }
   | { kind: "capture"; side: Side; unit: UnitId; to: number }
-  | { kind: "other"; side: Side; text: string }
+  /** Anything else; `act` says which action it was, when it came from a card. */
+  | { kind: "other"; side: Side; text: string; act?: ActionId }
   /** End of a round: the victory points each side controls. */
   | { kind: "score"; held: [number, number] };
 
@@ -738,7 +739,7 @@ function resolve(state: GameState, action: Extract<Action, { t: "play" }>, card:
   const who = unit && def.role === "unit" ? unitName(side, unit.id) : `${SIDES[side].name} ${def.name}`;
   const note = (text: string) => {
     log(state, side, text);
-    emit(state, { kind: "other", side, text });
+    emit(state, { kind: "other", side, text, act: action.act });
   };
 
   switch (action.act) {

@@ -1,0 +1,219 @@
+// Settings (player view, music, sound effects) and the guide to every button
+// on the battle screen. Both are reachable from the start screen and from a
+// battle; the guide also appears in the rulebook.
+
+import * as React from "react";
+import { SIDES } from "./engine/data";
+import { AnalyseIcon, ChatIcon, FactionMark, LogIcon, PennantIcon } from "./Glyph";
+import { playSfx, setSoundSettings, unlockAudio, useSoundSettings } from "./audio";
+
+/** Advanced: short labels, details on demand. Beginner: every action and rule spelled out. */
+export type View = "advanced" | "beginner";
+
+/** An open book: the rulebook. */
+export const BookIcon = ({ size = 20 }: { size?: number }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M12 6.5C9.5 4.8 6.5 4.5 3 5v13c3.5-.5 6.5-.2 9 1.5 2.5-1.7 5.5-2 9-1.5V5c-3.5-.5-6.5-.2-9 1.5zm0 0v13" />
+  </svg>
+);
+
+/** A cog wheel: the settings. */
+export const GearIcon = ({ size = 20 }: { size?: number }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+    <path d="M10.3 2.8h3.4l.5 2.6 1.6.9 2.5-.9 1.7 2.9-2 1.8v1.8l2 1.8-1.7 2.9-2.5-.9-1.6.9-.5 2.6h-3.4l-.5-2.6-1.6-.9-2.5.9-1.7-2.9 2-1.8v-1.8l-2-1.8 1.7-2.9 2.5.9 1.6-.9z" />
+    <circle cx="12" cy="12" r="3" />
+  </svg>
+);
+
+/** A speaker, crossed out when muted. */
+const SpeakerIcon = ({ off }: { off?: boolean }) => (
+  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+    {off ? <path d="M16 9.5l5 5m0-5l-5 5" /> : <path d="M15.5 9a4.5 4.5 0 010 6M18 6.5a8 8 0 010 11" />}
+  </svg>
+);
+
+function OnOff({ label, on, set }: { label: string; on: boolean; set: (on: boolean) => void }) {
+  return (
+    <div className="md-seg md-seg-sm" role="group" aria-label={label}>
+      <button aria-pressed={on} className={on ? "md-seg-on" : undefined} onClick={() => set(true)}>
+        On
+      </button>
+      <button aria-pressed={!on} className={!on ? "md-seg-on" : undefined} onClick={() => set(false)}>
+        Off
+      </button>
+    </div>
+  );
+}
+
+function Volume({ label, value, disabled, set }: { label: string; value: number; disabled: boolean; set: (v: number) => void }) {
+  return (
+    <label className="md-volume">
+      <SpeakerIcon off={disabled || value === 0} />
+      <span className="md-sr">{label}</span>
+      <input type="range" min={0} max={100} step={5} value={Math.round(value * 100)} disabled={disabled} onChange={(e) => set(Number(e.target.value) / 100)} />
+    </label>
+  );
+}
+
+/** The settings: player view, music and sound effects. */
+export function SettingsPanel({ view, setView, onGuide }: { view: View; setView: (v: View) => void; onGuide?: () => void }) {
+  const s = useSoundSettings();
+  return (
+    <div className="md-settings">
+      <section>
+        <h3>Player view</h3>
+        <div className="md-seg" role="group" aria-label="Player view">
+          <button aria-pressed={view === "beginner"} className={view === "beginner" ? "md-seg-on" : undefined} onClick={() => setView("beginner")}>
+            Beginner
+          </button>
+          <button aria-pressed={view === "advanced"} className={view === "advanced" ? "md-seg-on" : undefined} onClick={() => setView("advanced")}>
+            Advanced
+          </button>
+        </div>
+        <p className="md-muted md-note">
+          {view === "beginner"
+            ? "Beginner: cards list their actions, every action explains itself, and the map buttons carry their names."
+            : "Advanced: short labels and more room for the map. The i button on a card explains it in full."}
+        </p>
+      </section>
+      <section>
+        <h3>Sound</h3>
+        <div className="md-setting-row">
+          <span>Battle music</span>
+          <OnOff
+            label="Battle music"
+            on={s.music}
+            set={(music) => {
+              unlockAudio();
+              setSoundSettings({ music });
+            }}
+          />
+        </div>
+        <Volume label="Music volume" value={s.musicVolume} disabled={!s.music} set={(musicVolume) => setSoundSettings({ musicVolume })} />
+        <div className="md-setting-row">
+          <span>Sound effects</span>
+          <OnOff
+            label="Sound effects"
+            on={s.sfx}
+            set={(sfx) => {
+              unlockAudio();
+              setSoundSettings({ sfx });
+              if (sfx) playSfx("deal");
+            }}
+          />
+        </div>
+        <Volume
+          label="Effects volume"
+          value={s.sfxVolume}
+          disabled={!s.sfx}
+          set={(sfxVolume) => {
+            setSoundSettings({ sfxVolume });
+            playSfx("tap");
+          }}
+        />
+        <p className="md-muted md-note">The music plays during a battle. Your phone's silent switch and volume buttons work as usual.</p>
+      </section>
+      {onGuide && (
+        <section>
+          <h3>Buttons</h3>
+          <p className="md-muted">What every button on the battle screen does.</p>
+          <button className="md-btn" onClick={onGuide}>
+            Show the button guide
+          </button>
+        </section>
+      )}
+    </div>
+  );
+}
+
+/** One row of the button guide: the button as it looks, and what it does. */
+function Row({ icon, name, children }: { icon: React.ReactNode; name: string; children: React.ReactNode }) {
+  return (
+    <li>
+      <span className="md-guide-icon" aria-hidden="true">
+        {icon}
+      </span>
+      <span>
+        <b>{name}</b> {children}
+      </span>
+    </li>
+  );
+}
+
+/** Every button and readout on the battle screen, top to bottom. */
+export function ButtonGuide() {
+  return (
+    <ul className="md-guide">
+      <Row icon={<span className="md-guide-plate">☰</span>} name="Menu.">
+        Back to the homepage, a new battle and feedback; online also notifications, your other battles and resigning.
+      </Row>
+      <Row
+        icon={
+          <span className="md-guide-score">
+            <FactionMark side={0} size={14} /> 2
+          </span>
+        }
+        name="Victory points."
+      >
+        The value of the objectives each side controls, in its colour: {SIDES[0].name} left, {SIDES[1].name} right.
+      </Row>
+      <Row
+        icon={
+          <span className="md-guide-init" style={{ background: SIDES[0].color }}>
+            <FactionMark side={0} size={16} />
+          </span>
+        }
+        name="Initiative."
+      >
+        In the colour of the side that holds it: that side goes first when the bids are equal. Tap it for a short explanation.
+      </Row>
+      <Row
+        icon={
+          <span className="md-guide-round">
+            R2
+            <small>
+              <PennantIcon size={9} /> 4/6
+            </small>
+          </span>
+        }
+        name="Round and goal."
+      >
+        The round, and how many victory points win the battle (4 of the 6 on the map).
+      </Row>
+      <Row icon={<span className="md-guide-plate"><BookIcon size={17} /></span>} name="Rulebook.">
+        All the rules, starting with the rules in brief.
+      </Row>
+      <Row icon={<span className="md-guide-plate"><GearIcon size={17} /></span>} name="Settings.">
+        Beginner or Advanced view, battle music and sound effects.
+      </Row>
+      <Row icon={<span className="md-guide-plate">1 Bid</span>} name="The message bar.">
+        Which part of the round it is, and what to do now. Above the map, every move and every dice roll is shown as it happens.
+      </Row>
+      <Row icon={<span className="md-guide-plate md-guide-red"><FactionMark side={0} size={17} /></span>} name="Forces.">
+        Every unit's cards: in play, in your reserve and lost. Units that are off the board are marked.
+      </Row>
+      <Row icon={<span className="md-guide-plate"><AnalyseIcon size={17} /></span>} name="Analyse.">
+        Step back through every action of the battle; the live battle waits until you return.
+      </Row>
+      <Row icon={<span className="md-guide-plate"><LogIcon size={17} /></span>} name="Log.">
+        Everything that happened, newest first.
+      </Row>
+      <Row icon={<span className="md-guide-plate"><ChatIcon size={17} /></span>} name="Chat.">
+        Online only: talk to your opponent. A dot means a new message.
+      </Row>
+      <Row icon={<span className="md-guide-plate">⚔</span>} name="Battles.">
+        Online only: your other battles; the number says how many wait for your move.
+      </Row>
+      <Row icon={<span className="md-guide-plate">+ −</span>} name="Zoom.">
+        Zoom in and out; ⤢ shows the whole map again. You can also pinch and drag the map, or use the mouse wheel.
+      </Row>
+      <Row icon={<span className="md-guide-plate md-guide-hex" />} name="A hex.">
+        Tap a hex to see its terrain, its objective and the units on it. Tap a unit there for its card.
+      </Row>
+      <Row icon={<span className="md-guide-card">7</span>} name="Your hand.">
+        Tap a card to see what it can do, then pick an action. The number in the corner is its initiative. The i button on a chosen card explains it in full.
+      </Row>
+    </ul>
+  );
+}

@@ -71,7 +71,7 @@ export function ChatPanel({
         <button className="md-link-btn" onClick={() => void onMute(!muted).catch((e) => setError(e instanceof Error ? e.message : String(e)))}>
           {muted ? "Unmute" : "Mute"}
         </button>
-        <button className="md-icon" onClick={onClose} aria-label="Close chat">
+        <button className="md-icon" onClick={onClose} aria-label="Close chat" title="Close the chat">
           ✕
         </button>
       </header>

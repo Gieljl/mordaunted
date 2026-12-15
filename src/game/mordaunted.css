@@ -296,15 +296,25 @@
   background-image: radial-gradient(ellipse at 50% 45%, #ffffff0d 0%, transparent 55%, #1a120a4d 100%), var(--texture);
   box-shadow: inset 0 0 40px #1a120a66;
 }
-.md-map,
+.md-map {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  touch-action: none;
+}
 .md-map svg {
+  position: absolute;
+  left: 0;
+  top: 0;
   width: 100%;
   height: 100%;
   display: block;
-}
-.md-map svg {
   touch-action: none;
   user-select: none;
+  transform-origin: 0 0;
+  /* Its own layer: dragging only moves it, and changes around the map (banner, panels, tutorial) do not redraw it. */
+  will-change: transform;
 }
 .md-hex {
   cursor: pointer;
@@ -329,7 +339,8 @@
   fill: #cdbd88;
 }
 .md-art {
-  opacity: 0.8;
+  /* stroke-opacity, not opacity: a group opacity costs an extra drawing pass per tile */
+  stroke-opacity: 0.8;
   pointer-events: none;
 }
 .md-cover {
@@ -357,14 +368,9 @@
   stroke-dasharray: 7 5;
 }
 .md-hl-attack {
-  fill: #c0221f33;
+  fill: #c0221f4d;
   stroke: #962b1f !important;
-  animation: md-pulse 1s ease-in-out infinite alternate;
-}
-@keyframes md-pulse {
-  to {
-    fill: #c0221f66;
-  }
+  stroke-dasharray: 9 4;
 }
 .md-hl-focus {
   stroke: #fff !important;
@@ -375,17 +381,17 @@
   stroke: var(--bark) !important;
   stroke-width: 3 !important;
 }
+.md-hl-chosen-under {
+  stroke: #241a10 !important;
+  stroke-opacity: 0.45;
+  stroke-width: 9 !important;
+}
 .md-hl-chosen {
   stroke: #fff !important;
   stroke-width: 5 !important;
-  filter: drop-shadow(0 0 3px #241a10);
 }
 .md-token {
   transition: transform 0.45s ease;
-  filter: drop-shadow(0 2px 2px #241a1066);
-}
-.md-trail {
-  opacity: 0.75;
 }
 .md-tok-letter {
   font: 800 5.85px system-ui, sans-serif;
@@ -462,6 +468,7 @@
 }
 .md-zoom {
   position: absolute;
+  z-index: 2;
   right: 8px;
   bottom: 8px;
   display: flex;
@@ -1461,25 +1468,6 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.md-tut-glow {
-  outline: 3px solid var(--rubric);
-  outline-offset: -3px;
-  animation: md-tut-glow 1.4s ease-in-out infinite;
-}
-@keyframes md-tut-glow {
-  50% {
-    outline-color: transparent;
-  }
-}
-.md-card-hint {
-  box-shadow: 0 0 0 3px var(--rubric), 0 0 14px var(--rubric);
-  animation: md-hint 1.4s ease-in-out infinite;
-}
-@keyframes md-hint {
-  50% {
-    box-shadow: 0 0 0 3px transparent, 0 2px 5px #3b2a1440;
-  }
-}
 
 /* ---------- narrow screens */
 @media (max-width: 520px) {
@@ -2084,4 +2072,347 @@ a.md-btn {
 }
 .md-root .md-setup .md-invite-acts .md-primary:hover {
   background: var(--rubric);
+}
+
+/* ---------- a new round: banner over the map, cards dealt into the hand */
+.md-round-banner {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+  text-align: center;
+  transform: translate(-50%, -50%);
+  animation: md-round-in 2.6s ease-out forwards;
+  will-change: transform, opacity;
+}
+.md-round-banner b {
+  padding: 10px 34px 12px;
+  background: var(--bark);
+  color: var(--vellum);
+  font: 700 38px/1 var(--display);
+  letter-spacing: 0.02em;
+  clip-path: var(--banner);
+  box-shadow: inset 0 0 0 2px #e6d6ad55;
+}
+.md-round-banner span {
+  max-width: min(84vw, 420px);
+  padding: 4px 14px 5px;
+  background: #241a10cc;
+  color: var(--vellum);
+  font: italic 15px/1.3 var(--book);
+  clip-path: var(--banner);
+}
+@keyframes md-round-in {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.75);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+  20% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  78% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -58%) scale(0.98);
+  }
+}
+/* Each new card slides off the deck (left of the hand) to its place, one after the other. */
+.md-card-dealt {
+  animation: md-deal 0.48s cubic-bezier(0.2, 0.85, 0.3, 1.12) backwards;
+  animation-delay: calc(var(--deal-delay, 0s) + var(--deal, 0) * 100ms);
+}
+@keyframes md-deal {
+  from {
+    opacity: 0;
+    transform: translateX(calc(-115% * (var(--deal, 0) + 1))) translateY(26px) rotate(-12deg) scale(0.8);
+  }
+  45% {
+    opacity: 1;
+  }
+}
+
+/* ---------- top bar: rulebook and settings */
+.md-root .md-top-btn {
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border-color: #241a1066;
+  color: var(--ink);
+}
+.md-root .md-top-btn:hover {
+  color: var(--rubric);
+  border-color: var(--rubric);
+}
+@media (max-width: 380px) {
+  .md-top {
+    gap: 5px;
+    padding-inline: 5px;
+  }
+  .md-root .md-top-btn {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+/* ---------- settings */
+.md-settings section + section {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px dotted var(--faded);
+}
+.md-settings h3 {
+  margin: 0 0 8px;
+  font: 700 21px var(--display);
+}
+.md-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: 17px;
+}
+.md-seg-sm button {
+  min-height: 36px;
+  min-width: 58px;
+}
+.md-volume {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 4px;
+  color: var(--bark);
+}
+.md-volume input {
+  flex: 1;
+  accent-color: var(--bark);
+}
+.md-volume input:disabled {
+  opacity: 0.4;
+}
+.md-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- the button guide */
+.md-guide {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.md-guide li {
+  display: grid;
+  grid-template-columns: 58px 1fr;
+  align-items: center;
+  gap: 12px;
+  font-size: 15.5px;
+  line-height: 1.35;
+}
+.md-guide-icon {
+  display: flex;
+  justify-content: center;
+}
+.md-guide-plate {
+  display: inline-grid;
+  place-items: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 6px;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font: 600 14px var(--book);
+  white-space: nowrap;
+}
+.md-guide-red {
+  color: var(--rubric);
+}
+.md-guide-hex {
+  width: 34px;
+  height: 38px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: #d9c48f;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+.md-guide-card {
+  display: inline-flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  width: 30px;
+  height: 40px;
+  padding: 2px 3px;
+  border: 1px solid var(--ink);
+  border-top: 4px solid #3d6fb6;
+  background: #f6edd2;
+  font: 700 12px var(--book);
+}
+.md-guide-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font: 700 17px var(--book);
+  color: #2a5390;
+}
+.md-guide-init {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--paper);
+  border-radius: 50%;
+  color: #fff;
+  box-shadow: 0 0 0 1.5px var(--ink);
+}
+.md-guide-round {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  font: 700 14px/1.1 var(--book);
+}
+.md-guide-round small {
+  color: var(--faded);
+  font: italic 11px var(--book);
+}
+
+/* ---------- rulebook: the rules in brief and the chapters */
+.md-brief {
+  margin: 0 0 14px;
+  padding: 12px 14px 10px;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  box-shadow: 0 0 0 3px var(--paper), 0 0 0 4px #241a1033;
+}
+.md-rules .md-brief h3 {
+  margin-top: 0;
+}
+.md-brief ol {
+  margin: 6px 0 0;
+}
+.md-toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 14px;
+}
+.md-toc button {
+  padding: 3px 10px 4px;
+  border: 1px solid #241a1066;
+  background: transparent;
+  color: var(--ink);
+  font: 14px var(--book);
+}
+.md-toc button:hover {
+  border-color: var(--rubric);
+  color: var(--rubric);
+}
+.md-rules h3[id] {
+  scroll-margin-top: 8px;
+}
+
+/* ---------- start screen: rulebook and settings at hand, the game in brief */
+/* the rulebook and settings sit at the top right, tucked into the page's top margin */
+.md-setup-tools {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin: -32px 0 0;
+}
+.md-brief-setup {
+  margin: 18px 0 6px;
+  max-width: 36em;
+}
+.md-brief-setup h2 {
+  margin: 0;
+  font-size: 24px;
+}
+.md-brief-setup li {
+  margin: 4px 0;
+}
+.md-brief-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 4px;
+}
+.md-brief-acts .md-btn {
+  flex: 0 1 auto;
+}
+
+/* ---------- tutorial spotlight: the screen dims around what the coach points at */
+.md-spot {
+  position: fixed;
+  inset: 0;
+  z-index: 48; /* over the top bar, under dialogs */
+  pointer-events: none;
+}
+.md-spot svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.md-spot-dim {
+  fill: #241a10;
+  fill-opacity: 0.5;
+}
+.md-spot-ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border: 3px solid var(--rubric);
+  border-radius: 8px;
+  box-shadow: 0 0 0 2px var(--vellum);
+}
+.md-spot-round {
+  border-radius: 50%;
+}
+.md-spot-ring::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border: 3px solid var(--rubric);
+  border-radius: inherit;
+  animation: md-spot-pulse 1.5s ease-out infinite;
+}
+@keyframes md-spot-pulse {
+  from {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(var(--gx, 1.1), var(--gy, 1.1));
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .md-spot-ring::after {
+    animation: none;
+    opacity: 0;
+  }
+}
+@media (max-width: 520px) {
+  .md-setup-tools {
+    margin-top: -18px;
+  }
 }

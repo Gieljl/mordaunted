@@ -93,7 +93,7 @@ function TerrainArt({ terrain, x, y }: { terrain: string; x: number; y: number }
         <g pointerEvents="none">
           <path d={`M${x - 30} ${y + 6}Q${x - 14} ${y - 18} ${x + 2} ${y + 6}Z`} fill="#a98a55" />
           <path d={`M${x - 8} ${y + 8}Q${x + 12} ${y - 24} ${x + 31} ${y + 8}Z`} fill="#9c7d4a" />
-          <g stroke="#5e4626" strokeWidth="1.2" fill="none" strokeLinecap="round" opacity="0.7">
+          <g stroke="#5e4626" strokeWidth="1.2" fill="none" strokeLinecap="round" strokeOpacity="0.7">
             <path d={`M${x - 30} ${y + 6}Q${x - 14} ${y - 18} ${x + 2} ${y + 6}`} />
             <path d={`M${x - 8} ${y + 8}Q${x + 12} ${y - 24} ${x + 31} ${y + 8}`} />
             <path d={`M${x + 16} ${y - 5}l3 6M${x + 20} ${y - 3}l3 6M${x + 24} ${y}l2.5 5M${x - 10} ${y - 2}l3 5M${x - 6} ${y + 1}l2.5 4`} />
@@ -105,7 +105,7 @@ function TerrainArt({ terrain, x, y }: { terrain: string; x: number; y: number }
       return (
         <g pointerEvents="none" stroke="#3f3a30" strokeWidth="1" strokeLinejoin="round">
           <path d={`M${x - 26} ${y + 6}V${y - 8}l3 -3v-3h5v6h3v10z`} fill="#8d8572" />
-          <path d={`M${x - 26} ${y - 2}h14M${x - 22} ${y + 2}h7`} fill="none" opacity="0.6" />
+          <path d={`M${x - 26} ${y - 2}h14M${x - 22} ${y + 2}h7`} fill="none" strokeOpacity="0.6" />
           <path d={`M${x + 4} ${y + 8}V${y - 10}A9 9 0 0 1 ${x + 22} ${y - 10}V${y - 4}l-2 2V${y + 8}h-4V${y - 9}A5 5 0 0 0 ${x + 8} ${y - 9}V${y + 8}z`} fill="#9b927d" />
           <path d={`M${x - 6} ${y + 9}V${y - 16}h5V${y - 13}l-1 2v20z`} fill="#a9a08a" />
           <path d={`M${x - 8} ${y - 16}h9`} strokeWidth="1.6" />
@@ -326,49 +326,331 @@ interface View {
   k: number;
 }
 
-export function MapView(props: MapProps) {
-  const { state, scenario: sc, targets, targetKind, chosenHex, focusHex, inspectHex, onHexTap } = props;
+const NO_TARGETS: number[] = [];
+
+/**
+ * The terrain: tiles, their art, streams and cover shields. It never changes
+ * during a battle, so it renders once; taps reach the map through the
+ * data-hex attribute of each tile.
+ */
+const Board = React.memo(function Board({ sc }: { sc: Scenario }) {
+  return (
+    <g>
+      {sc.terrain.map((terrain, hex) => {
+        if (!terrain) return null;
+        const { x, y } = hexCenter(sc, hex);
+        const cover = TERRAIN[terrain].cover;
+        return (
+          <g key={hex} data-hex={hex} className="md-hex">
+            <polygon points={hexPoints(x, y, TILE)} className={`md-t-${isRiver(terrain) ? "plains" : terrain}`} />
+            <TerrainArt terrain={isRiver(terrain) ? "plains" : terrain} x={x} y={y} />
+            {isRiver(terrain) && <Stream sc={sc} hex={hex} bridge={terrain === "bridge"} />}
+            {cover > 0 && <CoverShield x={x} y={y} cover={cover} />}
+          </g>
+        );
+      })}
+    </g>
+  );
+});
+
+/** The objectives' pennants, in the colour of the side that controls each. */
+const Pennants = React.memo(function Pennants({ sc, flags }: { sc: Scenario; flags: GameState["flags"] }) {
+  return (
+    <g pointerEvents="none">
+      {Object.entries(sc.objectives).map(([key, value]) => {
+        const hex = Number(key);
+        const { x, y } = hexCenter(sc, hex);
+        return <Pennant key={hex} x={x} y={y} value={value} owner={flags[hex] as Side | undefined} />;
+      })}
+    </g>
+  );
+});
+
+/** Hexes to tap for the pending action, and the hexes of the selected unit, the inspected hex and the chosen one. */
+const Highlights = React.memo(function Highlights({
+  sc,
+  targets,
+  targetKind,
+  focusHex,
+  inspectHex,
+  chosenHex,
+}: {
+  sc: Scenario;
+  targets: number[];
+  targetKind: MapProps["targetKind"];
+  focusHex: number | null;
+  inspectHex: number | null;
+  chosenHex: number | null;
+}) {
+  const ring = (hex: number, size: number, className: string, key: string) => {
+    const { x, y } = hexCenter(sc, hex);
+    return <polygon key={key} points={hexPoints(x, y, size)} className={className} />;
+  };
+  return (
+    <g pointerEvents="none">
+      {targets.map((hex) => ring(hex, S - 4, targetKind === "attack" ? "md-hl md-hl-attack" : "md-hl md-hl-move", `t${hex}`))}
+      {focusHex !== null && ring(focusHex, S - 3, "md-hl md-hl-focus", "focus")}
+      {inspectHex !== null && ring(inspectHex, S - 3, "md-hl md-hl-inspect", "inspect")}
+      {chosenHex !== null && ring(chosenHex, S - 3, "md-hl md-hl-chosen-under", "chosen-under")}
+      {chosenHex !== null && ring(chosenHex, S - 3, "md-hl md-hl-chosen", "chosen")}
+    </g>
+  );
+});
+
+/** Camps and path marks, each in a free spot of its tile. */
+const Markers = React.memo(function Markers({ sc, layouts, paths }: { sc: Scenario; layouts: Map<number, HexLayout>; paths: GameState["paths"] }) {
+  const spawns: Array<[number, Side]> = [
+    [sc.spawn, 0],
+    [mirrorHex(sc, sc.spawn), 1],
+  ];
+  return (
+    <g pointerEvents="none">
+      {[...layouts].map(([hex, l]) => {
+        const { x, y } = hexCenter(sc, hex);
+        const campSide = spawns.find(([h]) => h === hex)?.[1];
+        const here = ([0, 1] as Side[]).filter((side) => paths[side].includes(hex));
+        if (!(l.camp && campSide !== undefined) && !here.length) return null;
+        return (
+          <g key={`mk-${hex}`}>
+            {l.camp && campSide !== undefined && (
+              <g transform={`translate(${(x + l.camp.x).toFixed(1)} ${(y + l.camp.y).toFixed(1)}) scale(${(0.8 * l.camp.s).toFixed(2)})`}>
+                <title>{`${SIDES[campSide].name} camp: reinforced units return here`}</title>
+                <circle r="9" fill={VELLUM} stroke={SIDES[campSide].color} strokeWidth="1.2" />
+                {/* A tent: the camp where reinforced units return. */}
+                <path d="M-5.6 4.4L0 -5.2L5.6 4.4Z" fill={SIDES[campSide].ink} strokeLinejoin="round" />
+                <path d="M-1.4 4.4L0 1.2L1.4 4.4Z" fill={VELLUM} />
+              </g>
+            )}
+            {here.map((side, i) => (
+              <PathMark
+                key={side}
+                x={x + l.paths[i].x}
+                y={y + l.paths[i].y}
+                scale={l.paths[i].s}
+                side={side}
+                title={`${SIDES[side].name} path: opened by their scouts`}
+              />
+            ))}
+          </g>
+        );
+      })}
+    </g>
+  );
+});
+
+/** The last move or attack, as a line from where it came from to where it went. */
+const Trail = React.memo(function Trail({ sc, events }: { sc: Scenario; events: GameState["events"] }) {
+  const ev = events.find((e) => e.kind === "move" || e.kind === "attack");
+  if (!ev || (ev.kind !== "move" && ev.kind !== "attack")) return null;
+  const a = hexCenter(sc, ev.from);
+  const b = hexCenter(sc, ev.to);
+  const colour = ev.kind === "attack" ? "#c21f1f" : SIDES[ev.side].dark;
+  return (
+    <g key={ev.n} pointerEvents="none">
+      <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={colour} strokeOpacity="0.75" strokeWidth="4" strokeDasharray={ev.kind === "attack" ? "3 7" : undefined} strokeLinecap="round" />
+      <circle cx={b.x} cy={b.y} r="6" fill={colour} fillOpacity="0.75" />
+    </g>
+  );
+});
+
+/** The unit tokens: parchment counters, each in its spot on its hex. */
+const Tokens = React.memo(function Tokens({ state, sc, layouts, byHex }: { state: GameState; sc: Scenario; layouts: Map<number, HexLayout>; byHex: Map<number, Unit[]> }) {
+  return (
+    <g pointerEvents="none">
+      {state.units
+        .filter((u) => u.hex >= 0)
+        .map((u) => {
+          const c = hexCenter(sc, u.hex);
+          const at = layouts.get(u.hex)!.units[byHex.get(u.hex)!.indexOf(u)];
+          const x = c.x + at.x;
+          const y = c.y + at.y;
+          const n = strength(state, u.side, u.id);
+          const side = SIDES[u.side];
+          const squad = CARDS[u.id].squad;
+          return (
+            <g key={`${u.side}-${u.id}`} className="md-token" style={{ transform: `translate(${x}px, ${y}px) scale(${at.s})` }}>
+              {u.takingCover && <circle r="25" fill="none" stroke="#111" strokeWidth="5" strokeDasharray="5 5" />}
+              {u.takingCover && <circle r="25" fill="none" stroke="#ffd84a" strokeWidth="3" strokeDasharray="5 5" />}
+              {/* A parchment counter with a rim in the side's colour: round for the Alliance, a tile with cut corners for the Shadow.
+                  A plain shape below it is its shadow: much cheaper to draw than a filter. */}
+              {u.side === 0 ? (
+                <>
+                  <circle cy="1.8" r={TOKEN_R + RIM / 2 + 0.5} fill="#241a10" fillOpacity="0.3" />
+                  <circle r={TOKEN_R} fill={VELLUM} stroke={side.color} strokeWidth={RIM} />
+                </>
+              ) : (
+                <>
+                  <path d={chamfer(TOKEN_H + RIM / 2 + 0.5, 5.4)} transform="translate(0 1.8)" fill="#241a10" fillOpacity="0.3" />
+                  <path d={chamfer(TOKEN_H, 5)} fill={VELLUM} stroke={side.color} strokeWidth={RIM} strokeLinejoin="round" />
+                </>
+              )}
+              {/* The emblem on the top half; company letter and armour below. */}
+              <g transform="translate(-6.75 -11.35) scale(0.5625)" color={side.ink}>
+                <GlyphShape type={u.id} side={u.side} noTag />
+              </g>
+              {squad && (
+                <g>
+                  <circle cx="-5" cy="7" r="3.9" fill={SQUAD_COLORS[squad]} />
+                  <text x="-5" y="9.03" textAnchor="middle" className="md-tok-letter">
+                    {squad}
+                  </text>
+                </g>
+              )}
+              <g transform={`translate(${squad ? 5 : 0} 7)`} color={side.ink}>
+                <path d={ARMOUR_SHIELD} fill="none" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" />
+                <text y="1.74" textAnchor="middle" className="md-tok-armor" fill="currentColor">
+                  {ARMOR[u.id]}
+                </text>
+              </g>
+              {/* One dot per card, just inside the bottom of the rim. */}
+              {cardDots(u.side, n).map(([cx, cy], i) => (
+                <circle key={i} cx={cx} cy={cy} r="1.35" fill={side.color} />
+              ))}
+              {u.takingCover && (
+                <g>
+                  <rect x="2" y="-29" width="36" height="12" rx="3" fill="#ffd84a" stroke="#111" />
+                  <text x="20" y="-19.6" textAnchor="middle" className="md-pin">
+                    COVER
+                  </text>
+                </g>
+              )}
+              <title>{`${side.name} ${cardDef(u.id, u.side).name}`}</title>
+            </g>
+          );
+        })}
+    </g>
+  );
+});
+
+/** Props that change what the map shows; the tap handler is kept aside so a new one does not redraw the map. */
+const sameMap = (a: MapProps, b: MapProps) =>
+  a.state === b.state &&
+  a.scenario === b.scenario &&
+  a.targetKind === b.targetKind &&
+  a.chosenHex === b.chosenHex &&
+  a.focusHex === b.focusHex &&
+  a.inspectHex === b.inspectHex &&
+  (a.targets === b.targets || (a.targets.length === b.targets.length && a.targets.every((h, i) => h === b.targets[i])));
+
+export const MapView = React.memo(function MapView(props: MapProps) {
+  const { state, scenario: sc, targetKind, chosenHex, focusHex, inspectHex } = props;
+  const targets = props.targets.length ? props.targets : NO_TARGETS;
   const W = HEX_W * (sc.cols + 0.5) + PAD * 2;
   const H = 1.5 * S * (sc.rows - 1) + 2 * S + PAD * 2;
+  const boxRef = React.useRef<HTMLDivElement>(null);
   const svgRef = React.useRef<SVGSVGElement>(null);
-  const [view, setView] = React.useState<View>({ x: 0, y: 0, k: 1 });
+  const tapRef = React.useRef(props.onHexTap);
+  tapRef.current = props.onHexTap;
+
+  // Panning and zooming never draw the map again while you drag. The map is
+  // drawn into its own layer at the current zoom, `drawn` times the size of
+  // the box, and only moved (and while pinching, stretched) by a transform,
+  // which the graphics chip does on its own. Once a zoom settles, the map is
+  // drawn once more at the new size, so it is sharp again.
+  // view: zoom k, and where the map's layer sits in the box (CSS pixels).
+  const view = React.useRef<View>({ x: 0, y: 0, k: 1 });
+  const drawn = React.useRef(1);
+  const box = React.useRef({ w: 1, h: 1 });
+  const frame = React.useRef(0);
+  const settle = React.useRef(0);
+  const [zoomed, setZoomed] = React.useState(false);
   const pointers = React.useRef(new Map<number, { x: number; y: number }>());
   const dragged = React.useRef(false);
   const moved = React.useRef(0);
 
+  /** Keep the map in view: its edges may not come inside the box (a map smaller than the box stays centred). */
   const clamp = React.useCallback(
     (v: View): View => {
+      const { w, h } = box.current;
       const k = Math.min(4, Math.max(1, v.k));
-      return { k, x: Math.min(0, Math.max(W - k * W, v.x)), y: Math.min(0, Math.max(H - k * H, v.y)) };
+      const fit = Math.min(w / W, h / H);
+      // Size of the drawing itself and its margin inside the layer at zoom 1 (the layer keeps the box's shape).
+      const [mw, mh] = [W * fit, H * fit];
+      const [ox, oy] = [(w - mw) / 2, (h - mh) / 2];
+      const along = (pos: number, size: number, map: number, margin: number) => {
+        const edge = pos + k * margin;
+        const fixed = k * map <= size ? (size - k * map) / 2 : Math.min(0, Math.max(size - k * map, edge));
+        return fixed - k * margin;
+      };
+      return { k, x: along(v.x, w, mw, ox), y: along(v.y, h, mh, oy) };
     },
     [W, H],
   );
 
-  /** Screen pixels -> viewBox units. */
-  const toLocal = (clientX: number, clientY: number) => {
-    const svg = svgRef.current!;
-    const m = svg.getScreenCTM()!;
-    return { x: (clientX - m.e) / m.a, y: (clientY - m.f) / m.d, scale: 1 / m.a };
+  const place = React.useCallback(() => {
+    frame.current = 0;
+    const svg = svgRef.current;
+    if (!svg) return;
+    const v = view.current;
+    const stretch = v.k / drawn.current;
+    svg.style.transform = `translate(${v.x.toFixed(1)}px, ${v.y.toFixed(1)}px)${Math.abs(stretch - 1) > 1e-4 ? ` scale(${stretch.toFixed(4)})` : ""}`;
+    setZoomed(v.k > 1.001);
+  }, []);
+
+  /** Draw the map again at the zoom it has now. */
+  const sharpen = React.useCallback(() => {
+    settle.current = 0;
+    const svg = svgRef.current;
+    if (!svg || drawn.current === view.current.k) return;
+    drawn.current = view.current.k;
+    svg.style.width = `${drawn.current * 100}%`;
+    svg.style.height = `${drawn.current * 100}%`;
+    place();
+  }, [place]);
+
+  const setView = React.useCallback(
+    (next: (v: View) => View) => {
+      view.current = clamp(next(view.current));
+      if (!frame.current) frame.current = requestAnimationFrame(place);
+      if (view.current.k !== drawn.current) {
+        window.clearTimeout(settle.current);
+        settle.current = window.setTimeout(sharpen, 180);
+      }
+    },
+    [clamp, place, sharpen],
+  );
+
+  // The box changes size with the screen, the coach and the panels: keep the map placed.
+  React.useEffect(() => {
+    const el = boxRef.current!;
+    const measure = () => {
+      box.current = { w: el.clientWidth || 1, h: el.clientHeight || 1 };
+      setView((v) => v);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      cancelAnimationFrame(frame.current);
+      window.clearTimeout(settle.current);
+    };
+  }, [setView]);
+
+  /** Screen point -> point in the box. */
+  const inBox = (clientX: number, clientY: number) => {
+    const r = boxRef.current!.getBoundingClientRect();
+    return { x: clientX - r.left, y: clientY - r.top };
   };
 
   const zoomAt = React.useCallback(
     (px: number, py: number, factor: number) =>
       setView((v) => {
         const k = Math.min(4, Math.max(1, v.k * factor));
-        return clamp({ k, x: px - ((px - v.x) * k) / v.k, y: py - ((py - v.y) * k) / v.k });
+        return { k, x: px - ((px - v.x) * k) / v.k, y: py - ((py - v.y) * k) / v.k };
       }),
-    [clamp],
+    [setView],
   );
 
   React.useEffect(() => {
-    const svg = svgRef.current!;
+    const el = boxRef.current!;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      const p = toLocal(e.clientX, e.clientY);
+      const p = inBox(e.clientX, e.clientY);
       zoomAt(p.x, p.y, e.deltaY < 0 ? 1.2 : 1 / 1.2);
     };
-    svg.addEventListener("wheel", onWheel, { passive: false });
-    return () => svg.removeEventListener("wheel", onWheel);
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
   }, [zoomAt]);
 
   const onPointerDown = (e: React.PointerEvent) => {
@@ -386,11 +668,17 @@ export function MapView(props: MapProps) {
       const dx = e.clientX - prev.x;
       const dy = e.clientY - prev.y;
       moved.current += Math.abs(dx) + Math.abs(dy);
-      if (moved.current > 8) dragged.current = true;
-      if (dragged.current) {
-        const { scale } = toLocal(0, 0);
-        setView((v) => clamp({ ...v, x: v.x + dx * scale, y: v.y + dy * scale }));
+      if (moved.current > 8 && !dragged.current) {
+        dragged.current = true;
+        // From here on the drag belongs to the map: the browser no longer looks up the shape under the finger.
+        // (Not before: a tap must still reach the tile it lands on.)
+        try {
+          (e.currentTarget as Element).setPointerCapture(e.pointerId);
+        } catch {
+          /* the pointer is already gone */
+        }
       }
+      if (dragged.current) setView((v) => ({ ...v, x: v.x + dx, y: v.y + dy }));
     } else if (all.size === 2) {
       dragged.current = true;
       const [a, b] = [...all.entries()].map(([id, p]) => ({ id, ...p }));
@@ -398,7 +686,7 @@ export function MapView(props: MapProps) {
       const before = Math.hypot(prev.x - o.x, prev.y - o.y);
       const after = Math.hypot(e.clientX - o.x, e.clientY - o.y);
       if (before > 0) {
-        const mid = toLocal((e.clientX + o.x) / 2, (e.clientY + o.y) / 2);
+        const mid = inBox((e.clientX + o.x) / 2, (e.clientY + o.y) / 2);
         zoomAt(mid.x, mid.y, after / before);
       }
     }
@@ -408,21 +696,11 @@ export function MapView(props: MapProps) {
     pointers.current.delete(e.pointerId);
   };
 
-  const tap = (hex: number) => {
-    if (!dragged.current) onHexTap(hex);
+  const onClick = (e: React.MouseEvent) => {
+    if (dragged.current) return;
+    const tile = (e.target as Element).closest?.("[data-hex]");
+    if (tile) tapRef.current(Number(tile.getAttribute("data-hex")));
   };
-
-  const targetSet = new Set(targets);
-  // Spawn hexes: side 0 at the bottom, side 1 mirrored at the top.
-  const spawns: Array<[number, Side]> = [
-    [sc.spawn, 0],
-    [mirrorHex(sc, sc.spawn), 1],
-  ];
-  const ev = state.events.find((e) => e.kind === "move" || e.kind === "attack");
-  const trail =
-    ev && (ev.kind === "move" || ev.kind === "attack")
-      ? { a: hexCenter(sc, ev.from), b: hexCenter(sc, ev.to), attack: ev.kind === "attack", side: ev.side }
-      : null;
 
   // Lay out every hex so that no token, marker or print hides another: units
   // in the middle, markers in the free corners, all shrinking when crowded.
@@ -448,8 +726,9 @@ export function MapView(props: MapProps) {
     return { byHex, layouts };
   }, [state.units, state.paths, sc]);
 
+  const centre = () => ({ x: box.current.w / 2, y: box.current.h / 2 });
   return (
-    <div className="md-map">
+    <div className="md-map" ref={boxRef}>
       <svg
         ref={svgRef}
         viewBox={`0 0 ${W} ${H}`}
@@ -459,156 +738,24 @@ export function MapView(props: MapProps) {
         onPointerUp={onPointerEnd}
         onPointerCancel={onPointerEnd}
         onPointerLeave={onPointerEnd}
+        onClick={onClick}
         role="img"
         aria-label="Battlefield map"
       >
-        <g transform={`translate(${view.x} ${view.y}) scale(${view.k})`}>
-          {sc.terrain.map((terrain, hex) => {
-            if (!terrain) return null;
-            const { x, y } = hexCenter(sc, hex);
-            const cover = TERRAIN[terrain].cover;
-            const value = sc.objectives[hex];
-            const owner = state.flags[hex] as Side | undefined;
-            const isTarget = targetSet.has(hex);
-            return (
-              <g key={hex} onClick={() => tap(hex)} className={isTarget ? "md-hex md-hex-target" : "md-hex"}>
-                <polygon points={hexPoints(x, y, TILE)} className={`md-t-${isRiver(terrain) ? "plains" : terrain}`} />
-                <TerrainArt terrain={isRiver(terrain) ? "plains" : terrain} x={x} y={y} />
-                {isRiver(terrain) && <Stream sc={sc} hex={hex} bridge={terrain === "bridge"} />}
-                {cover > 0 && <CoverShield x={x} y={y} cover={cover} />}
-                {value !== undefined && <Pennant x={x} y={y} value={value} owner={owner} />}
-                {isTarget && (
-                  <polygon
-                    points={hexPoints(x, y, S - 4)}
-                    className={targetKind === "attack" ? "md-hl md-hl-attack" : "md-hl md-hl-move"}
-                  />
-                )}
-                {hex === focusHex && <polygon points={hexPoints(x, y, S - 3)} className="md-hl md-hl-focus" />}
-                {hex === inspectHex && <polygon points={hexPoints(x, y, S - 3)} className="md-hl md-hl-inspect" />}
-                {hex === chosenHex && <polygon points={hexPoints(x, y, S - 3)} className="md-hl md-hl-chosen" />}
-              </g>
-            );
-          })}
-
-          {/* Markers on the tiles: camps and path marks, each in a free spot. */}
-          {[...layouts].map(([hex, l]) => {
-            const { x, y } = hexCenter(sc, hex);
-            const campSide = spawns.find(([h]) => h === hex)?.[1];
-            const paths = ([0, 1] as Side[]).filter((side) => state.paths[side].includes(hex));
-            return (
-              <g key={`mk-${hex}`} pointerEvents="none">
-                {l.camp && campSide !== undefined && (
-                  <g transform={`translate(${(x + l.camp.x).toFixed(1)} ${(y + l.camp.y).toFixed(1)}) scale(${(0.8 * l.camp.s).toFixed(2)})`}>
-                    <title>{`${SIDES[campSide].name} camp: reinforced units return here`}</title>
-                    <circle r="9" fill={VELLUM} stroke={SIDES[campSide].color} strokeWidth="1.2" />
-                    {/* A tent: the camp where reinforced units return. */}
-                    <path d="M-5.6 4.4L0 -5.2L5.6 4.4Z" fill={SIDES[campSide].ink} strokeLinejoin="round" />
-                    <path d="M-1.4 4.4L0 1.2L1.4 4.4Z" fill={VELLUM} />
-                  </g>
-                )}
-                {paths.map((side, i) => (
-                  <PathMark
-                    key={side}
-                    x={x + l.paths[i].x}
-                    y={y + l.paths[i].y}
-                    scale={l.paths[i].s}
-                    side={side}
-                    title={`${SIDES[side].name} path: opened by their scouts`}
-                  />
-                ))}
-              </g>
-            );
-          })}
-
-          {trail && (
-            <g key={ev!.n} className="md-trail" pointerEvents="none">
-              <line
-                x1={trail.a.x}
-                y1={trail.a.y}
-                x2={trail.b.x}
-                y2={trail.b.y}
-                stroke={trail.attack ? "#c21f1f" : SIDES[trail.side].dark}
-                strokeWidth="4"
-                strokeDasharray={trail.attack ? "3 7" : undefined}
-                strokeLinecap="round"
-              />
-              <circle cx={trail.b.x} cy={trail.b.y} r="6" fill={trail.attack ? "#c21f1f" : SIDES[trail.side].dark} />
-            </g>
-          )}
-
-          {state.units
-            .filter((u) => u.hex >= 0)
-            .map((u) => {
-              const c = hexCenter(sc, u.hex);
-              const at = layouts.get(u.hex)!.units[byHex.get(u.hex)!.indexOf(u)];
-              const slot = { scale: at.s };
-              const x = c.x + at.x;
-              const y = c.y + at.y;
-              const n = strength(state, u.side, u.id);
-              const side = SIDES[u.side];
-              const squad = CARDS[u.id].squad;
-              return (
-                <g
-                  key={`${u.side}-${u.id}`}
-                  className="md-token"
-                  style={{ transform: `translate(${x}px, ${y}px) scale(${slot.scale})` }}
-                  pointerEvents="none"
-                >
-                  {u.takingCover && <circle r="25" fill="none" stroke="#111" strokeWidth="5" strokeDasharray="5 5" />}
-                  {u.takingCover && <circle r="25" fill="none" stroke="#ffd84a" strokeWidth="3" strokeDasharray="5 5" />}
-                  {/* A parchment counter with a rim in the side's colour: round for the Alliance, a tile with cut corners for the Shadow. */}
-                  {u.side === 0 ? (
-                    <>
-                      <circle r={TOKEN_R} fill={VELLUM} stroke={side.color} strokeWidth={RIM} />
-                    </>
-                  ) : (
-                    <>
-                      <path d={chamfer(TOKEN_H, 5)} fill={VELLUM} stroke={side.color} strokeWidth={RIM} strokeLinejoin="round" />
-                    </>
-                  )}
-                  {/* The emblem on the top half; company letter and armour below. */}
-                  <g transform="translate(-6.75 -11.35) scale(0.5625)" color={side.ink}>
-                    <GlyphShape type={u.id} side={u.side} noTag />
-                  </g>
-                  {squad && (
-                    <g>
-                      <circle cx="-5" cy="7" r="3.9" fill={SQUAD_COLORS[squad]} />
-                      <text x="-5" y="9.03" textAnchor="middle" className="md-tok-letter">
-                        {squad}
-                      </text>
-                    </g>
-                  )}
-                  <g transform={`translate(${squad ? 5 : 0} 7)`} color={side.ink}>
-                    <path d={ARMOUR_SHIELD} fill="none" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" />
-                    <text y="1.74" textAnchor="middle" className="md-tok-armor" fill="currentColor">
-                      {ARMOR[u.id]}
-                    </text>
-                  </g>
-                  {/* One dot per card, just inside the bottom of the rim. */}
-                  {cardDots(u.side, n).map(([cx, cy], i) => (
-                    <circle key={i} cx={cx} cy={cy} r="1.35" fill={side.color} />
-                  ))}
-                  {u.takingCover && (
-                    <g>
-                      <rect x="2" y="-29" width="36" height="12" rx="3" fill="#ffd84a" stroke="#111" />
-                      <text x="20" y="-19.6" textAnchor="middle" className="md-pin">
-                        COVER
-                      </text>
-                    </g>
-                  )}
-                  <title>{`${side.name} ${cardDef(u.id, u.side).name}`}</title>
-                </g>
-              );
-            })}
-        </g>
+        <Board sc={sc} />
+        <Pennants sc={sc} flags={state.flags} />
+        <Highlights sc={sc} targets={targets} targetKind={targetKind} focusHex={focusHex} inspectHex={inspectHex} chosenHex={chosenHex} />
+        <Markers sc={sc} layouts={layouts} paths={state.paths} />
+        <Trail sc={sc} events={state.events} />
+        <Tokens state={state} sc={sc} layouts={layouts} byHex={byHex} />
       </svg>
-      <div className="md-zoom">
-        <button onClick={() => zoomAt(W / 2, H / 2, 1.4)} aria-label="Zoom in">+</button>
-        <button onClick={() => zoomAt(W / 2, H / 2, 1 / 1.4)} aria-label="Zoom out">−</button>
-        <button onClick={() => setView({ x: 0, y: 0, k: 1 })} aria-label="Show whole map" disabled={view.k === 1}>
+      <div className="md-zoom" data-tut="zoom">
+        <button onClick={() => zoomAt(centre().x, centre().y, 1.4)} aria-label="Zoom in" title="Zoom in">+</button>
+        <button onClick={() => zoomAt(centre().x, centre().y, 1 / 1.4)} aria-label="Zoom out" title="Zoom out">−</button>
+        <button onClick={() => setView(() => ({ x: 0, y: 0, k: 1 }))} aria-label="Show whole map" title="Show the whole map" disabled={!zoomed}>
           ⤢
         </button>
       </div>
     </div>
   );
-}
+}, sameMap);
