@@ -123,27 +123,50 @@ export function PushSwitch({ entry, view, onView }: { entry: OnlineEntry; view: 
 
 /** The host waits here until the opponent accepts the invite. */
 export function Lobby({ entry, view, onView, onLeave }: { entry: OnlineEntry; view: MatchView; onView: (v: MatchView) => void; onLeave: () => void }) {
-  const [copied, setCopied] = React.useState(false);
+  const [copied, setCopied] = React.useState<null | "ok" | "manual">(null);
+  const inputRef = React.useRef<HTMLInputElement>(null);
   const url = entry.invite ? inviteUrl(entry.id, entry.invite) : null;
   const sc = getScenario(view.scenarioId);
-  const share = async () => {
+  const me = view.names?.[view.side];
+  const text = `${me ? `${me} invites you` : "Join me"} for a battle of Mordaunted on ${sc.name} (${CLOCKS[view.clock].name}). You lead the ${SIDES[(1 - view.side) as Side].name}.`;
+  const shareData = url ? { title: "Mordaunted", text, url } : null;
+  // The share sheet only where the browser has one (phones, Safari, Chrome on Windows and macOS).
+  const canShare = !!shareData && typeof navigator.share === "function" && (!navigator.canShare || navigator.canShare(shareData));
+  const flash = (state: "ok" | "manual") => {
+    setCopied(state);
+    window.setTimeout(() => setCopied(null), state === "ok" ? 2500 : 6000);
+  };
+  const copy = async () => {
     if (!url) return;
-    const me = view.names?.[view.side];
-    const text = `${me ? `${me} invites you` : "Join me"} for a battle of Mordaunted on ${sc.name} (${CLOCKS[view.clock].name}). You lead the ${SIDES[(1 - view.side) as Side].name}.`;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: "Mordaunted", text, url });
-        return;
-      } catch {
-        /* cancelled: fall back to copying */
-      }
-    }
     try {
       await navigator.clipboard.writeText(url);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2500);
+      flash("ok");
+      return;
     } catch {
-      /* the link is selectable below */
+      /* no clipboard API here: fall back to selecting the field */
+    }
+    const input = inputRef.current;
+    if (input) {
+      input.focus();
+      input.select();
+      try {
+        if (document.execCommand("copy")) {
+          flash("ok");
+          return;
+        }
+      } catch {
+        /* the link stays selected for a manual copy */
+      }
+    }
+    flash("manual");
+  };
+  const share = async () => {
+    if (!shareData) return;
+    try {
+      await navigator.share(shareData);
+    } catch (e) {
+      // Closing the share sheet is not an error; anything else: copy instead.
+      if ((e as Error)?.name !== "AbortError") await copy();
     }
   };
   return (
@@ -161,10 +184,18 @@ export function Lobby({ entry, view, onView, onLeave }: { entry: OnlineEntry; vi
         </p>
         {url ? (
           <>
-            <input className="md-invite" readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label="Invite link" />
-            <button className="md-btn md-primary md-block" onClick={share}>
-              {copied ? "Link copied" : "Share invite link"}
-            </button>
+            <input ref={inputRef} className="md-invite" readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label="Invite link" />
+            <div className="md-invite-acts">
+              {canShare && (
+                <button className="md-btn md-primary" onClick={share}>
+                  Share invite link
+                </button>
+              )}
+              <button className={canShare ? "md-btn" : "md-btn md-primary"} onClick={copy}>
+                {copied === "ok" ? "Link copied ✓" : "Copy link"}
+              </button>
+            </div>
+            {copied === "manual" && <p className="md-muted md-note">Copying is not allowed here: the link above is selected, copy it with Ctrl+C or ⌘C.</p>}
           </>
         ) : (
           <p className="md-error">The invite link is only stored on the device that created the battle.</p>

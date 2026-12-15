@@ -2053,3 +2053,35 @@ a.md-btn {
   color: var(--rubric);
   font-weight: 700;
 }
+/* invite lobby: share (where the browser has a share sheet) and copy, side by side */
+.md-invite-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 14px 0 6px;
+}
+.md-root .md-setup .md-invite-acts .md-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-height: 46px;
+  margin: 0;
+  padding: 8px 24px 9px;
+  border: 0;
+  background: rgba(95, 71, 48, 0.16);
+  color: var(--ink);
+  font: 20px var(--book);
+  text-decoration: none;
+  clip-path: var(--banner);
+}
+.md-root .md-setup .md-invite-acts .md-btn:not(.md-primary):hover {
+  background: rgba(95, 71, 48, 0.26);
+}
+.md-root .md-setup .md-invite-acts .md-primary {
+  background: var(--bark);
+  color: var(--vellum);
+}
+.md-root .md-setup .md-invite-acts .md-primary:hover {
+  background: var(--rubric);
+}
