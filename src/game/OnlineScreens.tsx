@@ -4,7 +4,7 @@
 
 import * as React from "react";
 import { SIDES, Side, getScenario, totalVp } from "./engine/data";
-import { ClockIcon, MordauntedLogo } from "./Glyph";
+import { ChatIcon, ClockIcon, MordauntedLogo } from "./Glyph";
 import {
   CLOCKS,
   Clock,
@@ -15,6 +15,7 @@ import {
   inviteUrl,
   pushSupport,
   timeLeft,
+  unreadChat,
 } from "./online";
 
 /** The name this player goes by online: stored on the device, shown to opponents. */
@@ -287,6 +288,11 @@ export function OnlineList({
                   {sc.name} · you lead the {SIDES[g.side].name} · {CLOCKS[g.clock].name}
                 </span>
                 <span className={g.myMove && !g.gone ? "md-list-move" : "md-muted"}>{status}</span>
+                {!here && !g.gone && unreadChat(g) && (
+                  <span className="md-list-chat">
+                    <ChatIcon size={16} /> New message
+                  </span>
+                )}
               </button>
               {(g.status === "over" || g.status === "waiting" || g.gone) && !here && (
                 <button className="md-icon" onClick={() => onForget(g)} aria-label={`Remove the battle on ${sc.name} from this list`} title="Remove from this list">

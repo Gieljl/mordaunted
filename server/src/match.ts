@@ -28,6 +28,22 @@ export interface PushSub {
   keys: { p256dh: string; auth: string };
 }
 
+/** One chat line between the two players. */
+export interface ChatMessage {
+  /** Counts up from 1 within a match: tells a client which messages it has seen. */
+  id: number;
+  side: Side;
+  text: string;
+  at: number;
+}
+
+/** A chat line is at most this long; a match keeps its last CHAT_KEEP lines. */
+export const CHAT_MAX = 300;
+export const CHAT_KEEP = 200;
+/** At most CHAT_BURST lines in CHAT_WINDOW per side, against floods. */
+export const CHAT_BURST = 5;
+export const CHAT_WINDOW = 10_000;
+
 export interface Match {
   id: string;
   scenarioId: string;
@@ -52,6 +68,10 @@ export interface Match {
   /** Seed of the opening position: with `actions` it rebuilds every earlier position (for analysis). */
   seed?: number;
   push: [PushSub[], PushSub[]];
+  /** The chat between the players (missing in matches from before the chat). */
+  chat?: ChatMessage[];
+  /** Per side: this player has muted the opponent's chat (no chat notifications). */
+  muted?: [boolean, boolean];
   /** How the match ended, once it has. */
   result: null | { winner: Side; by: "victory" | "resign" | "timeout"; at: number };
   updatedAt: number;
@@ -72,6 +92,9 @@ export interface MatchView {
   /** This side has a push subscription on file. */
   push: boolean;
   names: [string | null, string | null];
+  chat: ChatMessage[];
+  /** This side has muted the opponent's chat. */
+  muted: boolean;
 }
 
 /** A short status of one match, for a player's list of battles. */
@@ -85,6 +108,8 @@ export interface MatchSummary {
   deadline: number | null;
   won: boolean | null;
   opponent: string | null;
+  /** Id of the opponent's latest chat line (0: none), to show unread messages. */
+  foeChat: number;
   updatedAt: number;
 }
 
@@ -331,6 +356,8 @@ export function viewOf(m: Match, side: Side): MatchView {
     version: m.actions.length + (m.result ? 1 : 0),
     push: m.push[side].length > 0,
     names: namesOf(m),
+    chat: m.chat ?? [],
+    muted: !!m.muted?.[side],
   };
 }
 
@@ -344,6 +371,7 @@ export function summaryOf(m: Match, side: Side): MatchSummary {
     deadline: m.deadlines[side],
     won: m.result ? m.result.winner === side : null,
     opponent: namesOf(m)[other(side)],
+    foeChat: [...(m.chat ?? [])].reverse().find((c) => c.side !== side)?.id ?? 0,
     updatedAt: m.updatedAt,
   };
 }
@@ -381,4 +409,37 @@ export function notice(m: Match, side: Side, before: GameState): { title: string
     return { title: `${s.phase === "bid" ? "Your bid" : "Your turn"}${vs ? ` vs ${vs}` : ""}`, body: fresh };
   }
   return { title: `${foe} moved`, body: fresh };
+}
+
+// ------------------------------------------------------------------ chat
+
+/** A chat line: no control characters, single spaces, at most CHAT_MAX characters. */
+export function cleanChat(text: unknown): string {
+  if (typeof text !== "string") return "";
+  return text.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, CHAT_MAX).trim();
+}
+
+/** A player says something. Throws a MatchError when it is not allowed. */
+export function say(m: Match, side: Side, text: unknown, now: number): ChatMessage {
+  if (!m.startedAt) throw new MatchError("Your opponent has not joined yet.", 409);
+  const clean = cleanChat(text);
+  if (!clean) throw new MatchError("Write a message first.");
+  const chat = (m.chat ??= []);
+  const recent = chat.filter((c) => c.side === side && c.at > now - CHAT_WINDOW).length;
+  if (recent >= CHAT_BURST) throw new MatchError("Slow down a little: wait a few seconds before the next message.", 429);
+  const msg: ChatMessage = { id: (chat[chat.length - 1]?.id ?? 0) + 1, side, text: clean, at: now };
+  chat.push(msg);
+  if (chat.length > CHAT_KEEP) chat.splice(0, chat.length - CHAT_KEEP);
+  return msg;
+}
+
+/** Mute or unmute the opponent's chat for this side. */
+export function setMuted(m: Match, side: Side, muted: boolean): void {
+  (m.muted ??= [false, false])[side] = !!muted;
+}
+
+/** The notification for a chat line, unless the receiver has muted the sender. */
+export function chatNotice(m: Match, msg: ChatMessage): { title: string; body: string } | null {
+  if (m.muted?.[other(msg.side)]) return null;
+  return { title: namesOf(m)[msg.side] ?? SIDES[msg.side].name, body: msg.text };
 }

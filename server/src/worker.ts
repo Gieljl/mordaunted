@@ -19,6 +19,8 @@
 //   POST /games/:id/action           { action } → view
 //   POST /games/:id/resign           → view
 //   POST /games/:id/push             { subscription } → view
+//   POST /games/:id/chat             { text } → view (both players get the new view)
+//   POST /games/:id/mute             { muted } → view: no chat notifications from the opponent
 //   GET  /games/:id/ws?token=…       WebSocket: { type: "view", view } on every change;
 //                                    send { type: "visible", visible } when the app is shown or hidden
 
@@ -31,6 +33,9 @@ import {
   act,
   addPush,
   callOf,
+  chatNotice,
+  say,
+  setMuted,
   createMatch,
   dropPush,
   dueWarnings,
@@ -232,12 +237,12 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   /** Tell `side` what happened, by push, unless they are watching already. */
-  private async notify(m: Match, side: Side, text: { title: string; body: string }) {
+  private async notify(m: Match, side: Side, text: { title: string; body: string }, tag = `mordaunted-${m.id}`) {
     const vapid = this.vapid;
     if (!vapid || !m.push[side].length || this.watching(side)) return;
     const { title, body } = text;
     const base = this.env.PLAY_URL || "/";
-    const msg = { title, body, url: `${base}${base.includes("?") ? "&" : "?"}game=${m.id}`, tag: `mordaunted-${m.id}` };
+    const msg = { title, body, url: `${base}${base.includes("?") ? "&" : "?"}game=${m.id}`, tag };
     let gone = false;
     await Promise.all(
       m.push[side].map(async (sub) => {
@@ -336,6 +341,22 @@ export class GameRoom extends DurableObject<Env> {
       if (parts[0] === "resign" && req.method === "POST") {
         resign(m, side, now);
         await this.changed(m, before, side);
+        return json(viewOf(m, side));
+      }
+      if (parts[0] === "chat" && req.method === "POST") {
+        const { text } = await body<{ text?: unknown }>(req);
+        const msg = say(m, side, text, now);
+        await this.save(m);
+        this.broadcast(m);
+        const note = chatNotice(m, msg);
+        // Chat has its own notification, so it does not replace "your turn".
+        if (note) this.ctx.waitUntil(this.notify(m, side === 0 ? 1 : 0, note, `mordaunted-chat-${m.id}`));
+        return json(viewOf(m, side));
+      }
+      if (parts[0] === "mute" && req.method === "POST") {
+        const { muted } = await body<{ muted?: boolean }>(req);
+        setMuted(m, side, !!muted);
+        await this.save(m);
         return json(viewOf(m, side));
       }
       if (parts[0] === "push" && req.method === "POST") {
