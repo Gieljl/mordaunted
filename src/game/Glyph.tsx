@@ -306,6 +306,17 @@ export function LogIcon({ size = 20 }: { size?: number }) {
   );
 }
 
+/** Chat: two speech scrolls, one answering the other. */
+export function ChatIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" style={{ flex: "none" }}>
+      <path d="M3.5 4.5h11v7.5H8l-3 2.5V12H3.5z" />
+      <path d="M17 8.5h3.5V16H19v2.5L16 16h-5.5v-1.5" />
+      <path d="M6.5 7.5h5M6.5 9.5h3" strokeWidth="1.3" />
+    </svg>
+  );
+}
+
 /** The parchment of tokens and markers on the map. */
 export const VELLUM = "#efe3c0";
 

@@ -51,12 +51,13 @@ import {
   unitOf,
 } from "./engine/engine";
 import { aiAction } from "./engine/ai";
-import { FactionMark, Glyph, MordauntedLogo, PennantIcon, AnalyseIcon, ClockIcon, LogIcon } from "./Glyph";
+import { FactionMark, Glyph, MordauntedLogo, PennantIcon, AnalyseIcon, ChatIcon, ClockIcon, LogIcon } from "./Glyph";
 import { MapView } from "./MapView";
 import { TUTORIAL, TutorialStep, cardTypeOf, newTutorialGame } from "./tutorial";
 import {
   CLOCKS,
   Clock,
+  ChatMessage,
   LinkStatus,
   MatchView,
   OnlineEntry,
@@ -66,7 +67,9 @@ import {
   forgetGame,
   gameFromUrl,
   inviteFromUrl,
+  lastFoeChat,
   listGames,
+  markChatSeen,
   noteView,
   onlineAvailable,
   playerName,
@@ -77,7 +80,10 @@ import {
   setPlayerName,
   sortGames,
   timeLeft,
+  unreadChat,
 } from "./online";
+import { FeedbackForm, FeedbackIcon } from "./Feedback";
+import { ChatPanel, chatName } from "./Chat";
 import { JoinScreen, Lobby, OnlineList, OnlineOptions, PushSwitch } from "./OnlineScreens";
 
 type Mode = "ai" | "hotseat" | "online";
@@ -642,6 +648,7 @@ function Setup({
   const [clock, setClock] = React.useState<Clock>("realtime");
   const [side, setSide] = React.useState<Side | "random">("random");
   const newGameRef = React.useRef<HTMLElement>(null);
+  const [feedback, setFeedback] = React.useState(false);
   // "New online battle" from inside a battle: show the new game area right away.
   React.useEffect(() => {
     if (initialMode === "online") newGameRef.current?.scrollIntoView({ block: "start" });
@@ -745,9 +752,27 @@ function Setup({
         <button className="md-btn md-block" onClick={onExit}>
           ← Back to the homepage
         </button>
+        <p className="md-center">
+          <button className="md-feedback-link" onClick={() => setFeedback(true)}>
+            <FeedbackIcon /> Feedback or found a bug?
+          </button>
+        </p>
       </div>
+      {feedback && (
+        <Modal title="Send feedback" onClose={() => setFeedback(false)}>
+          <FeedbackForm details={{ Screen: "Start", ...deviceDetails() }} onClose={() => setFeedback(false)} />
+        </Modal>
+      )}
     </div>
   );
+}
+
+/** What every feedback report says about the device, besides the game. */
+function deviceDetails(): Record<string, string> {
+  return {
+    Viewport: `${window.innerWidth}×${window.innerHeight}`,
+    Browser: navigator.userAgent,
+  };
 }
 
 // ------------------------------------------------------------ main screen
@@ -762,7 +787,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const [inspect, setInspect] = React.useState<number | null>(null);
   const [drawer, setDrawer] = React.useState(false);
   const [menu, setMenu] = React.useState(false);
-  const [dialog, setDialog] = React.useState<null | "rules" | "new" | "init" | "resign" | "notify" | "battles" | { pinned: Side }>(null);
+  const [dialog, setDialog] = React.useState<null | "rules" | "new" | "init" | "resign" | "notify" | "battles" | "feedback" | { pinned: Side }>(null);
   const [view, setView] = React.useState<View>(loadView);
   const easy = view === "beginner";
   React.useEffect(() => {
@@ -779,6 +804,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const [overSeen, setOverSeen] = React.useState(false);
   const [chosenTarget, setChosenTarget] = React.useState<UnitId | null>(null);
   const [logOpen, setLogOpen] = React.useState(false);
+  const [chatOpen, setChatOpen] = React.useState(false);
+  /** The opponent's newest line, shown briefly over the map while the chat is closed. */
+  const [chatToast, setChatToast] = React.useState<ChatMessage | null>(null);
   /** Online: every earlier position of the open battle, fetched for analysis. */
   const [netHistory, setNetHistory] = React.useState<{ id: string; version: number; steps: GameState[] } | null>(null);
   const [analyseBusy, setAnalyseBusy] = React.useState(false);
@@ -888,6 +916,32 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     // Reconnect only when another battle is opened.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [netKey, takeView]);
+
+  // Chat: read while the chat is open; a new line from the opponent pops up briefly otherwise.
+  const foeChat = net ? lastFoeChat(net.view) : 0;
+  const chatSeenRef = React.useRef<{ key: string | null; id: number }>({ key: null, id: 0 });
+  React.useEffect(() => {
+    if (!net) return;
+    const prev = chatSeenRef.current;
+    chatSeenRef.current = { key: netKey, id: foeChat };
+    if (chatOpen) {
+      markChatSeen(net.entry.id, foeChat);
+      setOnlineList(sortGames(listGames()));
+      setChatToast(null);
+      return;
+    }
+    // Only lines that arrive while the battle is on screen, not the ones it opened with.
+    if (prev.key !== netKey || foeChat <= prev.id || net.view.muted) return;
+    const line = net.view.chat?.find((c) => c.id === foeChat) ?? null;
+    setChatToast(line);
+    const t = window.setTimeout(() => setChatToast(null), 6000);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [netKey, foeChat, chatOpen]);
+  React.useEffect(() => {
+    setChatOpen(false);
+    setChatToast(null);
+  }, [netKey]);
 
   // The clocks tick once a second, for the open battle and the list of battles.
   const ticking = onlineAvailable && (!!net || onlineList.some((e) => e.myMove && e.deadline));
@@ -1167,6 +1221,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const othersWaiting = onlineList.filter((e) => e.myMove && !e.gone && e.id !== net?.entry.id).length;
   /** Other online battles to switch to (the one on screen does not count). */
   const hasOthers = onlineList.some((e) => e.id !== net?.entry.id);
+  const netStored = net ? onlineList.find((e) => e.id === net.entry.id) : undefined;
+  const chatUnread = !!net && !chatOpen && !!netStored && unreadChat(netStored);
   const needHandover = mode === "hotseat" && game.phase !== "over" && handover !== viewer;
   const me = game.players[viewer];
   const foe = other(viewer);
@@ -1569,6 +1625,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           <div className="md-menu" onClick={() => setMenu(false)}>
             <button onClick={onExit}>← Back to the homepage</button>
             <button onClick={() => setDialog("rules")}>How to play</button>
+            <button onClick={() => setDialog("feedback")}>Send feedback</button>
             {hasOthers && <button onClick={() => setDialog("battles")}>Your online battles{othersWaiting ? ` (${othersWaiting} waiting)` : ""}</button>}
             {net ? (
               <>
@@ -1670,6 +1727,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             onClick={() => {
               setSel(null);
               clearChoice();
+              setChatOpen(false);
               setLogOpen((o) => !o);
             }}
             aria-pressed={logOpen}
@@ -1679,9 +1737,27 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <LogIcon />
             {easy && <span>Log</span>}
           </button>
+          {net && (
+            <button
+              className="md-chat-btn"
+              onClick={() => {
+                setSel(null);
+                clearChoice();
+                setLogOpen(false);
+                setChatOpen((o) => !o);
+              }}
+              aria-pressed={chatOpen}
+              aria-label={chatUnread ? "Chat: new message" : "Chat"}
+              title="Chat with your opponent"
+            >
+              <ChatIcon />
+              {easy && <span>Chat</span>}
+              {chatUnread && <i className="md-dot" aria-hidden="true" />}
+            </button>
+          )}
         </div>
 
-        <Slide show={!!panel && !inReplay && !logOpen} from="bottom">
+        <Slide show={!!panel && !inReplay && !logOpen && !chatOpen} from="bottom">
           {panel}
         </Slide>
         <Slide show={logOpen} from="bottom" className="md-sheet-tall">
@@ -1693,6 +1769,29 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <LogList game={game} />
           </div>
         </Slide>
+        {net && (
+          <Slide show={chatOpen} from="bottom" className="md-sheet-tall">
+            <ChatPanel
+              view={net.view}
+              now={now}
+              onSend={async (text) => takeView(await api.chat(net.entry, text))}
+              onMute={async (muted) => takeView(await api.mute(net.entry, muted))}
+              onClose={() => setChatOpen(false)}
+            />
+          </Slide>
+        )}
+        {chatToast && !chatOpen && (
+          <button
+            className="md-chat-toast"
+            onClick={() => {
+              setLogOpen(false);
+              setChatOpen(true);
+            }}
+            aria-label={`New message from ${chatName(net!.view, chatToast.side)}: ${chatToast.text}. Open the chat`}
+          >
+            <b style={{ color: SIDES[chatToast.side].ink }}>{chatName(net!.view, chatToast.side)}</b> {chatToast.text}
+          </button>
+        )}
         <Slide show={inReplay && !logOpen} from="bottom">
           <div className="md-panel md-replay">
             <p>
@@ -1741,6 +1840,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
                 clearChoice();
                 setInspect(null);
                 setLogOpen(false);
+                setChatOpen(false);
                 setSel(card.id === sel ? null : card.id);
               }}
             />
@@ -1799,6 +1899,22 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <li>On a tie, the holder goes first.</li>
             <li>A bid card is discarded; its actions are not used.</li>
           </ul>
+        </Modal>
+      )}
+      {dialog === "feedback" && (
+        <Modal title="Send feedback" onClose={() => setDialog(null)}>
+          <FeedbackForm
+            details={{
+              Screen: "Battle",
+              Mode: net ? `online (${net.view.clock})` : session?.tutorial ? "tutorial" : mode,
+              Battlefield: SCENARIOS.find((x) => x.id === game.scenarioId)?.name ?? game.scenarioId,
+              Round: game.round,
+              Phase: game.phase,
+              View: view,
+              ...deviceDetails(),
+            }}
+            onClose={() => setDialog(null)}
+          />
         </Modal>
       )}
       {dialog === "rules" && (
