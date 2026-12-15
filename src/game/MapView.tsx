@@ -430,8 +430,8 @@ export function MapView(props: MapProps) {
                   style={{ transform: `translate(${x}px, ${y}px) scale(${slot.scale})` }}
                   pointerEvents="none"
                 >
-                  {u.pinned && <circle r="25" fill="none" stroke="#111" strokeWidth="5" strokeDasharray="5 5" />}
-                  {u.pinned && <circle r="25" fill="none" stroke="#ffd84a" strokeWidth="3" strokeDasharray="5 5" />}
+                  {u.takingCover && <circle r="25" fill="none" stroke="#111" strokeWidth="5" strokeDasharray="5 5" />}
+                  {u.takingCover && <circle r="25" fill="none" stroke="#ffd84a" strokeWidth="3" strokeDasharray="5 5" />}
                   {/* Side colour fills the token: the emblem on the top half, company and armour below. */}
                   {u.side === 0 ? (
                     <circle r="20" fill={side.color} stroke="#10130f" strokeWidth="2.5" />
@@ -459,11 +459,11 @@ export function MapView(props: MapProps) {
                   {Array.from({ length: n }, (_, i) => (
                     <circle key={i} cx={-((n - 1) * 7) / 2 + i * 7} cy="23.5" r="2.3" fill="#fff" />
                   ))}
-                  {u.pinned && (
+                  {u.takingCover && (
                     <g>
-                      <rect x="6" y="-27" width="26" height="12" rx="3" fill="#ffd84a" stroke="#111" />
-                      <text x="19" y="-17.5" textAnchor="middle" className="md-pin">
-                        PIN
+                      <rect x="2" y="-29" width="36" height="12" rx="3" fill="#ffd84a" stroke="#111" />
+                      <text x="20" y="-19.6" textAnchor="middle" className="md-pin">
+                        COVER
                       </text>
                     </g>
                   )}

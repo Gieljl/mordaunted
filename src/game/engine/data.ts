@@ -132,7 +132,7 @@ const squadUnit = (kind: Exclude<UnitKind, "marksman">, squad: Squad): CardDef =
         initiative: 6,
         blurb: `Scouts of company ${squad}. They open paths for the other units and fill the enemy deck with Dread.`,
         actions: [
-          { id: "move", name: "Dash", n: 2, text: "Move up to 2 hexes, anywhere. Every hex they enter becomes a path for your other units." },
+          { id: "move", name: "Dash", n: 2, text: "Move up to 2 hexes, anywhere. Every hex they enter becomes a path for your other units. Each new path marker costs 1 Dread from your supply onto your discard pile." },
           { id: "shoot", name: "Attack", dice: 1, text: "Attack any enemy unit with 1 d10." },
           { id: "fix", name: "Fix", n: 1, text: "Remove 1 Dread in your hand from the game and draw 1 card." },
           { id: "conceal", name: "Conceal", n: 1, text: "Put 1 Dread from the enemy's supply on the enemy's discard pile." },
@@ -144,11 +144,11 @@ const squadUnit = (kind: Exclude<UnitKind, "marksman">, squad: Squad): CardDef =
         type: `heavy${squad}`,
         short: `H${squad}`,
         initiative: 3,
-        blurb: `Archers of company ${squad}. They pin enemies in place.`,
+        blurb: `Archers of company ${squad}. They drive enemies into cover.`,
         actions: [
           { id: "move", name: "Reposition", n: 1, text: "Move 1 hex along your paths." },
           { id: "shoot", name: "Barrage", dice: 2, text: "Attack any enemy unit with 2 d10." },
-          { id: "suppress", name: "Suppress", dice: 4, text: "Roll 4 d10 at an enemy unit. A hit pins it instead of removing a card." },
+          { id: "suppress", name: "Suppress", dice: 4, text: "Roll 4 d10 at an enemy unit. A hit removes no card but drives it into cover: its next card must Regroup." },
         ],
       };
   }
@@ -190,7 +190,7 @@ export const CARDS: Record<CardType, CardDef> = {
     blurb: "Command card. Only one in the deck. No token on the map.",
     actions: [
       { id: "reinforce", name: "Reinforce", n: 1, text: "Add 1 card of your choice from your reserve to your discard pile." },
-      { id: "guide", name: "Guide", n: 1, text: "Move any one of your units (not pinned) 1 hex." },
+      { id: "guide", name: "Guide", n: 1, text: "Move any one of your units (not taking cover) 1 hex." },
     ],
   },
   adjutantA: adjutant("A"),
@@ -260,7 +260,7 @@ const THEMES: Record<Side, Record<Look, Flavour>> = {
     },
     heavy: {
       name: "Elf Archers",
-      blurb: (q) => `Elven bowmen of company ${q}. Their arrow storms pin enemies in place.`,
+      blurb: (q) => `Elven bowmen of company ${q}. Their arrow storms drive enemies into cover.`,
       acts: { move: "Shift", shoot: "Volley", suppress: "Arrow Storm" },
     },
     marksman: {
@@ -303,7 +303,7 @@ const THEMES: Record<Side, Record<Look, Flavour>> = {
     },
     heavy: {
       name: "Great Orcs",
-      blurb: (q) => `Great orcs of company ${q}, bred for war and armed with crossbows. Their hail of bolts pins enemies in place.`,
+      blurb: (q) => `Great orcs of company ${q}, bred for war and armed with crossbows. Their hail of bolts drives enemies into cover.`,
       acts: { move: "Shift", shoot: "Crossbows", suppress: "Hail of Bolts" },
     },
     marksman: {
@@ -363,7 +363,7 @@ export const HOLD: ActionSpec = { id: "hold", name: "Discard", text: "Discard th
 export const RECOVER: ActionSpec = {
   id: "recover",
   name: "Regroup",
-  text: "This unit is pinned. Spend the card to remove the pin.",
+  text: "This unit is taking cover. Spend the card to get it moving again.",
 };
 
 /**

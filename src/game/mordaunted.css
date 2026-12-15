@@ -1392,3 +1392,28 @@
   .md-slide, .md-side, .md-scrim { transition: none !important; }
 }
 .md-banner-bid { display: inline-flex; align-items: center; gap: 6px; }
+
+/* pinned: a side with no infantry on the board */
+.md-root .md-pinned-tag {
+  padding: 1px 6px;
+  border: 1px solid #ffd84a !important;
+  border-radius: 3px;
+  background: #3a2f0c;
+  color: #ffd84a !important;
+  font: 700 11.5px var(--book);
+  letter-spacing: 0.02em;
+  animation: md-pulse 1.6s ease-in-out infinite;
+}
+@keyframes md-pulse { 50% { opacity: 0.55; } }
+.md-dread-cost {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px;
+  border-radius: 10px;
+  background: #a99f8a;
+  color: #1b1a12;
+  font-size: 13px;
+  font-weight: 800;
+}
+.md-dread-cost svg { color: #1b1a12; }

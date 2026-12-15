@@ -74,7 +74,7 @@ export const TUTORIAL: TutorialStep[] = [
   {
     title: "How you win",
     focus: "score",
-    text: `Hexes with a ★ are objectives. Your ${kind("rifles")} capture one by raising your banner on it. Your victory points are the ★ values of the objectives you control right now: if the enemy captures one back, you lose those points. Control ${goal} at the end of a round and you win. The bar at the top shows the points, the round and the goal. The button in the middle, in its holder's colour, shows who holds the initiative; tap it for a short explanation.`,
+    text: `Hexes with a ★ are objectives. Your ${kind("rifles")} capture one by raising your banner on it. Your victory points are the ★ values of the objectives you control right now: if the enemy captures one back, you lose those points. Control ${goal} at the end of a round and you win. You also win if the enemy has no ${kind("rifles")} left on the board at the end of a round: they are pinned. The bar at the top shows the points, the round and the goal. The button in the middle, in its holder's colour, shows who holds the initiative; tap it for a short explanation.`,
   },
   {
     title: "The map",
@@ -117,13 +117,13 @@ export const TUTORIAL: TutorialStep[] = [
     title: "Scout the way",
     card: "pathA",
     acts: ["move"],
-    text: `Tap ${n("pathA")}, choose ${act("pathA", "move")}, tap a highlighted hex (towards the centre is good) and confirm. Every hex they enter, their route included, becomes a path.`,
+    text: `Tap ${n("pathA")}, choose ${act("pathA", "move")}, tap a highlighted hex (towards the centre is good) and confirm. Every hex they enter, their route included, becomes a path. Scouting has a price: each new path marker puts 1 Dread from your supply on your discard pile.`,
     expect: played("move", "pathA"),
   },
   {
     title: "New paths",
     focus: "map",
-    text: `New boot-print marks appeared where your ${kind("pathfinder")} went. Your other units can follow them there now; they can never enter a hex your ${kind("pathfinder")} have not entered first. The enemy's paths show a jagged spearhead.`,
+    text: `New boot-print marks appeared where your ${kind("pathfinder")} went, and as many Dread cards went onto your discard pile. Your other units can follow them there now; they can never enter a hex your ${kind("pathfinder")} have not entered first. The enemy's paths show a jagged spearhead.`,
   },
   {
     title: `${act("riflesA", "move")} the ${kind("rifles")}`,
@@ -183,8 +183,8 @@ export const TUTORIAL: TutorialStep[] = [
     expect: played(["shoot", "suppress"]),
   },
   {
-    title: "Hits and pins",
-    text: `A hit removes one of the target's cards for good: from its hand first, then its discard pile, then its deck. A unit with no cards left leaves the board until it is called in again. The ${kind("heavy")}' ${act("heavyA", "suppress")} (4 dice) pins instead: a pinned unit must spend its next card to Regroup.`,
+    title: "Hits and cover",
+    text: `A hit removes one of the target's cards for good: from its hand first, then its discard pile, then its deck. A unit with no cards left leaves the board until it is called in again. The ${kind("heavy")}' ${act("heavyA", "suppress")} (4 dice) removes no card but drives the target into cover: it must spend its next card to Regroup. Keep your ${kind("rifles")} alive: a side with none on the board at the end of a round is pinned and loses.`,
   },
   {
     title: "More orders",

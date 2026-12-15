@@ -28,6 +28,7 @@ import {
   UnitId,
   distance,
   getScenario,
+  kindOf,
   other,
 } from "./engine/data";
 import {
@@ -41,8 +42,11 @@ import {
   attackOdds,
   cardOptions,
   isHit,
+  isPinned,
   newGame,
+  newPaths,
   reinforceable,
+  scoutCost,
   spawnHex,
   strength,
   unitsAt,
@@ -322,7 +326,7 @@ function AttackRow({ ev }: { ev: Extract<GameEvent, { kind: "attack" }> }) {
       window.clearTimeout(stop);
     };
   }, [rolling, ev.rolls]);
-  const label = { miss: "Miss", hit: "Hit: card removed", eliminated: "Hit: unit off the board", pinned: "Pinned" }[ev.result];
+  const label = { miss: "Miss", hit: "Hit: card removed", eliminated: "Hit: unit off the board", cover: "Hit: takes cover" }[ev.result];
   return (
     <>
       <span>
@@ -426,20 +430,20 @@ function Rules() {
       <ol>
         <li><b>Bid.</b> Both players draw 4 cards and secretly bid one. The higher initiative number goes first and takes the initiative (the button in the middle of the top bar, in the holder's colour). On a tie, the holder keeps it and goes first. Bid cards are discarded. In round 1 the token goes to a random player.</li>
         <li><b>Orders.</b> The leader plays all remaining cards one at a time, choosing one action per card (or discarding it). Then the other player does the same.</li>
-        <li><b>Check.</b> Your victory points are the ★ values of the objectives you control right now. If you control the goal (or more) at the end of a round, you win. After round {ROUND_CAP} the side controlling the most wins.</li>
+        <li><b>Check.</b> Your victory points are the ★ values of the objectives you control right now. If you control the goal (or more) at the end of a round, you win. Otherwise a side with no infantry on the board is pinned and loses (see below). After round {ROUND_CAP} the side controlling the most wins.</li>
       </ol>
       <h3>Cards and units</h3>
       <p>Your host has three companies, A, B and C, each with {KIND_NAME.rifles.toLowerCase()}, {KIND_NAME.pathfinder.toLowerCase()} and {KIND_NAME.heavy.toLowerCase()}, plus one {KIND_NAME.marksman.toLowerCase()}. A unit card orders the matching token on the map. Only infantry can capture objectives. Names are given as Alliance | Shadow.</p>
       <ul>
         <li><b>{KIND_NAME.rifles}: {look("rifles")}</b> (initiative {CARDS.riflesA.initiative}, {cardsOf("riflesA")} cards per company): {bothAct("riflesA", "move")} 1 hex, {bothAct("riflesA", "shoot")} with 2 dice, or {bothAct("riflesA", "capture")} to capture the objective it stands on.</li>
         <li><b>{KIND_NAME.pathfinder}: {look("pathfinder")}</b> (initiative {CARDS.pathA.initiative}, {cardsOf("pathA")} cards per company): {bothAct("pathA", "move")} up to 2 hexes and open paths, {bothAct("pathA", "shoot")} with 1 die, {bothAct("pathA", "fix")} (remove 1 Dread in your hand from the game and draw 1 card) or {bothAct("pathA", "conceal")} (put 1 Dread from the enemy's supply on the enemy's discard pile).</li>
-        <li><b>{KIND_NAME.heavy}: {look("heavy")}</b> (initiative {CARDS.heavyA.initiative}, {cardsOf("heavyA")} cards per company): {bothAct("heavyA", "move")} 1 hex, {bothAct("heavyA", "shoot")} with 2 dice, or {bothAct("heavyA", "suppress")} with 4 dice (a hit pins).</li>
+        <li><b>{KIND_NAME.heavy}: {look("heavy")}</b> (initiative {CARDS.heavyA.initiative}, {cardsOf("heavyA")} cards per company): {bothAct("heavyA", "move")} 1 hex, {bothAct("heavyA", "shoot")} with 2 dice, or {bothAct("heavyA", "suppress")} with 4 dice (a hit removes no card but drives the target into cover).</li>
         <li><b>{KIND_NAME.marksman}: {look("marksman")}</b> (initiative {CARDS.marksman.initiative}, {cardsOf("marksman")} cards): {bothAct("marksman", "move")} 1 hex, also without a path, or {bothAct("marksman", "shoot")} with 3 dice.</li>
       </ul>
       <p>Command cards have no token:</p>
       <ul>
         <li><b>{look("major")}</b> (initiative {CARDS.major.initiative}, 1 card): {bothAct("major", "reinforce")}: add 3 cards of your choice from your reserve, or {bothAct("major", "rally")}: draw 2 cards now and play them this turn.</li>
-        <li><b>{look("captain")}</b> (initiative {CARDS.captain.initiative}, 1 card): {bothAct("captain", "reinforce")}: add 1 card of your choice, or {bothAct("captain", "guide")}: move any one of your units (not pinned) 1 hex.</li>
+        <li><b>{look("captain")}</b> (initiative {CARDS.captain.initiative}, 1 card): {bothAct("captain", "reinforce")}: add 1 card of your choice, or {bothAct("captain", "guide")}: move any one of your units (not taking cover) 1 hex.</li>
         <li><b>{look("adjutant")} A, B, C</b> (initiative {CARDS.adjutantA.initiative}, 1 per company): {bothAct("adjutantA", "reinforce")}: add 2 cards of its own company, or {bothAct("adjutantA", "push")}: take 1 card of its company that you played this round (not your bid) back into your hand, to play it again.</li>
       </ul>
       <p>
@@ -448,14 +452,18 @@ function Rules() {
       <h3>Control</h3>
       <p>Capturing an objective raises your banner on it: you control it and its ★ value counts as your victory points. The banner stays when your units leave. The enemy can take control by capturing the hex with its own infantry, even while your units stand on it: the banner changes colour and you lose those points. Units may end a move on a hex with enemy units, but not move through it.</p>
       <p>Goals: {SCENARIOS.map((sc) => `on ${sc.name} control ${goalText(sc.id)}`).join("; ")}.</p>
+      <h3>Pinning the enemy</h3>
+      <p>
+        If your opponent has no infantry ({look("rifles")}) on the board at the end of a round, you have pinned the enemy and you win, unless they reached their goal. If both sides are pinned and neither has won, the battle ends: the side with the most victory points wins, and on a tie the holder of the initiative wins. Infantry knocked off the board can still return at the camp through Reinforce before the round ends.
+      </p>
       <h3>Paths</h3>
-      <p>Scouts ({look("pathfinder")}) move freely. Infantry and archers may only enter hexes on your paths, marked in your colour with boot prints for the {SIDES[0].name} and a jagged spearhead for the {SIDES[1].name}. The hero ({look("marksman")}) does not need a path either, but does not make one. You start with paths on your start hexes, your camp and every hex next to them; every hex your scouts enter (their route included) joins them for good.</p>
+      <p>Scouts ({look("pathfinder")}) move freely. Infantry and archers may only enter hexes on your paths, marked in your colour with boot prints for the {SIDES[0].name} and a jagged spearhead for the {SIDES[1].name}. The hero ({look("marksman")}) does not need a path either, but does not make one. You start with paths on your start hexes, your camp and every hex next to them; every hex your scouts enter (their route included) joins them for good. For each new path marker your scouts place, take 1 Dread from your own supply and put it on your discard pile; if the supply runs short, take as many as are left.</p>
       <h3>Attacks</h3>
       <p>Roll the listed number of ten-sided dice (d10, numbered 0 to 9). A die hits when it rolls the target's defence or higher, and a 0 always hits, whatever the defence. Defence is the unit's armour (5, or 6 for scouts and heroes), plus the cover of its hex, plus the distance: count the hexes up to and including the defender's hex, not the attacker's own hex (adjacent is +1, two hexes away +2). Any enemy unit can be attacked: there is no range limit. A hit removes one of that unit's cards for good: from the hand if there is one, otherwise from the discard pile, otherwise from the deck. Cards played this round are safe: they only reach the discard pile at the end of the round. If no card can be taken, the unit leaves the board. The dots under a token show how many cards it has.</p>
       <h3>Camp</h3>
       <p>Each side has a camp (the tent mark) at its edge of the map. When you reinforce a unit that is off the board, it returns there (as long as no enemy stands on it). You lose when you have no units on the board and none can return.</p>
-      <h3>Pinned and Dread</h3>
-      <p>A pinned unit must spend its next card to regroup. Each side has {STATIC_TOTAL} Dread cards: {START_DECK.static} in the starting deck and {START_RESERVE.static} in the supply. Dread has no unit and no actions: it clogs your deck when enemy scouts sow it ({bothAct("pathA", "conceal")}). You can only bid it (initiative 1) or discard it, or remove it from your hand with your scouts' {bothAct("pathA", "fix")}: it then leaves the game for good.</p>
+      <h3>Taking cover and Dread</h3>
+      <p>A unit hit by {bothAct("heavyA", "suppress")} takes cover: it must spend its next card to regroup. Each side has {STATIC_TOTAL} Dread cards: {START_DECK.static} in the starting deck and {START_RESERVE.static} in the supply. Dread has no unit and no actions: it clogs your deck when your own scouts mark new paths, or when enemy scouts sow it ({bothAct("pathA", "conceal")}). You can only bid it (initiative 1) or discard it, or remove it from your hand with your scouts' {bothAct("pathA", "fix")}: it then leaves the game for good.</p>
       <h3>Terrain</h3>
       <ul>
         {Object.values(TERRAIN).map((t) => (
@@ -570,7 +578,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const [inspect, setInspect] = React.useState<number | null>(null);
   const [drawer, setDrawer] = React.useState(false);
   const [menu, setMenu] = React.useState(false);
-  const [dialog, setDialog] = React.useState<null | "rules" | "new" | "init">(null);
+  const [dialog, setDialog] = React.useState<null | "rules" | "new" | "init" | { pinned: Side }>(null);
   /** Why a greyed-out action cannot be used, shown after tapping it. */
   const [why, setWhy] = React.useState<string | null>(null);
   const [info, setInfo] = React.useState<{ type: CardType; side: Side } | null>(null);
@@ -840,7 +848,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <span className="md-muted">
               {" "}
               {strength(shown, unit.side, unit.id)} <CardIcon />
-              {unit.pinned ? " · pinned" : ""}
+              {unit.takingCover ? " · taking cover" : ""}
             </span>
           </button>
         ))}
@@ -878,10 +886,17 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         );
       } else if (chosenHex !== null && actor) {
         const t = TERRAIN[sc.terrain[chosenHex]!];
+        const marks = kindOf(actor.id) === "pathfinder" ? newPaths(game, viewer, actor.hex, chosenHex).length : 0;
+        const dread = scoutCost(game, viewer, marks);
         detail = (
           <>
             {actor.id !== selUnit?.id ? `${cardDef(actor.id, viewer).name} ` : ""}→ <b>{t.name}</b>
             {t.cover > 0 && <span className="md-muted"> · cover +{t.cover}</span>}
+            {marks > 0 && (
+              <span className="md-dread-cost" title={`${marks} new path${marks === 1 ? "" : "s"}: ${dread} Dread from your supply onto your discard pile`}>
+                +{dread} <Glyph type="static" side={viewer} size={14} />
+              </span>
+            )}
           </>
         );
       }
@@ -940,7 +955,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
                 {strength(game, viewer, selCard.type)} <CardIcon />
               </span>
             )}
-            {selUnit?.pinned && <span className="md-pinned">pinned</span>}
+            {selUnit?.takingCover && <span className="md-pinned">taking cover</span>}
           </div>
           <button className="md-icon md-info-btn" onClick={() => setInfo({ type: selCard.type, side: viewer })} aria-label={`About ${selDef.name}`}>
             i
@@ -955,6 +970,17 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const bidCard = game.phase === "bid" ? game.bids[viewer] : null;
 
   const holder = shown.initiative;
+  /** A warning on the score while a side has no infantry on the board: it loses at the end of the round. */
+  const pinnedTag = (side: Side) =>
+    shown.phase !== "over" && isPinned(shown, side) ? (
+      <button
+        className="md-pinned-tag"
+        onClick={() => setDialog({ pinned: side })}
+        title={`Pinned: no ${lookName("rifles", side)} on the board`}
+      >
+        Pinned
+      </button>
+    ) : null;
   const exitReplay = () => setReplay(null);
 
   return (
@@ -965,6 +991,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           <b className="md-score-side" style={{ color: SIDES[0].light }}>
             <FactionMark side={0} size={16} />
             <span className="md-score-name">{SIDES[0].name}</span> {shown.players[0].vp}
+            {pinnedTag(0)}
           </b>
           <button
             className="md-init-btn"
@@ -976,6 +1003,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <FactionMark side={holder} size={22} />
           </button>
           <b className="md-score-side" style={{ color: SIDES[1].light }}>
+            {pinnedTag(1)}
             {shown.players[1].vp} <span className="md-score-name">{SIDES[1].name}</span>
             <FactionMark side={1} size={16} />
           </b>
@@ -1144,6 +1172,18 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       {info && (
         <Modal title={`${SIDES[info.side].name} ${cardDef(info.type, info.side).name}`} onClose={() => setInfo(null)}>
           <CardInfo type={info.type} side={info.side} />
+        </Modal>
+      )}
+      {dialog !== null && typeof dialog === "object" && (
+        <Modal title="Pinned" onClose={() => setDialog(null)}>
+          <p>
+            <b style={{ color: SIDES[dialog.pinned].light }}>{SIDES[dialog.pinned].name}</b> has no {lookName("rifles", dialog.pinned)} on the board.
+          </p>
+          <ul className="md-bullets">
+            <li>At the end of the round a pinned side loses, unless it reached its goal.</li>
+            <li>Reinforce brings infantry back at the camp before then.</li>
+            <li>Both sides pinned: most victory points win; on a tie, the initiative.</li>
+          </ul>
         </Modal>
       )}
       {dialog === "init" && (

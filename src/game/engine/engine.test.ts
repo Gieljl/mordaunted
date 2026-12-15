@@ -1,7 +1,7 @@
 import { CARDS, CARD_TYPES, SCENARIOS, Side, cardDef, distance, getScenario, mirrorHex, neighbors } from "./data";
 import { aiAction } from "./ai";
 import { newTutorialGame } from "../tutorial";
-import { GameState, applyAction, attackOdds, cardOptions, isHit, newGame, reachable, spawnHex, strength, unitOf, viewFor } from "./engine";
+import { GameState, applyAction, attackOdds, cardOptions, isHit, isPinned, newGame, newPaths, reachable, spawnHex, strength, unitOf, viewFor } from "./engine";
 
 const play = (state: GameState, maxSteps = 5000) => {
   let steps = 0;
@@ -151,9 +151,9 @@ describe("mordaunted engine", () => {
     expect(v.players[1].hand.every((c) => c.type === "static")).toBe(true);
   });
 
-  it("a pinned unit can only recover", () => {
+  it("a unit taking cover can only regroup", () => {
     const s = newGame("crossroads", 4);
-    unitOf(s, 0, "riflesA").pinned = true;
+    unitOf(s, 0, "riflesA").takingCover = true;
     const acts = cardOptions(s, 0, { id: 999, type: "riflesA" }).map((o) => o.act);
     expect(acts).toEqual(["recover", "hold"]);
   });
@@ -203,14 +203,16 @@ describe("mordaunted engine", () => {
     s.phase = "play";
     s.active = 0;
     s.players[0].hand = [{ id: 7100, type: "pathA" }, { id: 7101, type: "static" }];
+    const marks = newPaths(s, 0, pf.hex, dest).length;
     const next = applyAction(s, { t: "play", side: 0, cardId: 7100, act: "move", hex: dest });
     expect(next.paths[0]).toContain(dest);
     // the route counts too: some hex between start and destination is now a path
     expect(next.paths[0].some((h) => distance(sc, h, dest) === 1 && distance(sc, h, pf.hex) === 1)).toBe(true);
     expect(next.paths[1]).not.toContain(dest);
-    // exploring costs no Static
-    expect(next.players[0].reserve.static).toBe(8);
-    expect(next.players[0].discard.some((c) => c.type === "static")).toBe(false);
+    // each new path marker costs 1 Dread from the own supply
+    expect(marks).toBeGreaterThan(0);
+    expect(next.players[0].reserve.static).toBe(8 - marks);
+    expect(next.players[0].discard.filter((c) => c.type === "static").length).toBe(marks);
   });
 
   it("the Captain guides any friendly unit 1 hex along its paths", () => {
@@ -383,6 +385,97 @@ describe("mordaunted engine", () => {
   });
 });
 
+describe("mordaunted scouting cost and pinning", () => {
+  /** Side 0 to play its last card, side 1 already done: the next action ends the round. */
+  const lastOrder = (s: GameState, type: "static" | "pathA" = "static") => {
+    s.phase = "play";
+    s.active = 0;
+    s.turnsDone = 1;
+    s.players[0].hand = [{ id: 7800, type }];
+    s.players[1].hand = [];
+    return s;
+  };
+
+  it("every new path marker costs 1 Dread from the own supply onto the discard pile", () => {
+    const s = lastOrder(newGame("crossroads", 31), "pathA");
+    s.turnsDone = 0;
+    s.players[1].hand = [{ id: 7801, type: "static" }];
+    const pf = unitOf(s, 0, "pathA");
+    const move = cardOptions(s, 0, s.players[0].hand[0]).find((o) => o.act === "move")!;
+    const hex = move.targets!.find((h) => newPaths(s, 0, pf.hex, h).length === 2) ?? move.targets!.find((h) => newPaths(s, 0, pf.hex, h).length > 0)!;
+    const marks = newPaths(s, 0, pf.hex, hex).length;
+    expect(marks).toBeGreaterThan(0);
+    const before = { supply: s.players[0].reserve.static, foe: s.players[1].reserve.static, discard: s.players[0].discard.length };
+    const t = applyAction(s, { t: "play", side: 0, cardId: 7800, act: "move", hex });
+    expect(t.players[0].reserve.static).toBe(before.supply - marks);
+    expect(t.players[0].discard.filter((c) => c.type === "static").length).toBe(marks);
+    expect(t.players[0].discard.length).toBe(before.discard + marks);
+    expect(t.players[1].reserve.static).toBe(before.foe);
+    // Moving onto a hex that is already a path costs nothing.
+    expect(newPaths(t, 0, unitOf(t, 0, "pathA").hex, hex)).toEqual([]);
+  });
+
+  it("takes only what is left when the Dread supply runs short", () => {
+    const s = lastOrder(newGame("crossroads", 32), "pathA");
+    s.turnsDone = 0;
+    s.players[1].hand = [{ id: 7801, type: "static" }];
+    const pf = unitOf(s, 0, "pathA");
+    const move = cardOptions(s, 0, s.players[0].hand[0]).find((o) => o.act === "move")!;
+    const fresh = (h: number) => newPaths(s, 0, pf.hex, h).length;
+    const hex = move.targets!.reduce((a, b) => (fresh(b) > fresh(a) ? b : a));
+    const marks = fresh(hex);
+    expect(marks).toBeGreaterThan(0);
+    s.players[0].reserve.static = marks - 1;
+    const t = applyAction(s, { t: "play", side: 0, cardId: 7800, act: "move", hex });
+    expect(t.players[0].reserve.static).toBe(0);
+    expect(t.players[0].discard.filter((c) => c.type === "static").length).toBe(marks - 1);
+    // the paths are marked all the same
+    expect(t.paths[0].length).toBe(s.paths[0].length + marks);
+  });
+
+  it("a side with no infantry on the board at the end of a round is pinned and loses", () => {
+    const s = lastOrder(newGame("riverline", 33));
+    for (const id of ["riflesA", "riflesB"] as const) unitOf(s, 1, id).hex = -1;
+    expect(isPinned(s, 1)).toBe(true);
+    expect(isPinned(s, 0)).toBe(false);
+    const t = applyAction(s, { t: "play", side: 0, cardId: 7800, act: "hold" });
+    expect(t.phase).toBe("over");
+    expect(t.winner).toBe(0);
+  });
+
+  it("reaching the goal beats being pinned", () => {
+    const sc = getScenario("riverline");
+    const s = lastOrder(newGame("riverline", 34));
+    for (const id of ["riflesA", "riflesB"] as const) unitOf(s, 1, id).hex = -1;
+    for (const h of Object.keys(sc.objectives).map(Number).slice(0, sc.target)) s.flags[h] = 1;
+    s.players[1].vp = sc.target;
+    const t = applyAction(s, { t: "play", side: 0, cardId: 7800, act: "hold" });
+    expect(t.winner).toBe(1);
+  });
+
+  it("both sides pinned: most victory points win, the initiative breaks a tie", () => {
+    const sc = getScenario("riverline");
+    const both = (seed: number) => {
+      const s = lastOrder(newGame("riverline", seed));
+      for (const side of [0, 1] as Side[]) for (const id of ["riflesA", "riflesB"] as const) unitOf(s, side, id).hex = -1;
+      return s;
+    };
+    const obj = Object.keys(sc.objectives).map(Number)[0];
+    const ahead = both(35);
+    ahead.flags[obj] = 1;
+    ahead.players[1].vp = sc.objectives[obj];
+    ahead.initiative = 0;
+    expect(applyAction(ahead, { t: "play", side: 0, cardId: 7800, act: "hold" }).winner).toBe(1);
+    for (const holder of [0, 1] as Side[]) {
+      const tie = both(36);
+      tie.initiative = holder;
+      const t = applyAction(tie, { t: "play", side: 0, cardId: 7800, act: "hold" });
+      expect(t.phase).toBe("over");
+      expect(t.winner).toBe(holder);
+    }
+  });
+});
+
 describe("mordaunted faction themes", () => {
   it("gives both sides the same rules under their own names", () => {
     for (const type of CARD_TYPES) {
@@ -411,7 +504,7 @@ describe("mordaunted faction themes", () => {
     const card = s.players[0].hand.find((c) => c.type === "pathA")!;
     const move = cardOptions(s, 0, card).find((o) => o.act === "move")!;
     s = applyAction(s, { t: "play", side: 0, cardId: card.id, act: "move", hex: move.targets![0] });
-    expect(s.log[s.log.length - 1].text).toContain("Alliance Rangers A moves");
+    expect(s.log.some((e) => e.text.includes("Alliance Rangers A moves"))).toBe(true);
     const push = cardOptions(s, 0, s.players[0].hand.find((c) => c.type === "adjutantA")!).find((o) => o.act === "push")!;
     expect(push.spec.name).toBe("Inspire Rangers A");
   });
