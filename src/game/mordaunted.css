@@ -1284,3 +1284,66 @@
   background: #2a1714;
   font-size: 14px;
 }
+
+/* ---------- several online battles */
+.md-name {
+  display: grid;
+  gap: 6px;
+  margin-top: 18px;
+}
+.md-name span {
+  font-family: var(--serif);
+  font-weight: 700;
+  color: var(--accent);
+}
+.md-name input {
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: #0f1312;
+  color: var(--text);
+  font: inherit;
+}
+.md-name input:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+.md-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: var(--blood);
+  border: 1px solid var(--accent);
+  color: #f3e7c9;
+  font: 700 12px/1 var(--book);
+  letter-spacing: 0;
+  vertical-align: middle;
+}
+.md-battles-btn {
+  position: relative;
+  padding: 8px 10px;
+}
+.md-battles-btn .md-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  margin: 0;
+}
+.md-choice-done {
+  opacity: 0.75;
+}
+.md-list-move {
+  color: var(--accent);
+  font-weight: 700;
+}
+.md-modal .md-online-list {
+  margin-top: 6px;
+}
+.md-modal h3 {
+  margin-top: 12px;
+}

@@ -6,9 +6,12 @@
 //
 // Routes (JSON; the player token goes in "Authorization: Bearer <token>"):
 //   GET  /vapid                      { publicKey } for push subscriptions
-//   POST /games                      { scenarioId, clock, side } → { id, token, side, invite, view }
-//   GET  /games/:id/invite/:key      what the invite is for, before accepting it
-//   POST /games/:id/join             { invite } → { token, side, view }
+//   POST /games                      { scenarioId, clock, side, name } → { id, token, side, invite, view }
+//   POST /games/status               { games: [{ id, token }] } → { games: [summary | { id, error }] }
+//                                    the state of all of a player's battles in one request
+//   GET  /games/:id/invite/:key      what the invite is for (and who sent it), before accepting it
+//   POST /games/:id/join             { invite, name } → { token, side, view }
+//   GET  /games/:id/summary          → summary
 //   GET  /games/:id                  → view
 //   POST /games/:id/action           { action } → view
 //   POST /games/:id/resign           → view
@@ -17,13 +20,14 @@
 //                                    send { type: "visible", visible } when the app is shown or hidden
 
 import { DurableObject } from "cloudflare:workers";
-import { SIDES, Side } from "../../src/game/engine/data";
+import type { Side } from "../../src/game/engine/data";
 import {
   Clock,
   Match,
   MatchError,
   act,
   addPush,
+  callOf,
   createMatch,
   dropPush,
   expired,
@@ -33,6 +37,7 @@ import {
   notice,
   resign,
   sideOf,
+  summaryOf,
   timeouts,
   viewOf,
 } from "./match";
@@ -76,6 +81,21 @@ async function body<T>(req: Request): Promise<T> {
 
 // ------------------------------------------------------------------ worker
 
+/** Ask each match a player is in for its summary, at most 50 at once. */
+async function statuses(req: Request, env: Env) {
+  const { games } = await body<{ games?: Array<{ id?: unknown; token?: unknown }> }>(req);
+  if (!Array.isArray(games) || games.length > 50) throw new MatchError("Expected a list of at most 50 battles.");
+  return Promise.all(
+    games.map(async ({ id, token }) => {
+      if (typeof id !== "string" || typeof token !== "string" || !/^[A-Za-z0-9_-]{6,32}$/.test(id)) return { id, error: "Not found.", status: 404 };
+      const stub = env.GAMES.get(env.GAMES.idFromName(id));
+      const res = await stub.fetch(new Request("https://room/summary", { headers: { Authorization: `Bearer ${token}` } }));
+      const data = (await res.json()) as Record<string, unknown>;
+      return res.ok ? data : { id, error: data.error ?? "Not found.", status: res.status };
+    }),
+  );
+}
+
 function cors(req: Request, env: Env, res: Response): Response {
   const origin = req.headers.get("Origin");
   const allowed = (env.ALLOWED_ORIGINS || "*").split(",").map((s) => s.trim());
@@ -102,6 +122,9 @@ export default {
         return cors(req, env, json({ publicKey: env.VAPID_PUBLIC_KEY || null }));
       }
       if (parts[0] !== "games") return cors(req, env, json({ error: "Not found." }, 404));
+      if (parts.length === 2 && parts[1] === "status" && req.method === "POST") {
+        return cors(req, env, json({ games: await statuses(req, env) }));
+      }
       // A new match gets a fresh id; everything else goes to the match's own object.
       const id = parts.length === 1 && req.method === "POST" ? randomId(9) : parts[1];
       if (!id || !/^[A-Za-z0-9_-]{6,32}$/.test(id)) return cors(req, env, json({ error: "Not found." }, 404));
@@ -200,7 +223,7 @@ export class GameRoom extends DurableObject<Env> {
       // New match.
       if (parts[0] === "create" && req.method === "POST") {
         if (await this.ctx.storage.get("match")) throw new MatchError("Please try again.", 409);
-        const o = await body<{ scenarioId: string; clock: Clock; side: Side | "random" }>(req);
+        const o = await body<{ scenarioId: string; clock: Clock; side: Side | "random"; name?: string }>(req);
         const hostSide: Side = o.side === 0 || o.side === 1 ? o.side : Math.random() < 0.5 ? 0 : 1;
         const token = randomId(24);
         const invite = randomId(12);
@@ -210,6 +233,7 @@ export class GameRoom extends DurableObject<Env> {
           clock: o.clock,
           hostSide,
           hostToken: token,
+          hostName: o.name,
           invite,
           seed: crypto.getRandomValues(new Uint32Array(1))[0] | 0,
           now,
@@ -228,12 +252,12 @@ export class GameRoom extends DurableObject<Env> {
       if (parts[0] === "invite" && req.method === "GET") return json(invitePreview(m, parts[1] ?? ""));
 
       if (parts[0] === "join" && req.method === "POST") {
-        const { invite } = await body<{ invite: string }>(req);
+        const { invite, name } = await body<{ invite: string; name?: string }>(req);
         const token = randomId(24);
-        const side = joinMatch(m, invite, token, now);
+        const side = joinMatch(m, invite, token, now, name);
         await this.changed(m, m.state, side, {
-          title: "Your opponent has joined",
-          body: `The battle begins: the ${SIDES[side].name} accepted your invite. Place your bid.`,
+          title: `${m.names[side] ?? "Your opponent"} has joined`,
+          body: `The battle begins: ${callOf(m, side)} accepted your invite. Place your bid.`,
         });
         return json({ token, side, view: viewOf(m, side) });
       }
@@ -250,6 +274,7 @@ export class GameRoom extends DurableObject<Env> {
 
       const side = sideOf(m, bearer(req));
       if (parts.length === 0 && req.method === "GET") return json(viewOf(m, side));
+      if (parts[0] === "summary" && req.method === "GET") return json(summaryOf(m, side));
       if (parts[0] === "action" && req.method === "POST") {
         const { action } = await body<{ action: Parameters<typeof act>[2] }>(req);
         act(m, side, action, now);

@@ -14,7 +14,24 @@ import {
   enablePush,
   inviteUrl,
   pushSupport,
+  timeLeft,
 } from "./online";
+
+/** The name this player goes by online: stored on the device, shown to opponents. */
+export function NameField({ name, setName }: { name: string; setName: (n: string) => void }) {
+  return (
+    <label className="md-name">
+      <span>Your name</span>
+      <input
+        value={name}
+        maxLength={24}
+        autoComplete="nickname"
+        placeholder="So your opponents know who you are"
+        onChange={(e) => setName(e.target.value)}
+      />
+    </label>
+  );
+}
 
 const message = (e: unknown) => (e instanceof OnlineError || e instanceof Error ? e.message : "Something went wrong.");
 
@@ -24,14 +41,19 @@ export function OnlineOptions({
   setClock,
   side,
   setSide,
+  name,
+  setName,
 }: {
   clock: Clock;
   setClock: (c: Clock) => void;
   side: Side | "random";
   setSide: (s: Side | "random") => void;
+  name: string;
+  setName: (n: string) => void;
 }) {
   return (
     <>
+      <NameField name={name} setName={setName} />
       <h3>Time per turn</h3>
       <div className="md-choices">
         {(Object.keys(CLOCKS) as Clock[]).map((c) => (
@@ -49,7 +71,9 @@ export function OnlineOptions({
           </button>
         ))}
       </div>
-      <p className="md-muted md-note">No account needed: you get a link to send to your opponent. Whoever lets their clock run out loses the battle.</p>
+      <p className="md-muted md-note">
+        No account needed: you get a link to send to your opponent. Each invite is a battle of its own, so you can have several running at once, with different friends. Whoever lets their clock run out loses the battle.
+      </p>
     </>
   );
 }
@@ -103,7 +127,8 @@ export function Lobby({ entry, view, onView, onLeave }: { entry: OnlineEntry; vi
   const sc = getScenario(view.scenarioId);
   const share = async () => {
     if (!url) return;
-    const text = `Join me for a battle of Mordaunted on ${sc.name} (${CLOCKS[view.clock].name}). You lead the ${SIDES[(1 - view.side) as Side].name}.`;
+    const me = view.names?.[view.side];
+    const text = `${me ? `${me} invites you` : "Join me"} for a battle of Mordaunted on ${sc.name} (${CLOCKS[view.clock].name}). You lead the ${SIDES[(1 - view.side) as Side].name}.`;
     if (navigator.share) {
       try {
         await navigator.share({ title: "Mordaunted", text, url });
@@ -130,7 +155,9 @@ export function Lobby({ entry, view, onView, onLeave }: { entry: OnlineEntry; vi
         <p>
           {sc.name} · {CLOCKS[view.clock].name} · you lead the <b style={{ color: SIDES[view.side].light }}>{SIDES[view.side].full}</b>.
         </p>
-        <p className="md-muted md-note">Send this link to your opponent. The battle starts as soon as they accept it, and the clock starts with it. The link works once.</p>
+        <p className="md-muted md-note">
+          Send this link to your opponent. The battle starts as soon as they accept it, and the clock starts with it. The link works once. Meanwhile you can go back to the menu and start or play other battles: this one stays in your list.
+        </p>
         {url ? (
           <>
             <input className="md-invite" readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label="Invite link" />
@@ -155,12 +182,16 @@ export function JoinScreen({
   preview,
   error,
   busy,
+  name,
+  setName,
   onAccept,
   onCancel,
 }: {
-  preview: { scenarioId: string; clock: Clock; side: Side } | null;
+  preview: { scenarioId: string; clock: Clock; side: Side; host: string | null } | null;
   error: string | null;
   busy: boolean;
+  name: string;
+  setName: (n: string) => void;
   onAccept: () => void;
   onCancel: () => void;
 }) {
@@ -175,8 +206,10 @@ export function JoinScreen({
         {preview && sc ? (
           <>
             <p>
-              Your opponent invites you to fight on <b>{sc.name}</b>. You lead the <b style={{ color: SIDES[preview.side].light }}>{SIDES[preview.side].full}</b>.
+              {preview.host ? <b>{preview.host}</b> : "Your opponent"} invites you to fight on <b>{sc.name}</b>. You lead the{" "}
+              <b style={{ color: SIDES[preview.side].light }}>{SIDES[preview.side].full}</b>.
             </p>
+            <NameField name={name} setName={setName} />
             <p className="md-muted md-note">
               {CLOCKS[preview.clock].name}: {CLOCKS[preview.clock].text} Control {sc.target} of {totalVp(sc)} VP at the end of a round to win.
             </p>
@@ -196,29 +229,65 @@ export function JoinScreen({
   );
 }
 
-/** This device's online battles, on the setup screen. */
-export function OnlineList({ games, onOpen, onForget }: { games: OnlineEntry[]; onOpen: (e: OnlineEntry) => void; onForget: (e: OnlineEntry) => void }) {
+/** This device's online battles, your move first. */
+export function OnlineList({
+  games,
+  now,
+  current,
+  title = "Your online battles",
+  onOpen,
+  onForget,
+}: {
+  games: OnlineEntry[];
+  now: number;
+  /** The battle on screen right now, if any. */
+  current?: string;
+  title?: string;
+  onOpen: (e: OnlineEntry) => void;
+  onForget: (e: OnlineEntry) => void;
+}) {
   if (!games.length) return null;
+  const mine = games.filter((g) => g.myMove && !g.gone).length;
   return (
     <>
-      <h3>Your online battles</h3>
+      <h3>
+        {title}
+        {mine > 0 && <span className="md-badge" aria-label={`${mine} waiting for your move`}>{mine}</span>}
+      </h3>
       <ul className="md-online-list">
         {games.map((g) => {
           const sc = getScenario(g.scenarioId);
-          const status =
-            g.status === "over" ? (g.won ? "Won" : "Lost") : g.status === "waiting" ? "Waiting for opponent" : g.myMove ? "Your move" : "Their move";
+          const status = g.gone
+            ? "No longer on the server"
+            : g.status === "over"
+              ? g.won
+                ? "Won"
+                : "Lost"
+              : g.status === "waiting"
+                ? "Invite sent, waiting for opponent"
+                : g.myMove
+                  ? `Your move${g.deadline ? ` · ⏳ ${timeLeft(g.deadline, now)}` : ""}`
+                  : "Their move";
+          const here = g.id === current;
           return (
             <li key={g.id}>
-              <button className={g.myMove ? "md-choice md-choice-on" : "md-choice"} onClick={() => onOpen(g)}>
+              <button
+                className={`md-choice${g.myMove && !g.gone ? " md-choice-on" : ""}${g.gone || g.status === "over" ? " md-choice-done" : ""}`}
+                onClick={() => onOpen(g)}
+                disabled={here || g.gone}
+                aria-current={here ? "page" : undefined}
+              >
                 <b>
-                  {sc.name} · {SIDES[g.side].name}
+                  {g.opponent ? `vs ${g.opponent}` : g.status === "waiting" ? "Open invite" : "vs unnamed opponent"}
+                  {here && <span className="md-muted"> · on screen</span>}
                 </b>
                 <span>
-                  {CLOCKS[g.clock].name} · {status}
+                  {sc.name} · you lead the {SIDES[g.side].name} · {CLOCKS[g.clock].name}
                 </span>
+                <span className={g.myMove && !g.gone ? "md-list-move" : "md-muted"}>{status}</span>
               </button>
-              {(g.status === "over" || g.status === "waiting") && (
-                <button className="md-icon" onClick={() => onForget(g)} aria-label={`Remove ${sc.name} from this list`} title="Remove from this list">
+              {(g.status === "over" || g.status === "waiting" || g.gone) && !here && (
+                <button className="md-icon" onClick={() => onForget(g)} aria-label={`Remove the battle on ${sc.name} from this list`} title="Remove from this list">
                   ✕
                 </button>
               )}

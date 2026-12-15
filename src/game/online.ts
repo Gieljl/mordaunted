@@ -27,6 +27,20 @@ export interface MatchView {
   game: GameState;
   version: number;
   push: boolean;
+  /** Per side: the player's name, if they gave one. */
+  names: [string | null, string | null];
+}
+
+/** Short state of one battle from the server (see summaryOf in server/src/match.ts). */
+export interface MatchSummary {
+  id: string;
+  side: Side;
+  status: MatchView["status"];
+  myMove: boolean;
+  deadline: number | null;
+  won: boolean | null;
+  opponent: string | null;
+  updatedAt: number;
 }
 
 /** One online battle this device takes part in. */
@@ -43,6 +57,13 @@ export interface OnlineEntry {
   status?: MatchView["status"];
   myMove?: boolean;
   won?: boolean;
+  /** The opponent's name, once known. */
+  opponent?: string | null;
+  /** When my time for the current move runs out. */
+  deadline?: number | null;
+  updatedAt?: number;
+  /** The server no longer knows this battle (expired). */
+  gone?: boolean;
 }
 
 /** Server address, set at build time (VITE_ONLINE_SERVER). */
@@ -52,6 +73,32 @@ export const onlineAvailable = SERVER !== "";
 // ------------------------------------------------------------------ storage
 
 const LIST_KEY = "mordaunted:online";
+const NAME_KEY = "mordaunted:name";
+
+/** The name this device plays under online (shown to opponents). */
+export function playerName(): string {
+  try {
+    return localStorage.getItem(NAME_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function setPlayerName(name: string) {
+  try {
+    localStorage.setItem(NAME_KEY, name.slice(0, 24));
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+/** Your move first (the least time left on top), then their move, waiting, finished. */
+export function sortGames(list: OnlineEntry[]): OnlineEntry[] {
+  const rank = (e: OnlineEntry) => (e.gone ? 5 : e.status === "over" ? 4 : e.status === "waiting" ? 3 : e.myMove ? 0 : 1);
+  return [...list].sort(
+    (a, b) => rank(a) - rank(b) || (a.myMove && b.myMove ? (a.deadline ?? Infinity) - (b.deadline ?? Infinity) : (b.updatedAt ?? b.createdAt) - (a.updatedAt ?? a.createdAt)),
+  );
+}
 
 export function listGames(): OnlineEntry[] {
   try {
@@ -87,10 +134,36 @@ export function noteView(view: MatchView): OnlineEntry | null {
     status: view.status,
     myMove: view.status === "playing" && mustMove(view),
     won: view.result ? view.result.winner === view.side : undefined,
+    opponent: view.names?.[view.side === 0 ? 1 : 0] ?? entry.opponent ?? null,
+    deadline: view.deadlines[view.side],
+    updatedAt: Date.now(),
   };
   if (view.status !== "waiting") delete next.invite;
   storeGames(listGames().map((e) => (e.id === entry.id ? next : e)));
   return next;
+}
+
+/**
+ * Fetch the state of all of this device's unfinished battles in one request
+ * and store it. Returns the updated list (sorted).
+ */
+export async function refreshGames(): Promise<OnlineEntry[]> {
+  const open = listGames().filter((e) => e.status !== "over" && !e.gone);
+  if (!SERVER || !open.length) return sortGames(listGames());
+  const { games } = await call<{ games: Array<MatchSummary | { id: string; error: string; status: number }> }>("/games/status", {
+    body: { games: open.slice(0, 50).map((e) => ({ id: e.id, token: e.token })) },
+  });
+  const byId = new Map(games.map((g) => [g.id, g]));
+  const next = listGames().map((e): OnlineEntry => {
+    const g = byId.get(e.id);
+    if (!g) return e;
+    if ("error" in g) return g.status === 404 ? { ...e, gone: true, myMove: false } : e;
+    const fresh: OnlineEntry = { ...e, status: g.status, myMove: g.myMove, deadline: g.deadline, won: g.won ?? undefined, opponent: g.opponent ?? e.opponent ?? null, updatedAt: g.updatedAt };
+    if (g.status !== "waiting") delete fresh.invite;
+    return fresh;
+  });
+  storeGames(next);
+  return sortGames(next);
 }
 
 export const mustMove = (view: MatchView, side: Side = view.side) => {
@@ -134,11 +207,12 @@ async function call<T>(path: string, init: { method?: string; token?: string; bo
 }
 
 export const api = {
-  create: (scenarioId: string, clock: Clock, side: Side | "random") =>
-    call<{ id: string; token: string; side: Side; invite: string; view: MatchView }>("/games", { body: { scenarioId, clock, side } }),
+  create: (scenarioId: string, clock: Clock, side: Side | "random", name: string) =>
+    call<{ id: string; token: string; side: Side; invite: string; view: MatchView }>("/games", { body: { scenarioId, clock, side, name } }),
   preview: (id: string, invite: string) =>
-    call<{ id: string; scenarioId: string; clock: Clock; side: Side }>(`/games/${encodeURIComponent(id)}/invite/${encodeURIComponent(invite)}`),
-  join: (id: string, invite: string) => call<{ token: string; side: Side; view: MatchView }>(`/games/${encodeURIComponent(id)}/join`, { body: { invite } }),
+    call<{ id: string; scenarioId: string; clock: Clock; side: Side; host: string | null }>(`/games/${encodeURIComponent(id)}/invite/${encodeURIComponent(invite)}`),
+  join: (id: string, invite: string, name: string) =>
+    call<{ token: string; side: Side; view: MatchView }>(`/games/${encodeURIComponent(id)}/join`, { body: { invite, name } }),
   get: (e: OnlineEntry) => call<MatchView>(`/games/${e.id}`, { token: e.token }),
   act: (e: OnlineEntry, action: Action) => call<MatchView>(`/games/${e.id}/action`, { token: e.token, body: { action } }),
   resign: (e: OnlineEntry) => call<MatchView>(`/games/${e.id}/resign`, { token: e.token, body: {} }),
@@ -276,7 +350,12 @@ export async function enablePush(entry: OnlineEntry): Promise<MatchView> {
     if (!publicKey) throw new OnlineError("The server has no notification keys set up.");
     sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) });
   }
-  return api.push(entry, sub.toJSON());
+  const json = sub.toJSON();
+  // The same subscription serves all of this device's other unfinished battles too.
+  for (const other of listGames()) {
+    if (other.id !== entry.id && other.status !== "over" && !other.gone) api.push(other, json).catch(() => undefined);
+  }
+  return api.push(entry, json);
 }
 
 /** Register this browser's existing subscription for another battle, without asking again. */

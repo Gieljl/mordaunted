@@ -34,6 +34,8 @@ export interface Match {
   /** Join key of the invite link, until the guest has used it. */
   invite: string | null;
   hostSide: Side;
+  /** Per side: the name the player gave (no accounts: just how the opponent sees them). */
+  names: [string | null, string | null];
   startedAt: number | null;
   state: GameState;
   actions: Action[];
@@ -61,6 +63,21 @@ export interface MatchView {
   version: number;
   /** This side has a push subscription on file. */
   push: boolean;
+  names: [string | null, string | null];
+}
+
+/** A short status of one match, for a player's list of battles. */
+export interface MatchSummary {
+  id: string;
+  side: Side;
+  status: MatchView["status"];
+  /** It is this player's move. */
+  myMove: boolean;
+  /** When this player's time for the move runs out. */
+  deadline: number | null;
+  won: boolean | null;
+  opponent: string | null;
+  updatedAt: number;
 }
 
 export class MatchError extends Error {
@@ -79,6 +96,7 @@ export interface CreateOptions {
   /** Side the host plays. */
   hostSide: Side;
   hostToken: string;
+  hostName?: string | null;
   invite: string;
   seed: number;
   now: number;
@@ -98,6 +116,7 @@ export function createMatch(o: CreateOptions): Match {
     tokens,
     invite: o.invite,
     hostSide: o.hostSide,
+    names: o.hostSide === 0 ? [cleanName(o.hostName), null] : [null, cleanName(o.hostName)],
     startedAt: null,
     state: newGame(o.scenarioId, o.seed),
     actions: [],
@@ -108,6 +127,21 @@ export function createMatch(o: CreateOptions): Match {
     updatedAt: o.now,
   };
 }
+
+/** A player name: trimmed, single spaces, no control characters, at most 24 characters. */
+export function cleanName(name: unknown): string | null {
+  if (typeof name !== "string") return null;
+  const clean = name.replace(/[\u0000-\u001f\u007f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 24).trim();
+  return clean || null;
+}
+
+const namesOf = (m: Match): [string | null, string | null] => m.names ?? [null, null];
+
+/** How a side is called in messages: the player's name with the army, or just the army. */
+export const callOf = (m: Match, side: Side) => {
+  const name = namesOf(m)[side];
+  return name ? `${name} (${SIDES[side].name})` : SIDES[side].name;
+};
 
 export const guestSide = (m: Match): Side => other(m.hostSide);
 
@@ -122,14 +156,16 @@ export function sideOf(m: Match, token: string | null | undefined): Side {
 /** What the invite link shows before it is accepted. */
 export function invitePreview(m: Match, invite: string) {
   if (!m.invite || m.invite !== invite) throw new MatchError("This invite has already been used or is not valid.", 410);
-  return { id: m.id, scenarioId: m.scenarioId, clock: m.clock, side: guestSide(m) };
+  return { id: m.id, scenarioId: m.scenarioId, clock: m.clock, side: guestSide(m), host: namesOf(m)[m.hostSide] };
 }
 
 /** The guest accepts the invite: the match starts and the first clocks run. */
-export function joinMatch(m: Match, invite: string, token: string, now: number): Side {
+export function joinMatch(m: Match, invite: string, token: string, now: number, name?: string | null): Side {
   invitePreview(m, invite);
   const side = guestSide(m);
   m.tokens[side] = token;
+  m.names = namesOf(m);
+  m.names[side] = cleanName(name);
   m.invite = null;
   m.startedAt = now;
   updateClocks(m, null, now);
@@ -226,6 +262,21 @@ export function viewOf(m: Match, side: Side): MatchView {
     game: viewFor(m.state, side),
     version: m.actions.length + (m.result ? 1 : 0),
     push: m.push[side].length > 0,
+    names: namesOf(m),
+  };
+}
+
+export function summaryOf(m: Match, side: Side): MatchSummary {
+  const status = m.result ? "over" : m.startedAt ? "playing" : "waiting";
+  return {
+    id: m.id,
+    side,
+    status,
+    myMove: status === "playing" && mustAct(m.state, side),
+    deadline: m.deadlines[side],
+    won: m.result ? m.result.winner === side : null,
+    opponent: namesOf(m)[other(side)],
+    updatedAt: m.updatedAt,
   };
 }
 
@@ -246,18 +297,20 @@ export function dropPush(m: Match, endpoint: string): void {
 /** The notification for `side` after the opponent did something, from before → after. */
 export function notice(m: Match, side: Side, before: GameState): { title: string; body: string } {
   const s = m.state;
-  const foe = SIDES[other(side)].name;
+  const foe = callOf(m, other(side));
   if (m.result) {
     const won = m.result.winner === side;
     const how = m.result.by === "timeout" ? (won ? `${foe} ran out of time.` : "Your time ran out.") : m.result.by === "resign" ? (won ? `${foe} yielded the field.` : "") : "";
-    return { title: won ? "Victory!" : "Defeat", body: how || s.log[s.log.length - 1]?.text || "The battle is over." };
+    const vs = namesOf(m)[other(side)];
+    return { title: `${won ? "Victory" : "Defeat"}${vs ? ` vs ${vs}` : ""}${won ? "!" : ""}`, body: how || s.log[s.log.length - 1]?.text || "The battle is over." };
   }
   // The log keeps its last 200 lines, so compare the last line rather than the length.
   const last = s.log[s.log.length - 1];
   const changed = JSON.stringify(last) !== JSON.stringify(before.log[before.log.length - 1]);
   const fresh = changed && last ? last.text : `${foe} has placed a bid.`;
   if (mustAct(s, side) && !mustAct(before, side)) {
-    return { title: s.phase === "bid" ? "Your bid" : "Your turn", body: fresh };
+    const vs = namesOf(m)[other(side)];
+    return { title: `${s.phase === "bid" ? "Your bid" : "Your turn"}${vs ? ` vs ${vs}` : ""}`, body: fresh };
   }
   return { title: `${foe} moved`, body: fresh };
 }

@@ -2,7 +2,7 @@
 import { aiAction } from "../../src/game/engine/ai";
 import type { Side } from "../../src/game/engine/data";
 import { mustAct } from "../../src/game/engine/engine";
-import { CLOCK_MS, Match, MatchError, act, addPush, createMatch, joinMatch, nextAlarm, notice, resign, sideOf, timeouts, viewOf } from "./match";
+import { CLOCK_MS, Match, MatchError, act, addPush, cleanName, createMatch, invitePreview, joinMatch, nextAlarm, notice, resign, sideOf, summaryOf, timeouts, viewOf } from "./match";
 
 const T0 = 1_700_000_000_000;
 
@@ -141,5 +141,42 @@ describe("online match", () => {
     expect(m.push[0]).toHaveLength(1);
     expect(viewOf(m, 0).push).toBe(true);
     expect(viewOf(m, 1).push).toBe(false);
+  });
+
+  it("names the players, cleaned up", () => {
+    expect(cleanName("  Jan \n de  Vries <b> ")).toBe("Jan de Vries b");
+    expect(cleanName("   ")).toBeNull();
+    expect(cleanName(42)).toBeNull();
+    expect(cleanName("x".repeat(40))).toHaveLength(24);
+    const m = createMatch({ id: "named1", scenarioId: "crossroads", clock: "async", hostSide: 1, hostToken: "h", hostName: "Anna", invite: "inv", seed: 1, now: T0 });
+    expect(invitePreview(m, "inv")).toMatchObject({ side: 0, host: "Anna" });
+    joinMatch(m, "inv", "g", T0, "Bram");
+    expect(viewOf(m, 0).names).toEqual(["Bram", "Anna"]);
+    expect(summaryOf(m, 0).opponent).toBe("Anna");
+    expect(summaryOf(m, 1).opponent).toBe("Bram");
+    const before = m.state;
+    const side: Side = m.state.bidReady[0] ? 1 : 0;
+    act(m, 0, aiAction(m.state, 0)!, T0 + 1);
+    expect(side).toBe(0);
+    expect(notice(m, 1, before).title).toBe("Bram (Alliance) moved");
+    resign(m, 0, T0 + 2);
+    expect(notice(m, 1, m.state)).toMatchObject({ title: "Victory vs Bram!", body: "Bram (Alliance) yielded the field." });
+  });
+
+  it("keeps several matches apart and sums each one up", () => {
+    const a = started("realtime");
+    const b = createMatch({ id: "second", scenarioId: "riverline", clock: "async", hostSide: 0, hostToken: "host", invite: "inv2", seed: 7, now: T0 });
+    // The same host token in another match means nothing there until it is that match's token.
+    expect(summaryOf(b, 0)).toMatchObject({ status: "waiting", myMove: false, deadline: null, opponent: null });
+    joinMatch(b, "inv2", "other-guest", T0);
+    act(a, 0, aiAction(a.state, 0)!, T0 + 1);
+    expect(summaryOf(a, 0)).toMatchObject({ status: "playing", myMove: false, deadline: null });
+    expect(summaryOf(a, 1)).toMatchObject({ myMove: true, deadline: T0 + CLOCK_MS.realtime });
+    expect(summaryOf(b, 0)).toMatchObject({ myMove: true, deadline: T0 + CLOCK_MS.async });
+    expect(sideOf(b, "other-guest")).toBe(1);
+    expect(() => sideOf(b, "guest")).toThrow(MatchError);
+    resign(a, 1, T0 + 5);
+    expect(summaryOf(a, 0)).toMatchObject({ status: "over", won: true, myMove: false });
+    expect(summaryOf(b, 1).status).toBe("playing");
   });
 });
