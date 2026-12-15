@@ -53,7 +53,7 @@ import {
   unitOf,
 } from "./engine/engine";
 import { aiAction } from "./engine/ai";
-import { FactionMark, Glyph, MordauntedLogo, PennantIcon } from "./Glyph";
+import { FactionMark, Glyph, MordauntedLogo, PennantIcon, AnalyseIcon, ClockIcon, LogIcon } from "./Glyph";
 import { MapView } from "./MapView";
 import { TUTORIAL, TutorialStep, cardTypeOf, newTutorialGame } from "./tutorial";
 import {
@@ -529,8 +529,8 @@ function Rules() {
         ))}
       </ul>
       <p className="md-muted">Streams and their old bridges are decoration only: they can be crossed anywhere and give no cover. Up to three units of each side can share a hex, enemies included. A hex with enemy units stops your move there; it never blocks an attack.</p>
-      <h3>Replay</h3>
-      <p>Tap ⟲ Replay on the map to step back through every action of the battle, then return to the live game. Log lists what happened; Forces, on the left, shows every unit's cards. The i button on a selected card explains its actions.</p>
+      <h3>Analyse</h3>
+      <p>Tap Analyse (the magnifying glass) on the map to step back through every action of the battle, also online, then return to the live game. Log lists what happened; Forces, on the left, shows every unit's cards. The i button on a selected card explains its actions.</p>
     </div>
   );
 }
@@ -707,6 +707,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const [overSeen, setOverSeen] = React.useState(false);
   const [chosenTarget, setChosenTarget] = React.useState<UnitId | null>(null);
   const [logOpen, setLogOpen] = React.useState(false);
+  /** Online: every earlier position of the open battle, fetched for analysis. */
+  const [netHistory, setNetHistory] = React.useState<{ id: string; version: number; steps: GameState[] } | null>(null);
+  const [analyseBusy, setAnalyseBusy] = React.useState(false);
   /** Index into the replay steps, or null when playing live. */
   const [replay, setReplay] = React.useState<number | null>(null);
 
@@ -961,10 +964,12 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     }
   }, [game, mode, inSetup, replay]);
 
-  // Replay: the engine is deterministic, so every earlier position can be
-  // rebuilt from the start state and the list of actions.
+  // Analysis: the engine is deterministic, so every earlier position can be
+  // rebuilt from the start state and the list of actions. Online the server
+  // does that and sends each position as this player saw it.
   const replaySteps = React.useMemo(() => {
     if (replay === null || !session) return [];
+    if (net) return netHistory?.id === net.entry.id ? netHistory.steps : [];
     const steps: GameState[] = [];
     let s = session.start;
     for (const action of session.actions) {
@@ -972,7 +977,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       if (s.events.length) steps.push(s);
     }
     return steps;
-  }, [replay, session]);
+  }, [replay, session, net, netHistory]);
 
   // Tutorial: move on once the player did what the step asks, or the game got there.
   React.useEffect(() => {
@@ -1148,7 +1153,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
 
   // ---- prompt: one clear instruction per moment
   let prompt: string;
-  if (inReplay) prompt = easy ? `Replay: step ${replayIndex + 1} of ${replaySteps.length} · round ${shown.round}` : `Replay · round ${shown.round}`;
+  if (inReplay) prompt = easy ? `Analyse: step ${replayIndex + 1} of ${replaySteps.length} · round ${shown.round}` : `Analyse · round ${shown.round}`;
   else if (game.phase === "over") prompt = easy ? `${SIDES[game.winner!].name} wins the battle.` : `${SIDES[game.winner!].name} wins`;
   else if (net && netBusy) prompt = easy ? "Sending your orders…" : "Sending…";
   else if (game.phase === "bid") prompt = myTurn ? (easy ? "Pick one card to bid for initiative" : "Bid a card") : easy ? "Waiting for the enemy bid…" : "Enemy is bidding…";
@@ -1421,6 +1426,23 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       </button>
     ) : null;
   const exitReplay = () => setReplay(null);
+  /** Step back through earlier positions; online, fetch them first (again only when the battle moved on). */
+  const startAnalyse = async () => {
+    if (net && (netHistory?.id !== net.entry.id || netHistory.version !== net.view.version)) {
+      setAnalyseBusy(true);
+      try {
+        const h = await api.history(net.entry);
+        setNetHistory({ id: net.entry.id, version: h.version, steps: h.steps });
+      } catch (e) {
+        setNetError(errText(e));
+        return;
+      } finally {
+        setAnalyseBusy(false);
+      }
+    }
+    setReplay(Number.MAX_SAFE_INTEGER);
+  };
+  const canAnalyse = net ? net.view.version > 0 : session.actions.length > 0;
 
   return (
     <div className="md-root md-game">
@@ -1494,7 +1516,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               const short = d - now < (net.view.clock === "realtime" ? 60_000 : 3_600_000);
               return (
                 <span key={side} className={short ? "md-clock-run md-clock-short" : "md-clock-run"} title={side === viewer ? "Time left for your move" : "Time left for the enemy's move"}>
-                  <b style={{ color: SIDES[side].ink }}>{side === viewer ? "You" : net.view.names?.[side] ?? SIDES[side].name}</b> ⏳ {timeLeft(d, now)}
+                  <b style={{ color: SIDES[side].ink }}>{side === viewer ? "You" : net.view.names?.[side] ?? SIDES[side].name}</b> <ClockIcon /> {timeLeft(d, now)}
                 </span>
               );
             })}
@@ -1529,10 +1551,10 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <button className="md-icon" onClick={() => setNetError(null)} aria-label="Dismiss">✕</button>
           </div>
         )}
-        <div className={`md-tools md-tools-left${glow("tools")}`}>
-          <button onClick={() => setDrawer(true)} aria-label="Forces">
-            <FactionMark side={viewer} size={18} />
-            Forces
+        <div className={`md-tools md-tools-left${easy ? " md-tools-easy" : ""}${glow("tools")}`}>
+          <button onClick={() => setDrawer(true)} aria-label="Forces" title="Forces: every unit's cards">
+            <FactionMark side={viewer} size={20} />
+            {easy && <span>Forces</span>}
           </button>
           <button
             className="md-view-btn"
@@ -1541,25 +1563,27 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             title={easy ? "Beginner view: actions and rules spelled out" : "Advanced view: short labels, details under the i button"}
           >
             <ViewIcon easy={easy} />
-            {easy ? "Beginner" : "Advanced"}
+            {easy && <span>Beginner</span>}
           </button>
         </div>
-        <div className={`md-tools${glow("tools")}`}>
-          {!net && <button
+        <div className={`md-tools${easy ? " md-tools-easy" : ""}${glow("tools")}`}>
+          <button
             onClick={() => {
               setSel(null);
               clearChoice();
               setInspect(null);
               setLogOpen(false);
-              setReplay(inReplay ? null : Number.MAX_SAFE_INTEGER);
+              if (inReplay) exitReplay();
+              else void startAnalyse();
             }}
-            disabled={!session.actions.length}
+            disabled={!canAnalyse || analyseBusy}
             aria-pressed={inReplay}
-            aria-label={inReplay ? "Back to the game" : "Replay earlier actions"}
+            aria-label={inReplay ? "Back to the live game" : "Analyse: step back through earlier positions"}
+            title={inReplay ? "Back to the live game" : "Analyse: step back through earlier positions"}
           >
-            <span className="md-tool-ico">⟲</span>
-            {inReplay ? "Live" : "Replay"}
-          </button>}
+            <AnalyseIcon />
+            {easy && <span>{analyseBusy ? "Loading" : "Analyse"}</span>}
+          </button>
           <button
             onClick={() => {
               setSel(null);
@@ -1568,9 +1592,10 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             }}
             aria-pressed={logOpen}
             aria-label="Battle log"
+            title="Battle log"
           >
-            <span className="md-tool-ico">☰</span>
-            Log
+            <LogIcon />
+            {easy && <span>Log</span>}
           </button>
         </div>
 

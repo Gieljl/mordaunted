@@ -271,6 +271,41 @@ export function PennantIcon({ value, owner, size = 14 }: { value?: number; owner
   );
 }
 
+/** A pocket clock, engraved in ink: the time left for a move online. */
+export function ClockIcon({ size = 14 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 16 18" width={(size * 16) / 18} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" style={{ flex: "none", verticalAlign: "-0.15em" }}>
+      <path d="M6.5 1.2h3M8 1.2v2" strokeWidth="1.4" />
+      <circle cx="8" cy="10.5" r="6.3" strokeWidth="1.5" />
+      <path d="M8 6.4v4.1l2.6 1.7" strokeWidth="1.5" />
+      <path d="M8 4.9v.6M13.6 10.5H13M8 16.1v-.6M2.4 10.5H3" strokeWidth="1.1" />
+    </svg>
+  );
+}
+
+/** A magnifying glass over a page: look back at earlier positions. */
+export function AnalyseIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="10" cy="10" r="6" />
+      <path d="M14.5 14.5L20.5 20.5" strokeWidth="2.4" />
+      <path d="M10 6.8v3.2l2 1.4" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
+/** A scroll: the battle log. */
+export function LogIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M6 3.5h11.5a2 2 0 0 1 2 2V17" />
+      <path d="M6 3.5a2 2 0 0 0-2 2v1.5h3.5" />
+      <path d="M6 3.5a2 2 0 0 1 2 2V18.5a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V17h-11v1.5a2 2 0 0 1-2 2" />
+      <path d="M11 8h5M11 11h5M11 14h3.5" strokeWidth="1.4" />
+    </svg>
+  );
+}
+
 /** The parchment of tokens and markers on the map. */
 export const VELLUM = "#efe3c0";
 

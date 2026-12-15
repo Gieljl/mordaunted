@@ -4,7 +4,7 @@
 
 import * as React from "react";
 import { SIDES, Side, getScenario, totalVp } from "./engine/data";
-import { MordauntedLogo } from "./Glyph";
+import { ClockIcon, MordauntedLogo } from "./Glyph";
 import {
   CLOCKS,
   Clock,
@@ -266,7 +266,7 @@ export function OnlineList({
               : g.status === "waiting"
                 ? "Invite sent, waiting for opponent"
                 : g.myMove
-                  ? `Your move${g.deadline ? ` · ⏳ ${timeLeft(g.deadline, now)}` : ""}`
+                  ? <>Your move{g.deadline ? <> · <ClockIcon /> {timeLeft(g.deadline, now)}</> : ""}</>
                   : "Their move";
           const here = g.id === current;
           return (

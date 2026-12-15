@@ -12,6 +12,7 @@
 //   GET  /games/:id/invite/:key      what the invite is for (and who sent it), before accepting it
 //   POST /games/:id/join             { invite, name } → { token, side, view }
 //   GET  /games/:id/summary          → summary
+//   GET  /games/:id/history          → { version, steps }: every earlier position, as this player saw it
 //   GET  /games/:id                  → view
 //   POST /games/:id/action           { action } → view
 //   POST /games/:id/resign           → view
@@ -30,6 +31,9 @@ import {
   callOf,
   createMatch,
   dropPush,
+  dueWarnings,
+  historyOf,
+  warningNotice,
   expired,
   invitePreview,
   joinMatch,
@@ -275,6 +279,11 @@ export class GameRoom extends DurableObject<Env> {
       const side = sideOf(m, bearer(req));
       if (parts.length === 0 && req.method === "GET") return json(viewOf(m, side));
       if (parts[0] === "summary" && req.method === "GET") return json(summaryOf(m, side));
+      if (parts[0] === "history" && req.method === "GET") {
+        const steps = historyOf(m, side);
+        if (!steps) throw new MatchError("This battle was started before analysis was available.", 404);
+        return json({ version: viewOf(m, side).version, steps });
+      }
       if (parts[0] === "action" && req.method === "POST") {
         const { action } = await body<{ action: Parameters<typeof act>[2] }>(req);
         act(m, side, action, now);
@@ -333,7 +342,13 @@ export class GameRoom extends DurableObject<Env> {
       return;
     }
     const before = m.state;
-    if (timeouts(m, now) !== null) await this.changed(m, before, null);
-    else await this.ctx.storage.setAlarm(nextAlarm(m));
+    if (timeouts(m, now) !== null) {
+      await this.changed(m, before, null);
+      return;
+    }
+    // An hour left on an async clock: one extra notification.
+    const warn = dueWarnings(m, now);
+    await this.save(m);
+    await Promise.all(warn.map((side) => this.notify(m, side, warningNotice(m, side))));
   }
 }
