@@ -266,11 +266,11 @@ function Pennant({ x, y, value, owner }: { x: number; y: number; value: number; 
   );
 }
 
-/** Cover bonus printed on the tile: a small shield in a darker tone of the ground, with the bonus. */
+/** Cover bonus printed on the tile: a small shield in a darker tone of the ground, faintly outlined, with the bonus. */
 function CoverShield({ x, y, cover }: { x: number; y: number; cover: number }) {
   return (
     <g transform={`translate(${x} ${y + COVER_Y})`} pointerEvents="none">
-      <path d="M-5.5 -6H5.5V-0.5C5.5 3.2 2.6 5.4 0 6.6C-2.6 5.4 -5.5 3.2 -5.5 -0.5Z" fill="#2b1f12" fillOpacity="0.2" />
+      <path d="M-5.5 -6H5.5V1.2L0 6.6L-5.5 1.2Z" fill="#2b1f12" fillOpacity="0.2" stroke="#2b1f12" strokeOpacity="0.5" strokeWidth="0.9" strokeLinejoin="miter" />
       <text y="2.6" textAnchor="middle" className="md-cover">
         {cover}
       </text>
@@ -541,13 +541,13 @@ export function MapView(props: MapProps) {
                   </g>
                   {squad && (
                     <g>
-                      <circle cx="-6.5" cy="8.5" r="6.2" fill="#fff" stroke="#10130f" strokeWidth="0.8" />
-                      <text x="-6.5" y="12" textAnchor="middle" className="md-tok-letter" fill={SQUAD_INK[squad]}>
+                      <circle cx="-8" cy="8.5" r="6.2" fill="#fff" stroke="#10130f" strokeWidth="0.8" />
+                      <text x="-8" y="12" textAnchor="middle" className="md-tok-letter" fill={SQUAD_INK[squad]}>
                         {squad}
                       </text>
                     </g>
                   )}
-                  <g transform={`translate(${squad ? 6.5 : 0} 8.5)`}>
+                  <g transform={`translate(${squad ? 8 : 0} 8.5)`}>
                     <path d="M-5.6 -6.4H5.6V-0.5C5.6 3.6 2.6 6 0 7.2C-2.6 6 -5.6 3.6 -5.6 -0.5Z" fill="#fff" stroke="#10130f" strokeWidth="0.8" strokeLinejoin="round" />
                     <text x="0" y="3" textAnchor="middle" className="md-tok-armor">
                       {ARMOR[u.id]}
