@@ -49,9 +49,9 @@ Then start the app against it: `VITE_ONLINE_SERVER=http://127.0.0.1:8787 yarn de
 ### Deploying the server
 
 1. Create a Cloudflare account (the free plan includes Durable Objects) and an API token with the *Edit Cloudflare Workers* template.
-2. Generate VAPID keys once with `yarn --cwd server vapid-keys` and store them: `npx wrangler secret put VAPID_PUBLIC_KEY` and `npx wrangler secret put VAPID_PRIVATE_KEY` (run in `server/`). Keep the same keys afterwards, or existing notification subscriptions stop working.
+2. Generate VAPID keys once with `yarn --cwd server vapid-keys`. Store them as repository secrets `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`: the deploy workflow puts them on the worker (or store them by hand with `npx wrangler secret put …` in `server/`). Keep the same keys afterwards, or existing notification subscriptions stop working.
 3. In the GitHub repository settings add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. `.github/workflows/server.yml` then deploys `server/` on every push to `main` that touches it or the engine (or deploy by hand with `yarn --cwd server deploy`).
-4. Add the repository variable `ONLINE_SERVER_URL` with the worker's address (e.g. `https://mordaunted.<account>.workers.dev`) and redeploy the site. Without it, the online option is shown as not available.
+4. Add the repository variable `ONLINE_SERVER_URL` with the worker's address (e.g. `https://mordaunted.<account>.workers.dev`) and redeploy the site (the variable is read when the site is built). Without it, the online option is shown as not available.
 
 `server/wrangler.toml` sets the allowed origins (`ALLOWED_ORIGINS`) and the page notifications open (`PLAY_URL`); change them when the site moves to another domain.
 
