@@ -153,7 +153,7 @@ export function Lobby({ entry, view, onView, onLeave }: { entry: OnlineEntry; vi
         </h1>
         <p className="md-tagline">Waiting for your opponent…</p>
         <p>
-          {sc.name} · {CLOCKS[view.clock].name} · you lead the <b style={{ color: SIDES[view.side].light }}>{SIDES[view.side].full}</b>.
+          {sc.name} · {CLOCKS[view.clock].name} · you lead the <b style={{ color: SIDES[view.side].ink }}>{SIDES[view.side].full}</b>.
         </p>
         <p className="md-muted md-note">
           Send this link to your opponent. The battle starts as soon as they accept it, and the clock starts with it. The link works once. Meanwhile you can go back to the menu and start or play other battles: this one stays in your list.
@@ -207,7 +207,7 @@ export function JoinScreen({
           <>
             <p>
               {preview.host ? <b>{preview.host}</b> : "Your opponent"} invites you to fight on <b>{sc.name}</b>. You lead the{" "}
-              <b style={{ color: SIDES[preview.side].light }}>{SIDES[preview.side].full}</b>.
+              <b style={{ color: SIDES[preview.side].ink }}>{SIDES[preview.side].full}</b>.
             </p>
             <NameField name={name} setName={setName} />
             <p className="md-muted md-note">

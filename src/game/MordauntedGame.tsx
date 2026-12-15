@@ -2,6 +2,7 @@ import * as React from "react";
 import "./mordaunted.css";
 import {
   ActionId,
+  ActionSpec,
   CARDS,
   ARMOR,
   CARD_TYPES,
@@ -27,6 +28,7 @@ import {
   UnitId,
   distance,
   getScenario,
+  kindOf,
   other,
 } from "./engine/data";
 import {
@@ -40,15 +42,18 @@ import {
   attackOdds,
   cardOptions,
   isHit,
+  isPinned,
   newGame,
+  newPaths,
   reinforceable,
+  scoutCost,
   spawnHex,
   strength,
   unitsAt,
   unitOf,
 } from "./engine/engine";
 import { aiAction } from "./engine/ai";
-import { Glyph, MordauntedLogo } from "./Glyph";
+import { FactionMark, Glyph, MordauntedLogo, PennantIcon } from "./Glyph";
 import { MapView } from "./MapView";
 import { TUTORIAL, TutorialStep, cardTypeOf, newTutorialGame } from "./tutorial";
 import {
@@ -104,6 +109,28 @@ const commit = (prev: Saved, action: Action): Saved => ({
 });
 
 const STORAGE_KEY = "mordaunted:v1";
+const VIEW_KEY = "mordaunted:view";
+
+/** Advanced: short labels, details on demand. Beginner: every action and rule spelled out. */
+type View = "advanced" | "beginner";
+const loadView = (): View => {
+  try {
+    return localStorage.getItem(VIEW_KEY) === "beginner" ? "beginner" : "advanced";
+  } catch {
+    return "advanced";
+  }
+};
+
+/** An open book (beginner view) or crossed swords (advanced view). */
+const ViewIcon = ({ easy }: { easy: boolean }) => (
+  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    {easy ? (
+      <path d="M12 6.5C9.5 4.8 6.5 4.5 3 5v13c3.5-.5 6.5-.2 9 1.5 2.5-1.7 5.5-2 9-1.5V5c-3.5-.5-6.5-.2-9 1.5zm0 0v13" />
+    ) : (
+      <path d="M4 4l11 11m2 2l3 3M15 17l2-2M20 4L9 15m-2 2l-3 3m5-3l-2-2" />
+    )}
+  </svg>
+);
 
 function loadSaved(): Saved | null {
   try {
@@ -139,7 +166,87 @@ function Modal({ title, onClose, children, wide }: { title: string; onClose?: ()
   );
 }
 
-function CardFace({ card, side, selected, tag, dim, hint, onClick }: { card: Card; side: Side; selected?: boolean; tag?: string; dim?: boolean; hint?: boolean; onClick?: () => void }) {
+/**
+ * A panel that slides in over the map (from the bottom or the left) and slides
+ * back out when closed. While it slides out it keeps showing its last content.
+ */
+function Slide({ show, from, className, children }: { show: boolean; from: "bottom" | "left"; className?: string; children?: React.ReactNode }) {
+  const last = React.useRef<React.ReactNode>(children);
+  if (show) last.current = children;
+  const [mounted, setMounted] = React.useState(show);
+  const [open, setOpen] = React.useState(false);
+  React.useEffect(() => {
+    if (show) {
+      setMounted(true);
+      let inner = 0;
+      const outer = requestAnimationFrame(() => {
+        inner = requestAnimationFrame(() => setOpen(true));
+      });
+      return () => {
+        cancelAnimationFrame(outer);
+        cancelAnimationFrame(inner);
+      };
+    }
+    setOpen(false);
+    const t = window.setTimeout(() => setMounted(false), 280);
+    return () => window.clearTimeout(t);
+  }, [show]);
+  if (!mounted && !show) return null;
+  return (
+    <div className={`md-slide md-slide-${from}${open && show ? " md-slide-open" : ""}${className ? ` ${className}` : ""}`} aria-hidden={!show}>
+      {show ? children : last.current}
+    </div>
+  );
+}
+
+/** A small d10 for dice counts. */
+const DieIcon = () => (
+  <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
+    <path d="M6 .8L11 4.6 6 11.2 1 4.6z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+    <path d="M1 4.6L6 6.4 11 4.6M6 6.4v4.8" fill="none" stroke="currentColor" strokeWidth="1" />
+  </svg>
+);
+/** A small card for card counts. */
+const CardIcon = () => (
+  <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
+    <rect x="2.5" y="1" width="7" height="10" rx="1.2" fill="none" stroke="currentColor" strokeWidth="1.4" />
+  </svg>
+);
+/** A small hex for move distances. */
+const HexIcon = () => (
+  <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
+    <path d="M6 .8l4.6 2.6v5.2L6 11.2 1.4 8.6V3.4z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+  </svg>
+);
+
+/** The one number worth showing next to an action's name: dice rolled, cards gained, or hexes moved. */
+function ActChip({ spec }: { spec: ActionSpec }) {
+  let icon: React.ReactNode = null;
+  let n = 0;
+  let label = "";
+  if (spec.dice) {
+    icon = <DieIcon />;
+    n = spec.dice;
+    label = `${n} dice`;
+  } else if ((spec.id === "reinforce" || spec.id === "rally") && spec.n) {
+    icon = <CardIcon />;
+    n = spec.n;
+    label = `${n} cards`;
+  } else if ((spec.id === "move" || spec.id === "guide") && spec.n && spec.n > 1) {
+    icon = <HexIcon />;
+    n = spec.n;
+    label = `${n} hexes`;
+  }
+  if (!icon) return null;
+  return (
+    <span className="md-actchip" title={label} aria-label={label}>
+      {n}
+      {icon}
+    </span>
+  );
+}
+
+function CardFace({ card, side, selected, tag, dim, hint, easy, onClick }: { card: Card; side: Side; selected?: boolean; tag?: string; dim?: boolean; hint?: boolean; easy?: boolean; onClick?: () => void }) {
   const def = cardDef(card.type, side);
   return (
     <button
@@ -154,7 +261,7 @@ function CardFace({ card, side, selected, tag, dim, hint, onClick }: { card: Car
         <Glyph type={card.type} side={side} size={30} />
       </span>
       <span className="md-card-name">{def.name}</span>
-      <span className="md-card-acts">{def.actions.map((a) => a.name).join(" · ") || "No action"}</span>
+      {easy && <span className="md-card-acts">{def.actions.map((a) => a.name).join(" · ") || "No action"}</span>}
       {tag && <span className="md-card-tag">{tag}</span>}
     </button>
   );
@@ -164,18 +271,27 @@ function CardInfo({ type, side }: { type: CardType; side: Side }) {
   const def = cardDef(type, side);
   return (
     <div className="md-info">
-      <p className="md-muted">
-        Initiative {def.initiative}
-        {def.role === "unit" ? ` · armour ${ARMOR[type as UnitId]}` : ""} · {def.blurb}
+      <p className="md-info-stats">
+        <span className="md-initbox">{def.initiative}</span> initiative
+        {def.role === "unit" && (
+          <>
+            <span className="md-shieldbox">{ARMOR[type as UnitId]}</span> armour
+          </>
+        )}
       </p>
-      <ul>
+      <p className="md-muted">{def.blurb}</p>
+      <dl className="md-info-acts">
         {def.actions.map((a) => (
-          <li key={a.id}>
-            <b>{a.name}:</b> {a.text}
-          </li>
+          <React.Fragment key={a.id}>
+            <dt>
+              {a.name} <ActChip spec={a} />
+            </dt>
+            <dd>{a.text}</dd>
+          </React.Fragment>
         ))}
-        {!def.actions.length && <li>No actions. Bid it for initiative or discard it.</li>}
-      </ul>
+      </dl>
+      {!def.actions.length && <p>No actions. Bid it for initiative or discard it.</p>}
+      {def.actions.length > 0 && <p className="md-muted md-info-foot">Instead of an action you can always discard the card. As a bid, only the initiative number counts.</p>}
     </div>
   );
 }
@@ -189,7 +305,7 @@ function Forces({ game, viewer, onInfo }: { game: GameState; viewer: Side; onInf
         const mine = side === viewer;
         return (
           <section key={side}>
-            <h3 style={{ color: SIDES[side].light }}>
+            <h3 style={{ color: SIDES[side].ink }}>
               {SIDES[side].name} {mine ? "(you)" : "(enemy)"}
             </h3>
             <p className="md-muted">
@@ -233,20 +349,7 @@ function Forces({ game, viewer, onInfo }: { game: GameState; viewer: Side; onInf
           </section>
         );
       })}
-      <section>
-        <h3>Battle log</h3>
-        <LogList game={game} />
-      </section>
     </div>
-  );
-}
-
-/** The initiative token: its holder goes first and wins tied bids. */
-function InitToken() {
-  return (
-    <span className="md-init-token" title="Initiative token: goes first and wins tied bids" aria-label="has the initiative token">
-      ⚑
-    </span>
   );
 }
 
@@ -279,11 +382,11 @@ function AttackRow({ ev }: { ev: Extract<GameEvent, { kind: "attack" }> }) {
       window.clearTimeout(stop);
     };
   }, [rolling, ev.rolls]);
-  const label = { miss: "Miss", hit: "Hit: card removed", eliminated: "Hit: unit off the board", pinned: "Pinned" }[ev.result];
+  const label = { miss: "Miss", hit: "Hit: card removed", eliminated: "Hit: unit off the board", cover: "Hit: takes cover" }[ev.result];
   return (
     <>
       <span>
-        <b style={{ color: SIDES[ev.side].light }}>{SIDES[ev.side].name} {cardDef(ev.unit, ev.side).name}</b>: {actName(ev.unit, ev.suppress ? "suppress" : "shoot", ev.side)} at {cardDef(ev.target, other(ev.side)).name}
+        <b style={{ color: SIDES[ev.side].ink }}>{SIDES[ev.side].name} {cardDef(ev.unit, ev.side).name}</b>: {actName(ev.unit, ev.suppress ? "suppress" : "shoot", ev.side)} at {cardDef(ev.target, other(ev.side)).name}
       </span>
       <span className="md-dice" aria-label={rolling ? "Rolling" : `Rolled ${ev.rolls.join(", ")}`}>
         {(rolling ? faces : ev.rolls).map((r, i) => (
@@ -381,47 +484,51 @@ function Rules() {
       </p>
       <h3>Each round</h3>
       <ol>
-        <li><b>Bid.</b> Both players draw 4 cards and secretly bid one. The higher initiative number goes first and takes the initiative token ⚑. On a tie, the player holding the token keeps it and goes first. Bid cards are discarded. In round 1 the token goes to a random player.</li>
+        <li><b>Bid.</b> Both players draw 4 cards and secretly bid one. The higher initiative number goes first and takes the initiative (the button in the middle of the top bar, in the holder's colour). On a tie, the holder keeps it and goes first. Bid cards are discarded. In round 1 the token goes to a random player.</li>
         <li><b>Orders.</b> The leader plays all remaining cards one at a time, choosing one action per card (or discarding it). Then the other player does the same.</li>
-        <li><b>Check.</b> Your victory points are the ★ values of the objectives you control right now. If you control the goal (or more) at the end of a round, you win. After round {ROUND_CAP} the side controlling the most wins.</li>
+        <li><b>Check.</b> Your victory points are the values of the objectives you control right now (the numbers on their pennants). If you control the goal (or more) at the end of a round, you win. Otherwise a side with no infantry on the board is pinned and loses (see below). After round {ROUND_CAP} the side controlling the most wins.</li>
       </ol>
       <h3>Cards and units</h3>
       <p>Your host has three companies, A, B and C, each with {KIND_NAME.rifles.toLowerCase()}, {KIND_NAME.pathfinder.toLowerCase()} and {KIND_NAME.heavy.toLowerCase()}, plus one {KIND_NAME.marksman.toLowerCase()}. A unit card orders the matching token on the map. Only infantry can capture objectives. Names are given as Alliance | Shadow.</p>
       <ul>
         <li><b>{KIND_NAME.rifles}: {look("rifles")}</b> (initiative {CARDS.riflesA.initiative}, {cardsOf("riflesA")} cards per company): {bothAct("riflesA", "move")} 1 hex, {bothAct("riflesA", "shoot")} with 2 dice, or {bothAct("riflesA", "capture")} to capture the objective it stands on.</li>
         <li><b>{KIND_NAME.pathfinder}: {look("pathfinder")}</b> (initiative {CARDS.pathA.initiative}, {cardsOf("pathA")} cards per company): {bothAct("pathA", "move")} up to 2 hexes and open paths, {bothAct("pathA", "shoot")} with 1 die, {bothAct("pathA", "fix")} (remove 1 Dread in your hand from the game and draw 1 card) or {bothAct("pathA", "conceal")} (put 1 Dread from the enemy's supply on the enemy's discard pile).</li>
-        <li><b>{KIND_NAME.heavy}: {look("heavy")}</b> (initiative {CARDS.heavyA.initiative}, {cardsOf("heavyA")} cards per company): {bothAct("heavyA", "move")} 1 hex, {bothAct("heavyA", "shoot")} with 2 dice, or {bothAct("heavyA", "suppress")} with 4 dice (a hit pins).</li>
+        <li><b>{KIND_NAME.heavy}: {look("heavy")}</b> (initiative {CARDS.heavyA.initiative}, {cardsOf("heavyA")} cards per company): {bothAct("heavyA", "move")} 1 hex, {bothAct("heavyA", "shoot")} with 2 dice, or {bothAct("heavyA", "suppress")} with 4 dice (a hit removes no card but drives the target into cover).</li>
         <li><b>{KIND_NAME.marksman}: {look("marksman")}</b> (initiative {CARDS.marksman.initiative}, {cardsOf("marksman")} cards): {bothAct("marksman", "move")} 1 hex, also without a path, or {bothAct("marksman", "shoot")} with 3 dice.</li>
       </ul>
       <p>Command cards have no token:</p>
       <ul>
         <li><b>{look("major")}</b> (initiative {CARDS.major.initiative}, 1 card): {bothAct("major", "reinforce")}: add 3 cards of your choice from your reserve, or {bothAct("major", "rally")}: draw 2 cards now and play them this turn.</li>
-        <li><b>{look("captain")}</b> (initiative {CARDS.captain.initiative}, 1 card): {bothAct("captain", "reinforce")}: add 1 card of your choice, or {bothAct("captain", "guide")}: move any one of your units (not pinned) 1 hex.</li>
+        <li><b>{look("captain")}</b> (initiative {CARDS.captain.initiative}, 1 card): {bothAct("captain", "reinforce")}: add 1 card of your choice, or {bothAct("captain", "guide")}: move any one of your units (not taking cover) 1 hex.</li>
         <li><b>{look("adjutant")} A, B, C</b> (initiative {CARDS.adjutantA.initiative}, 1 per company): {bothAct("adjutantA", "reinforce")}: add 2 cards of its own company, or {bothAct("adjutantA", "push")}: take 1 card of its company that you played this round (not your bid) back into your hand, to play it again.</li>
       </ul>
       <p>
-        Your starting deck holds the command cards, 1 infantry and 1 scouts card for companies A and B, and {START_DECK.static} Dread. All other unit cards wait in your reserve, ready to be called in. Only the infantry and scouts of companies A and B start on the map, each company together on one hex; company C, the archers and the hero join at your camp (the tent mark) when you reinforce them ({look("adjutant")} C brings in company C). Tokens show their side's colour and shape: round for the {SIDES[0].name}, square for the {SIDES[1].name}. The coloured ring and letter show the company: {SQUADS.map((q) => `${q} ${SQUAD_COLOR_NAMES[q]}`).join(", ")}.
+        Your starting deck holds the command cards, 1 infantry and 1 scouts card for companies A and B, and {START_DECK.static} Dread. All other unit cards wait in your reserve, ready to be called in. Only the infantry and scouts of companies A and B start on the map, each company together on one hex; company C, the archers and the hero join at your camp (the tent mark) when you reinforce them ({look("adjutant")} C brings in company C). Tokens are parchment counters with a rim in their side's colour: round for the {SIDES[0].name}, a square with cut corners for the {SIDES[1].name}. The emblem sits on the top half; below it the letter on the coloured disc shows the company and the shield its armour. Companies: {SQUADS.map((q) => `${q} ${SQUAD_COLOR_NAMES[q]}`).join(", ")}.
       </p>
       <h3>Control</h3>
-      <p>Capturing an objective raises your banner on it: you control it and its ★ value counts as your victory points. The banner stays when your units leave. The enemy can take control by capturing the hex with its own infantry, even while your units stand on it: the banner changes colour and you lose those points. Units may end a move on a hex with enemy units, but not move through it.</p>
+      <p>Capturing an objective raises your banner on it: its pennant takes your colour, you control it and its value counts as your victory points. It stays yours when your units leave. The enemy can take control by capturing the hex with its own infantry, even while your units stand on it: the pennant changes colour and you lose those points. Units may end a move on a hex with enemy units, but not move through it.</p>
       <p>Goals: {SCENARIOS.map((sc) => `on ${sc.name} control ${goalText(sc.id)}`).join("; ")}.</p>
+      <h3>Pinning the enemy</h3>
+      <p>
+        If your opponent has no infantry ({look("rifles")}) on the board at the end of a round, you have pinned the enemy and you win, unless they reached their goal. If both sides are pinned and neither has won, the battle ends: the side with the most victory points wins, and on a tie the holder of the initiative wins. Infantry knocked off the board can still return at the camp through Reinforce before the round ends.
+      </p>
       <h3>Paths</h3>
-      <p>Scouts ({look("pathfinder")}) move freely. Infantry and archers may only enter hexes on your paths, marked in your colour with footprints for the {SIDES[0].name} and a paw for the {SIDES[1].name}. The hero ({look("marksman")}) does not need a path either, but does not make one. You start with paths on your start hexes, your camp and every hex next to them; every hex your scouts enter (their route included) joins them for good.</p>
+      <p>Scouts ({look("pathfinder")}) move freely. Infantry and archers may only enter hexes on your paths, marked in your colour with boot prints for the {SIDES[0].name} and a jagged spearhead for the {SIDES[1].name}. The hero ({look("marksman")}) does not need a path either, but does not make one. You start with paths on your start hexes, your camp and every hex next to them; every hex your scouts enter (their route included) joins them for good. For each new path marker your scouts place, take 1 Dread from your own supply and put it on your discard pile; if the supply runs short, take as many as are left.</p>
       <h3>Attacks</h3>
-      <p>Roll the listed number of ten-sided dice (d10, numbered 0 to 9). A die hits when it rolls the target's defence or higher, and a 0 always hits, whatever the defence. Defence is the unit's armour (5, or 6 for scouts and heroes), plus the cover of its hex, plus the distance: count the hexes up to and including the defender's hex, not the attacker's own hex (adjacent is +1, two hexes away +2). Any enemy unit can be attacked: there is no range limit. A hit removes one of that unit's cards for good: from the hand if there is one, otherwise from the discard pile, otherwise from the deck. Cards played this round are safe: they only reach the discard pile at the end of the round. If no card can be taken, the unit leaves the board. The dots under a token show how many cards it has.</p>
+      <p>Roll the listed number of ten-sided dice (d10, numbered 0 to 9). A die hits when it rolls the target's defence or higher, and a 0 always hits, whatever the defence. Defence is the unit's armour (5, or 6 for scouts and heroes), plus the cover of its hex, plus the distance: count the hexes up to and including the defender's hex, not the attacker's own hex (adjacent is +1, two hexes away +2). Any enemy unit can be attacked: there is no range limit. A hit removes one of that unit's cards for good: from the hand if there is one, otherwise from the discard pile, otherwise from the deck. Cards played this round are safe: they only reach the discard pile at the end of the round. If no card can be taken, the unit leaves the board. The dots along the bottom of a token's rim show how many cards it has.</p>
       <h3>Camp</h3>
       <p>Each side has a camp (the tent mark) at its edge of the map. When you reinforce a unit that is off the board, it returns there (as long as no enemy stands on it). You lose when you have no units on the board and none can return.</p>
-      <h3>Pinned and Dread</h3>
-      <p>A pinned unit must spend its next card to regroup. Each side has {STATIC_TOTAL} Dread cards: {START_DECK.static} in the starting deck and {START_RESERVE.static} in the supply. Dread has no unit and no actions: it clogs your deck when enemy scouts sow it ({bothAct("pathA", "conceal")}). You can only bid it (initiative 1) or discard it, or remove it from your hand with your scouts' {bothAct("pathA", "fix")}: it then leaves the game for good.</p>
+      <h3>Taking cover and Dread</h3>
+      <p>A unit hit by {bothAct("heavyA", "suppress")} takes cover: it must spend its next card to regroup. Each side has {STATIC_TOTAL} Dread cards: {START_DECK.static} in the starting deck and {START_RESERVE.static} in the supply. Dread has no unit and no actions: it clogs your deck when your own scouts mark new paths, or when enemy scouts sow it ({bothAct("pathA", "conceal")}). You can only bid it (initiative 1) or discard it, or remove it from your hand with your scouts' {bothAct("pathA", "fix")}: it then leaves the game for good.</p>
       <h3>Terrain</h3>
       <ul>
         {Object.values(TERRAIN).map((t) => (
           <li key={t.name}><b>{t.name}:</b> {t.note}</li>
         ))}
       </ul>
-      <p className="md-muted">{TERRAIN.water.name} (marked ⦸) cannot be entered; cross it at a bridge. Up to three units of each side can share a hex, enemies included. A hex with enemy units stops your move there; it never blocks an attack.</p>
+      <p className="md-muted">Streams and their old bridges are decoration only: they can be crossed anywhere and give no cover. Up to three units of each side can share a hex, enemies included. A hex with enemy units stops your move there; it never blocks an attack.</p>
       <h3>Replay</h3>
-      <p>Tap ⟲ Replay on the map to step back through every action of the battle, then return to the live game.</p>
+      <p>Tap ⟲ Replay on the map to step back through every action of the battle, then return to the live game. Log lists what happened; Forces, on the left, shows every unit's cards. The i button on a selected card explains its actions.</p>
     </div>
   );
 }
@@ -581,7 +688,18 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const [inspect, setInspect] = React.useState<number | null>(null);
   const [drawer, setDrawer] = React.useState(false);
   const [menu, setMenu] = React.useState(false);
-  const [dialog, setDialog] = React.useState<null | "rules" | "new" | "resign" | "notify" | "battles">(null);
+  const [dialog, setDialog] = React.useState<null | "rules" | "new" | "init" | "resign" | "notify" | "battles" | { pinned: Side }>(null);
+  const [view, setView] = React.useState<View>(loadView);
+  const easy = view === "beginner";
+  React.useEffect(() => {
+    try {
+      localStorage.setItem(VIEW_KEY, view);
+    } catch {
+      /* no storage: the choice lasts this visit */
+    }
+  }, [view]);
+  /** Why a greyed-out action cannot be used, shown after tapping it. */
+  const [why, setWhy] = React.useState<string | null>(null);
   const [info, setInfo] = React.useState<{ type: CardType; side: Side } | null>(null);
   const [handover, setHandover] = React.useState<Side>(0);
   const [overSeen, setOverSeen] = React.useState(false);
@@ -782,6 +900,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     setChosenHex(null);
     setChosenTarget(null);
     setReinforce(null);
+    setWhy(null);
   };
 
   const dispatch = (action: Action) => {
@@ -985,7 +1104,11 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const actor = selCard && pending ? actingUnit(game, viewer, selCard, pending) : selUnit;
 
   const pickOption = (o: Option) => {
-    if (!selCard || !o.enabled) return;
+    if (!selCard) return;
+    if (!o.enabled) {
+      setWhy(o.reason ?? null);
+      return;
+    }
     if (o.needs === "hex") {
       setPending(o);
       setChosenHex(null);
@@ -1023,15 +1146,15 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
 
   // ---- prompt: one clear instruction per moment
   let prompt: string;
-  if (inReplay) prompt = `Replay: step ${replayIndex + 1} of ${replaySteps.length} · round ${shown.round}`;
-  else if (game.phase === "over") prompt = `${SIDES[game.winner!].name} wins the battle.`;
-  else if (net && netBusy) prompt = "Sending your orders…";
-  else if (game.phase === "bid") prompt = myTurn ? "Pick one card to bid for initiative" : "Waiting for the enemy bid…";
-  else if (!myTurn) prompt = `${SIDES[game.active].name} is giving orders…`;
-  else if (pending && chosenHex === null) prompt = `${pending.spec.name}: tap a highlighted hex`;
-  else if (pending) prompt = `${pending.spec.name}: confirm or pick another hex`;
-  else if (selCard) prompt = `Choose an action for ${selDef!.name}`;
-  else prompt = `Your orders: play a card (${hand.length} left)`;
+  if (inReplay) prompt = easy ? `Replay: step ${replayIndex + 1} of ${replaySteps.length} · round ${shown.round}` : `Replay · round ${shown.round}`;
+  else if (game.phase === "over") prompt = easy ? `${SIDES[game.winner!].name} wins the battle.` : `${SIDES[game.winner!].name} wins`;
+  else if (net && netBusy) prompt = easy ? "Sending your orders…" : "Sending…";
+  else if (game.phase === "bid") prompt = myTurn ? (easy ? "Pick one card to bid for initiative" : "Bid a card") : easy ? "Waiting for the enemy bid…" : "Enemy is bidding…";
+  else if (!myTurn) prompt = easy ? `${SIDES[game.active].name} is giving orders…` : `${SIDES[game.active].name} gives orders…`;
+  else if (pending && chosenHex === null) prompt = easy ? `${pending.spec.name}: tap a highlighted hex` : `${pending.spec.name}: tap a hex`;
+  else if (pending) prompt = easy ? `${pending.spec.name}: confirm or pick another hex` : `${pending.spec.name}: confirm`;
+  else if (selCard) prompt = easy ? `Choose an action for ${selDef!.name}` : "Choose an action";
+  else prompt = easy ? `Your orders: play a card (${hand.length} left)` : `Play a card · ${hand.length} left`;
   const step = game.phase === "bid" ? 0 : game.phase === "play" ? 1 : 2;
 
   // ---- event banner: one row per thing that just happened
@@ -1041,30 +1164,41 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       if (ev.kind === "attack") {
         row = <AttackRow ev={ev} />;
       } else if (ev.kind === "bid") {
+        const you = ev.winner === viewer && !inReplay && mode === "ai";
         row = (
           <>
-            <span>
-              Initiative
-              {([0, 1] as Side[]).map((s) => (
-                <b key={s} style={{ color: SIDES[s].light }}> {SIDES[s].name} {ev.types[s] ? CARDS[ev.types[s]!].initiative : 0}</b>
-              ))}
+            <span className="md-banner-bid">
+              <FactionMark side={0} size={15} />
+              <b style={{ color: SIDES[0].ink }}>{ev.types[0] ? CARDS[ev.types[0]!].initiative : 0}</b>
+              :
+              <b style={{ color: SIDES[1].ink }}>{ev.types[1] ? CARDS[ev.types[1]!].initiative : 0}</b>
+              <FactionMark side={1} size={15} />
             </span>
             <b>
-              {ev.winner === viewer && !inReplay ? "You go first" : `${SIDES[ev.winner].name} goes first`}
-              {ev.tie ? " (tie: the initiative token decides)" : ev.changed ? " and takes the initiative token" : ""}
+              {you ? "You go first" : `${SIDES[ev.winner].name} goes first`}
+              {easy
+                ? ev.tie
+                  ? " (tie: the initiative holder goes first)"
+                  : ev.changed
+                    ? you ? " and take the initiative" : " and takes the initiative"
+                    : ""
+                : ev.tie
+                  ? <span className="md-muted"> (tie)</span>
+                  : null}
             </b>
           </>
         );
       } else if (ev.kind === "score") {
         row = (
           <>
-            End of round, control: <b style={{ color: SIDES[0].light }}>{SIDES[0].name} {ev.held[0]} VP</b> · <b style={{ color: SIDES[1].light }}>{SIDES[1].name} {ev.held[1]} VP</b>
+            {easy ? "End of round, control: " : "End of round · "}
+            <b style={{ color: SIDES[0].ink }}>{easy ? `${SIDES[0].name} ` : ""}{ev.held[0]}</b> : <b style={{ color: SIDES[1].ink }}>{ev.held[1]}{easy ? ` ${SIDES[1].name}` : ""}</b> VP
           </>
         );
       } else if (ev.kind === "move") {
         if (ev.side !== viewer || inReplay) row = `${SIDES[ev.side].name} ${cardDef(ev.unit, ev.side).name} moves.`;
       } else if (ev.kind === "capture") {
-        row = `${SIDES[ev.side].name} ${cardDef(ev.unit, ev.side).name} raises the banner on ★${sc.objectives[ev.to]}.`;
+        row = `${SIDES[ev.side].name} ${cardDef(ev.unit, ev.side).name} raises the banner on an objective worth ${sc.objectives[ev.to]} VP.`;
       } else {
         row = ev.text;
       }
@@ -1083,38 +1217,63 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     inspectBox = (
       <div className="md-inspect">
         <button className="md-icon" onClick={() => setInspect(null)} aria-label="Close">✕</button>
-        <b>{terrain.name}</b> <span className="md-muted">{terrain.note}</span>
-        {value !== undefined && (
-          <div>★ Objective worth {value} VP · {owner === undefined ? "unclaimed" : `${SIDES[owner].name} banner: controlled by the ${SIDES[owner].name}`}</div>
-        )}
+        <b>{terrain.name}</b>
+        {easy ? <span className="md-muted"> {terrain.note}</span> : terrain.cover > 0 && <span className="md-muted"> · cover +{terrain.cover}</span>}
+        {value !== undefined &&
+          (easy ? (
+            <div>
+              <PennantIcon value={value} owner={owner} size={16} /> Objective worth {value} VP ·{" "}
+              {owner === undefined ? "unclaimed" : <>
+                controlled by the <b style={{ color: SIDES[owner].ink }}>{SIDES[owner].name}</b>
+              </>}
+            </div>
+          ) : (
+            <div><PennantIcon value={value} owner={owner} size={16} /> {value} VP · {owner === undefined ? <span className="md-muted">unclaimed</span> : <b style={{ color: SIDES[owner].ink }}>{SIDES[owner].name}</b>}</div>
+          ))}
         {here.map((unit) => (
-          <div key={unit.side + unit.id}>
-            <b style={{ color: SIDES[unit.side].light }}>{SIDES[unit.side].name} {cardDef(unit.id, unit.side).name}</b> · armour {ARMOR[unit.id]} · {strength(shown, unit.side, unit.id)} card(s) left{unit.pinned ? " · pinned" : ""}
-            <div className="md-muted">{cardDef(unit.id, unit.side).actions.map((a) => a.name).join(" · ")}</div>
-          </div>
+          <button key={unit.side + unit.id} className="md-inspect-unit" onClick={() => setInfo({ type: unit.id, side: unit.side })}>
+            <span className="md-chip" style={{ background: SIDES[unit.side].color }}>
+              <Glyph type={unit.id} side={unit.side} size={18} />
+            </span>
+            <b style={{ color: SIDES[unit.side].ink }}>{cardDef(unit.id, unit.side).name}</b>
+            <span className="md-muted">
+              {" "}
+              {easy ? `armour ${ARMOR[unit.id]} · ${strength(shown, unit.side, unit.id)} card(s) left` : <>{strength(shown, unit.side, unit.id)} <CardIcon /></>}
+              {unit.takingCover ? " · taking cover" : ""}
+            </span>
+            {easy && <span className="md-inspect-acts">{cardDef(unit.id, unit.side).actions.map((a) => a.name).join(" · ")}</span>}
+          </button>
         ))}
       </div>
     );
   }
 
-  // ---- action panel for the selected card
+  // ---- action panel for the selected card: name, actions as buttons, details on demand (ⓘ)
   let panel: React.ReactNode = null;
   if (selCard && selDef) {
     let body: React.ReactNode;
     if (pending) {
-      let detail: React.ReactNode = "Tap a highlighted hex on the map.";
+      let detail: React.ReactNode = <span className="md-muted">{easy ? (isAttack ? "Tap a highlighted hex with an enemy unit." : "Tap a highlighted hex on the map.") : "Tap a highlighted hex."}</span>;
       if (chosenHex !== null && isAttack && actor) {
         const choices = targetsAt(chosenHex);
         const target = choices.find((u) => u.id === chosenTarget) ?? choices[0];
         const o = attackOdds(game, actor, target, pendingAct as "shoot" | "suppress");
         detail = (
           <>
-            Target <b>{cardDef(target.id, foe).name}</b>: {o.dice} d10, need <b>{o.need}+</b> or a 0 · <b>{pct(o.chance)}</b> to {pendingAct === "suppress" ? "pin" : "hit"}
-            <span className="md-muted">
-              {" "}
-              (armour {o.armor} + cover {o.cover} + distance {o.dist}
-)
-            </span>
+            {easy ? (
+              <span>
+                Target <b>{cardDef(target.id, foe).name}</b>: {o.dice} d10, need <b>{o.need}+</b> or a 0 · <b>{pct(o.chance)}</b> to {pendingAct === "suppress" ? "drive it into cover" : "hit"}
+                <span className="md-muted"> (armour {o.armor} + cover {o.cover} + distance {o.dist})</span>
+              </span>
+            ) : (
+              <>
+                <b>{cardDef(target.id, foe).name}</b> · {o.dice} <DieIcon /> need <b>{o.need}+</b> · <b>{pct(o.chance)}</b>
+                <span className="md-muted" title="Defence: armour + cover + distance. A 0 always hits.">
+                  {" "}
+                  ({o.armor}+{o.cover}+{o.dist})
+                </span>
+              </>
+            )}
             {choices.length > 1 && (
               <span className="md-unit-pick">
                 {choices.map((u) => (
@@ -1128,58 +1287,94 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         );
       } else if (chosenHex !== null && actor) {
         const t = TERRAIN[sc.terrain[chosenHex]!];
-        detail = (
+        const marks = kindOf(actor.id) === "pathfinder" ? newPaths(game, viewer, actor.hex, chosenHex).length : 0;
+        const dread = scoutCost(game, viewer, marks);
+        detail = easy ? (
+          <span>
+            Move {actor.id !== selUnit?.id ? `${cardDef(actor.id, viewer).name} ` : ""}
+            {distance(sc, actor.hex, chosenHex)} hex to <b>{t.name}</b> <span className="md-muted">({t.note})</span>
+            {marks > 0 && (
+              <>
+                {" "}
+                Marks {marks} new path{marks === 1 ? "" : "s"}:{" "}
+                {dread ? `${dread} Dread from your supply goes onto your discard pile.` : "your Dread supply is empty, so it costs nothing."}
+              </>
+            )}
+          </span>
+        ) : (
           <>
-            Move {actor.id !== selUnit?.id ? `${cardDef(actor.id, viewer).name} ` : ""}{distance(sc, actor.hex, chosenHex)} hex to <b>{t.name}</b> <span className="md-muted">({t.note})</span>
+            {actor.id !== selUnit?.id ? `${cardDef(actor.id, viewer).name} ` : ""}→ <b>{t.name}</b>
+            {t.cover > 0 && <span className="md-muted"> · cover +{t.cover}</span>}
+            {marks > 0 && (
+              <span className="md-dread-cost" title={`${marks} new path${marks === 1 ? "" : "s"}: ${dread} Dread from your supply onto your discard pile`}>
+                +{dread} <Glyph type="static" side={viewer} size={14} />
+              </span>
+            )}
           </>
         );
       }
       body = (
         <div className="md-confirm">
           <p>
-            <b>{pending.spec.name}.</b> {detail}
+            <b className="md-confirm-act">{pending.spec.name}</b> {detail}
           </p>
           <div className="md-row">
             <button className="md-btn" onClick={clearChoice}>Back</button>
             <button className="md-btn md-primary" disabled={chosenHex === null} onClick={confirmHex}>
-              Confirm {pending.spec.name.toLowerCase()}
+              Confirm
             </button>
           </div>
         </div>
       );
     } else if (game.phase === "bid") {
-      body = (
+      const bid = myTurn ? (
+        <button className="md-btn md-primary md-block md-bid-btn" onClick={() => dispatch({ t: "bid", side: viewer, cardId: selCard.id })}>
+          {easy ? "Bid this card · initiative" : "Bid"} <span className="md-initbox">{selDef.initiative}</span>
+        </button>
+      ) : null;
+      body = easy ? (
         <>
-          {myTurn && (
-            <button className="md-btn md-primary md-block" onClick={() => dispatch({ t: "bid", side: viewer, cardId: selCard.id })}>
-              Bid this card | initiative {selDef.initiative}
-            </button>
-          )}
-          <p className="md-muted">
-            A bid card is discarded without using its actions. The cards you keep are your orders this round. On a tie,{" "}
-            {game.initiative === viewer ? "you keep" : `${SIDES[game.initiative].name} keeps`} the initiative token <InitToken /> and goes first.
+          {bid}
+          <p className="md-explain">
+            A bid card is discarded without using its actions. The cards you keep are your orders this round. The higher initiative goes first; on a tie,{" "}
+            {game.initiative === viewer ? "you keep" : `the ${SIDES[game.initiative].name} keeps`} the initiative and {game.initiative === viewer ? "go" : "goes"} first.
           </p>
           <CardInfo type={selCard.type} side={viewer} />
         </>
+      ) : (
+        bid
       );
     } else if (!myTurn) {
-      body = (
+      body = easy ? (
         <>
-          <p className="md-muted">You can play this card when it is your turn.</p>
+          <p className="md-explain">You can play this card when it is your turn.</p>
           <CardInfo type={selCard.type} side={viewer} />
         </>
+      ) : (
+        <p className="md-muted">Not your turn yet.</p>
       );
     } else {
       body = (
-        <div className="md-opts">
-          {options.map((o) => (
-            <button key={o.key} className={o.act === "hold" ? "md-opt md-opt-hold" : "md-opt"} disabled={!o.enabled} onClick={() => pickOption(o)}>
-              <b>{o.spec.name}</b>
-              <span>{o.spec.text}</span>
-              {!o.enabled && <em>{o.reason}</em>}
-            </button>
-          ))}
-        </div>
+        <>
+          <div className={easy ? "md-opts md-opts-long" : "md-opts"}>
+            {options.map((o) => (
+              <button
+                key={o.key}
+                className={`md-opt${o.act === "hold" ? " md-opt-hold" : ""}${o.enabled ? "" : " md-opt-off"}`}
+                aria-disabled={!o.enabled}
+                onClick={() => pickOption(o)}
+              >
+                <span className="md-opt-name">
+                  {o.spec.name}
+                  <ActChip spec={o.spec} />
+                </span>
+                {easy && <span className="md-opt-text">{o.spec.text}</span>}
+                {easy && !o.enabled && o.reason && <em className="md-opt-reason">{o.reason}</em>}
+              </button>
+            ))}
+          </div>
+          {why && !easy && <p className="md-why">{why}</p>}
+        </>
       );
     }
     panel = (
@@ -1190,8 +1385,18 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           </span>
           <div>
             <b>{selDef.name}</b>
-            <span className="md-muted"> · initiative {selDef.initiative}{selUnit ? ` · ${strength(game, viewer, selCard.type)} cards` : ""}{selUnit?.pinned ? " · pinned" : ""}</span>
+            {easy && <span className="md-muted">initiative</span>}
+            <span className="md-initbox" title="Initiative">{selDef.initiative}</span>
+            {selUnit && (
+              <span className="md-muted md-panel-cards" title="Cards of this unit in your deck">
+                {strength(game, viewer, selCard.type)} {easy ? `card${strength(game, viewer, selCard.type) === 1 ? "" : "s"} · armour ${ARMOR[selUnit.id]}` : <CardIcon />}
+              </span>
+            )}
+            {selUnit?.takingCover && <span className="md-pinned">taking cover</span>}
           </div>
+          <button className="md-icon md-info-btn" onClick={() => setInfo({ type: selCard.type, side: viewer })} aria-label={`About ${selDef.name}`}>
+            i
+          </button>
           <button className="md-icon" onClick={() => { setSel(null); clearChoice(); }} aria-label="Deselect card">✕</button>
         </header>
         {body}
@@ -1201,19 +1406,49 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
 
   const bidCard = game.phase === "bid" ? game.bids[viewer] : null;
 
+  const holder = shown.initiative;
+  /** A warning on the score while a side has no infantry on the board: it loses at the end of the round. */
+  const pinnedTag = (side: Side) =>
+    shown.phase !== "over" && isPinned(shown, side) ? (
+      <button
+        className="md-pinned-tag"
+        onClick={() => setDialog({ pinned: side })}
+        title={`Pinned: no ${lookName("rifles", side)} on the board`}
+      >
+        Pinned
+      </button>
+    ) : null;
+  const exitReplay = () => setReplay(null);
+
   return (
     <div className="md-root md-game">
       <header className="md-top">
         <button className="md-icon md-menu-btn" onClick={() => setMenu((m) => !m)} aria-label="Menu" aria-expanded={menu}>☰</button>
         <div className={`md-score${glow("score")}`} aria-label="Victory points">
-          <b style={{ color: SIDES[0].light }}>
-            {shown.initiative === 0 && <InitToken />}● {SIDES[0].name} {shown.players[0].vp}
+          <b className="md-score-side" style={{ color: SIDES[0].ink }}>
+            <FactionMark side={0} size={16} />
+            <span className="md-score-name">{SIDES[0].name}</span> {shown.players[0].vp}
+            {pinnedTag(0)}
           </b>
-          <span className="md-muted" title={`Round ${shown.round} of at most ${ROUND_CAP}. Control ${sc.target} victory points at the end of a round to win.`}>R{shown.round} · goal {sc.target}/{totalVp(sc)}</span>
-          <b style={{ color: SIDES[1].light }}>
-            {shown.players[1].vp} {SIDES[1].name} ■{shown.initiative === 1 && <InitToken />}
+          <button
+            className="md-init-btn"
+            style={{ background: SIDES[holder].color }}
+            onClick={() => setDialog("init")}
+            aria-label={`Initiative: ${SIDES[holder].name}. About initiative`}
+            title={`${SIDES[holder].name} holds the initiative`}
+          >
+            <FactionMark side={holder} size={22} />
+          </button>
+          <b className="md-score-side" style={{ color: SIDES[1].ink }}>
+            {pinnedTag(1)}
+            {shown.players[1].vp} <span className="md-score-name">{SIDES[1].name}</span>
+            <FactionMark side={1} size={16} />
           </b>
         </div>
+        <span className="md-round" title={`Round ${shown.round}. Control ${sc.target} of ${totalVp(sc)} victory points at the end of a round to win.`}>
+          R{shown.round}
+          <small><PennantIcon size={11} /> {sc.target}/{totalVp(sc)}</small>
+        </span>
         {hasOthers && (
           <button
             className="md-btn md-battles-btn"
@@ -1224,12 +1459,10 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             ⚔{othersWaiting > 0 && <span className="md-badge">{othersWaiting}</span>}
           </button>
         )}
-        <button className={`md-btn md-forces-btn${glow("tools")}`} onClick={() => setDrawer(true)}>Forces</button>
         {menu && (
           <div className="md-menu" onClick={() => setMenu(false)}>
             <button onClick={onExit}>← Back to the homepage</button>
             <button onClick={() => setDialog("rules")}>How to play</button>
-            <button onClick={() => setDrawer(true)}>Forces, reserve and log</button>
             {hasOthers && <button onClick={() => setDialog("battles")}>Your online battles{othersWaiting ? ` (${othersWaiting} waiting)` : ""}</button>}
             {net ? (
               <>
@@ -1244,7 +1477,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         )}
       </header>
 
-      <div className={`md-prompt${myTurn ? " md-prompt-me" : ""}`} style={{ "--side": SIDES[viewer].color } as React.CSSProperties}>
+      <div className={`md-prompt${myTurn && !inReplay ? " md-prompt-me" : ""}`} style={{ "--side": SIDES[viewer].color } as React.CSSProperties}>
         <ol className="md-steps" aria-hidden="true">
           {["Bid", "Orders", "Check"].map((label, i) => (
             <li key={label} className={i === step ? "md-step-on" : undefined}>{i + 1} {label}</li>
@@ -1259,7 +1492,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               const short = d - now < (net.view.clock === "realtime" ? 60_000 : 3_600_000);
               return (
                 <span key={side} className={short ? "md-clock-run md-clock-short" : "md-clock-run"} title={side === viewer ? "Time left for your move" : "Time left for the enemy's move"}>
-                  <b style={{ color: SIDES[side].light }}>{side === viewer ? "You" : net.view.names?.[side] ?? SIDES[side].name}</b> ⏳ {timeLeft(d, now)}
+                  <b style={{ color: SIDES[side].ink }}>{side === viewer ? "You" : net.view.names?.[side] ?? SIDES[side].name}</b> ⏳ {timeLeft(d, now)}
                 </span>
               );
             })}
@@ -1294,74 +1527,111 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <button className="md-icon" onClick={() => setNetError(null)} aria-label="Dismiss">✕</button>
           </div>
         )}
+        <div className={`md-tools md-tools-left${glow("tools")}`}>
+          <button onClick={() => setDrawer(true)} aria-label="Forces">
+            <FactionMark side={viewer} size={18} />
+            Forces
+          </button>
+          <button
+            className="md-view-btn"
+            onClick={() => setView(easy ? "advanced" : "beginner")}
+            aria-label={easy ? "Beginner view: more explanation. Switch to advanced view" : "Advanced view. Switch to beginner view with more explanation"}
+            title={easy ? "Beginner view: actions and rules spelled out" : "Advanced view: short labels, details under the i button"}
+          >
+            <ViewIcon easy={easy} />
+            {easy ? "Beginner" : "Advanced"}
+          </button>
+        </div>
         <div className={`md-tools${glow("tools")}`}>
           {!net && <button
             onClick={() => {
               setSel(null);
               clearChoice();
               setInspect(null);
+              setLogOpen(false);
               setReplay(inReplay ? null : Number.MAX_SAFE_INTEGER);
             }}
             disabled={!session.actions.length}
             aria-pressed={inReplay}
             aria-label={inReplay ? "Back to the game" : "Replay earlier actions"}
           >
-            {inReplay ? "Live" : "⟲ Replay"}
+            <span className="md-tool-ico">⟲</span>
+            {inReplay ? "Live" : "Replay"}
           </button>}
-          <button className="md-log-btn" onClick={() => setLogOpen(true)} aria-label="Battle log">
-            ☰ Log
+          <button
+            onClick={() => {
+              setSel(null);
+              clearChoice();
+              setLogOpen((o) => !o);
+            }}
+            aria-pressed={logOpen}
+            aria-label="Battle log"
+          >
+            <span className="md-tool-ico">☰</span>
+            Log
           </button>
         </div>
-      </main>
 
-      {inReplay ? (
-        <footer className="md-bottom">
-          <div className="md-replay">
+        <Slide show={!!panel && !inReplay && !logOpen} from="bottom">
+          {panel}
+        </Slide>
+        <Slide show={logOpen} from="bottom" className="md-sheet-tall">
+          <div className="md-panel">
+            <header>
+              <b className="md-sheet-title">Battle log</b>
+              <button className="md-icon" onClick={() => setLogOpen(false)} aria-label="Close log">✕</button>
+            </header>
+            <LogList game={game} />
+          </div>
+        </Slide>
+        <Slide show={inReplay && !logOpen} from="bottom">
+          <div className="md-panel md-replay">
             <p>
-              Step {replayIndex + 1} of {replaySteps.length} · round {shown.round} ·{" "}
-              <b style={{ color: SIDES[0].light }}>{SIDES[0].name} {shown.players[0].vp}</b> :{" "}
-              <b style={{ color: SIDES[1].light }}>{shown.players[1].vp} {SIDES[1].name}</b>
+              <b>{replayIndex + 1}</b>
+              <span className="md-muted">/{replaySteps.length}</span> · R{shown.round} ·{" "}
+              <b style={{ color: SIDES[0].ink }}>{shown.players[0].vp}</b> : <b style={{ color: SIDES[1].ink }}>{shown.players[1].vp}</b>
             </p>
             <button className="md-icon" onClick={() => setReplay(0)} aria-label="First step">⏮</button>
             <button className="md-icon" onClick={() => setReplay(Math.max(0, replayIndex - 1))} aria-label="Previous step">◀</button>
             <button className="md-icon" onClick={() => setReplay(Math.min(replaySteps.length - 1, replayIndex + 1))} aria-label="Next step">▶</button>
             <button className="md-icon" onClick={() => setReplay(replaySteps.length - 1)} aria-label="Last step">⏭</button>
-            <button className="md-btn md-primary" onClick={() => setReplay(null)}>Back to game</button>
+            <button className="md-btn md-primary" onClick={exitReplay}>Live</button>
           </div>
-        </footer>
-      ) : (
+        </Slide>
+      </main>
+
       <footer className="md-bottom">
         {tutStep && (
           <Coach
             step={tutStep}
             index={tutIndex}
-            compact={!!selCard}
             onNext={() => setTutorial(tutIndex + 1)}
             onSkip={() => setTutorial(tutIndex + 1, false)}
             onEnd={() => setTutorial(TUTORIAL.length)}
           />
         )}
-        {panel}
-        <div className={`md-hand${glow("hand")}`} aria-label="Your hand">
-          <div className="md-hand-label" style={{ color: SIDES[viewer].light }}>
+        <div className={`md-hand${glow("hand")}${inReplay ? " md-hand-off" : ""}${easy ? " md-hand-easy" : ""}`} aria-label="Your hand">
+          <div className="md-hand-label" style={{ color: SIDES[viewer].ink }}>
             <b>{SIDES[viewer].name}</b>
-            <span>deck {me.deck.length}</span>
-            <span>discard {me.discard.length}</span>
-            <span>played {me.played.length}</span>
+            <span title="Cards in your deck">deck {me.deck.length}</span>
+            <span title="Cards in your discard pile">discard {me.discard.length}</span>
+            {easy && <span title="Cards played this round">played {me.played.length}</span>}
           </div>
-          {bidCard && <CardFace card={bidCard} side={viewer} dim tag="Your bid" />}
+          {bidCard && <CardFace card={bidCard} side={viewer} dim tag="Your bid" easy={easy} />}
           {hand.map((card) => (
             <CardFace
               key={card.id}
               card={card}
               side={viewer}
               selected={card.id === sel}
+              easy={easy}
               dim={!!lockCard && card.type !== lockCard}
               hint={!!lockCard && card.type === lockCard && card.id !== sel}
               onClick={() => {
                 if (lockCard && card.type !== lockCard) return;
                 clearChoice();
                 setInspect(null);
+                setLogOpen(false);
                 setSel(card.id === sel ? null : card.id);
               }}
             />
@@ -1369,22 +1639,15 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           {!hand.length && !bidCard && <p className="md-muted md-hand-empty">No cards in hand.</p>}
         </div>
       </footer>
-      )}
 
-      {logOpen && (
-        <Modal title="Battle log" onClose={() => setLogOpen(false)}>
-          <LogList game={game} />
-        </Modal>
-      )}
-
-      <aside className={drawer ? "md-side md-side-open" : "md-side"}>
+      <aside className={drawer ? "md-side md-side-open" : "md-side"} aria-hidden={!drawer}>
         <header>
           <h2>Forces</h2>
           <button className="md-icon md-side-close" onClick={() => setDrawer(false)} aria-label="Close">✕</button>
         </header>
         <Forces game={game} viewer={viewer} onInfo={(type, side) => setInfo({ type, side })} />
       </aside>
-      {drawer && <div className="md-scrim" onClick={() => setDrawer(false)} />}
+      <div className={drawer ? "md-scrim md-scrim-on" : "md-scrim"} onClick={() => setDrawer(false)} />
 
       {reinforce && selCard && (
         <ReinforceDialog
@@ -1400,6 +1663,33 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       {info && (
         <Modal title={`${SIDES[info.side].name} ${cardDef(info.type, info.side).name}`} onClose={() => setInfo(null)}>
           <CardInfo type={info.type} side={info.side} />
+        </Modal>
+      )}
+      {dialog !== null && typeof dialog === "object" && (
+        <Modal title="Pinned" onClose={() => setDialog(null)}>
+          <p>
+            <b style={{ color: SIDES[dialog.pinned].ink }}>{SIDES[dialog.pinned].name}</b> has no {lookName("rifles", dialog.pinned)} on the board.
+          </p>
+          <ul className="md-bullets">
+            <li>At the end of the round a pinned side loses, unless it reached its goal.</li>
+            <li>Reinforce brings infantry back at the camp before then.</li>
+            <li>Both sides pinned: most victory points win; on a tie, the initiative.</li>
+          </ul>
+        </Modal>
+      )}
+      {dialog === "init" && (
+        <Modal title="Initiative" onClose={() => setDialog(null)}>
+          <p className="md-init-who">
+            <span className="md-init-btn md-init-static" style={{ background: SIDES[holder].color }}>
+              <FactionMark side={holder} size={22} />
+            </span>
+            <b style={{ color: SIDES[holder].ink }}>{holder === viewer && mode === "ai" ? "You hold" : `${SIDES[holder].name} holds`} the initiative.</b>
+          </p>
+          <ul className="md-bullets">
+            <li>Each round both sides bid one card: the highest initiative number gives orders first.</li>
+            <li>On a tie, the holder goes first.</li>
+            <li>A bid card is discarded; its actions are not used.</li>
+          </ul>
         </Modal>
       )}
       {dialog === "rules" && (
@@ -1474,7 +1764,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         <div className="md-backdrop md-handover">
           <div className="md-modal">
             <div className="md-modal-body">
-              <h2 style={{ color: SIDES[viewer].light }}>{SIDES[viewer].name}'s turn</h2>
+              <h2 style={{ color: SIDES[viewer].ink }}>{SIDES[viewer].name}'s turn</h2>
               <p>Pass the device to the player of the {SIDES[viewer].full}. {game.phase === "bid" ? "Time to bid for initiative." : "Time to give orders."}</p>
               <button className="md-btn md-primary md-block" onClick={() => { setHandover(viewer); setSel(null); clearChoice(); }}>
                 I lead the {SIDES[viewer].name}: show my hand
@@ -1486,7 +1776,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       {game.phase === "over" && !overSeen && (
         <Modal title={mode === "ai" || net ? (game.winner === viewer ? "Victory" : "Defeat") : `${SIDES[game.winner!].name} wins`} onClose={() => setOverSeen(true)}>
           <p>
-            Final control: <b style={{ color: SIDES[0].light }}>{SIDES[0].name} {game.players[0].vp}</b> : <b style={{ color: SIDES[1].light }}>{game.players[1].vp} {SIDES[1].name}</b> after {game.round} rounds.
+            Final control: <b style={{ color: SIDES[0].ink }}>{SIDES[0].name} {game.players[0].vp}</b> : <b style={{ color: SIDES[1].ink }}>{game.players[1].vp} {SIDES[1].name}</b> after {game.round} rounds.
           </p>
           <p className="md-muted">{game.log[game.log.length - 1]?.text}</p>
           <div className="md-row">

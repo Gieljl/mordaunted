@@ -10,9 +10,11 @@ import {
   attackOdds,
   cardOptions,
   liveUnits,
+  newPaths,
   onPath,
   reinforceable,
   scenarioOf,
+  scoutCost,
   spawnHex,
   strength,
   unitOf,
@@ -109,10 +111,13 @@ function scoreCard(state: GameState, side: Side, card: Card): Scored[] {
           const target = unitOf(state, other(side), id);
           const odds = attackOdds(state, unit!, target, act);
           const left = strength(state, target.side, target.id);
+          // Taking out the enemy's last infantry on the board pins them.
+          const lastInfantry =
+            kindOf(target.id) === "rifles" && left === 1 && foes.filter((f) => kindOf(f.id) === "rifles").length === 1;
           const value =
             act === "suppress"
               ? 12
-              : 26 + (left === 1 ? 22 : 0) + (kindOf(target.id) === "rifles" ? 6 : 0);
+              : 26 + (left === 1 ? 22 : 0) + (kindOf(target.id) === "rifles" ? 6 : 0) + (lastInfantry ? 25 : 0);
           out.push({ action: { ...base, act: option.act, target: id }, score: odds.chance * value });
         }
         break;
@@ -141,6 +146,8 @@ function scoreCard(state: GameState, side: Side, card: Card): Scored[] {
               // Scouting: open new hexes, above all towards objectives not yet on a path.
               const unscouted = wanted.filter((h) => !onPath(state, side, h));
               score += 10 * (nearest(unit!.hex, unscouted) - nearest(hex, unscouted)) + (onPath(state, side, hex) ? 0 : 4);
+              // Every new path marker costs a Dread card: scout with purpose.
+              score -= 3 * scoutCost(state, side, newPaths(state, side, unit!.hex, hex).length);
             }
           }
           // Break ties the same way for both sides (maps mirror top to bottom):

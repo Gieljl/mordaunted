@@ -1,11 +1,34 @@
 import * as React from "react";
-import { CARDS, SIDES, SQUAD_COLORS, Scenario, Side, TERRAIN, cardDef, colOf, mirrorHex, rowOf } from "./engine/data";
+import { ARMOR, CARDS, SIDES, SQUAD_COLORS, Scenario, Side, TERRAIN, cardDef, colOf, mirrorHex, neighbors, rowOf } from "./engine/data";
 import { GameState, Unit, strength } from "./engine/engine";
-import { GlyphShape, PathMark } from "./Glyph";
+import { GlyphShape, PathMark, VELLUM } from "./Glyph";
+import { COVER_Y, HexLayout, PENNANT_Y, layoutHex } from "./hexLayout";
 
 const S = 40;
 const HEX_W = Math.sqrt(3) * S;
 const PAD = 6;
+/** Tiles stop just short of the hex: the dark sheet shows through as a seam, with no drawn outline. */
+const TILE = S - 1.2;
+
+/** Unit tokens: a parchment counter, 40 across, with a rim in the side's colour. */
+const RIM = 3.2;
+const TOKEN_R = 19.9 - RIM / 2;
+const TOKEN_H = 18.9 - RIM / 2;
+const INNER_R = TOKEN_R - RIM / 2 - 2.4;
+const INNER_H = TOKEN_H - RIM / 2 - 2.4;
+/** A square of half-size h with its corners cut by c. */
+const chamfer = (h: number, c: number) => `M${-h + c} ${-h}H${h - c}L${h} ${-h + c}V${h - c}L${h - c} ${h}H${-h + c}L${-h} ${h - c}V${-h + c}Z`;
+/** The armour shield on a token (the tile's cover shield at 60%). */
+const ARMOUR_SHIELD = "M-3.6 -3Q-1.44 -3.18 0 -4.02Q1.44 -3.18 3.6 -3V-0.18C3.6 2.16 1.98 3.36 0 4.02C-1.98 3.36 -3.6 2.16 -3.6 -0.18Z";
+/** One dot per card, in an arc (or row) just inside the bottom of the rim. */
+function cardDots(side: Side, n: number): [number, number][] {
+  return Array.from({ length: n }, (_, i) => {
+    const off = i - (n - 1) / 2;
+    if (side === 1) return [off * Math.min(3.9, 20 / Math.max(1, n - 1)), INNER_H];
+    const a = (off * 3.9) / INNER_R;
+    return [INNER_R * Math.sin(a), INNER_R * Math.cos(a)];
+  });
+}
 
 export const hexCenter = (sc: Scenario, hex: number) => {
   const r = rowOf(sc, hex);
@@ -90,52 +113,199 @@ function TerrainArt({ terrain, x, y }: { terrain: string; x: number; y: number }
           <rect x={x + 20} y={y + 9} width="6" height="3.5" rx="1" fill="#7f7764" transform={`rotate(-15 ${x + 23} ${y + 10})`} />
         </g>
       );
-    case "water":
-      return (
-        <g pointerEvents="none">
-          <g fill="none" stroke="#a9c6cf" strokeWidth="1.4" strokeLinecap="round" opacity="0.55">
-            {[-16, -2, 12].map((dy, i) => (
-              <path key={dy} d={`M${x - 22 + i * 4} ${y + dy}q4 -3 8 0t8 0t8 0t8 0`} />
-            ))}
-          </g>
-          {/* no-entry mark: units cannot move onto this hex */}
-          <circle cx={x} cy={y} r="8" fill="#e9dfc4" stroke="#7d2018" strokeWidth="2.5" />
-          <path d={`M${x - 5} ${y + 5}L${x + 5} ${y - 5}`} stroke="#7d2018" strokeWidth="2.5" strokeLinecap="round" />
-        </g>
-      );
-    case "bridge":
-      // An old stone bridge arching over the river.
-      return (
-        <g pointerEvents="none">
-          <g fill="none" stroke="#a9c6cf" strokeWidth="1.3" strokeLinecap="round" opacity="0.5">
-            <path d={`M${x - 30} ${y - 18}q4 -3 8 0t8 0`} />
-            <path d={`M${x + 14} ${y + 20}q4 -3 8 0t8 0`} />
-          </g>
-          <path
-            d={`M${x - 14} ${y - 34}H${x + 14}V${y + 34}H${x - 14}Z`}
-            fill="#a39478"
-            stroke="#4b3f2c"
-            strokeWidth="1.5"
-          />
-          {[-26, -15, -4, 7, 18, 29].map((dy) => (
-            <path key={dy} d={`M${x - 14} ${y + dy}h28`} stroke="#6f6249" strokeWidth="0.9" />
-          ))}
-          {[-20, -9, 2, 13, 24].map((dy, i) => (
-            <path key={dy} d={`M${x + (i % 2 ? -4 : 4)} ${y + dy - 5}v11`} stroke="#6f6249" strokeWidth="0.9" />
-          ))}
-          <path d={`M${x - 14} ${y - 34}V${y + 34}M${x + 14} ${y - 34}V${y + 34}`} stroke="#3b3122" strokeWidth="3" />
-        </g>
-      );
     default:
       return null;
   }
 }
 
-const SPREAD: Array<Array<[number, number]>> = [
-  [[0, 0]],
-  [[-15, 0], [15, 0]],
-  [[0, -10], [-16, 10], [16, 10]],
-];
+type Pt = { x: number; y: number };
+const isRiver = (t: string | null) => t === "water" || t === "bridge";
+
+/**
+ * Where the stream leaves a hex: the middle of each edge shared with another
+ * stream hex. A stream end that meets no other stream runs straight on to the
+ * opposite edge, so it flows off the map or fades out instead of stopping.
+ */
+function riverEnds(sc: Scenario, hex: number): Pt[] {
+  const c = hexCenter(sc, hex);
+  const mid = (n: number) => {
+    const o = hexCenter(sc, n);
+    return { x: (c.x + o.x) / 2, y: (c.y + o.y) / 2 };
+  };
+  const ends = neighbors(sc, hex).filter((n) => isRiver(sc.terrain[n])).map(mid);
+  if (ends.length === 1) ends.push({ x: 2 * c.x - ends[0].x, y: 2 * c.y - ends[0].y });
+  if (ends.length === 0) ends.push({ x: c.x - HEX_W / 2, y: c.y }, { x: c.x + HEX_W / 2, y: c.y });
+  return ends;
+}
+
+const sub = (a: Pt, b: Pt): Pt => ({ x: a.x - b.x, y: a.y - b.y });
+const unit = (v: Pt): Pt => {
+  const l = Math.hypot(v.x, v.y) || 1;
+  return { x: v.x / l, y: v.y / l };
+};
+const cubic = (p: Pt[], t: number): Pt => {
+  const u = 1 - t;
+  const [a, b, c, d] = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
+  return { x: a * p[0].x + b * p[1].x + c * p[2].x + d * p[3].x, y: a * p[0].y + b * p[1].y + c * p[2].y + d * p[3].y };
+};
+const cubicD = (p: Pt[], t: number): Pt => {
+  const u = 1 - t;
+  return {
+    x: 3 * u * u * (p[1].x - p[0].x) + 6 * u * t * (p[2].x - p[1].x) + 3 * t * t * (p[3].x - p[2].x),
+    y: 3 * u * u * (p[1].y - p[0].y) + 6 * u * t * (p[2].y - p[1].y) + 3 * t * t * (p[3].y - p[2].y),
+  };
+};
+const fmt = (p: Pt) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+
+/** Width of a stream where it crosses a tile edge, the same on both tiles so they join. */
+const EDGE_W = 8.5;
+
+/**
+ * One winding stretch of stream from edge midpoint a, through the hex centre
+ * c, to edge midpoint b. It meanders and swells or narrows between the edges,
+ * with uneven banks; at the edges it is EDGE_W wide and square to the edge.
+ * With `still` it crosses the centre straight and narrow, under a bridge.
+ */
+function streamStretch(a: Pt, c: Pt, b: Pt, seed: number, still: boolean) {
+  const T = unit(sub(b, a));
+  const k = 0.45 * Math.hypot(c.x - a.x, c.y - a.y);
+  const segA = [a, { x: a.x + (c.x - a.x) * 0.45, y: a.y + (c.y - a.y) * 0.45 }, { x: c.x - T.x * k, y: c.y - T.y * k }, c];
+  const segB = [c, { x: c.x + T.x * k, y: c.y + T.y * k }, { x: b.x + (c.x - b.x) * 0.45, y: b.y + (c.y - b.y) * 0.45 }, b];
+  const j = (n: number) => jitter(seed, n * 1.7, n);
+  const meander = (j(1) - 0.5) * 13;
+  const bow = still ? 0 : (j(2) - 0.5) * 11;
+  const wMid = still ? 7.5 : 5 + j(3) * 11;
+  const ph = [j(4), j(5), j(6), j(7)].map((v) => v * Math.PI * 2);
+  const left: Pt[] = [];
+  const right: Pt[] = [];
+  const mid: { p: Pt; n: Pt; t: Pt; w: number }[] = [];
+  const N = 36;
+  for (let i = 0; i <= N; i++) {
+    const g = i / N;
+    const seg = g <= 0.5 ? segA : segB;
+    const t = g <= 0.5 ? g * 2 : g * 2 - 1;
+    const p = cubic(seg, t);
+    const d = unit(cubicD(seg, t));
+    const n = { x: -d.y, y: d.x };
+    const env = Math.sin(Math.PI * g);
+    const off = meander * Math.sin(2 * Math.PI * g) + bow * env;
+    const w = EDGE_W + (wMid - EDGE_W) * env;
+    const hl = Math.max(2.2, w / 2 + env * (1.1 * Math.sin(5 * Math.PI * g + ph[0]) + 0.5 * Math.sin(11 * Math.PI * g + ph[1])));
+    const hr = Math.max(2.2, w / 2 + env * (1.1 * Math.sin(5 * Math.PI * g + ph[2]) + 0.5 * Math.sin(11 * Math.PI * g + ph[3])));
+    const q = { x: p.x + n.x * off, y: p.y + n.y * off };
+    left.push({ x: q.x + n.x * hl, y: q.y + n.y * hl });
+    right.push({ x: q.x - n.x * hr, y: q.y - n.y * hr });
+    mid.push({ p: q, n, t: d, w: hl + hr });
+  }
+  const bank = `M${left.map(fmt).join("L")}L${right.reverse().map(fmt).join("L")}Z`;
+  // A few ripples where the water is wide, never a line down the middle.
+  const ripples = [0.2, 0.5, 0.8]
+    .filter((g) => !(still && g === 0.5))
+    .map((g, i) => mid[Math.round(g * N)])
+    .filter((m) => m.w >= 7.5)
+    .map((m, i) => {
+      const side = (i % 2 ? 1 : -1) * m.w * 0.16;
+      const o = { x: m.p.x + m.n.x * side, y: m.p.y + m.n.y * side };
+      const s0 = { x: o.x - m.t.x * 3.2, y: o.y - m.t.y * 3.2 };
+      const s1 = { x: o.x + m.t.x * 3.2, y: o.y + m.t.y * 3.2 };
+      return `M${fmt(s0)}Q${fmt({ x: o.x + m.n.x * 1.3, y: o.y + m.n.y * 1.3 })} ${fmt(s1)}`;
+    })
+    .join("");
+  return { bank, ripples };
+}
+
+/**
+ * A small winding stream across a field hex, with an old footbridge on bridge
+ * hexes. Decoration only. It runs through the middle of the tile and is cut
+ * off at the tile's edge, where it meets the stream on the next tile.
+ */
+function Stream({ sc, hex, bridge }: { sc: Scenario; hex: number; bridge: boolean }) {
+  const c = hexCenter(sc, hex);
+  const ends = riverEnds(sc, hex);
+  // Pair each end with the next one; a lone pair is the usual case.
+  const pairs: [Pt, Pt][] = ends.length === 2 ? [[ends[0], ends[1]]] : ends.map((e) => [e, { x: 2 * c.x - e.x, y: 2 * c.y - e.y }] as [Pt, Pt]);
+  const stretches = pairs.map(([a, b], i) => streamStretch(a, c, b, hex * 7.31 + i, bridge));
+  const T = unit(sub(pairs[0][1], pairs[0][0]));
+  const angle = (Math.atan2(T.y, T.x) * 180) / Math.PI;
+  const clip = `md-tile-${hex}`;
+  return (
+    <g pointerEvents="none">
+      <clipPath id={clip}>
+        <polygon points={hexPoints(c.x, c.y, TILE)} />
+      </clipPath>
+      <g clipPath={`url(#${clip})`}>
+        {stretches.map((st, i) => (
+          <g key={i}>
+            <path d={st.bank} fill="#8f8658" fillOpacity="0.35" stroke="#8f8658" strokeOpacity="0.35" strokeWidth="5" strokeLinejoin="round" />
+            <path d={st.bank} fill="#5b8794" stroke="#2c3f44" strokeWidth="1" strokeLinejoin="round" />
+            <path d={st.ripples} fill="none" stroke="#d3e4df" strokeWidth="0.9" strokeLinecap="round" opacity="0.85" />
+          </g>
+        ))}
+      </g>
+      {bridge && (
+        // A small old footbridge across the stream.
+        <g transform={`translate(${c.x} ${c.y}) rotate(${angle.toFixed(1)})`}>
+          <ellipse cx="0" cy="0" rx="11" ry="15" fill="#1d2416" opacity="0.22" />
+          <path d="M-7 -14Q0 -11.5 7 -14V14Q0 11.5 -7 14Z" fill="#9a8c70" stroke="#4b3f2c" strokeWidth="1.2" strokeLinejoin="round" />
+          {[-9, -4.5, 0, 4.5, 9].map((y) => (
+            <path key={y} d={`M-7 ${y}h14`} stroke="#6f6249" strokeWidth="0.8" />
+          ))}
+          <path d="M-7.5 -14.5V14.5M7.5 -14.5V14.5" stroke="#3b3122" strokeWidth="2" strokeLinecap="round" />
+          {[-14.5, 14.5].map((y) => (
+            <g key={y} fill="#5a4b35">
+              <circle cx="-7.5" cy={y} r="1.8" />
+              <circle cx="7.5" cy={y} r="1.8" />
+            </g>
+          ))}
+        </g>
+      )}
+    </g>
+  );
+}
+
+/**
+ * Objective value on a pennant hanging at the top of the tile: neutral
+ * vellum while nobody holds it, the holder's colour once they raise their
+ * banner there.
+ */
+function Pennant({ x, y, value, owner }: { x: number; y: number; value: number; owner: Side | undefined }) {
+  const held = owner !== undefined;
+  return (
+    <g transform={`translate(${x} ${y + PENNANT_Y})`} pointerEvents="none">
+      <path d="M-6 -7.5H6V7.5L0 3.6L-6 7.5Z" fill="#1d150c" opacity="0.25" transform="translate(0.8 1)" />
+      <path
+        d="M-6 -7.5H6V7.5L0 3.6L-6 7.5Z"
+        fill={held ? SIDES[owner].color : "#eee2bf"}
+        stroke={held ? SIDES[owner].dark : "#5b4a31"}
+        strokeWidth="1"
+        strokeLinejoin="round"
+      />
+      <text y="1.7" textAnchor="middle" className="md-obj" fill={held ? "#fff" : "#2b1f12"}>
+        {value}
+      </text>
+    </g>
+  );
+}
+
+/** Cover bonus printed on the tile: a small shield in a darker tone of the ground, faintly outlined, with the bonus. */
+function CoverShield({ x, y, cover }: { x: number; y: number; cover: number }) {
+  return (
+    <g transform={`translate(${x} ${y + COVER_Y})`} pointerEvents="none">
+      <path
+        d="M-6 -5Q-2.4 -5.3 0 -6.7Q2.4 -5.3 6 -5V-0.3C6 3.6 3.3 5.6 0 6.7C-3.3 5.6 -6 3.6 -6 -0.3Z"
+        fill="#2b1f12"
+        fillOpacity="0.14"
+        stroke="#2b1f12"
+        strokeOpacity="0.62"
+        strokeWidth="1.1"
+        strokeLinejoin="round"
+      />
+      <text y="2.5" textAnchor="middle" className="md-cover">
+        {cover}
+      </text>
+    </g>
+  );
+}
 
 export interface MapProps {
   state: GameState;
@@ -254,24 +424,29 @@ export function MapView(props: MapProps) {
       ? { a: hexCenter(sc, ev.from), b: hexCenter(sc, ev.to), attack: ev.kind === "attack", side: ev.side }
       : null;
 
-  // Friendly units can share a hex: shrink them and spread them over the hex
-  // (two side by side, three in a triangle) so none overlap.
-  const byHex = new Map<number, Unit[]>();
-  for (const u of state.units) if (u.hex >= 0) byHex.set(u.hex, [...(byHex.get(u.hex) ?? []), u]);
-  // When both sides share a hex, the enemy at the top row and side 0 at the bottom.
-  const ROW: Array<number[]> = [[0], [-13, 13], [-18, 0, 18]];
-  const place = (u: Unit) => {
-    const all = byHex.get(u.hex)!;
-    if (all.some((o) => o.side !== u.side)) {
-      const mine = all.filter((o) => o.side === u.side);
-      const xs = ROW[Math.min(mine.length, 3) - 1];
-      return { dx: xs[mine.indexOf(u) % xs.length], dy: u.side === 0 ? 11 : -11, scale: 0.42 };
-    }
-    const group = all;
-    const n = Math.min(group.length, 3);
-    const [dx, dy] = SPREAD[n - 1][group.indexOf(u) % n];
-    return { dx, dy, scale: n === 1 ? 0.88 : n === 2 ? 0.58 : 0.52 };
-  };
+  // Lay out every hex so that no token, marker or print hides another: units
+  // in the middle, markers in the free corners, all shrinking when crowded.
+  const { byHex, layouts } = React.useMemo(() => {
+    const byHex = new Map<number, Unit[]>();
+    for (const u of state.units) if (u.hex >= 0) byHex.set(u.hex, [...(byHex.get(u.hex) ?? []), u]);
+    const camps = new Set([sc.spawn, mirrorHex(sc, sc.spawn)]);
+    const layouts = new Map<number, HexLayout>();
+    sc.terrain.forEach((terrain, hex) => {
+      if (!terrain) return;
+      const value = sc.objectives[hex];
+      layouts.set(
+        hex,
+        layoutHex({
+          units: (byHex.get(hex) ?? []).map((u) => ({ side: u.side, takingCover: !!u.takingCover })),
+          objective: value !== undefined,
+          cover: TERRAIN[terrain].cover,
+          camp: camps.has(hex),
+          paths: ([0, 1] as Side[]).filter((side) => state.paths[side].includes(hex)),
+        }),
+      );
+    });
+    return { byHex, layouts };
+  }, [state.units, state.paths, sc]);
 
   return (
     <div className="md-map">
@@ -297,53 +472,11 @@ export function MapView(props: MapProps) {
             const isTarget = targetSet.has(hex);
             return (
               <g key={hex} onClick={() => tap(hex)} className={isTarget ? "md-hex md-hex-target" : "md-hex"}>
-                <polygon points={hexPoints(x, y, S - 1.5)} className={`md-t-${terrain}`} />
-                <TerrainArt terrain={terrain} x={x} y={y} />
-                {value !== undefined && (
-                  <polygon
-                    points={hexPoints(x, y, S - 5)}
-                    fill="none"
-                    stroke={owner === undefined ? "#3a3526" : SIDES[owner].color}
-                    strokeWidth={owner === undefined ? 2.5 : 5}
-                    strokeDasharray={owner === undefined ? "6 4" : undefined}
-                  />
-                )}
-                {cover > 0 && (
-                  <g pointerEvents="none">
-                    <rect x={x - 10} y={y + 18.5} width="20" height="11" rx="3" fill="#2b2a1e" />
-                    <text x={x} y={y + 27.2} className="md-cover" textAnchor="middle">
-                      +{cover}
-                    </text>
-                  </g>
-                )}
-                {owner !== undefined && (
-                  // The flag stays on the hex after the units leave: it shows who controls it.
-                  <g pointerEvents="none">
-                    <title>{`${SIDES[owner].name} banner: controls this objective`}</title>
-                    <path d={`M${x - 27} ${y + 6}V${y - 15}`} stroke="#10130f" strokeWidth="2.2" strokeLinecap="round" />
-                    <path d={`M${x - 26} ${y - 15}h11l-3 4.5l3 4.5h-11z`} fill={SIDES[owner].color} stroke="#10130f" strokeWidth="1.2" strokeLinejoin="round" />
-                  </g>
-                )}
-                {value !== undefined && (
-                  <g>
-                    <rect x={x - 12} y={y - 29} width="24" height="12" rx="6" fill={owner === undefined ? "#2b2a22" : SIDES[owner].color} stroke="#111" />
-                    <text x={x} y={y - 19.6} textAnchor="middle" className="md-obj">
-                      ★{value}
-                    </text>
-                  </g>
-                )}
-                {([0, 1] as Side[])
-                  .filter((side) => state.paths[side].includes(hex))
-                  .map((side) => (
-                    <PathMark
-                      key={side}
-                      x={x + 21}
-                      y={y + (side === 0 ? 12 : -12)}
-                      side={side}
-                      color={SIDES[side].color}
-                      title={`${SIDES[side].name} path: opened by their scouts`}
-                    />
-                  ))}
+                <polygon points={hexPoints(x, y, TILE)} className={`md-t-${isRiver(terrain) ? "plains" : terrain}`} />
+                <TerrainArt terrain={isRiver(terrain) ? "plains" : terrain} x={x} y={y} />
+                {isRiver(terrain) && <Stream sc={sc} hex={hex} bridge={terrain === "bridge"} />}
+                {cover > 0 && <CoverShield x={x} y={y} cover={cover} />}
+                {value !== undefined && <Pennant x={x} y={y} value={value} owner={owner} />}
                 {isTarget && (
                   <polygon
                     points={hexPoints(x, y, S - 4)}
@@ -357,19 +490,32 @@ export function MapView(props: MapProps) {
             );
           })}
 
-          {spawns.map(([hex, side]) => {
+          {/* Markers on the tiles: camps and path marks, each in a free spot. */}
+          {[...layouts].map(([hex, l]) => {
             const { x, y } = hexCenter(sc, hex);
+            const campSide = spawns.find(([h]) => h === hex)?.[1];
+            const paths = ([0, 1] as Side[]).filter((side) => state.paths[side].includes(hex));
             return (
-              <g key={`spawn-${side}`} pointerEvents="none">
-                <polygon points={hexPoints(x, y, S - 7)} fill="none" stroke={SIDES[side].color} strokeWidth="3" strokeDasharray="2 5" strokeLinecap="round" />
-                <g transform={`translate(${x - 21} ${y + 12}) scale(0.8)`}>
-                  <title>{`${SIDES[side].name} camp: reinforced units return here`}</title>
-                  <circle r="9" fill={SIDES[side].color} stroke="#10130f" strokeWidth="1.5" />
-                  {/* A tent: the camp where reinforced units return. */}
-                  <path d="M-6 5L0 -5.5L6 5Z" fill="#fff" />
-                  <path d="M-2 5L0 0.5L2 5Z" fill={SIDES[side].dark} />
-                  <path d="M0 -5.5V-7.5" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" />
-                </g>
+              <g key={`mk-${hex}`} pointerEvents="none">
+                {l.camp && campSide !== undefined && (
+                  <g transform={`translate(${(x + l.camp.x).toFixed(1)} ${(y + l.camp.y).toFixed(1)}) scale(${(0.8 * l.camp.s).toFixed(2)})`}>
+                    <title>{`${SIDES[campSide].name} camp: reinforced units return here`}</title>
+                    <circle r="9" fill={VELLUM} stroke={SIDES[campSide].color} strokeWidth="1.2" />
+                    {/* A tent: the camp where reinforced units return. */}
+                    <path d="M-5.6 4.4L0 -5.2L5.6 4.4Z" fill={SIDES[campSide].ink} strokeLinejoin="round" />
+                    <path d="M-1.4 4.4L0 1.2L1.4 4.4Z" fill={VELLUM} />
+                  </g>
+                )}
+                {paths.map((side, i) => (
+                  <PathMark
+                    key={side}
+                    x={x + l.paths[i].x}
+                    y={y + l.paths[i].y}
+                    scale={l.paths[i].s}
+                    side={side}
+                    title={`${SIDES[side].name} path: opened by their scouts`}
+                  />
+                ))}
               </g>
             );
           })}
@@ -394,13 +540,13 @@ export function MapView(props: MapProps) {
             .filter((u) => u.hex >= 0)
             .map((u) => {
               const c = hexCenter(sc, u.hex);
-              const slot = place(u);
-              const x = c.x + slot.dx;
-              const y = c.y + slot.dy;
+              const at = layouts.get(u.hex)!.units[byHex.get(u.hex)!.indexOf(u)];
+              const slot = { scale: at.s };
+              const x = c.x + at.x;
+              const y = c.y + at.y;
               const n = strength(state, u.side, u.id);
               const side = SIDES[u.side];
               const squad = CARDS[u.id].squad;
-              const pillW = n * 7 + 5;
               return (
                 <g
                   key={`${u.side}-${u.id}`}
@@ -408,32 +554,45 @@ export function MapView(props: MapProps) {
                   style={{ transform: `translate(${x}px, ${y}px) scale(${slot.scale})` }}
                   pointerEvents="none"
                 >
-                  {u.pinned && <circle r="24" fill="none" stroke="#111" strokeWidth="5" strokeDasharray="5 5" />}
-                  {u.pinned && <circle r="24" fill="none" stroke="#ffd84a" strokeWidth="3" strokeDasharray="5 5" />}
-                  {/* Side colour fills the token; the company colour rings it (dark outline outside). */}
+                  {u.takingCover && <circle r="25" fill="none" stroke="#111" strokeWidth="5" strokeDasharray="5 5" />}
+                  {u.takingCover && <circle r="25" fill="none" stroke="#ffd84a" strokeWidth="3" strokeDasharray="5 5" />}
+                  {/* A parchment counter with a rim in the side's colour: round for the Alliance, a tile with cut corners for the Shadow. */}
                   {u.side === 0 ? (
                     <>
-                      <circle r="20" fill="#10130f" />
-                      <circle r="17.5" fill={side.color} stroke={squad ? SQUAD_COLORS[squad] : "#10130f"} strokeWidth={squad ? 3.5 : 2.5} />
+                      <circle r={TOKEN_R} fill={VELLUM} stroke={side.color} strokeWidth={RIM} />
                     </>
                   ) : (
                     <>
-                      <rect x="-19.5" y="-19.5" width="39" height="39" rx="4" fill="#10130f" />
-                      <rect x="-17" y="-17" width="34" height="34" rx="2.5" fill={side.color} stroke={squad ? SQUAD_COLORS[squad] : "#10130f"} strokeWidth={squad ? 3.5 : 2.5} />
+                      <path d={chamfer(TOKEN_H, 5)} fill={VELLUM} stroke={side.color} strokeWidth={RIM} strokeLinejoin="round" />
                     </>
                   )}
-                  <g transform="translate(-13 -15) scale(1.08)" color="#fff">
-                    <GlyphShape type={u.id} side={u.side} tagColor={squad ? SQUAD_COLORS[squad] : undefined} />
+                  {/* The emblem on the top half; company letter and armour below. */}
+                  <g transform="translate(-6.75 -11.35) scale(0.5625)" color={side.ink}>
+                    <GlyphShape type={u.id} side={u.side} noTag />
                   </g>
-                  <rect x={-pillW / 2} y="13" width={pillW} height="10" rx="5" fill="#10130f" />
-                  {Array.from({ length: n }, (_, i) => (
-                    <circle key={i} cx={-((n - 1) * 7) / 2 + i * 7} cy="18" r="2.4" fill="#fff" />
-                  ))}
-                  {u.pinned && (
+                  {squad && (
                     <g>
-                      <rect x="6" y="-27" width="26" height="12" rx="3" fill="#ffd84a" stroke="#111" />
-                      <text x="19" y="-17.5" textAnchor="middle" className="md-pin">
-                        PIN
+                      <circle cx="-5" cy="7" r="3.9" fill={SQUAD_COLORS[squad]} />
+                      <text x="-5" y="9.03" textAnchor="middle" className="md-tok-letter">
+                        {squad}
+                      </text>
+                    </g>
+                  )}
+                  <g transform={`translate(${squad ? 5 : 0} 7)`} color={side.ink}>
+                    <path d={ARMOUR_SHIELD} fill="none" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" />
+                    <text y="1.74" textAnchor="middle" className="md-tok-armor" fill="currentColor">
+                      {ARMOR[u.id]}
+                    </text>
+                  </g>
+                  {/* One dot per card, just inside the bottom of the rim. */}
+                  {cardDots(u.side, n).map(([cx, cy], i) => (
+                    <circle key={i} cx={cx} cy={cy} r="1.35" fill={side.color} />
+                  ))}
+                  {u.takingCover && (
+                    <g>
+                      <rect x="2" y="-29" width="36" height="12" rx="3" fill="#ffd84a" stroke="#111" />
+                      <text x="20" y="-19.6" textAnchor="middle" className="md-pin">
+                        COVER
                       </text>
                     </g>
                   )}

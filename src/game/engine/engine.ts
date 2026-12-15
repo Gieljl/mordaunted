@@ -30,6 +30,7 @@ import {
   UnitId,
   distance,
   kindOf,
+  lookName,
   movesFreely,
   squadTypes,
   getScenario,
@@ -51,7 +52,7 @@ export interface PlayerState {
   played: Card[];
   reserve: Record<CardType, number>;
   lost: Record<CardType, number>;
-  /** Victory points: the ★ value of the objectives this side controls right now. */
+  /** Victory points: the pennant value of the objectives this side controls right now. */
   vp: number;
 }
 
@@ -60,7 +61,8 @@ export interface Unit {
   side: Side;
   /** hex index, or -1 once the unit is eliminated */
   hex: number;
-  pinned: boolean;
+  /** Driven into cover by a Suppress hit: its next card must Regroup. */
+  takingCover: boolean;
 }
 
 export type GameEvent =
@@ -83,7 +85,7 @@ export type GameEvent =
       rolls: number[];
       need: number;
       suppress: boolean;
-      result: "miss" | "hit" | "eliminated" | "pinned";
+      result: "miss" | "hit" | "eliminated" | "cover";
     }
   | { kind: "move"; side: Side; unit: UnitId; from: number; to: number }
   | { kind: "capture"; side: Side; unit: UnitId; to: number }
@@ -226,8 +228,11 @@ export function actingUnit(state: GameState, side: Side, card: Card, option: Opt
 /** May units of this side enter the hex? Pathfinders go anywhere, the rest follow their paths. */
 export const onPath = (state: GameState, side: Side, hex: number): boolean => state.paths[side].includes(hex);
 
-/** Mark the hexes a Pathfinder entered moving from `from` to `to` (its route included). */
-function scout(state: GameState, side: Side, from: number, to: number) {
+/**
+ * The hexes that become new paths when a Pathfinder moves from `from` to
+ * `to`: every hex it enters (its route included) that is not a path yet.
+ */
+export function newPaths(state: GameState, side: Side, from: number, to: number): number[] {
   const sc = scenarioOf(state);
   const route = [to];
   if (distance(sc, from, to) === 2) {
@@ -242,10 +247,25 @@ function scout(state: GameState, side: Side, from: number, to: number) {
       }
     }
   }
-  for (const hex of route) if (!state.paths[side].includes(hex)) state.paths[side].push(hex);
+  return [...new Set(route)].filter((hex) => !state.paths[side].includes(hex));
 }
 
-/** Move 1 Dread from the side's supply to its discard pile (Conceal). Returns false if the supply is empty. */
+/**
+ * Dread a scouting move costs: 1 per new path marker, from the side's own
+ * supply onto its discard pile, but never more than the supply holds.
+ */
+export const scoutCost = (state: GameState, side: Side, marks: number) => Math.min(marks, state.players[side].reserve.static);
+
+/** Mark the hexes a Pathfinder entered and pay 1 Dread per new marker. Returns [markers, Dread taken]. */
+function scout(state: GameState, side: Side, from: number, to: number): [number, number] {
+  const fresh = newPaths(state, side, from, to);
+  state.paths[side].push(...fresh);
+  let dread = 0;
+  for (let i = 0; i < fresh.length; i++) if (addStatic(state, side)) dread += 1;
+  return [fresh.length, dread];
+}
+
+/** Move 1 Dread from the side's supply to its discard pile (Conceal, scouting). Returns false if the supply is empty. */
 function addStatic(state: GameState, side: Side): boolean {
   const p = state.players[side];
   if (p.reserve.static <= 0) return false;
@@ -254,10 +274,11 @@ function addStatic(state: GameState, side: Side): boolean {
   return true;
 }
 
-/** Put a unit on a new hex; a Pathfinder scouts its route. */
-function relocate(state: GameState, unit: Unit, to: number) {
-  if (kindOf(unit.id) === "pathfinder") scout(state, unit.side, unit.hex, to);
+/** Put a unit on a new hex; a Pathfinder scouts its route. Returns [new path markers, Dread taken]. */
+function relocate(state: GameState, unit: Unit, to: number): [number, number] {
+  const cost: [number, number] = kindOf(unit.id) === "pathfinder" ? scout(state, unit.side, unit.hex, to) : [0, 0];
   unit.hex = to;
+  return cost;
 }
 
 // ---------------------------------------------------------------- setup
@@ -323,7 +344,7 @@ export function newGame(scenarioId: string, seed: number, options: SetupOptions 
       const start = sc.starts[id];
       // -1: the unit starts off the board and joins at the spawn hex through Reinforce.
       const hex = start < 0 ? -1 : side === 0 ? start : mirrorHex(sc, start);
-      state.units.push({ id, side, hex, pinned: false });
+      state.units.push({ id, side, hex, takingCover: false });
       if (hex >= 0 && !state.paths[side].includes(hex)) state.paths[side].push(hex);
     }
     const spawn = side === 0 ? sc.spawn : mirrorHex(sc, sc.spawn);
@@ -455,6 +476,16 @@ export function reinforceable(state: GameState, side: Side, pool?: CardType[]): 
   });
 }
 
+/**
+ * Pinned: the side has no infantry (the only units that can capture) on the
+ * board. Checked at the end of each round, after the objectives: a pinned side
+ * loses, and when both are pinned the most victory points win (the initiative
+ * breaks a tie).
+ */
+export function isPinned(state: GameState, side: Side): boolean {
+  return !liveUnits(state, side).some((u) => kindOf(u.id) === "rifles");
+}
+
 /** A side is beaten when it has no units on the board and none can come back. */
 function defeated(state: GameState, side: Side): boolean {
   if (liveUnits(state, side).length > 0) return false;
@@ -477,7 +508,7 @@ function unitOptions(state: GameState, side: Side, unit: Unit, specs: ActionSpec
       },
     ];
   }
-  if (unit.pinned) return [{ key: "recover", act: "recover", spec: RECOVER, enabled: true, needs: "none" }];
+  if (unit.takingCover) return [{ key: "recover", act: "recover", spec: RECOVER, enabled: true, needs: "none" }];
   return specs.map((spec): Option => {
     const off = (reason: string, needs: Option["needs"] = "none"): Option => ({
       key: spec.id,
@@ -500,8 +531,8 @@ function unitOptions(state: GameState, side: Side, unit: Unit, specs: ActionSpec
         let enemies = liveUnits(state, other(side));
         if (!enemies.length) return off("No enemy on the board.", "hex");
         if (spec.id === "suppress") {
-          enemies = enemies.filter((e) => !e.pinned);
-          if (!enemies.length) return off("Every enemy is already pinned.", "hex");
+          enemies = enemies.filter((e) => !e.takingCover);
+          if (!enemies.length) return off("Every enemy is already taking cover.", "hex");
         }
         return {
           key: spec.id,
@@ -570,7 +601,7 @@ export function cardOptions(state: GameState, side: Side, card: Card): Option[] 
       }
       case "guide": {
         // One option per friendly unit on the board.
-        const movable = liveUnits(state, side).filter((u) => !u.pinned);
+        const movable = liveUnits(state, side).filter((u) => !u.takingCover);
         if (!movable.length) {
           options.push(off("No unit can be moved.", "hex"));
           break;
@@ -711,21 +742,19 @@ function resolve(state: GameState, action: Extract<Action, { t: "play" }>, card:
       note(`${SIDES[side].name} discards ${def.name}.`);
       return;
     case "recover":
-      unit!.pinned = false;
-      note(`${who} regroups and is no longer pinned.`);
+      unit!.takingCover = false;
+      note(`${who} regroups and leaves cover.`);
       return;
-    case "move": {
-      const from = unit!.hex;
-      relocate(state, unit!, action.hex!);
-      log(state, side, `${who} moves.`);
-      emit(state, { kind: "move", side, unit: unit!.id, from, to: unit!.hex });
-      return;
-    }
+    case "move":
     case "guide": {
       const from = unit!.hex;
-      relocate(state, unit!, action.hex!);
-      log(state, side, `${who}: ${spec.name}, 1 hex.`);
+      const [marks, dread] = relocate(state, unit!, action.hex!);
+      log(state, side, action.act === "guide" ? `${who}: ${spec.name}, 1 hex.` : `${who} moves.`);
       emit(state, { kind: "move", side, unit: unit!.id, from, to: unit!.hex });
+      if (marks) {
+        const name = unitName(side, unit!.id);
+        note(`${name}: +${marks} path${marks === 1 ? "" : "s"}, ` + (dread ? `+${dread} Dread on the discard pile.` : `no Dread left in the supply.`));
+      }
       return;
     }
     case "push": {
@@ -756,10 +785,10 @@ function resolve(state: GameState, action: Extract<Action, { t: "play" }>, card:
       const rolls = Array.from({ length: odds.dice }, () => Math.floor(rand(state) * DIE));
       const hit = rolls.some((r) => isHit(r, odds.need));
       const to = target.hex;
-      let result: "miss" | "hit" | "eliminated" | "pinned" = "miss";
+      let result: "miss" | "hit" | "eliminated" | "cover" = "miss";
       if (hit && action.act === "suppress") {
-        target.pinned = true;
-        result = "pinned";
+        target.takingCover = true;
+        result = "cover";
       } else if (hit) {
         result = casualty(state, target) ? "eliminated" : "hit";
       }
@@ -767,7 +796,7 @@ function resolve(state: GameState, action: Extract<Action, { t: "play" }>, card:
         miss: "misses",
         hit: "hits: one card removed",
         eliminated: "hits: no card left, unit leaves the board",
-        pinned: "pins the target",
+        cover: "drives the target into cover",
       }[result];
       log(
         state,
@@ -818,7 +847,7 @@ function resolve(state: GameState, action: Extract<Action, { t: "play" }>, card:
           const back = unitOf(state, side, type as UnitId);
           if (back.hex < 0) {
             back.hex = spawnHex(state, side);
-            back.pinned = false;
+            back.takingCover = false;
             returned.push(cardDef(type, side).name);
           }
         }
@@ -849,7 +878,7 @@ function casualty(state: GameState, target: Unit): boolean {
   }
   // No card to remove: the unit leaves the board until it is reinforced.
   target.hex = -1;
-  target.pinned = false;
+  target.takingCover = false;
   return true;
 }
 
@@ -866,7 +895,7 @@ function advance(state: GameState) {
   }
 }
 
-/** Victory points follow control: each side has the ★ value of the objectives it holds. */
+/** Victory points follow control: each side has the pennant value of the objectives it holds. */
 function updateVp(state: GameState) {
   const sc = scenarioOf(state);
   const held: [number, number] = [0, 0];
@@ -891,6 +920,23 @@ function endRound(state: GameState) {
   if (a >= sc.target || b >= sc.target) {
     finish(state, leader, `${SIDES[leader].name} holds ${Math.max(a, b)} victory points at the end of the round.`);
     return;
+  }
+  // Pinning the enemy: a side with no infantry on the board cannot hold its ground.
+  const pin = [isPinned(state, 0), isPinned(state, 1)];
+  if (pin[0] && pin[1]) {
+    finish(
+      state,
+      leader,
+      `Both sides are pinned: no infantry on the board. ` +
+        (a === b ? `Equal victory points: the initiative decides.` : `${SIDES[leader].name} controls the most victory points.`),
+    );
+    return;
+  }
+  for (const side of [0, 1] as Side[]) {
+    if (pin[side]) {
+      finish(state, other(side), `${SIDES[side].name} is pinned: no ${lookName("rifles", side)} left on the board.`);
+      return;
+    }
   }
   if (state.round >= ROUND_CAP) {
     finish(state, leader, `Round limit reached. ${SIDES[leader].name} leads.`);

@@ -8,17 +8,18 @@ export const other = (s: Side): Side => (s === 0 ? 1 : 0);
 /**
  * The two factions. Both play by exactly the same rules; only names and looks
  * differ. Side 0 (bottom of the map, the player against the computer) is the
- * Alliance of Elves and Men, side 1 the armies of the Shadow.
+ * Alliance of Elves and Men, side 1 the armies of the Shadow. `ink` is the
+ * side's colour for text on the vellum page.
  */
 export const SIDES = [
-  { name: "Alliance", full: "Alliance of Elves and Men", color: "#3d6fb6", dark: "#1d3a66", light: "#a9cbff" },
-  { name: "Shadow", full: "Armies of the Shadow", color: "#b0382c", dark: "#5c1711", light: "#ffb2a3" },
+  { name: "Alliance", full: "Alliance of Elves and Men", color: "#3d6fb6", dark: "#1d3a66", light: "#a9cbff", ink: "#2a5390" },
+  { name: "Shadow", full: "Armies of the Shadow", color: "#b0382c", dark: "#5c1711", light: "#ffb2a3", ink: "#962b1f" },
 ] as const;
 
 export type Squad = "A" | "B" | "C";
 export const SQUADS: Squad[] = ["A", "B", "C"];
-/** Company accent colours: a ring and letter on each token, on top of the side's own colour. */
-export const SQUAD_COLORS: Record<Squad, string> = { A: "#f2c14e", B: "#e8e8e8", C: "#8fdc6a" };
+/** Company colours: the disc behind the company letter on each token. */
+export const SQUAD_COLORS: Record<Squad, string> = { A: "#d9a93a", B: "#aab1b8", C: "#74a94f" };
 export const SQUAD_COLOR_NAMES: Record<Squad, string> = { A: "gold", B: "silver", C: "green" };
 export type UnitKind = "rifles" | "pathfinder" | "heavy" | "marksman";
 
@@ -130,7 +131,7 @@ const squadUnit = (kind: Exclude<UnitKind, "marksman">, squad: Squad): CardDef =
         initiative: 6,
         blurb: `Scouts of company ${squad}. They open paths for the other units and fill the enemy deck with Dread.`,
         actions: [
-          { id: "move", name: "Dash", n: 2, text: "Move up to 2 hexes, anywhere. Every hex they enter becomes a path for your other units." },
+          { id: "move", name: "Dash", n: 2, text: "Move up to 2 hexes, anywhere. Every hex they enter becomes a path for your other units. Each new path marker costs 1 Dread from your supply onto your discard pile." },
           { id: "shoot", name: "Attack", dice: 1, text: "Attack any enemy unit with 1 d10." },
           { id: "fix", name: "Fix", n: 1, text: "Remove 1 Dread in your hand from the game and draw 1 card." },
           { id: "conceal", name: "Conceal", n: 1, text: "Put 1 Dread from the enemy's supply on the enemy's discard pile." },
@@ -142,11 +143,11 @@ const squadUnit = (kind: Exclude<UnitKind, "marksman">, squad: Squad): CardDef =
         type: `heavy${squad}`,
         short: `H${squad}`,
         initiative: 3,
-        blurb: `Archers of company ${squad}. They pin enemies in place.`,
+        blurb: `Archers of company ${squad}. They drive enemies into cover.`,
         actions: [
           { id: "move", name: "Reposition", n: 1, text: "Move 1 hex along your paths." },
           { id: "shoot", name: "Barrage", dice: 2, text: "Attack any enemy unit with 2 d10." },
-          { id: "suppress", name: "Suppress", dice: 4, text: "Roll 4 d10 at an enemy unit. A hit pins it instead of removing a card." },
+          { id: "suppress", name: "Suppress", dice: 4, text: "Roll 4 d10 at an enemy unit. A hit removes no card but drives it into cover: its next card must Regroup." },
         ],
       };
   }
@@ -188,7 +189,7 @@ export const CARDS: Record<CardType, CardDef> = {
     blurb: "Command card. Only one in the deck. No token on the map.",
     actions: [
       { id: "reinforce", name: "Reinforce", n: 1, text: "Add 1 card of your choice from your reserve to your discard pile." },
-      { id: "guide", name: "Guide", n: 1, text: "Move any one of your units (not pinned) 1 hex." },
+      { id: "guide", name: "Guide", n: 1, text: "Move any one of your units (not taking cover) 1 hex." },
     ],
   },
   adjutantA: adjutant("A"),
@@ -258,7 +259,7 @@ const THEMES: Record<Side, Record<Look, Flavour>> = {
     },
     heavy: {
       name: "Elf Archers",
-      blurb: (q) => `Elven bowmen of company ${q}. Their arrow storms pin enemies in place.`,
+      blurb: (q) => `Elven bowmen of company ${q}. Their arrow storms drive enemies into cover.`,
       acts: { move: "Shift", shoot: "Volley", suppress: "Arrow Storm" },
     },
     marksman: {
@@ -301,7 +302,7 @@ const THEMES: Record<Side, Record<Look, Flavour>> = {
     },
     heavy: {
       name: "Great Orcs",
-      blurb: (q) => `Great orcs of company ${q}, bred for war and armed with crossbows. Their hail of bolts pins enemies in place.`,
+      blurb: (q) => `Great orcs of company ${q}, bred for war and armed with crossbows. Their hail of bolts drives enemies into cover.`,
       acts: { move: "Shift", shoot: "Crossbows", suppress: "Hail of Bolts" },
     },
     marksman: {
@@ -361,7 +362,7 @@ export const HOLD: ActionSpec = { id: "hold", name: "Discard", text: "Discard th
 export const RECOVER: ActionSpec = {
   id: "recover",
   name: "Regroup",
-  text: "This unit is pinned. Spend the card to remove the pin.",
+  text: "This unit is taking cover. Spend the card to get it moving again.",
 };
 
 /**
@@ -420,8 +421,8 @@ export const TERRAIN: Record<Terrain, { name: string; cover: number; passable: b
   woods: { name: "Forest", cover: 1, passable: true, note: "Cover +1." },
   ridge: { name: "Hills", cover: 1, passable: true, note: "Cover +1." },
   ruins: { name: "Ruins", cover: 2, passable: true, note: "Old stone walls. Cover +2." },
-  water: { name: "Deep water", cover: 0, passable: false, note: "Impassable. Units can attack across." },
-  bridge: { name: "Bridge", cover: 0, passable: true, note: "An old stone bridge, the way across the water. No cover." },
+  water: { name: "Stream", cover: 0, passable: true, note: "A shallow stream through the fields. No cover." },
+  bridge: { name: "Old bridge", cover: 0, passable: true, note: "An old footbridge over the stream. No cover." },
 };
 
 const TERRAIN_CHARS: Record<string, Terrain> = {
@@ -491,13 +492,13 @@ export const SCENARIOS: Scenario[] = [
   makeScenario({
     id: "crossroads",
     name: "The Old Crossroads",
-    blurb: "A small vale with a line of hills and the ruins of old watchtowers. Quick to learn.",
+    blurb: "A small vale with a line of hills, a stream and the ruins of old watchtowers. Quick to learn.",
     map: [
-      " .w.u. ",
+      " .w.u~ ",
       "..r.~..",
-      ".u.r.u.",
+      ".u.rbu.",
       "..r.~..",
-      " .w.u. ",
+      " .w.u~ ",
     ],
     objectives: [
       [3, 2, 2],
@@ -514,7 +515,7 @@ export const SCENARIOS: Scenario[] = [
   makeScenario({
     id: "riverline",
     name: "The River Fords",
-    blurb: "A small vale cut by a deep river. Two old bridges are the only way across.",
+    blurb: "A small vale cut by a shallow river with two old bridges.",
     map: [
       " w.u ",
       "..r..",
@@ -536,7 +537,7 @@ export const SCENARIOS: Scenario[] = [
   }),
 ];
 
-/** All victory points on the map: the ★ values of every objective added up. */
+/** All victory points on the map: the pennant values of every objective added up. */
 export const totalVp = (sc: Scenario) => Object.values(sc.objectives).reduce((a, b) => a + b, 0);
 
 /** Dread cards per side in all: in the starting deck plus the supply. */

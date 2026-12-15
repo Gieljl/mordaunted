@@ -1,5 +1,5 @@
 import * as React from "react";
-import { CARDS, CardType, Side } from "./engine/data";
+import { CARDS, CardType, SIDES, Side } from "./engine/data";
 
 /**
  * Faction symbols drawn in a 24x24 box using currentColor. Each side has its
@@ -217,9 +217,9 @@ function ShadowShape({ type, tag }: { type: CardType; tag: React.ReactNode }) {
   }
 }
 
-export function GlyphShape({ type, side, tagColor }: { type: CardType; side: Side; tagColor?: string }) {
+export function GlyphShape({ type, side, tagColor, noTag }: { type: CardType; side: Side; tagColor?: string; noTag?: boolean }) {
   const squad = CARDS[type].squad;
-  const tag = squad && CARDS[type].kind ? <SquadTag letter={squad} color={tagColor} /> : null;
+  const tag = squad && CARDS[type].kind && !noTag ? <SquadTag letter={squad} color={tagColor} /> : null;
   return side === 0 ? <AllianceShape type={type} tag={tag} /> : <ShadowShape type={type} tag={tag} />;
 }
 
@@ -231,18 +231,61 @@ export function Glyph({ type, side, size = 24 }: { type: CardType; side: Side; s
   );
 }
 
-/** Path mark: a hex the side's scouts have opened for its other units (boot prints or a jagged spearhead). */
-export function PathMark({ x, y, side, color, title }: { x: number; y: number; side: Side; color: string; title: string }) {
+/**
+ * Faction emblems in a 24x24 box: an eight-rayed star for the Alliance, a
+ * slit eye in flames for the Shadow.
+ */
+export function FactionShape({ side }: { side: Side }) {
+  return side === 0 ? (
+    <path
+      fill="currentColor"
+      d="M12 1l1.6 6.1 4.9-4-2.4 5.9 6.3.2-5.4 3.1 4.3 4.6-6.1-1.3.3 6.4L12 17.6 8.5 22l.3-6.4-6.1 1.3L7 12.3 1.6 9.2l6.3-.2-2.4-5.9 4.9 4z"
+    />
+  ) : (
+    <g fill="currentColor">
+      <path fillRule="evenodd" d="M1.5 12C5 6.5 8.5 4.5 12 4.5S19 6.5 22.5 12C19 17.5 15.5 19.5 12 19.5S5 17.5 1.5 12zM12 6.5c-1.3 1.4-1.8 3.4-1.8 5.5s.5 4.1 1.8 5.5c1.3-1.4 1.8-3.4 1.8-5.5s-.5-4.1-1.8-5.5z" />
+    </g>
+  );
+}
+
+export function FactionMark({ side, size = 20 }: { side: Side; size?: number }) {
   return (
-    <g transform={`translate(${x} ${y}) scale(0.8)`} pointerEvents="none">
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" style={{ flex: "none" }}>
+      <FactionShape side={side} />
+    </svg>
+  );
+}
+
+/** An objective pennant, as printed on the map: parchment when unclaimed, the owner's colour when held; optionally with its value. */
+export function PennantIcon({ value, owner, size = 14 }: { value?: number; owner?: Side; size?: number }) {
+  const held = owner !== undefined;
+  return (
+    <svg viewBox="-7 -8.5 14 17" width={(size * 14) / 17} height={size} aria-hidden="true" style={{ flex: "none", verticalAlign: "-0.15em" }}>
+      <path d="M-6 -7.5H6V7.5L0 3.6L-6 7.5Z" fill={held ? SIDES[owner].color : "#eee2bf"} stroke={held ? SIDES[owner].dark : "#5b4a31"} strokeWidth="1" strokeLinejoin="round" />
+      {value !== undefined && (
+        <text y="1.7" textAnchor="middle" fontSize="9" fontWeight="700" fill={held ? "#fff" : "#2b1f12"} fontFamily="'Brygada 1918', Georgia, serif">
+          {value}
+        </text>
+      )}
+    </svg>
+  );
+}
+
+/** The parchment of tokens and markers on the map. */
+export const VELLUM = "#efe3c0";
+
+/** Path mark: a hex the side's scouts have opened for its other units (boot prints or a jagged spearhead), on a parchment disc. */
+export function PathMark({ x, y, side, title, scale = 1 }: { x: number; y: number; side: Side; title: string; scale?: number }) {
+  return (
+    <g transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(0.8 * scale).toFixed(3)})`} pointerEvents="none">
       <title>{title}</title>
-      <circle r="7.5" fill={color} stroke="#10130f" strokeWidth="1.5" />
+      <circle r="6.8" fill={VELLUM} stroke={SIDES[side].color} strokeWidth="1" />
       {side === 0 ? (
-        <g transform="translate(-4.8 -5.4) scale(0.46)" color="#fff">
+        <g transform="translate(-4.17 -4.7) scale(0.4)" color={SIDES[side].ink}>
           <Footprints />
         </g>
       ) : (
-        <g transform="translate(-5.1 -4.9) scale(0.46)" color="#fff">
+        <g transform="translate(-4.43 -4.26) scale(0.4)" color={SIDES[side].ink}>
           <Paw />
         </g>
       )}

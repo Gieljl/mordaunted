@@ -1,0 +1,201 @@
+import type { Side } from "./engine/data";
+
+/**
+ * Where everything on one hex goes, so that nothing hides under anything
+ * else. Printed on the tile: the objective's pennant at the top and the
+ * cover shield at the bottom. On top of the tile: markers (camp, path marks)
+ * and unit tokens. Units form a small block in the middle; each
+ * marker takes the free spot nearest its usual corner. When it does not
+ * all fit, units (and a little the markers) shrink until it does.
+ *
+ * Coordinates are relative to the hex centre, in map units (hex radius 40).
+ */
+
+export interface HexContent {
+  /** Units on the hex, in drawing order. */
+  units: { side: Side; takingCover: boolean }[];
+  /** An objective: a pennant with its value hangs at the top of the tile. */
+  objective: boolean;
+  /** Cover bonus of the terrain: a shield printed at the bottom (0 if none). */
+  cover: number;
+  /** A side's camp is here. */
+  camp: boolean;
+  /** Sides with a path mark here. */
+  paths: Side[];
+}
+
+export interface Spot {
+  x: number;
+  y: number;
+  /** Scale to draw the token or marker at. */
+  s: number;
+}
+
+export interface HexLayout {
+  units: Spot[];
+  camp: Spot | null;
+  paths: Spot[];
+}
+
+type Box = [number, number, number, number];
+
+/** Usable radius: the tile is drawn at 38.8, keep a little inside it. */
+const R = 37;
+const PAD = 1.6;
+/** Centre of the objective pennant (12 wide, 15 high). */
+export const PENNANT_Y = -22.5;
+/** Centre of the cover shield (12 wide, 13.4 high). */
+export const COVER_Y = 28.3;
+const PENNANT_BOX: Box = [-6, PENNANT_Y - 7.5, 6, PENNANT_Y + 7.5];
+const COVER_BOX: Box = [-6.6, COVER_Y - 7.3, 6.6, COVER_Y + 7.3];
+
+/** Unit token at scale 1: a 40-wide counter (its card dots sit inside the rim). */
+const UNIT_BOX: Box = [-20, -20, 20, 20];
+/** Taking cover adds a dashed ring and the COVER tag at the top right. */
+const UNIT_COVER_BOX: Box = [-27.5, -29.5, 38.5, 28];
+const PATH_BOX: Box = [-6.8, -6.8, 6.8, 6.8];
+const CAMP_BOX: Box = [-7.9, -8.2, 7.9, 7.9];
+
+/** Usual corners: camp on the left; Shadow path top right, Alliance path bottom right. */
+const HOME = {
+  camp: { x: -24, y: 13 },
+  path: [
+    { x: 24, y: 13 },
+    { x: 24, y: -13 },
+  ],
+};
+
+const inHex = (x: number, y: number) => {
+  const ax = Math.abs(x);
+  return ax <= (R * Math.sqrt(3)) / 2 && Math.abs(y) <= R - ax / Math.sqrt(3);
+};
+const boxInHex = (b: Box) => inHex(b[0], b[1]) && inHex(b[2], b[1]) && inHex(b[0], b[3]) && inHex(b[2], b[3]);
+const overlaps = (a: Box, b: Box) => a[0] < b[2] + PAD && b[0] < a[2] + PAD && a[1] < b[3] + PAD && b[1] < a[3] + PAD;
+const place = (b: Box, x: number, y: number, s: number): Box => [x + b[0] * s, y + b[1] * s, x + b[2] * s, y + b[3] * s];
+
+/** The tile's own prints: objective pennant and cover shield. */
+export function printBoxes(objective: boolean, cover: number): Box[] {
+  const out: Box[] = [];
+  if (objective) out.push(PENNANT_BOX);
+  if (cover > 0) out.push(COVER_BOX);
+  return out;
+}
+
+/** Spots to try for a marker: rings around the centre, every 15 degrees. */
+const CANDIDATES: { x: number; y: number }[] = [];
+for (const r of [29, 26, 23, 20, 16])
+  for (let a = 0; a < 360; a += 15) CANDIDATES.push({ x: r * Math.cos((a * Math.PI) / 180), y: r * Math.sin((a * Math.PI) / 180) });
+
+/** Candidate spots sorted by distance to a marker's usual corner (cached per corner). */
+const sorted = new Map<string, { x: number; y: number }[]>();
+const nearest = (home: { x: number; y: number }) => {
+  const key = `${home.x},${home.y}`;
+  let list = sorted.get(key);
+  if (!list) {
+    list = [...CANDIDATES].sort((a, b) => Math.hypot(a.x - home.x, a.y - home.y) - Math.hypot(b.x - home.x, b.y - home.y));
+    sorted.set(key, list);
+  }
+  return list;
+};
+
+/** Rows of units: one side in a row or a triangle; with both sides, the Shadow above and the Alliance below. */
+function rows(units: HexContent["units"]): number[][] {
+  const idx = units.map((_, i) => i);
+  const mixed = units.some((u) => u.side !== units[0].side);
+  if (mixed) return [1, 0].map((side) => idx.filter((i) => units[i].side === side)).filter((r) => r.length);
+  if (idx.length === 3) return [[idx[0]], [idx[1], idx[2]]];
+  if (idx.length > 3) return [idx.slice(0, Math.ceil(idx.length / 2)), idx.slice(Math.ceil(idx.length / 2))];
+  return [idx];
+}
+
+function startScale(units: HexContent["units"]): number {
+  const n = units.length;
+  if (units.some((u) => u.side !== units[0]?.side)) return 0.46;
+  return n === 1 ? 0.84 : n === 2 ? 0.6 : n === 3 ? 0.52 : 0.42;
+}
+
+/** Lay the unit rows out as a block centred on (cx, cy) at scale s. */
+function unitBlock(content: HexContent, layout: number[][], s: number, cx: number, cy: number) {
+  const gap = 2.5;
+  const box = (i: number) => (content.units[i].takingCover ? UNIT_COVER_BOX : UNIT_BOX);
+  const rowSize = layout.map((row) => ({
+    w: row.reduce((sum, i) => sum + (box(i)[2] - box(i)[0]) * s, 0) + gap * (row.length - 1),
+    h: Math.max(...row.map((i) => (box(i)[3] - box(i)[1]) * s)),
+  }));
+  const height = rowSize.reduce((sum, r) => sum + r.h, 0) + gap * (layout.length - 1);
+  const spots: Spot[] = new Array(content.units.length);
+  const boxes: Box[] = [];
+  let top = cy - height / 2;
+  layout.forEach((row, r) => {
+    let left = cx - rowSize[r].w / 2;
+    for (const i of row) {
+      const b = box(i);
+      const x = left - b[0] * s;
+      const y = top + (rowSize[r].h - (b[3] - b[1]) * s) / 2 - b[1] * s;
+      spots[i] = { x, y, s };
+      boxes.push(place(b, x, y, s));
+      left += (b[2] - b[0]) * s + gap;
+    }
+    top += rowSize[r].h + gap;
+  });
+  return { spots, boxes };
+}
+
+export function layoutHex(content: HexContent): HexLayout {
+  const prints = printBoxes(content.objective, content.cover);
+  const markers: { kind: "camp" | "path"; side?: Side; box: Box; home: { x: number; y: number } }[] = [];
+  if (content.camp) markers.push({ kind: "camp", box: CAMP_BOX, home: HOME.camp });
+  for (const side of content.paths) markers.push({ kind: "path", side, box: PATH_BOX, home: HOME.path[side] });
+
+  const layout = rows(content.units);
+  const top = content.objective ? PENNANT_BOX[3] : -R;
+  const bottom = content.cover > 0 ? COVER_BOX[1] : R;
+  const mid = (top + bottom) / 2;
+  const offsets: [number, number][] = [];
+  for (const dy of [0, -3, 3, -6, 6]) for (const dx of [0, -3, 3, -6, 6, -9, 9]) offsets.push([dx, mid + dy]);
+
+  const s0 = startScale(content.units);
+  let fallback: HexLayout | null = null;
+  for (let step = 0; step < 16; step++) {
+    const s = s0 * Math.pow(0.93, step);
+    const m = Math.max(0.72, 1 - 0.03 * step);
+    // At this size, of all block positions where everything fits, keep the one
+    // that leaves the markers nearest their usual corners.
+    let best: { score: number; layout: HexLayout } | null = null;
+    for (const [cx, cy] of content.units.length ? offsets : [[0, 0] as [number, number]]) {
+      const block = content.units.length ? unitBlock(content, layout, s, cx, cy) : { spots: [], boxes: [] };
+      if (!block.boxes.every((b) => boxInHex(b) && prints.every((p) => !overlaps(b, p)))) continue;
+      const taken: Box[] = [...prints, ...block.boxes];
+      const result: HexLayout = { units: block.spots, camp: null, paths: [] };
+      let ok = true;
+      let score = Math.abs(cx) * 0.3 + Math.abs(cy - mid) * 0.3;
+      for (const mk of markers) {
+        const dist = (c: { x: number; y: number }) => Math.hypot(c.x - mk.home.x, c.y - mk.home.y);
+        const spot = nearest(mk.home).find((c) => {
+            const b = place(mk.box, c.x, c.y, m);
+            return boxInHex(b) && taken.every((t) => !overlaps(b, t));
+          });
+        const at: Spot = spot ? { x: spot.x, y: spot.y, s: m } : { ...mk.home, s: m };
+        if (!spot) ok = false;
+        score += dist(at);
+        taken.push(place(mk.box, at.x, at.y, m));
+        if (mk.kind === "camp") result.camp = at;
+        else result.paths[content.paths.indexOf(mk.side!)] = at;
+      }
+      if (ok && (!best || score < best.score)) best = { score, layout: result };
+      fallback ??= result;
+    }
+    if (best) return best.layout;
+  }
+  return fallback ?? { units: content.units.map(() => ({ x: 0, y: 0, s: 0.3 })), camp: null, paths: [] };
+}
+
+/** For tests: every box of a laid-out hex. */
+export function layoutBoxes(content: HexContent, l: HexLayout): Box[] {
+  const out: Box[] = [];
+  content.units.forEach((u, i) => out.push(place(u.takingCover ? UNIT_COVER_BOX : UNIT_BOX, l.units[i].x, l.units[i].y, l.units[i].s)));
+  if (l.camp) out.push(place(CAMP_BOX, l.camp.x, l.camp.y, l.camp.s));
+  for (const p of l.paths) out.push(place(PATH_BOX, p.x, p.y, p.s));
+  return out;
+}
+export const boxesOverlap = overlaps;
