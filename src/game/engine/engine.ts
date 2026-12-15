@@ -17,6 +17,7 @@ import {
   cardDef,
   HAND_SIZE,
   HOLD,
+  FALL_BACK,
   RECOVER,
   ROUND_CAP,
   SIDES,
@@ -568,8 +569,9 @@ export function cardOptions(state: GameState, side: Side, card: Card): Option[] 
   const def = cardDef(card.type, side);
   const p = state.players[side];
   const hold: Option = { key: "hold", act: "hold", spec: HOLD, enabled: true, needs: "none" };
+  const fallBack: Option = { key: "fallback", act: "fallback", spec: FALL_BACK, enabled: true, needs: "none" };
   if (def.role === "dead") return [hold];
-  if (def.role === "unit") return [...unitOptions(state, side, unitOf(state, side, card.type as UnitId), def.actions), hold];
+  if (def.role === "unit") return [...unitOptions(state, side, unitOf(state, side, card.type as UnitId), def.actions), hold, fallBack];
 
   const options: Option[] = [];
   for (const spec of def.actions) {
@@ -649,7 +651,7 @@ export function cardOptions(state: GameState, side: Side, card: Card): Option[] 
         options.push(off("Not available."));
     }
   }
-  options.push(hold);
+  options.push(hold, fallBack);
   return options;
 }
 
@@ -686,7 +688,8 @@ export function applyAction(prev: GameState, action: Action): GameState {
 
   p.hand.splice(index, 1);
   resolve(state, action, card, option);
-  p.played.push(card);
+  // A card that falls back goes to the reserve, not to the played pile.
+  if (action.act !== "fallback") p.played.push(card);
 
   for (const side of [0, 1] as Side[]) {
     if (defeated(state, side)) return finish(state, other(side), `${SIDES[side].name} has no units left.`);
@@ -741,6 +744,21 @@ function resolve(state: GameState, action: Extract<Action, { t: "play" }>, card:
     case "hold":
       note(`${SIDES[side].name} discards ${def.name}.`);
       return;
+    case "fallback": {
+      p.reserve[card.type] += 1;
+      // A unit whose last card falls back leaves the board, until it is reinforced.
+      let gone = false;
+      if (def.role === "unit") {
+        const u = unitOf(state, side, card.type as UnitId);
+        if (u.hex >= 0 && strength(state, side, u.id) === 0) {
+          u.hex = -1;
+          u.takingCover = false;
+          gone = true;
+        }
+      }
+      note(`${SIDES[side].name}: ${def.name} falls back to the reserve${gone ? " and leaves the board" : ""}.`);
+      return;
+    }
     case "recover":
       unit!.takingCover = false;
       note(`${who} regroups and leaves cover.`);

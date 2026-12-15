@@ -163,7 +163,33 @@ describe("mordaunted engine", () => {
     const s = newGame("crossroads", 4);
     unitOf(s, 0, "riflesA").takingCover = true;
     const acts = cardOptions(s, 0, { id: 999, type: "riflesA" }).map((o) => o.act);
-    expect(acts).toEqual(["recover", "hold"]);
+    expect(acts).toEqual(["recover", "hold", "fallback"]);
+  });
+
+  it("Fall Back sends a card to the reserve, and a unit with no cards left leaves the board", () => {
+    const s = newGame("crossroads", 11);
+    s.phase = "play";
+    s.active = 0;
+    const p = s.players[0];
+    for (const pile of [p.deck, p.discard, p.played]) pile.splice(0, pile.length, ...pile.filter((c) => c.type !== "riflesA"));
+    p.hand = [
+      { id: 7101, type: "riflesA" },
+      { id: 7102, type: "riflesA" },
+    ];
+    const before = p.reserve.riflesA;
+    let t = applyAction(s, { t: "play", side: 0, cardId: 7101, act: "fallback" });
+    expect(t.players[0].reserve.riflesA).toBe(before + 1);
+    expect(t.players[0].played.some((c) => c.id === 7101)).toBe(false);
+    expect(strength(t, 0, "riflesA")).toBe(1);
+    expect(unitOf(t, 0, "riflesA").hex).toBeGreaterThanOrEqual(0);
+    t = applyAction(t, { t: "play", side: 0, cardId: 7102, act: "fallback" });
+    expect(strength(t, 0, "riflesA")).toBe(0);
+    expect(unitOf(t, 0, "riflesA").hex).toBe(-1);
+  });
+
+  it("Dread cannot fall back", () => {
+    const s = newGame("crossroads", 12);
+    expect(cardOptions(s, 0, { id: 1, type: "static" }).map((o) => o.act)).toEqual(["hold"]);
   });
 
   it("AI games finish with a winner on every scenario", () => {

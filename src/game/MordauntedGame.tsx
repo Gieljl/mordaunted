@@ -291,7 +291,7 @@ function CardInfo({ type, side }: { type: CardType; side: Side }) {
         ))}
       </dl>
       {!def.actions.length && <p>No actions. Bid it for initiative or discard it.</p>}
-      {def.actions.length > 0 && <p className="md-muted md-info-foot">Instead of an action you can always discard the card. As a bid, only the initiative number counts.</p>}
+      {def.actions.length > 0 && <p className="md-muted md-info-foot">Instead of an action you can always discard the card, or let it fall back to your reserve. As a bid, only the initiative number counts.</p>}
     </div>
   );
 }
@@ -485,7 +485,7 @@ function Rules() {
       <h3>Each round</h3>
       <ol>
         <li><b>Bid.</b> Both players draw 4 cards and secretly bid one. The higher initiative number goes first and takes the initiative (the button in the middle of the top bar, in the holder's colour). On a tie, the holder keeps it and goes first. Bid cards are discarded. In round 1 the token goes to a random player.</li>
-        <li><b>Orders.</b> The leader plays all remaining cards one at a time, choosing one action per card (or discarding it). Then the other player does the same.</li>
+        <li><b>Orders.</b> The leader plays all remaining cards one at a time, choosing one action per card (or discarding it, or letting it fall back). Then the other player does the same.</li>
         <li><b>Check.</b> Your victory points are the values of the objectives you control right now (the numbers on their pennants). If you control the goal (or more) at the end of a round, you win. Otherwise a side with no infantry on the board is pinned and loses (see below). After round {ROUND_CAP} the side controlling the most wins.</li>
       </ol>
       <h3>Cards and units</h3>
@@ -516,6 +516,8 @@ function Rules() {
       <p>Scouts ({look("pathfinder")}) move freely. Infantry and archers may only enter hexes on your paths, marked in your colour with boot prints for the {SIDES[0].name} and a jagged spearhead for the {SIDES[1].name}. The hero ({look("marksman")}) does not need a path either, but does not make one. You start with paths on your start hexes, your camp and every hex next to them; every hex your scouts enter (their route included) joins them for good. For each new path marker your scouts place, take 1 Dread from your own supply and put it on your discard pile; if the supply runs short, take as many as are left.</p>
       <h3>Attacks</h3>
       <p>Roll the listed number of ten-sided dice (d10, numbered 0 to 9). A die hits when it rolls the target's defence or higher, and a 0 always hits, whatever the defence. Defence is the unit's armour (5, or 6 for scouts and heroes), plus the cover of its hex, plus the distance: count the hexes up to and including the defender's hex, not the attacker's own hex (adjacent is +1, two hexes away +2). Any enemy unit can be attacked: there is no range limit. A hit removes one of that unit's cards for good: from the hand if there is one, otherwise from the discard pile, otherwise from the deck. Cards played this round are safe: they only reach the discard pile at the end of the round. If no card can be taken, the unit leaves the board. The dots along the bottom of a token's rim show how many cards it has.</p>
+      <h3>Fall Back</h3>
+      <p>Instead of an action, any card except Dread can <b>Fall Back</b>: return it to your reserve. It leaves your deck until a {bothAct("captain", "reinforce")} action brings it in again, so your deck gets thinner and your other cards come round more often. A unit card that falls back also weakens that unit; if it was the unit's last card, the token leaves the board and returns at your camp when reinforced. Take care with cards that reinforce (the {look("major")}, the {look("captain")} and the {look("adjutant")}s): once they fall back, you may have no card left that can bring them in again.</p>
       <h3>Camp</h3>
       <p>Each side has a camp (the tent mark) at its edge of the map. When you reinforce a unit that is off the board, it returns there (as long as no enemy stands on it). You lose when you have no units on the board and none can return.</p>
       <h3>Taking cover and Dread</h3>
@@ -1360,7 +1362,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             {options.map((o) => (
               <button
                 key={o.key}
-                className={`md-opt${o.act === "hold" ? " md-opt-hold" : ""}${o.enabled ? "" : " md-opt-off"}`}
+                className={`md-opt${o.act === "hold" || o.act === "fallback" ? " md-opt-hold" : ""}${o.enabled ? "" : " md-opt-off"}`}
                 aria-disabled={!o.enabled}
                 onClick={() => pickOption(o)}
               >

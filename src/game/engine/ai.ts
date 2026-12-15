@@ -75,6 +75,10 @@ function scoreCard(state: GameState, side: Side, card: Card): Scored[] {
       case "hold":
         out.push({ action: { ...base, act: "hold" }, score: 0 });
         break;
+      case "fallback":
+        // Never worth a real order; the computer keeps its deck whole.
+        out.push({ action: { ...base, act: "fallback" }, score: -1 });
+        break;
       case "recover":
         out.push({ action: { ...base, act: option.act }, score: 15 });
         break;

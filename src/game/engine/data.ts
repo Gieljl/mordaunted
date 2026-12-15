@@ -70,7 +70,8 @@ export type ActionId =
   | "guide"
   | "push"
   | "recover"
-  | "hold";
+  | "hold"
+  | "fallback";
 
 export interface ActionSpec {
   id: ActionId;
@@ -359,6 +360,12 @@ export const actName = (type: CardType, act: ActionId, side: Side) =>
   cardDef(type, side).actions.find((a) => a.id === act)?.name ?? act;
 
 export const HOLD: ActionSpec = { id: "hold", name: "Discard", text: "Discard this card without effect." };
+/** Fall Back: thin the deck by sending a card back to the reserve, until it is reinforced again. */
+export const FALL_BACK: ActionSpec = {
+  id: "fallback",
+  name: "Fall Back",
+  text: "Return this card to your reserve. It leaves your deck until you reinforce it again.",
+};
 export const RECOVER: ActionSpec = {
   id: "recover",
   name: "Regroup",

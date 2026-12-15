@@ -147,7 +147,7 @@
 .md-top {
   grid-area: top;
   position: relative;
-  z-index: 2;
+  z-index: 45; /* above the map tools, so the menu drops over them */
   display: flex;
   align-items: center;
   gap: 8px;

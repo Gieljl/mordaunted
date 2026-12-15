@@ -17,8 +17,8 @@ self.addEventListener("push", (event) => {
       body: msg.body,
       tag: msg.tag,
       renotify: true,
-      icon: self.registration.scope + "icons/icon-192.png",
-      badge: self.registration.scope + "icons/icon-192.png",
+      icon: self.registration.scope + "icons/icon-192.png?v=2",
+      badge: self.registration.scope + "icons/icon-192.png?v=2",
       data: { url: msg.url },
     }),
   );

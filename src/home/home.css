@@ -73,11 +73,12 @@ body {
 .hm-btn {
   display: inline-block;
   padding: 8px 22px 10px;
-  background: var(--ink);
+  background: #5f4730;
   color: var(--vellum);
   font-size: 26px;
   text-decoration: none;
-  clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%);
+  /* a plate with cut corners, like the game's buttons */
+  clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px), 0 7px);
 }
 .hm-btn:hover {
   background: var(--rubric);
