@@ -198,7 +198,7 @@ export const TUTORIAL: TutorialStep[] = [
   {
     title: "Hill cover bonus",
     hexes: hills,
-    text: `Hills have two shields. A unit on a hill gets cover +${hill.cover} (the dark shield), but only +${hill.hill} (the light shield) when its attacker stands on a hill too. Attack a hill from a hill, or keep your own troops up there.`,
+    text: `Hills have two shields. A unit on a hill gets cover +${hill.cover} (the front shield), but only +${hill.hill} (the white shield behind it) when its attacker stands on a hill too. Attack a hill from a hill, or keep your own troops up there.`,
   },
   {
     title: "Attack",

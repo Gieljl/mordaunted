@@ -18,7 +18,7 @@ export interface HexContent {
   objective: boolean;
   /** Cover bonus of the terrain: a shield printed at the bottom (0 if none). */
   cover: number;
-  /** A hill: a second, light shield next to the cover shield (its cover against an attacker on a hill). */
+  /** A hill: a second, white shield tucked behind the cover shield (its cover against an attacker on a hill). */
   hill?: boolean;
   /** A side's camp is here. */
   camp: boolean;
@@ -48,8 +48,8 @@ const PAD = 1.6;
 export const PENNANT_Y = -22.5;
 /** Centre of the cover shield (12 wide, 13.4 high). */
 export const COVER_Y = 28.3;
-/** A hill's two shields, side by side a little higher up: their centres, and their scale. */
-export const HILL_SHIELDS = { x: 6.5, y: 27, s: 0.92 };
+/** A hill's two shields, overlapping a little: their centres (left and right of the middle), and their scale. */
+export const HILL_SHIELDS = { x: 4.3, y: 27.6, s: 0.92 };
 const PENNANT_BOX: Box = [-6, PENNANT_Y - 7.5, 6, PENNANT_Y + 7.5];
 const COVER_BOX: Box = [-6.6, COVER_Y - 7.3, 6.6, COVER_Y + 7.3];
 const HILL_BOX: Box = [

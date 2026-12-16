@@ -369,13 +369,22 @@
 .md-t-grain {
   fill: #d5c28a;
 }
-/* A road: a pale track over the ground, under the houses and trees. */
-.md-road {
+/* A road: a worn sandy track over the ground, under the houses and trees, soft at its edges. */
+.md-road,
+.md-road-edge {
   fill: none;
-  stroke: #e4d5a6;
-  stroke-width: 4.6;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+.md-road-edge {
+  stroke: #a8915f;
+  stroke-opacity: 0.2;
+  stroke-width: 6.5;
+}
+.md-road {
+  stroke: #c9b484;
+  stroke-opacity: 0.7;
+  stroke-width: 3.4;
 }
 .md-art {
   /* stroke-opacity, not opacity: a group opacity costs an extra drawing pass per tile */
@@ -384,12 +393,9 @@
 }
 .md-cover {
   font: 700 7.5px var(--book);
-  fill: #f6ecd2;
-  pointer-events: none;
-}
-/* A hill's second shield: its cover against an attacker on a hill. */
-.md-cover-light {
   fill: #2b1f12;
+  fill-opacity: 0.8;
+  pointer-events: none;
 }
 .md-obj {
   font: 700 9px var(--book);

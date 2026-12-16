@@ -458,7 +458,7 @@ export const TERRAIN: Record<Terrain, TerrainDef> = {
   ridge: { name: "Hills", cover: 3, hill: 1, passable: true, note: "Cover +3, but only +1 against an attacker on a hill." },
   ruins: { name: "Ruins", cover: 2, passable: true, note: "Old stone walls. Cover +2." },
   water: { name: "Stream", cover: 0, passable: true, note: "A shallow stream through the fields. No cover." },
-  bridge: { name: "Old bridge", cover: 0, passable: true, note: "An old footbridge over the stream. No cover." },
+  bridge: { name: "Old bridge", cover: 0, passable: true, note: "An old stone bridge over the stream. No cover." },
   forest: { name: "Dense forest", cover: 3, passable: true, note: "Old trees, close together. Cover +3." },
   village: { name: "Village", cover: 1, passable: true, note: "Houses and gardens. Cover +1." },
   hamlet: { name: "Hamlet", cover: 1, passable: true, note: "A farmhouse among trees. Cover +1." },

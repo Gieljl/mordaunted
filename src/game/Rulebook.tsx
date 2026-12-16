@@ -296,7 +296,7 @@ function AttackGuide() {
             <b className="md-step-title">Defence</b>
             <DefenceSum armour={armour} cover={cover} dist={dist} terrain="woods" />
             <p>
-              Armour is the number in the token's shield. Cover is the dark shield on the tile: {coverList()}. A hill gives only +1 against an attacker on a hill (its light shield: see Hill cover bonus). Distance counts the hexes up to the target, its own hex included, the attacker's not: next door is +1, the same hex +0.
+              Armour is the number in the token's shield. Cover is the shield on the tile: {coverList()}. A hill gives only +1 against an attacker on a hill (its white shield: see Hill cover bonus). Distance counts the hexes up to the target, its own hex included, the attacker's not: next door is +1, the same hex +0.
             </p>
           </div>
         </li>
@@ -724,7 +724,7 @@ export function Rules() {
       </p>
       <h3 id="rb-hills">Hill cover bonus</h3>
       <p>
-        Hill tiles print two shields: a dark {TERRAIN.ridge.cover} and a light {TERRAIN.ridge.hill}. A unit on a hill has a cover bonus of +{TERRAIN.ridge.cover}. But when the attacker stands on a hill too, the same hill or another one, the cover bonus is only +{TERRAIN.ridge.hill}. All other ground gives the same cover whoever attacks.
+        Hill tiles print two shields: the usual shield with {TERRAIN.ridge.cover}, and tucked behind it a white one with {TERRAIN.ridge.hill}. A unit on a hill has a cover bonus of +{TERRAIN.ridge.cover}. But when the attacker stands on a hill too, the same hill or another one, the cover bonus is only +{TERRAIN.ridge.hill}. All other ground gives the same cover whoever attacks.
       </p>
       <HillGuide />
       <p>The action panel adds this up for you: before you confirm an attack between two hills it shows the cover as "hill to hill".</p>
