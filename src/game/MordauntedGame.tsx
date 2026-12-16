@@ -100,6 +100,7 @@ import { ChatPanel, chatName } from "./Chat";
 import { BackupScreen, BattleLinks, JoinBox, JoinScreen, Lobby, OnlineList, OnlineOptions, OnlineSettings, SeatScreen } from "./OnlineScreens";
 import { BookIcon, ButtonGuide, GearIcon, SettingsPanel, View } from "./Settings";
 import { DiceLesson, RollLesson, Rules } from "./Rulebook";
+import { Release, latestReleases, markNewsSeen, newsOnOpening } from "./news";
 import { useAudioUnlock, useBattleMusic, useEndSound, useEventSounds, useRoundCues } from "./battleSound";
 
 type Mode = "ai" | "hotseat" | "online";
@@ -891,9 +892,14 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const [inspect, setInspect] = React.useState<number | null>(null);
   const [drawer, setDrawer] = React.useState(false);
   const [menu, setMenu] = React.useState(false);
-  const [dialog, setDialog] = React.useState<null | "rules" | "settings" | "guide" | "tutorial" | "new" | "init" | "resign" | "links" | "battles" | "feedback" | "open" | { pinned: Side }>(
-    open.askTutorial ? "tutorial" : null,
-  );
+  // What's new since this device last opened the game: shown once, on the start screen.
+  const [news, setNews] = React.useState<Release[]>(() => newsOnOpening(OPENED_FOR_TUTORIAL || open.askTutorial));
+  const [dialog, setDialog] = React.useState<
+    null | "rules" | "settings" | "guide" | "tutorial" | "news" | "new" | "init" | "resign" | "links" | "battles" | "feedback" | "open" | { pinned: Side }
+  >(open.askTutorial ? "tutorial" : news.length ? "news" : null);
+  React.useEffect(() => {
+    if (dialog === "news") markNewsSeen();
+  }, [dialog]);
   // The tutorial link (or shared text without an invite) has done its work: a reload shows the game as it is.
   React.useEffect(() => {
     if (OPENED_FOR_TUTORIAL || SHARED_NO_LINK) clearUrl();
@@ -1408,6 +1414,10 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             setView={setView}
             held={viewHeld}
             onGuide={() => setDialog("guide")}
+            onNews={() => {
+              setNews(latestReleases());
+              setDialog("news");
+            }}
             online={onlineAvailable ? <OnlineSettings name={name} setName={setName} onLink={openLinkHere} /> : undefined}
           />
         </Modal>
@@ -1424,6 +1434,30 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       {dialog === "guide" && (
         <Modal title="The buttons" onClose={() => setDialog(null)} wide>
           <ButtonGuide />
+        </Modal>
+      )}
+      {dialog === "news" && (
+        <Modal title="What's new" onClose={() => setDialog(null)}>
+          {news.map((r) => (
+            <section key={r.id} className="md-news">
+              <h3>
+                {r.title} <small>{r.date}</small>
+              </h3>
+              <ul>
+                {r.items.map((item, i) => (
+                  <li key={i}>{item}</li>
+                ))}
+              </ul>
+            </section>
+          ))}
+          <div className="md-row">
+            <button className="md-btn" onClick={() => setDialog("rules")}>
+              Open the rulebook
+            </button>
+            <button className="md-btn md-primary" onClick={() => setDialog(null)}>
+              Got it
+            </button>
+          </div>
         </Modal>
       )}
       {dialog === "tutorial" && (

@@ -61,12 +61,15 @@ export function SettingsPanel({
   view,
   setView,
   onGuide,
+  onNews,
   held,
   online,
 }: {
   view: View;
   setView: (v: View) => void;
   onGuide?: () => void;
+  /** Shows the latest release notes. */
+  onNews?: () => void;
   held?: boolean;
   /** Online play on this device: name, notifications, links and backup. */
   online?: React.ReactNode;
@@ -137,6 +140,15 @@ export function SettingsPanel({
           <p className="md-muted">What every button on the battle screen does.</p>
           <button className="md-btn" onClick={onGuide}>
             Show the button guide
+          </button>
+        </section>
+      )}
+      {onNews && (
+        <section>
+          <h3>What's new</h3>
+          <p className="md-muted">The latest new battlefields, rules and features.</p>
+          <button className="md-btn" onClick={onNews}>
+            Show what's new
           </button>
         </section>
       )}

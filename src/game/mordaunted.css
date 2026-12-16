@@ -1771,6 +1771,25 @@
 .md-modal h3 {
   margin-top: 12px;
 }
+/* What's new: one section per release */
+.md-news h3 {
+  margin: 4px 0 6px;
+}
+.md-news + .md-news h3 {
+  margin-top: 16px;
+}
+.md-news h3 small {
+  margin-left: 6px;
+  font: italic 400 13px var(--book);
+  color: var(--faded);
+}
+.md-news ul {
+  margin: 0;
+  padding-left: 20px;
+}
+.md-news li + li {
+  margin-top: 6px;
+}
 
 /* clocks in the prompt bar */
 .md-prompt {
