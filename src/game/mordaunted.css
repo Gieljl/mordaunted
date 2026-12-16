@@ -2416,3 +2416,48 @@ a.md-btn {
     margin-top: -18px;
   }
 }
+
+/* ---------- start screen: the tutorial, the first thing a new player sees */
+.md-tut-card {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  max-width: 36em;
+  margin: 18px 0 8px;
+  padding: 14px 16px 16px;
+  border: 2px solid var(--rubric);
+  background: var(--paper);
+  box-shadow: 0 0 0 3px var(--paper), 0 0 0 4px #962b1f55;
+}
+.md-tut-icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--rubric);
+}
+.md-tut-card h2 {
+  margin: 0;
+  font-size: 26px;
+}
+.md-tut-card p {
+  margin: 4px 0 12px;
+}
+.md-tut-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.md-root .md-tut-go {
+  padding: 10px 28px 11px;
+  font-size: 20px;
+}
+@media (max-width: 420px) {
+  .md-tut-icon {
+    width: 36px;
+    height: 36px;
+  }
+  .md-tut-card {
+    gap: 10px;
+    padding: 12px 12px 14px;
+  }
+}

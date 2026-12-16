@@ -151,6 +151,41 @@ function loadSaved(): Saved | null {
   }
 }
 
+/** Set once the player has gone through the whole tutorial on this device. */
+const TUTORIAL_DONE_KEY = "mordaunted:tutorial-done";
+const loadTutorialDone = () => {
+  try {
+    return localStorage.getItem(TUTORIAL_DONE_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+
+/** Opened as …/play/?tutorial, the homepage's tutorial link: go straight into the tutorial. */
+const OPENED_FOR_TUTORIAL = typeof location !== "undefined" && new URLSearchParams(location.search).has("tutorial");
+
+/** A fresh tutorial battle. */
+function newTutorialSave(): Saved {
+  const start = newTutorialGame();
+  return { mode: "ai", start, actions: [], game: start, tutorial: { step: 0, mark: 0 } };
+}
+
+/** A tutorial with steps still to go. */
+const inTutorial = (s: Saved | null) => !!s?.tutorial && s.tutorial.step < TUTORIAL.length && s.game.phase !== "over";
+
+/**
+ * What the game opens with. From the tutorial link: an unfinished tutorial
+ * goes on, a battle in progress is not thrown away without asking, and
+ * otherwise a new tutorial starts at once. Without it: the start screen.
+ */
+function opening(): { saved: Saved | null; inSetup: boolean; askTutorial: boolean } {
+  const saved = loadSaved();
+  if (!OPENED_FOR_TUTORIAL) return { saved, inSetup: true, askTutorial: false };
+  if (inTutorial(saved)) return { saved, inSetup: false, askTutorial: false };
+  if (saved && saved.game.phase !== "over") return { saved, inSetup: true, askTutorial: true };
+  return { saved: newTutorialSave(), inSetup: false, askTutorial: false };
+}
+
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 // ------------------------------------------------------------ small parts
@@ -587,7 +622,7 @@ function Rules() {
 }
 
 /** The tutorial coach: one step of explanation at a time. */
-function Coach({ step, index, compact, onNext, onSkip, onEnd }: { step: TutorialStep; index: number; compact?: boolean; onNext: () => void; onSkip: () => void; onEnd: () => void }) {
+function Coach({ step, index, compact, onNext, onSkip, onEnd, onFinish }: { step: TutorialStep; index: number; compact?: boolean; onNext: () => void; onSkip: () => void; onEnd: () => void; onFinish: () => void }) {
   const waits = !!(step.expect || step.when);
   const last = index === TUTORIAL.length - 1;
   return (
@@ -611,7 +646,7 @@ function Coach({ step, index, compact, onNext, onSkip, onEnd }: { step: Tutorial
             </button>
           </>
         ) : (
-          <button className="md-btn md-primary" onClick={last ? onEnd : onNext}>
+          <button className="md-btn md-primary" onClick={last ? onFinish : onNext}>
             {last ? "Finish tutorial" : "Next"}
           </button>
         )}
@@ -659,9 +694,22 @@ function BattlefieldPicker({ scenario, setScenario }: { scenario: string; setSce
 
 type Area = "skirmish" | "online";
 
+/** A signpost: the guided first battle. */
+function TutorialIcon() {
+  return (
+    <svg className="md-tut-icon" viewBox="0 0 40 40" width="46" height="46" aria-hidden="true">
+      <path d="M19 5h2.4v31H19z" fill="currentColor" />
+      <path d="M6.5 8H29l5 4.5-5 4.5H6.5z" fill="currentColor" />
+      <path d="M33.5 20.5H12l-4.6 4.2 4.6 4.3h21.5z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+      <path d="M12 36.5h16" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 function Setup({
   onStart,
   onTutorial,
+  tutorialDone,
   onRules,
   onSettings,
   onExit,
@@ -678,7 +726,10 @@ function Setup({
   initialMode,
 }: {
   onStart: (choice: StartChoice) => void;
+  /** Start the tutorial from the first step. */
   onTutorial: () => void;
+  /** The player went through the whole tutorial on this device. */
+  tutorialDone: boolean;
   onRules: () => void;
   onSettings: () => void;
   onExit: () => void;
@@ -707,8 +758,11 @@ function Setup({
     if (initialMode === "online") newGameRef.current?.scrollIntoView({ block: "start" });
   }, [initialMode]);
   const waiting = online.filter((g) => g.myMove && !g.gone).length;
-  const inProgress = !!current || online.length > 0;
-  const currentSc = current ? getScenario(current.scenarioId) : null;
+  // An unfinished tutorial has its own place at the top; the list holds the other battles.
+  const tutorialOn = !!current?.tutorial;
+  const skirmish = current && !current.tutorial ? current : null;
+  const inProgress = !!skirmish || online.length > 0;
+  const currentSc = skirmish ? getScenario(skirmish.scenarioId) : null;
   return (
     <div className="md-setup">
       <div className="md-setup-card">
@@ -724,6 +778,35 @@ function Setup({
           <MordauntedLogo size={44} /> Mordaunted
         </h1>
         <p className="md-tagline">Elves and Men against the armies of the Shadow</p>
+        {(tutorialOn || !tutorialDone) && (
+          <section className="md-tut-card" aria-labelledby="md-tut">
+            <TutorialIcon />
+            <div>
+              <h2 id="md-tut">{tutorialOn ? "Your tutorial" : "New to Mordaunted?"}</h2>
+              <p>
+                {tutorialOn
+                  ? "Pick up the guided battle where you left it, or start it again."
+                  : "Learn the game in a short battle against the computer. A coach explains each step and points at what to tap."}
+              </p>
+              <div className="md-tut-acts">
+                {tutorialOn ? (
+                  <>
+                    <button className="md-btn md-primary md-tut-go" onClick={onResume}>
+                      Continue the tutorial
+                    </button>
+                    <button className="md-btn" onClick={onTutorial}>
+                      Start again
+                    </button>
+                  </>
+                ) : (
+                  <button className="md-btn md-primary md-tut-go" onClick={onTutorial}>
+                    Start the tutorial
+                  </button>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
         {!inProgress && (
           <section className="md-brief md-brief-setup" aria-labelledby="md-how">
             <h2 id="md-how">How it plays</h2>
@@ -739,9 +822,6 @@ function Setup({
               </li>
             </ol>
             <div className="md-brief-acts">
-              <button className="md-btn md-primary" onClick={onTutorial}>
-                Play the tutorial
-              </button>
               <button className="md-btn md-brief-link" onClick={onRules}>
                 Read the rulebook
               </button>
@@ -755,14 +835,14 @@ function Setup({
               Games in progress
               {waiting > 0 && <span className="md-badge" aria-label={`${waiting} waiting for your move`}>{waiting}</span>}
             </h2>
-            {current && currentSc && (
+            {skirmish && currentSc && (
               <ul className="md-online-list">
                 <li>
                   <button className="md-choice md-choice-on" onClick={onResume}>
-                    <b>{current.tutorial ? "Tutorial" : current.mode === "hotseat" ? "Skirmish · pass and play" : "Skirmish vs computer"}</b>
+                    <b>{skirmish.mode === "hotseat" ? "Skirmish · pass and play" : "Skirmish vs computer"}</b>
                     <span>
-                      {currentSc.name} · round {current.round} ·{" "}
-                      <span className="md-vp" style={{ color: SIDES[0].ink }}>{SIDES[0].name} {current.vp[0]}</span> : <span className="md-vp" style={{ color: SIDES[1].ink }}>{current.vp[1]} {SIDES[1].name}</span>
+                      {currentSc.name} · round {skirmish.round} ·{" "}
+                      <span className="md-vp" style={{ color: SIDES[0].ink }}>{SIDES[0].name} {skirmish.vp[0]}</span> : <span className="md-vp" style={{ color: SIDES[1].ink }}>{skirmish.vp[1]} {SIDES[1].name}</span>
                     </span>
                     <span className="md-list-move">Continue</span>
                   </button>
@@ -814,7 +894,7 @@ function Setup({
                 <button className="md-btn md-primary md-block" onClick={() => onStart({ scenario, mode: opponent, clock, side })}>
                   Start skirmish
                 </button>
-                {current && <p className="md-muted md-note">This replaces your skirmish in progress.</p>}
+                {current && <p className="md-muted md-note">This replaces your {current.tutorial ? "tutorial" : "skirmish"} in progress.</p>}
               </>
             ) : (
               <>
@@ -830,9 +910,9 @@ function Setup({
           </div>
         </section>
 
-        {inProgress && (
+        {tutorialDone && !tutorialOn && (
           <button className="md-btn md-block md-tut-start" onClick={onTutorial}>
-            New to Mordaunted? Play the tutorial
+            Play the tutorial again
           </button>
         )}
         <button className="md-btn md-block" onClick={onExit}>
@@ -864,8 +944,18 @@ function deviceDetails(): Record<string, string> {
 // ------------------------------------------------------------ main screen
 
 export function MordauntedGame({ onExit }: { onExit: () => void }) {
-  const [saved, setSaved] = React.useState<Saved | null>(loadSaved);
-  const [inSetup, setInSetup] = React.useState(true);
+  const [open] = React.useState(opening);
+  const [saved, setSaved] = React.useState<Saved | null>(open.saved);
+  const [inSetup, setInSetup] = React.useState(open.inSetup);
+  const [tutorialDone, setTutorialDoneState] = React.useState(loadTutorialDone);
+  const setTutorialDone = (done: boolean) => {
+    setTutorialDoneState(done);
+    try {
+      localStorage.setItem(TUTORIAL_DONE_KEY, done ? "1" : "0");
+    } catch {
+      /* no storage: it lasts this visit */
+    }
+  };
   const [sel, setSel] = React.useState<number | null>(null);
   const [pending, setPending] = React.useState<Option | null>(null);
   const [chosenHex, setChosenHex] = React.useState<number | null>(null);
@@ -873,7 +963,13 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const [inspect, setInspect] = React.useState<number | null>(null);
   const [drawer, setDrawer] = React.useState(false);
   const [menu, setMenu] = React.useState(false);
-  const [dialog, setDialog] = React.useState<null | "rules" | "settings" | "guide" | "new" | "init" | "resign" | "notify" | "battles" | "feedback" | { pinned: Side }>(null);
+  const [dialog, setDialog] = React.useState<null | "rules" | "settings" | "guide" | "tutorial" | "new" | "init" | "resign" | "notify" | "battles" | "feedback" | { pinned: Side }>(
+    open.askTutorial ? "tutorial" : null,
+  );
+  // The tutorial link has done its work: a reload shows the game as it is, not the tutorial again.
+  React.useEffect(() => {
+    if (OPENED_FOR_TUTORIAL) clearUrl();
+  }, []);
   const [view, setView] = React.useState<View>(loadView);
   const easy = view === "beginner";
   React.useEffect(() => {
@@ -1120,6 +1216,23 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     setWhy(null);
   };
 
+  /** Start the tutorial from its first step; the battle saved on this device makes way. */
+  const startTutorial = () => {
+    setNet(null);
+    setSaved(newTutorialSave());
+    setReplay(null);
+    setOverSeen(false);
+    setSel(null);
+    clearChoice();
+    setDialog(null);
+    setInSetup(false);
+  };
+  /** The tutorial buttons: ask first when the tutorial would end a battle in progress. */
+  const offerTutorial = () => {
+    if (saved && saved.game.phase !== "over" && !inTutorial(saved)) setDialog("tutorial");
+    else startTutorial();
+  };
+
   const dispatch = (action: Action) => {
     if (net) {
       // Online: the server checks the action and answers with the new view.
@@ -1243,6 +1356,19 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           <ButtonGuide />
         </Modal>
       )}
+      {dialog === "tutorial" && (
+        <Modal title="Start the tutorial?" onClose={() => setDialog(null)}>
+          <p>The tutorial takes the place of your battle in progress on this device.</p>
+          <div className="md-row">
+            <button className="md-btn" onClick={() => setDialog(null)}>
+              Keep my battle
+            </button>
+            <button className="md-btn md-primary" onClick={startTutorial}>
+              Start the tutorial
+            </button>
+          </div>
+        </Modal>
+      )}
     </>
   );
 
@@ -1309,16 +1435,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           onExit={onExit}
           onRules={() => setDialog("rules")}
           onSettings={() => setDialog("settings")}
-          onTutorial={() => {
-            setNet(null);
-            const start = newTutorialGame();
-            setSaved({ mode: "ai", start, actions: [], game: start, tutorial: { step: 0, mark: 0 } });
-            setReplay(null);
-            setOverSeen(false);
-            setSel(null);
-            clearChoice();
-            setInSetup(false);
-          }}
+          tutorialDone={tutorialDone}
+          onTutorial={offerTutorial}
           onStart={({ scenario, mode: m, clock, side }) => {
             if (m === "online") {
               void createOnline({ scenario, mode: m, clock, side });
@@ -1975,6 +2093,10 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             onNext={() => setTutorial(tutIndex + 1)}
             onSkip={() => setTutorial(tutIndex + 1, false)}
             onEnd={() => setTutorial(TUTORIAL.length)}
+            onFinish={() => {
+              setTutorialDone(true);
+              setTutorial(TUTORIAL.length);
+            }}
           />
         )}
         <div

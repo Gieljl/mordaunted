@@ -5,6 +5,8 @@ import type { CardType } from "../game/engine/data";
 import { Glyph, MordauntedLogo } from "../game/Glyph";
 
 const PLAY = `${import.meta.env.BASE_URL}play/`;
+/** Opens the game straight in the tutorial (or an unfinished one where it was left). */
+const TUTORIAL = `${PLAY}?tutorial`;
 
 /** The muster roll: one row per role, both hosts side by side. */
 const ROLL: Array<{ type: CardType; look: UnitKind | "major" | "captain" | "adjutant"; role: string }> = [
@@ -39,10 +41,18 @@ export function Home() {
             Two hosts meet in a narrow vale. Whoever holds the old crossroads when the horns fall silent wins the day. You
             command with a hand of cards, and every card lost in battle is a soldier you will not see again.
           </p>
-          <a className="hm-btn" href={PLAY}>
-            Take the field
-          </a>
-          <p className="hm-small">Plays in the browser. Against the computer, a friend on the same screen or a friend online with an invite link, with a guided first battle.</p>
+          <div className="hm-acts">
+            <a className="hm-btn" href={PLAY}>
+              Take the field
+            </a>
+            <a className="hm-btn hm-btn-alt" href={TUTORIAL}>
+              Play the tutorial
+            </a>
+          </div>
+          <p className="hm-small">
+            Plays in the browser. Against the computer, a friend on the same screen or a friend online with an invite link. New here? The
+            tutorial is a short guided battle that teaches you the game.
+          </p>
         </div>
         <div className="hm-hero-crest" aria-hidden="true">
           <MordauntedLogo size={230} />
@@ -62,6 +72,9 @@ export function Home() {
         <p>
           <span className="hm-num">iii.</span> Your banners on the objectives are your score. Raise enough of them and
           the vale is yours at once.
+        </p>
+        <p className="hm-learn">
+          <a href={TUTORIAL}>Learn it by playing: start the tutorial →</a>
         </p>
       </section>
 
@@ -98,9 +111,14 @@ export function Home() {
       </section>
 
       <footer className="hm-footer">
-        <a className="hm-btn" href={PLAY}>
-          Take the field
-        </a>
+        <div className="hm-acts">
+          <a className="hm-btn" href={PLAY}>
+            Take the field
+          </a>
+          <a className="hm-btn hm-btn-alt" href={TUTORIAL}>
+            Play the tutorial
+          </a>
+        </div>
         <p>No accounts and no ads. Your battles are saved in your own browser.</p>
       </footer>
     </div>

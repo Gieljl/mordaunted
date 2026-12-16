@@ -83,6 +83,30 @@ body {
 .hm-btn:hover {
   background: var(--rubric);
 }
+.hm-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+/* the second way in: a ruled outline instead of a plate */
+.hm-btn-alt {
+  padding: 6px 20px 8px;
+  border: 2px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  clip-path: none;
+}
+.hm-btn-alt:hover {
+  border-color: var(--rubric);
+  background: transparent;
+  color: var(--rubric);
+}
+.hm-learn a {
+  color: var(--rubric);
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
 .hm-small,
 .hm-note {
   margin: 12px 0 0;
