@@ -2,7 +2,7 @@
 import { aiAction } from "../../src/game/engine/ai";
 import type { Side } from "../../src/game/engine/data";
 import { mustAct } from "../../src/game/engine/engine";
-import { CLOCK_MS, Match, MatchError, WARN_BEFORE, act, addPush, cleanName, dueWarnings, historyOf, warningNotice, createMatch, invitePreview, joinMatch, nextAlarm, notice, resign, sideOf, summaryOf, timeouts, viewOf } from "./match";
+import { CLOCK_MS, Match, MatchError, WARN_BEFORE, act, addPush, cleanName, dueWarnings, historyOf, warningNotice, createMatch, invitePreview, joinMatch, nextAlarm, notice, reopenSeat, resign, sideOf, summaryOf, timeouts, viewOf } from "./match";
 
 const T0 = 1_700_000_000_000;
 
@@ -222,5 +222,25 @@ describe("online match", () => {
     const after = historyOf(m, 0)!;
     expect(after.length).toBe(h0.length + 1);
     expect(after[after.length - 1].phase).toBe("over");
+  });
+  it("lets a player open the opponent's seat again for a new device", () => {
+    expect(() => reopenSeat(fresh(), 0, "back", T0)).toThrow(/in progress/);
+    const m = started();
+    const deadlines = [...m.deadlines];
+    const steps = m.actions.length;
+    expect(reopenSeat(m, 0, "back", T0 + 9)).toBe("back");
+    expect(invitePreview(m, "back")).toMatchObject({ side: 1, rejoin: true });
+    expect(joinMatch(m, "back", "guest2", T0 + 10, "Again")).toBe(1);
+    expect(sideOf(m, "guest2")).toBe(1);
+    expect(() => sideOf(m, "guest")).toThrow(MatchError);
+    expect(sideOf(m, "host")).toBe(0);
+    expect(m.names[1]).toBe("Again");
+    expect(m.deadlines).toEqual(deadlines);
+    expect(m.actions.length).toBe(steps);
+    expect(() => joinMatch(m, "back", "guest3", T0 + 11)).toThrow(/already been used/);
+    // An ordinary invite afterwards would be for no one: the seat is no longer reopened.
+    expect(m.reopened).toBeNull();
+    resign(m, 1, T0 + 12);
+    expect(() => reopenSeat(m, 0, "late", T0 + 13)).toThrow(/in progress/);
   });
 });

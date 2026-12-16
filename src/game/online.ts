@@ -276,11 +276,13 @@ export const api = {
   create: (scenarioId: string, clock: Clock, side: Side | "random", name: string) =>
     call<{ id: string; token: string; side: Side; invite: string; view: MatchView }>("/games", { body: { scenarioId, clock, side, name } }),
   preview: (id: string, invite: string) =>
-    call<{ id: string; scenarioId: string; clock: Clock; side: Side; host: string | null }>(`/games/${encodeURIComponent(id)}/invite/${encodeURIComponent(invite)}`),
+    call<{ id: string; scenarioId: string; clock: Clock; side: Side; host: string | null; rejoin?: boolean }>(`/games/${encodeURIComponent(id)}/invite/${encodeURIComponent(invite)}`),
   join: (id: string, invite: string, name: string) =>
     call<{ token: string; side: Side; view: MatchView }>(`/games/${encodeURIComponent(id)}/join`, { body: { invite, name } }),
   get: (e: Pick<OnlineEntry, "id" | "token">) => call<MatchView>(`/games/${e.id}`, { token: e.token }),
   act: (e: OnlineEntry, action: Action) => call<MatchView>(`/games/${e.id}/action`, { token: e.token, body: { action } }),
+  /** A one-time link that lets the opponent back into their seat, when they lost it (new phone, app reinstalled). */
+  reopen: (e: OnlineEntry) => call<{ invite: string }>(`/games/${e.id}/reopen`, { token: e.token, body: {} }),
   resign: (e: OnlineEntry) => call<MatchView>(`/games/${e.id}/resign`, { token: e.token, body: {} }),
   push: (e: OnlineEntry, subscription: PushSubscriptionJSON) => call<MatchView>(`/games/${e.id}/push`, { token: e.token, body: { subscription } }),
   chat: (e: OnlineEntry, text: string) => call<MatchView>(`/games/${e.id}/chat`, { token: e.token, body: { text } }),
@@ -360,7 +362,8 @@ export function clearUrl() {
 
 // ------------------------------------------------------------------ live updates
 
-export type LinkStatus = "connecting" | "live" | "offline";
+/** "taken": the seat was taken back on another device, so this one no longer plays it. */
+export type LinkStatus = "connecting" | "live" | "offline" | "taken";
 
 /**
  * Keep a WebSocket to the battle open: every change arrives as a new view.
@@ -399,6 +402,7 @@ export function connect(entry: OnlineEntry, onView: (v: MatchView) => void, onSt
     ws.onclose = (e) => {
       window.clearInterval(ping);
       if (closed) return;
+      if (e.code === 4001) return onStatus("taken");
       onStatus("offline");
       // 1008/4xxx-like closes from a deleted battle: stop trying.
       if (e.code === 1000 && e.reason === "expired") return;

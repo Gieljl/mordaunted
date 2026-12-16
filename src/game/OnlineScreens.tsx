@@ -13,6 +13,7 @@ import {
   MatchView,
   OnlineEntry,
   OnlineError,
+  api,
   enablePush,
   inviteUrl,
   isIos,
@@ -60,6 +61,86 @@ function useCopy(text: string | null) {
     timer.current = window.setTimeout(() => setCopied(null), ok ? 2500 : 6000);
   };
   return { copied, copy, fieldRef };
+}
+
+/** Share a link through the system share sheet where there is one, else copy it. */
+function useShare(text: string, url: string | null, copy: () => Promise<void>) {
+  // The link goes inside the text, not in a separate url field: many apps (WhatsApp,
+  // Messages, mail) keep only the text of a share and silently drop the url.
+  const shareData = url ? { title: "Mordaunted", text: `${text}\n${url}` } : null;
+  // The share sheet only where the browser has one (phones, Safari, Chrome on Windows and macOS).
+  const canShare = !!shareData && typeof navigator.share === "function" && (!navigator.canShare || navigator.canShare(shareData));
+  const share = async () => {
+    if (!shareData) return;
+    try {
+      await navigator.share(shareData);
+    } catch (e) {
+      // Closing the share sheet is not an error; anything else: copy instead.
+      if ((e as Error)?.name !== "AbortError") await copy();
+    }
+  };
+  return { canShare, share };
+}
+
+/**
+ * Let the opponent back into their seat, when they lost it with their phone or by reinstalling the app:
+ * a one-time link to their side of this battle. Their old link stops working once it is used.
+ */
+export function ReopenSeat({ entry, view }: { entry: OnlineEntry; view: MatchView }) {
+  const [url, setUrl] = React.useState<string | null>(null);
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const { copied, copy, fieldRef } = useCopy(url);
+  const foeSide = (1 - view.side) as Side;
+  const foe = view.names?.[foeSide] ?? null;
+  const sc = getScenario(view.scenarioId);
+  const me = view.names?.[view.side];
+  const { canShare, share } = useShare(`${me ?? "Your opponent"} opened your seat again in our battle of Mordaunted on ${sc.name}. This link brings you back:`, url, copy);
+  const make = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const { invite } = await api.reopen(entry);
+      setUrl(inviteUrl(entry.id, invite));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <p>
+        Did {foe ? <b>{foe}</b> : "your opponent"} lose this battle, for example with a new phone or by reinstalling the app? Make a link that brings them back to their seat, the{" "}
+        <b style={{ color: SIDES[foeSide].ink }}>{SIDES[foeSide].full}</b>, with everything as it is now.
+      </p>
+      <p className="md-warn">Whoever opens this link plays the {SIDES[foeSide].name}. Send it only to {foe ?? "your opponent"}. It works once, and their old link stops working when it is used.</p>
+      {url ? (
+        <>
+          <input ref={fieldRef} className="md-invite" readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label="Link back to their seat" />
+          <div className="md-invite-acts">
+            {canShare && (
+              <button className="md-btn md-primary" onClick={share}>
+                Share the link
+              </button>
+            )}
+            <button className={canShare ? "md-btn" : "md-btn md-primary"} onClick={copy}>
+              {copied === "ok" ? "Link copied ✓" : "Copy link"}
+            </button>
+          </div>
+          {copied === "manual" && <p className="md-muted md-note">Copying is not allowed here: the link above is selected, copy it with Ctrl+C or ⌘C.</p>}
+          <p className="md-muted md-note">A new link replaces this one.</p>
+        </>
+      ) : (
+        <div className="md-row md-row-start">
+          <button className="md-btn md-primary" disabled={busy} onClick={() => void make()}>
+            {busy ? "Making the link…" : "Make a link for them"}
+          </button>
+        </div>
+      )}
+      {error && <p className="md-error">{error}</p>}
+    </>
+  );
 }
 
 /** The name this player goes by online: stored on the device, shown to opponents. */
@@ -193,20 +274,7 @@ export function Lobby({ entry, view, onView, onLeave }: { entry: OnlineEntry; vi
   const sc = getScenario(view.scenarioId);
   const me = view.names?.[view.side];
   const text = `${me ? `${me} invites you` : "Join me"} for a battle of Mordaunted on ${sc.name} (${CLOCKS[view.clock].name}). You lead the ${SIDES[(1 - view.side) as Side].name}.`;
-  // The link goes inside the text, not in a separate url field: many apps (WhatsApp,
-  // Messages, mail) keep only the text of a share and silently drop the url.
-  const shareData = url ? { title: "Mordaunted", text: `${text}\n${url}` } : null;
-  // The share sheet only where the browser has one (phones, Safari, Chrome on Windows and macOS).
-  const canShare = !!shareData && typeof navigator.share === "function" && (!navigator.canShare || navigator.canShare(shareData));
-  const share = async () => {
-    if (!shareData) return;
-    try {
-      await navigator.share(shareData);
-    } catch (e) {
-      // Closing the share sheet is not an error; anything else: copy instead.
-      if ((e as Error)?.name !== "AbortError") await copy();
-    }
-  };
+  const { canShare, share } = useShare(text, url, copy);
   return (
     <div className="md-setup">
       <div className="md-setup-card">
@@ -287,7 +355,7 @@ export function JoinScreen({
   onAccept,
   onCancel,
 }: {
-  preview: { scenarioId: string; clock: Clock; side: Side; host: string | null } | null;
+  preview: { scenarioId: string; clock: Clock; side: Side; host: string | null; rejoin?: boolean } | null;
   /** The invite link itself, to copy it into the installed app. */
   link: string | null;
   error: string | null;
@@ -304,19 +372,26 @@ export function JoinScreen({
         <h1>
           <MordauntedLogo size={44} /> Mordaunted
         </h1>
-        <p className="md-tagline">You are called to battle</p>
+        <p className="md-tagline">{preview?.rejoin ? "Back to your battle" : "You are called to battle"}</p>
         {preview && sc ? (
           <>
-            <p>
-              {preview.host ? <b>{preview.host}</b> : "Your opponent"} invites you to fight on <b>{sc.name}</b>. You lead the{" "}
-              <b style={{ color: SIDES[preview.side].ink }}>{SIDES[preview.side].full}</b>.
-            </p>
+            {preview.rejoin ? (
+              <p>
+                {preview.host ? <b>{preview.host}</b> : "Your opponent"} opened your seat again in your battle on <b>{sc.name}</b>. You lead the{" "}
+                <b style={{ color: SIDES[preview.side].ink }}>{SIDES[preview.side].full}</b>, and everything is as you left it.
+              </p>
+            ) : (
+              <p>
+                {preview.host ? <b>{preview.host}</b> : "Your opponent"} invites you to fight on <b>{sc.name}</b>. You lead the{" "}
+                <b style={{ color: SIDES[preview.side].ink }}>{SIDES[preview.side].full}</b>.
+              </p>
+            )}
             <NameField name={name} setName={setName} />
             <p className="md-muted md-note">
               {CLOCKS[preview.clock].name}: {CLOCKS[preview.clock].text} Control {sc.target} of {totalVp(sc)} VP to win.
             </p>
             <button className="md-btn md-primary md-block" disabled={busy} onClick={onAccept}>
-              {busy ? "Joining…" : "Accept and play"}
+              {busy ? "Joining…" : preview.rejoin ? "Take my seat back" : "Accept and play"}
             </button>
             {link && !isStandalone() && <AppHint url={link} />}
           </>
@@ -337,7 +412,7 @@ export function JoinScreen({
  * the browser, never in the installed app, so this is the way into the app.
  * It takes a seat link too (see SeatLink).
  */
-export function JoinBox({ onLink }: { onLink: (code: LinkCode) => void }) {
+export function JoinBox({ onLink, title = "Join a battle" }: { onLink: (code: LinkCode) => void; title?: string | null }) {
   const [text, setText] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
   const fieldRef = React.useRef<HTMLInputElement>(null);
@@ -370,7 +445,7 @@ export function JoinBox({ onLink }: { onLink: (code: LinkCode) => void }) {
   };
   return (
     <div className="md-join">
-      <h3>Join a battle</h3>
+      {title && <h3>{title}</h3>}
       {isStandalone() && <p className="md-muted md-note">Links you tap open in your browser, not in this app. To play here, copy the invite link from the message and paste it below.</p>}
       <form
         onSubmit={(e) => {

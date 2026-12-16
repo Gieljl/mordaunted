@@ -12,7 +12,8 @@
 //   POST /games/status               { games: [{ id, token }] } → { games: [summary | { id, error }] }
 //                                    the state of all of a player's battles in one request
 //   GET  /games/:id/invite/:key      what the invite is for (and who sent it), before accepting it
-//   POST /games/:id/join             { invite, name } → { token, side, view }
+//   POST /games/:id/join             { invite, name } → { token, side, view } (also for a reopened seat)
+//   POST /games/:id/reopen           → { invite }: a one-time link that lets the opponent back into their seat
 //   GET  /games/:id/summary          → summary
 //   GET  /games/:id/history          → { version, steps }: every earlier position, as this player saw it
 //   GET  /games/:id                  → view
@@ -44,6 +45,7 @@ import {
   expired,
   invitePreview,
   joinMatch,
+  reopenSeat,
   nextAlarm,
   notice,
   resign,
@@ -306,7 +308,17 @@ export class GameRoom extends DurableObject<Env> {
       if (parts[0] === "join" && req.method === "POST") {
         const { invite, name } = await body<{ invite: string; name?: string }>(req);
         const token = randomId(24);
+        const back = m.reopened ?? null;
         const side = joinMatch(m, invite, token, now, name);
+        if (back !== null) {
+          // The lost device lets go of the seat: its live connection closes.
+          for (const ws of this.ctx.getWebSockets(String(side))) ws.close(4001, "This seat was taken on another device.");
+          await this.changed(m, m.state, side, {
+            title: `${m.names[side] ?? "Your opponent"} is back`,
+            body: `${callOf(m, side)} took their seat again. The battle goes on.`,
+          });
+          return json({ token, side, view: viewOf(m, side) });
+        }
         await this.changed(m, m.state, side, {
           title: `${m.names[side] ?? "Your opponent"} has joined`,
           body: `The battle begins: ${callOf(m, side)} accepted your invite. Place your bid.`,
@@ -337,6 +349,11 @@ export class GameRoom extends DurableObject<Env> {
         act(m, side, action, now);
         await this.changed(m, before, side);
         return json(viewOf(m, side));
+      }
+      if (parts[0] === "reopen" && req.method === "POST") {
+        const invite = reopenSeat(m, side, randomId(12), now);
+        await this.save(m);
+        return json({ invite });
       }
       if (parts[0] === "resign" && req.method === "POST") {
         resign(m, side, now);

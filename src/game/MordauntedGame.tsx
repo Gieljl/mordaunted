@@ -92,7 +92,7 @@ import {
 } from "./online";
 import { FeedbackForm, FeedbackIcon } from "./Feedback";
 import { ChatPanel, chatName } from "./Chat";
-import { JoinBox, JoinScreen, Lobby, OnlineList, OnlineOptions, PushSwitch, SeatLink, SeatScreen } from "./OnlineScreens";
+import { JoinBox, JoinScreen, Lobby, OnlineList, OnlineOptions, PushSwitch, ReopenSeat, SeatLink, SeatScreen } from "./OnlineScreens";
 import { BookIcon, ButtonGuide, GearIcon, SettingsPanel, View } from "./Settings";
 import { DiceLesson, RollLesson, Rules } from "./Rulebook";
 import { useAudioUnlock, useBattleMusic, useEndSound, useEventSounds, useRoundCues } from "./battleSound";
@@ -876,7 +876,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const [inspect, setInspect] = React.useState<number | null>(null);
   const [drawer, setDrawer] = React.useState(false);
   const [menu, setMenu] = React.useState(false);
-  const [dialog, setDialog] = React.useState<null | "rules" | "settings" | "guide" | "tutorial" | "new" | "init" | "resign" | "notify" | "move" | "battles" | "feedback" | { pinned: Side }>(
+  const [dialog, setDialog] = React.useState<null | "rules" | "settings" | "guide" | "tutorial" | "new" | "init" | "resign" | "notify" | "move" | "battles" | "feedback" | "reopen" | "open" | { pinned: Side }>(
     open.askTutorial ? "tutorial" : null,
   );
   // The tutorial link (or shared text without an invite) has done its work: a reload shows the game as it is.
@@ -1360,7 +1360,38 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       )}
       {dialog === "settings" && (
         <Modal title="Settings" onClose={() => setDialog(null)}>
-          <SettingsPanel view={view} setView={setView} held={viewHeld} onGuide={() => setDialog("guide")} />
+          <SettingsPanel
+            view={view}
+            setView={setView}
+            held={viewHeld}
+            onGuide={() => setDialog("guide")}
+            onOpenBattle={onlineAvailable ? () => setDialog("open") : undefined}
+            onReopen={net?.view.status === "playing" ? () => setDialog("reopen") : undefined}
+          />
+        </Modal>
+      )}
+      {dialog === "open" && (
+        <Modal title="Open a battle in progress" onClose={() => setDialog(null)}>
+          <p className="md-muted">
+            Paste the link to a battle you lost on this device: your own seat link from another device, or the link your opponent made to let you back in.
+          </p>
+          <JoinBox
+            title={null}
+            onLink={(code) => {
+              setDialog(null);
+              setMenu(false);
+              if (net) leaveOnline();
+              openLink(code);
+            }}
+          />
+          <p className="md-muted md-note">
+            Lost the link too? Ask your opponent to open <i>Settings → Let your opponent back in</i> in your battle and send you the link. Without a link the battle cannot be found: there are no accounts.
+          </p>
+        </Modal>
+      )}
+      {dialog === "reopen" && net && net.view.status === "playing" && (
+        <Modal title="Let your opponent back in" onClose={() => setDialog(null)}>
+          <ReopenSeat entry={net.entry} view={net.view} />
         </Modal>
       )}
       {dialog === "guide" && (
@@ -1954,10 +1985,16 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
                 <button onClick={leaveOnline}>Back to the menu</button>
                 <button onClick={() => setDialog("notify")}>Notifications</button>
                 <button onClick={() => setDialog("move")}>{isStandalone() ? "Play on another device" : "Play in the app or on another device"}</button>
+                {net.view.status === "playing" && <button onClick={() => setDialog("reopen")}>Let your opponent back in</button>}
                 {net.view.status === "playing" && <button onClick={() => setDialog("resign")}>Yield the field (resign)</button>}
               </>
             ) : (
               <button onClick={() => setDialog("new")}>{saved?.tutorial ? "End the tutorial battle" : "End this battle"}</button>
+            )}
+            {onlineAvailable && (
+              <button className="md-menu-quiet" onClick={() => setDialog("open")}>
+                Open a battle in progress
+              </button>
             )}
           </div>
         )}
@@ -1984,7 +2021,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             })}
             <span className="md-muted">
               {net.view.names?.[foe] ? `vs ${net.view.names[foe]} · ` : ""}
-              {CLOCKS[net.view.clock].name} · {link === "live" ? "● live" : link === "connecting" ? "connecting…" : "offline, retrying…"}
+              {CLOCKS[net.view.clock].name} · {link === "live" ? "● live" : link === "connecting" ? "connecting…" : link === "taken" ? "your seat is now on another device" : "offline, retrying…"}
             </span>
           </div>
         )}

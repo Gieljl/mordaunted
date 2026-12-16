@@ -57,7 +57,23 @@ function Volume({ label, value, disabled, set }: { label: string; value: number;
 }
 
 /** The settings: player view, music and sound effects. */
-export function SettingsPanel({ view, setView, onGuide, held }: { view: View; setView: (v: View) => void; onGuide?: () => void; held?: boolean }) {
+export function SettingsPanel({
+  view,
+  setView,
+  onGuide,
+  held,
+  onOpenBattle,
+  onReopen,
+}: {
+  view: View;
+  setView: (v: View) => void;
+  onGuide?: () => void;
+  held?: boolean;
+  /** Paste a link to a battle in progress: a seat link, or a link the opponent made to let this player back in. */
+  onOpenBattle?: () => void;
+  /** In an online battle: a link that lets the opponent back into their seat. */
+  onReopen?: () => void;
+}) {
   const s = useSoundSettings();
   return (
     <div className="md-settings">
@@ -124,6 +140,27 @@ export function SettingsPanel({ view, setView, onGuide, held }: { view: View; se
           <button className="md-btn" onClick={onGuide}>
             Show the button guide
           </button>
+        </section>
+      )}
+      {(onOpenBattle || onReopen) && (
+        <section>
+          <h3>Online battles</h3>
+          {onReopen && (
+            <>
+              <p className="md-muted">Did your opponent lose this battle, with a new phone or by reinstalling the app? Share a link that brings them back.</p>
+              <button className="md-btn" onClick={onReopen}>
+                Let your opponent back in
+              </button>
+            </>
+          )}
+          {onOpenBattle && (
+            <>
+              <p className="md-muted">Lost a battle on this device? Paste its link: your own seat link, or one your opponent shared to let you back in.</p>
+              <button className="md-btn" onClick={onOpenBattle}>
+                Open a battle in progress
+              </button>
+            </>
+          )}
         </section>
       )}
     </div>
