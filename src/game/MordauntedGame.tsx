@@ -25,6 +25,7 @@ import {
   Scenario,
   DIE,
   SCENARIOS,
+  MAP_GROUPS,
   SIDES,
   Side,
   TERRAIN,
@@ -598,12 +599,21 @@ function BattlefieldPicker({ scenario, setScenario }: { scenario: string; setSce
         Battlefield
       </label>
       <select id={id} className="md-select" value={scenario} onChange={(e) => setScenario(e.target.value)}>
-        {SCENARIOS.map((s) => (
-          <option key={s.id} value={s.id}>
-            {s.name}
-          </option>
+        {MAP_GROUPS.map((g) => (
+          <optgroup key={g.status} label={g.label}>
+            {SCENARIOS.filter((s) => s.status === g.status).map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </optgroup>
         ))}
       </select>
+      {sc.status === "beta" && (
+        <p className="md-field-note">
+          <span className="md-beta">Beta</span> {MAP_GROUPS.find((g) => g.status === "beta")!.note}
+        </p>
+      )}
       <div className="md-map-preview" aria-hidden="true">
         <MapView state={preview} scenario={sc} targets={[]} targetKind={null} chosenHex={null} focusHex={null} inspectHex={null} onHexTap={() => undefined} />
       </div>
@@ -672,7 +682,7 @@ function Setup({
   now: number;
   initialMode: Mode;
 }) {
-  const [scenario, setScenario] = React.useState(SCENARIOS[0].id);
+  const [scenario, setScenario] = React.useState(() => (SCENARIOS.find((s) => s.status === "tested") ?? SCENARIOS[0]).id);
   const [area, setArea] = React.useState<Area>(initialMode === "online" && onlineAvailable ? "online" : "skirmish");
   const [opponent, setOpponent] = React.useState<"ai" | "hotseat">(initialMode === "hotseat" ? "hotseat" : "ai");
   const [clock, setClock] = React.useState<Clock>("realtime");
