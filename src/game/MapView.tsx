@@ -403,6 +403,15 @@ interface View {
   k: number;
 }
 
+/** Along each axis the map keeps covering this part of its box, however far it is pulled aside. */
+const KEEP = 0.4;
+/** A swiped map glides on, slowing down by a factor e every this many ms, */
+const GLIDE_MS = 325;
+/** until it is slower than this (px per ms); never thrown faster than GLIDE_MAX. */
+const GLIDE_MIN = 0.05;
+const GLIDE_MAX = 4;
+const reduceMotion = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
 const NO_TARGETS: number[] = [];
 
 /**
@@ -580,12 +589,25 @@ export const MapView = React.memo(function MapView(props: MapProps) {
   const box = React.useRef({ w: 1, h: 1 });
   const frame = React.useRef(0);
   const settle = React.useRef(0);
-  const [zoomed, setZoomed] = React.useState(false);
+  /** The map is shown whole, as at the start: "Show the whole map" has nothing to do. */
+  const [whole, setWhole] = React.useState(true);
   const pointers = React.useRef(new Map<number, { x: number; y: number }>());
+  /** Where the first finger came down, how far it has gone, and whether it drags the map yet. */
+  const down = React.useRef({ x: 0, y: 0 });
+  const travel = React.useRef(0);
   const dragged = React.useRef(false);
-  const moved = React.useRef(0);
+  /** This touch stopped a gliding map: it is not a tap on a hex. */
+  const caught = React.useRef(false);
+  /** The last moments of a one-finger drag, to throw the map on with when the finger lets go. */
+  const trail = React.useRef<{ t: number; x: number; y: number }[]>([]);
+  const glide = React.useRef(0);
 
-  /** Keep the map in view: its edges may not come inside the box (a map smaller than the box stays centred). */
+  /**
+   * Keep part of the map in view, but let it go well past the edges of the box,
+   * so that any part of it can be pulled out from under the buttons and panels
+   * laid over it: along each axis the map keeps covering 40% of the box (or all
+   * of itself, while it is smaller than that).
+   */
   const clamp = React.useCallback(
     (v: View): View => {
       const { w, h } = box.current;
@@ -595,9 +617,11 @@ export const MapView = React.memo(function MapView(props: MapProps) {
       const [mw, mh] = [W * fit, H * fit];
       const [ox, oy] = [(w - mw) / 2, (h - mh) / 2];
       const along = (pos: number, size: number, map: number, margin: number) => {
-        const edge = pos + k * margin;
-        const fixed = k * map <= size ? (size - k * map) / 2 : Math.min(0, Math.max(size - k * map, edge));
-        return fixed - k * margin;
+        const length = k * map;
+        const keep = Math.min(length, KEEP * size);
+        // The drawing's near edge on screen, between "only `keep` of it left at the near side" and "at the far side".
+        const edge = Math.min(size - keep, Math.max(keep - length, pos + k * margin));
+        return edge - k * margin;
       };
       return { k, x: along(v.x, w, mw, ox), y: along(v.y, h, mh, oy) };
     },
@@ -611,7 +635,7 @@ export const MapView = React.memo(function MapView(props: MapProps) {
     const v = view.current;
     const stretch = v.k / drawn.current;
     svg.style.transform = `translate(${v.x.toFixed(1)}px, ${v.y.toFixed(1)}px)${Math.abs(stretch - 1) > 1e-4 ? ` scale(${stretch.toFixed(4)})` : ""}`;
-    setZoomed(v.k > 1.001);
+    setWhole(v.k <= 1.001 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1);
   }, []);
 
   /** Draw the map again at the zoom it has now. */
@@ -637,6 +661,40 @@ export const MapView = React.memo(function MapView(props: MapProps) {
     [clamp, place, sharpen],
   );
 
+  /** Stop the map gliding; says whether it was. */
+  const stopGlide = React.useCallback(() => {
+    if (!glide.current) return false;
+    cancelAnimationFrame(glide.current);
+    glide.current = 0;
+    return true;
+  }, []);
+
+  /** Let the map glide on after a quick swipe (speed in px per ms), slowing down, until it stops or meets its limits. */
+  const glideOn = React.useCallback(
+    (vx: number, vy: number) => {
+      let last = performance.now();
+      const step = (now: number) => {
+        const dt = Math.min(64, Math.max(0, now - last));
+        last = now;
+        const v = view.current;
+        const want = { k: v.k, x: v.x + vx * dt, y: v.y + vy * dt };
+        const got = clamp(want);
+        // Up against a limit, the map stops along that axis and slides on along the other.
+        if (Math.abs(got.x - want.x) > 0.01) vx = 0;
+        if (Math.abs(got.y - want.y) > 0.01) vy = 0;
+        view.current = got;
+        cancelAnimationFrame(frame.current);
+        place();
+        const slow = Math.exp(-dt / GLIDE_MS);
+        vx *= slow;
+        vy *= slow;
+        glide.current = Math.hypot(vx, vy) > GLIDE_MIN ? requestAnimationFrame(step) : 0;
+      };
+      glide.current = requestAnimationFrame(step);
+    },
+    [clamp, place],
+  );
+
   // The box changes size with the screen, the coach and the panels: keep the map placed.
   React.useEffect(() => {
     const el = boxRef.current!;
@@ -650,6 +708,7 @@ export const MapView = React.memo(function MapView(props: MapProps) {
     return () => {
       ro.disconnect();
       cancelAnimationFrame(frame.current);
+      cancelAnimationFrame(glide.current);
       window.clearTimeout(settle.current);
     };
   }, [setView]);
@@ -673,39 +732,58 @@ export const MapView = React.memo(function MapView(props: MapProps) {
     const el = boxRef.current!;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
+      stopGlide();
       const p = inBox(e.clientX, e.clientY);
-      zoomAt(p.x, p.y, e.deltaY < 0 ? 1.2 : 1 / 1.2);
+      // Zoom as far as the wheel turns: a notch of a mouse wheel (about 100 px) zooms by about 1.2, a touchpad
+      // in many small steps, and a pinch on a touchpad (a wheel with Ctrl held, in most browsers) as the fingers do.
+      const px = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? box.current.h : 1);
+      const factor = Math.exp(-px * (e.ctrlKey ? 0.01 : 0.0018));
+      zoomAt(p.x, p.y, Math.min(2, Math.max(0.5, factor)));
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-  }, [zoomAt]);
+  }, [zoomAt, stopGlide]);
 
   const onPointerDown = (e: React.PointerEvent) => {
+    const stopped = stopGlide();
     if (pointers.current.size === 0) {
       dragged.current = false;
-      moved.current = 0;
+      caught.current = stopped;
+      travel.current = 0;
+      down.current = { x: e.clientX, y: e.clientY };
     }
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    trail.current = pointers.current.size === 1 ? [{ t: e.timeStamp, x: e.clientX, y: e.clientY }] : [];
   };
   const onPointerMove = (e: React.PointerEvent) => {
     const prev = pointers.current.get(e.pointerId);
     if (!prev) return;
     const all = pointers.current;
     if (all.size === 1) {
-      const dx = e.clientX - prev.x;
-      const dy = e.clientY - prev.y;
-      moved.current += Math.abs(dx) + Math.abs(dy);
-      if (moved.current > 8 && !dragged.current) {
-        dragged.current = true;
-        // From here on the drag belongs to the map: the browser no longer looks up the shape under the finger.
-        // (Not before: a tap must still reach the tile it lands on.)
-        try {
-          (e.currentTarget as Element).setPointerCapture(e.pointerId);
-        } catch {
-          /* the pointer is already gone */
+      let dx = e.clientX - prev.x;
+      let dy = e.clientY - prev.y;
+      if (!dragged.current) {
+        travel.current += Math.abs(dx) + Math.abs(dy);
+        if (travel.current > 8) {
+          dragged.current = true;
+          // The map catches up with the finger: it moves the whole way from where the finger came down.
+          dx = e.clientX - down.current.x;
+          dy = e.clientY - down.current.y;
+          // From here on the drag belongs to the map: the browser no longer looks up the shape under the finger.
+          // (Not before: a tap must still reach the tile it lands on.)
+          try {
+            (e.currentTarget as Element).setPointerCapture(e.pointerId);
+          } catch {
+            /* the pointer is already gone */
+          }
         }
       }
-      if (dragged.current) setView((v) => ({ ...v, x: v.x + dx, y: v.y + dy }));
+      if (dragged.current) {
+        setView((v) => ({ ...v, x: v.x + dx, y: v.y + dy }));
+        const t = trail.current;
+        t.push({ t: e.timeStamp, x: e.clientX, y: e.clientY });
+        while (t.length > 2 && e.timeStamp - t[0].t > 150) t.shift();
+      }
     } else if (all.size === 2) {
       dragged.current = true;
       const [a, b] = [...all.entries()].map(([id, p]) => ({ id, ...p }));
@@ -720,11 +798,28 @@ export const MapView = React.memo(function MapView(props: MapProps) {
     all.set(e.pointerId, { x: e.clientX, y: e.clientY });
   };
   const onPointerEnd = (e: React.PointerEvent) => {
-    pointers.current.delete(e.pointerId);
+    const all = pointers.current;
+    if (!all.has(e.pointerId)) return;
+    const lastFinger = all.size === 1;
+    all.delete(e.pointerId);
+    const t = trail.current;
+    trail.current = [];
+    // A swipe throws the map: it glides on at the speed of the last tenth of a second of the drag.
+    if (!lastFinger || !dragged.current || e.type !== "pointerup" || reduceMotion()) return;
+    t.push({ t: e.timeStamp, x: e.clientX, y: e.clientY });
+    const recent = t.filter((s) => e.timeStamp - s.t <= 100);
+    const [a, b] = [recent[0], recent[recent.length - 1]];
+    if (recent.length < 2 || b.t - a.t < 8) return;
+    let vx = (b.x - a.x) / (b.t - a.t);
+    let vy = (b.y - a.y) / (b.t - a.t);
+    const speed = Math.hypot(vx, vy);
+    if (speed <= GLIDE_MIN) return;
+    if (speed > GLIDE_MAX) [vx, vy] = [(vx * GLIDE_MAX) / speed, (vy * GLIDE_MAX) / speed];
+    glideOn(vx, vy);
   };
 
   const onClick = (e: React.MouseEvent) => {
-    if (dragged.current) return;
+    if (dragged.current || caught.current) return;
     const tile = (e.target as Element).closest?.("[data-hex]");
     if (tile) tapRef.current(Number(tile.getAttribute("data-hex")));
   };
@@ -777,9 +872,9 @@ export const MapView = React.memo(function MapView(props: MapProps) {
         <Tokens state={state} sc={sc} layouts={layouts} byHex={byHex} />
       </svg>
       <div className="md-zoom" data-tut="zoom">
-        <button onClick={() => zoomAt(centre().x, centre().y, 1.4)} aria-label="Zoom in" title="Zoom in">+</button>
-        <button onClick={() => zoomAt(centre().x, centre().y, 1 / 1.4)} aria-label="Zoom out" title="Zoom out">−</button>
-        <button onClick={() => setView(() => ({ x: 0, y: 0, k: 1 }))} aria-label="Show whole map" title="Show the whole map" disabled={!zoomed}>
+        <button onClick={() => (stopGlide(), zoomAt(centre().x, centre().y, 1.4))} aria-label="Zoom in" title="Zoom in">+</button>
+        <button onClick={() => (stopGlide(), zoomAt(centre().x, centre().y, 1 / 1.4))} aria-label="Zoom out" title="Zoom out">−</button>
+        <button onClick={() => (stopGlide(), setView(() => ({ x: 0, y: 0, k: 1 })))} aria-label="Show whole map" title="Show the whole map" disabled={whole}>
           ⤢
         </button>
       </div>

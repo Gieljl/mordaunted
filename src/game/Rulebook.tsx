@@ -33,6 +33,7 @@ import {
   totalVp,
 } from "./engine/data";
 import { isHit } from "./engine/engine";
+import { DefenceSum, Dice, DieFaces } from "./Dice";
 import { ActChip, ActIcon, ActIconKind, GlyphShape } from "./Glyph";
 import { HexTile, TokenArt } from "./MapView";
 import { ButtonGuide } from "./Settings";
@@ -229,48 +230,6 @@ function TokenGuide() {
 
 // ------------------------------------------------------------ attacks
 
-/** Armour + cover + distance = the number each die needs, in the shapes of the map. */
-function DefenceSum({ armour, cover, dist, terrain = "cover" }: { armour: number; cover: number; dist: number; terrain?: string }) {
-  const need = armour + cover + dist;
-  return (
-    <div className="md-sum" role="img" aria-label={`Armour ${armour} plus cover ${cover} plus distance ${dist}: ${need} needed`}>
-      <span className="md-sum-term">
-        <span className="md-shieldbox">{armour}</span>
-        <small>armour</small>
-      </span>
-      <span className="md-sum-op">+</span>
-      <span className="md-sum-term">
-        <span className="md-shieldbox md-coverbox">{cover}</span>
-        <small>{terrain}</small>
-      </span>
-      <span className="md-sum-op">+</span>
-      <span className="md-sum-term">
-        <span className="md-hexbox">{dist}</span>
-        <small>distance</small>
-      </span>
-      <span className="md-sum-op">=</span>
-      <span className="md-sum-term">
-        <span className="md-needbox">{need}+</span>
-        <small>needed</small>
-      </span>
-    </div>
-  );
-}
-
-/** The ten faces of a d10, the ones that hit in red. */
-function DieFaces({ need }: { need: number }) {
-  const hits = Array.from({ length: DIE }, (_, r) => r).filter((r) => isHit(r, need));
-  return (
-    <div className="md-faces" role="img" aria-label={`With ${need} needed, these faces hit: ${hits.join(", ")}`}>
-      {Array.from({ length: DIE }, (_, r) => (
-        <i key={r} className={isHit(r, need) ? "md-die md-die-hit" : "md-die"}>
-          {r}
-        </i>
-      ))}
-    </div>
-  );
-}
-
 /** The example attack: three hexes in a row, the attacker, the target in a forest, and the dice. */
 function AttackGuide() {
   const hw = Math.sqrt(3) * 40;
@@ -338,13 +297,7 @@ function AttackGuide() {
           <div>
             <b className="md-step-title">Result</b>
             <div className="md-roll">
-              <span className="md-dice">
-                {rolls.map((r, i) => (
-                  <i key={i} className={isHit(r, need) ? "md-die md-die-hit" : "md-die"}>
-                    {r}
-                  </i>
-                ))}
-              </span>
+              <Dice rolls={rolls} need={need} />
               <span>
                 The {rolls.find((r) => isHit(r, need))} hits: {target} loses one card.
               </span>
@@ -430,13 +383,7 @@ export function RollLesson({ rolls, need, result }: { rolls: number[]; need: num
   const [verdict, after] = ROLL_OUTCOME[result];
   return (
     <div className="md-lesson md-roll">
-      <span className="md-dice">
-        {rolls.map((r, i) => (
-          <i key={i} className={isHit(r, need) ? "md-die md-die-hit" : "md-die"}>
-            {r}
-          </i>
-        ))}
-      </span>
+      <Dice rolls={rolls} need={need} />
       <span>
         Needed {need}+ or a 0: <b>{verdict}</b>. {after}
       </span>

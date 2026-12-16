@@ -18,6 +18,7 @@ import {
   STATIC_TOTAL,
   totalVp,
   CardType,
+  Scenario,
   DIE,
   SCENARIOS,
   SIDES,
@@ -51,7 +52,8 @@ import {
   unitOf,
 } from "./engine/engine";
 import { aiAction } from "./engine/ai";
-import { ActChip, CardIcon, DieIcon, FactionMark, Glyph, MordauntedLogo, PennantIcon, AnalyseIcon, ChatIcon, ClockIcon, LogIcon } from "./Glyph";
+import { ActChip, ActIcon, CardIcon, DieIcon, FactionMark, Glyph, MordauntedLogo, PennantIcon, AnalyseIcon, ChatIcon, ClockIcon, LogIcon } from "./Glyph";
+import { DefenceSum, DieFaces } from "./Dice";
 import { MapView } from "./MapView";
 import { TUTORIAL, TutorialStep, cardTypeOf, newTutorialGame } from "./tutorial";
 import { Spotlight } from "./Spotlight";
@@ -290,6 +292,7 @@ function CardInfo({ type, side }: { type: CardType; side: Side }) {
         {def.actions.map((a) => (
           <React.Fragment key={a.id}>
             <dt>
+              <ActIcon act={a.id} size={18} />
               {a.name} <ActChip spec={a} />
             </dt>
             <dd>{a.text}</dd>
@@ -380,8 +383,11 @@ const LogList = React.memo(function LogList({ game }: { game: GameState }) {
   );
 });
 
-/** One attack: the d10s tumble for a moment, then show their result. */
-function AttackRow({ ev }: { ev: Extract<GameEvent, { kind: "attack" }> }) {
+/**
+ * One attack, drawn as in the rulebook: the defence (armour + cover + distance =
+ * the number each die needs), then the d10s tumble for a moment and show which hit.
+ */
+function AttackRow({ ev, sc }: { ev: Extract<GameEvent, { kind: "attack" }>; sc: Scenario }) {
   const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const [rolling, setRolling] = React.useState(!reduce);
   const [faces, setFaces] = React.useState(() => ev.rolls.map(() => Math.floor(Math.random() * DIE)));
@@ -395,16 +401,33 @@ function AttackRow({ ev }: { ev: Extract<GameEvent, { kind: "attack" }> }) {
     };
   }, [rolling, ev.rolls]);
   const label = { miss: "Miss", hit: "Hit: card removed", eliminated: "Hit: unit off the board", cover: "Hit: takes cover" }[ev.result];
+  const ground = sc.terrain[ev.to];
+  const armour = ARMOR[ev.target];
+  const cover = ground ? TERRAIN[ground].cover : 0;
+  const dist = distance(sc, ev.from, ev.to);
+  // The parts as the engine added them up; should a battle from an older version differ, only the total is shown.
+  const parts = !!ground && armour + cover + dist === ev.need;
   return (
     <>
-      <span>
-        <b style={{ color: SIDES[ev.side].ink }}>{SIDES[ev.side].name} {cardDef(ev.unit, ev.side).name}</b>: {actName(ev.unit, ev.suppress ? "suppress" : "shoot", ev.side)} at {cardDef(ev.target, other(ev.side)).name}
+      <span className="md-banner-act">
+        <ActIcon act={ev.suppress ? "suppress" : "shoot"} size={17} />
+        <span>
+          <b style={{ color: SIDES[ev.side].ink }}>{SIDES[ev.side].name} {cardDef(ev.unit, ev.side).name}</b>: {actName(ev.unit, ev.suppress ? "suppress" : "shoot", ev.side)} at {cardDef(ev.target, other(ev.side)).name}
+        </span>
       </span>
-      <span className="md-dice" aria-label={rolling ? "Rolling" : `Rolled ${ev.rolls.join(", ")}`}>
-        {(rolling ? faces : ev.rolls).map((r, i) => (
-          <i key={i} className={rolling ? "md-die md-die-rolling" : isHit(r, ev.need) ? "md-die md-die-hit" : "md-die"}>{r}</i>
-        ))}
-        <span className="md-muted">need {ev.need}+ or 0</span>
+      <span className="md-banner-roll">
+        {parts ? (
+          <DefenceSum mini armour={armour} cover={cover} dist={dist} terrain={TERRAIN[ground!].name.toLowerCase()} />
+        ) : (
+          <span className="md-needbox" title={`${ev.need} or more needed, or a 0`}>
+            {ev.need}+
+          </span>
+        )}
+        <span className="md-dice" aria-label={rolling ? "Rolling" : `Rolled ${ev.rolls.join(", ")}`}>
+          {(rolling ? faces : ev.rolls).map((r, i) => (
+            <i key={i} className={rolling ? "md-die md-die-rolling" : isHit(r, ev.need) ? "md-die md-die-hit" : "md-die"}>{r}</i>
+          ))}
+        </span>
       </span>
       <b className={rolling ? "md-muted" : ev.result === "miss" ? "md-miss" : "md-hit"}>{rolling ? "Rolling…" : label}</b>
     </>
@@ -1543,7 +1566,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     .map((ev) => {
       let row: React.ReactNode = null;
       if (ev.kind === "attack") {
-        row = <AttackRow ev={ev} />;
+        row = <AttackRow ev={ev} sc={sc} />;
       } else if (ev.kind === "bid") {
         const you = ev.winner === viewer && !inReplay && mode === "ai";
         row = (
@@ -1639,22 +1662,29 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         const choices = targetsAt(chosenHex);
         const target = choices.find((u) => u.id === chosenTarget) ?? choices[0];
         const o = attackOdds(game, actor, target, pendingAct as "shoot" | "suppress");
+        const ground = TERRAIN[sc.terrain[target.hex]!].name.toLowerCase();
+        const aim = pendingAct === "suppress" ? "drive it into cover" : "hit";
         detail = (
           <>
-            {easy ? (
-              <span>
-                Target <b>{cardDef(target.id, foe).name}</b>: {o.dice} d10, need <b>{o.need}+</b> or a 0 · <b>{pct(o.chance)}</b> to {pendingAct === "suppress" ? "drive it into cover" : "hit"}
-                <span className="md-muted"> (armour {o.armor} + cover {o.cover} + distance {o.dist})</span>
-              </span>
-            ) : (
-              <>
-                <b>{cardDef(target.id, foe).name}</b> · {o.dice} <DieIcon /> need <b>{o.need}+</b> · <b>{pct(o.chance)}</b>
-                <span className="md-muted" title="Defence: armour + cover + distance. A 0 always hits.">
-                  {" "}
-                  ({o.armor}+{o.cover}+{o.dist})
+            <span>
+              at <b>{cardDef(target.id, foe).name}</b>
+            </span>
+            {/* The defence as the rulebook draws it: armour + cover + distance = the number each die needs. */}
+            <span className={easy ? "md-odds md-odds-long" : "md-odds"}>
+              <DefenceSum armour={o.armor} cover={o.cover} dist={o.dist} terrain={ground} mini={!easy} />
+              {easy ? (
+                <span className="md-odds-roll">
+                  <DieFaces need={o.need} />
+                  <span>
+                    {o.dice} {o.dice === 1 ? "die" : "dice"}, each hits on a red face · <b>{pct(o.chance)}</b> to {aim}
+                  </span>
                 </span>
-              </>
-            )}
+              ) : (
+                <span className="md-odds-roll" title={`${o.dice} d10: ${pct(o.chance)} to ${aim}`}>
+                  {o.dice} <DieIcon /> · <b>{pct(o.chance)}</b>
+                </span>
+              )}
+            </span>
             {choices.length > 1 && (
               <span className="md-unit-pick">
                 {choices.map((u) => (
@@ -1697,7 +1727,11 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       body = (
         <div className="md-confirm">
           <p>
-            <b className="md-confirm-act">{pending.spec.name}</b> {detail}
+            <b className="md-confirm-act">
+              <ActIcon act={pending.act} size={20} />
+              {pending.spec.name}
+            </b>{" "}
+            {detail}
           </p>
           <div className="md-row">
             <button className="md-btn" onClick={clearChoice} title="Choose another action">Back</button>
@@ -1749,6 +1783,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
                 onClick={() => pickOption(o)}
               >
                 <span className="md-opt-name">
+                  <ActIcon act={o.act} size={18} />
                   {o.spec.name}
                   <ActChip spec={o.spec} />
                 </span>

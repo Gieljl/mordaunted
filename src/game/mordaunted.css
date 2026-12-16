@@ -523,6 +523,25 @@
   justify-content: center;
   gap: 4px 10px;
 }
+.md-banner-act {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.md-banner-act svg {
+  color: var(--rubric);
+}
+.md-banner-roll {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 10px;
+}
+.md-banner-roll .md-dice {
+  padding-left: 10px;
+  border-left: 1px solid #6e5a3c66;
+}
 .md-banner-bid {
   display: inline-flex;
   align-items: center;
@@ -965,8 +984,44 @@
   font-size: 15.5px;
 }
 .md-confirm-act {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: var(--rubric);
   font: 700 21px var(--display);
+}
+.md-odds {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.md-odds-roll {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+/* beginner view: the sum with its names, then the faces that hit */
+.md-odds-long {
+  flex-basis: 100%;
+  align-items: flex-end;
+  margin-top: 2px;
+}
+.md-odds-long .md-sum {
+  margin: 0;
+}
+.md-odds-long .md-odds-roll {
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 14.5px;
+}
+.md-odds-long .md-faces {
+  flex: 0 1 260px;
+  gap: 2px;
+  margin: 0;
+}
+.md-odds-long .md-faces .md-die {
+  font-size: 12px;
 }
 .md-confirm .md-row {
   margin-top: 8px;
@@ -1048,6 +1103,7 @@
 }
 .md-info-acts dd {
   margin: 2px 0 0;
+  padding-left: 26px;
   padding-bottom: 8px;
   border-bottom: 1px dotted var(--faded);
 }
@@ -2522,6 +2578,36 @@ a.md-btn {
   color: var(--vellum);
   font: 800 14px var(--book);
   clip-path: polygon(50% 0, 100% 42%, 50% 100%, 0 42%);
+}
+/* the same sum on one small line: in the action panel and the banner over the map */
+.md-sum-mini {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 3px;
+  margin: 0;
+}
+.md-sum-mini .md-sum-term {
+  min-width: 0;
+}
+.md-sum-mini .md-sum-op {
+  padding: 0;
+  font-size: 14px;
+}
+.md-sum-mini .md-shieldbox {
+  width: 19px;
+  height: 22px;
+  padding-bottom: 3px;
+  font-size: 12px;
+}
+.md-sum-mini .md-hexbox {
+  width: 20px;
+  height: 22px;
+  font-size: 12px;
+}
+.md-sum-mini .md-needbox {
+  width: 32px;
+  height: 27px;
+  font-size: 12px;
 }
 /* all ten faces on one line, a little smaller on a narrow phone */
 .md-faces {
