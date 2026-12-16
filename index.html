@@ -2,6 +2,26 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // After an update, a page the phone kept from before can point at code files that are gone.
+      // Then load the page fresh, past the cache; at most once a minute, so a real outage cannot loop.
+      addEventListener(
+        "error",
+        function (e) {
+          var el = e.target;
+          if (!el || (el.tagName !== "SCRIPT" && el.tagName !== "LINK") || !/\/assets\//.test(el.src || el.href || "")) return;
+          try {
+            var last = Number(sessionStorage.getItem("mordaunted:fresh") || 0);
+            if (Date.now() - last < 60000) return;
+            sessionStorage.setItem("mordaunted:fresh", String(Date.now()));
+          } catch (_) {}
+          var q = new URLSearchParams(location.search);
+          q.set("fresh", String(Date.now()));
+          location.replace(location.pathname + "?" + q + location.hash);
+        },
+        true,
+      );
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#e6d6ad" />
     <meta name="description" content="Mordaunted: Elves and Men against the armies of the Shadow. A card-driven battle on a hex map, in your browser." />
