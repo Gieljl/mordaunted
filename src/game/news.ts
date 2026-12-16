@@ -19,12 +19,11 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
-    id: "2026-12-16c",
+    // Replaces 2026-12-16c, which gave wrong numbers: a new id, so it shows again to those who saw that one.
+    id: "2026-12-16d",
     title: "New armour",
     date: "16 December 2026",
-    items: [
-      "New armour: infantry and scouts 5, archers 4, the hero 6. Battles already under way use the new numbers too.",
-    ],
+    items: ["New armour: infantry 4, archers 4, scouts 5, the hero 6. Battles already under way use the new numbers too."],
   },
   {
     id: "2026-12-16b",
