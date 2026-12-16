@@ -1,5 +1,5 @@
 import * as React from "react";
-import { ARMOR, CARDS, SIDES, SQUAD_COLORS, Scenario, Side, TERRAIN, cardDef, colOf, mirrorHex, neighbors, rowOf } from "./engine/data";
+import { ARMOR, CARDS, SIDES, SQUAD_COLORS, Scenario, Side, TERRAIN, Terrain, UnitId, cardDef, colOf, mirrorHex, neighbors, rowOf } from "./engine/data";
 import { GameState, Unit, strength } from "./engine/engine";
 import { GlyphShape, PathMark, VELLUM } from "./Glyph";
 import { COVER_Y, HexLayout, PENNANT_Y, layoutHex } from "./hexLayout";
@@ -307,6 +307,83 @@ function CoverShield({ x, y, cover }: { x: number; y: number; cover: number }) {
   );
 }
 
+/**
+ * One hex tile as printed on the map, centred on x, y: the ground, its art
+ * and its cover shield. Anything drawn between the art and the shield (the
+ * stream) goes in as children. The rulebook draws its pictures with it too.
+ */
+export function HexTile({ terrain, x, y, children }: { terrain: Terrain; x: number; y: number; children?: React.ReactNode }) {
+  const ground = isRiver(terrain) ? "plains" : terrain;
+  const cover = TERRAIN[terrain].cover;
+  return (
+    <>
+      <polygon points={hexPoints(x, y, TILE)} className={`md-t-${ground}`} />
+      <TerrainArt terrain={ground} x={x} y={y} />
+      {children}
+      {cover > 0 && <CoverShield x={x} y={y} cover={cover} />}
+    </>
+  );
+}
+
+/**
+ * A unit token, centred on 0,0: a parchment counter with a rim in its side's
+ * colour (round for the Alliance, a tile with cut corners for the Shadow),
+ * the emblem, company letter and armour, and one dot per card.
+ */
+export function TokenArt({ side, id, cards, takingCover }: { side: Side; id: UnitId; cards: number; takingCover?: boolean }) {
+  const look = SIDES[side];
+  const squad = CARDS[id].squad;
+  return (
+    <>
+      {takingCover && <circle r="25" fill="none" stroke="#111" strokeWidth="5" strokeDasharray="5 5" />}
+      {takingCover && <circle r="25" fill="none" stroke="#ffd84a" strokeWidth="3" strokeDasharray="5 5" />}
+      {/* A plain shape below the counter is its shadow: much cheaper to draw than a filter. */}
+      {side === 0 ? (
+        <>
+          <circle cy="1.8" r={TOKEN_R + RIM / 2 + 0.5} fill="#241a10" fillOpacity="0.3" />
+          <circle r={TOKEN_R} fill={VELLUM} stroke={look.color} strokeWidth={RIM} />
+        </>
+      ) : (
+        <>
+          <path d={chamfer(TOKEN_H + RIM / 2 + 0.5, 5.4)} transform="translate(0 1.8)" fill="#241a10" fillOpacity="0.3" />
+          <path d={chamfer(TOKEN_H, 5)} fill={VELLUM} stroke={look.color} strokeWidth={RIM} strokeLinejoin="round" />
+        </>
+      )}
+      {/* The emblem on the top half; company letter and armour below. */}
+      <g transform="translate(-6.75 -11.35) scale(0.5625)" color={look.ink}>
+        <GlyphShape type={id} side={side} noTag />
+      </g>
+      {squad && (
+        <g>
+          <circle cx="-5" cy="7" r="3.9" fill={SQUAD_COLORS[squad]} />
+          <text x="-5" y="9.03" textAnchor="middle" className="md-tok-letter">
+            {squad}
+          </text>
+        </g>
+      )}
+      <g transform={`translate(${squad ? 5 : 0} 7)`} color={look.ink}>
+        <path d={ARMOUR_SHIELD} fill="none" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" />
+        <text y="1.74" textAnchor="middle" className="md-tok-armor" fill="currentColor">
+          {ARMOR[id]}
+        </text>
+      </g>
+      {/* One dot per card, just inside the bottom of the rim. */}
+      {cardDots(side, cards).map(([cx, cy], i) => (
+        <circle key={i} cx={cx} cy={cy} r="1.35" fill={look.color} />
+      ))}
+      {takingCover && (
+        <g>
+          <rect x="2" y="-29" width="36" height="12" rx="3" fill="#ffd84a" stroke="#111" />
+          <text x="20" y="-19.6" textAnchor="middle" className="md-pin">
+            COVER
+          </text>
+        </g>
+      )}
+      <title>{`${look.name} ${cardDef(id, side).name}`}</title>
+    </>
+  );
+}
+
 export interface MapProps {
   state: GameState;
   scenario: Scenario;
@@ -339,13 +416,11 @@ const Board = React.memo(function Board({ sc }: { sc: Scenario }) {
       {sc.terrain.map((terrain, hex) => {
         if (!terrain) return null;
         const { x, y } = hexCenter(sc, hex);
-        const cover = TERRAIN[terrain].cover;
         return (
           <g key={hex} data-hex={hex} className="md-hex">
-            <polygon points={hexPoints(x, y, TILE)} className={`md-t-${isRiver(terrain) ? "plains" : terrain}`} />
-            <TerrainArt terrain={isRiver(terrain) ? "plains" : terrain} x={x} y={y} />
-            {isRiver(terrain) && <Stream sc={sc} hex={hex} bridge={terrain === "bridge"} />}
-            {cover > 0 && <CoverShield x={x} y={y} cover={cover} />}
+            <HexTile terrain={terrain} x={x} y={y}>
+              {isRiver(terrain) && <Stream sc={sc} hex={hex} bridge={terrain === "bridge"} />}
+            </HexTile>
           </g>
         );
       })}
@@ -464,57 +539,9 @@ const Tokens = React.memo(function Tokens({ state, sc, layouts, byHex }: { state
           const at = layouts.get(u.hex)!.units[byHex.get(u.hex)!.indexOf(u)];
           const x = c.x + at.x;
           const y = c.y + at.y;
-          const n = strength(state, u.side, u.id);
-          const side = SIDES[u.side];
-          const squad = CARDS[u.id].squad;
           return (
             <g key={`${u.side}-${u.id}`} className="md-token" style={{ transform: `translate(${x}px, ${y}px) scale(${at.s})` }}>
-              {u.takingCover && <circle r="25" fill="none" stroke="#111" strokeWidth="5" strokeDasharray="5 5" />}
-              {u.takingCover && <circle r="25" fill="none" stroke="#ffd84a" strokeWidth="3" strokeDasharray="5 5" />}
-              {/* A parchment counter with a rim in the side's colour: round for the Alliance, a tile with cut corners for the Shadow.
-                  A plain shape below it is its shadow: much cheaper to draw than a filter. */}
-              {u.side === 0 ? (
-                <>
-                  <circle cy="1.8" r={TOKEN_R + RIM / 2 + 0.5} fill="#241a10" fillOpacity="0.3" />
-                  <circle r={TOKEN_R} fill={VELLUM} stroke={side.color} strokeWidth={RIM} />
-                </>
-              ) : (
-                <>
-                  <path d={chamfer(TOKEN_H + RIM / 2 + 0.5, 5.4)} transform="translate(0 1.8)" fill="#241a10" fillOpacity="0.3" />
-                  <path d={chamfer(TOKEN_H, 5)} fill={VELLUM} stroke={side.color} strokeWidth={RIM} strokeLinejoin="round" />
-                </>
-              )}
-              {/* The emblem on the top half; company letter and armour below. */}
-              <g transform="translate(-6.75 -11.35) scale(0.5625)" color={side.ink}>
-                <GlyphShape type={u.id} side={u.side} noTag />
-              </g>
-              {squad && (
-                <g>
-                  <circle cx="-5" cy="7" r="3.9" fill={SQUAD_COLORS[squad]} />
-                  <text x="-5" y="9.03" textAnchor="middle" className="md-tok-letter">
-                    {squad}
-                  </text>
-                </g>
-              )}
-              <g transform={`translate(${squad ? 5 : 0} 7)`} color={side.ink}>
-                <path d={ARMOUR_SHIELD} fill="none" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" />
-                <text y="1.74" textAnchor="middle" className="md-tok-armor" fill="currentColor">
-                  {ARMOR[u.id]}
-                </text>
-              </g>
-              {/* One dot per card, just inside the bottom of the rim. */}
-              {cardDots(u.side, n).map(([cx, cy], i) => (
-                <circle key={i} cx={cx} cy={cy} r="1.35" fill={side.color} />
-              ))}
-              {u.takingCover && (
-                <g>
-                  <rect x="2" y="-29" width="36" height="12" rx="3" fill="#ffd84a" stroke="#111" />
-                  <text x="20" y="-19.6" textAnchor="middle" className="md-pin">
-                    COVER
-                  </text>
-                </g>
-              )}
-              <title>{`${side.name} ${cardDef(u.id, u.side).name}`}</title>
+              <TokenArt side={u.side} id={u.id} cards={strength(state, u.side, u.id)} takingCover={u.takingCover} />
             </g>
           );
         })}

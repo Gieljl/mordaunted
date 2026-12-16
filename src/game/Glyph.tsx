@@ -1,5 +1,5 @@
 import * as React from "react";
-import { CARDS, CardType, SIDES, Side } from "./engine/data";
+import { ActionId, ActionSpec, CARDS, CardType, SIDES, Side } from "./engine/data";
 
 /**
  * Faction symbols drawn in a 24x24 box using currentColor. Each side has its
@@ -313,6 +313,176 @@ export function ChatIcon({ size = 20 }: { size?: number }) {
       <path d="M3.5 4.5h11v7.5H8l-3 2.5V12H3.5z" />
       <path d="M17 8.5h3.5V16H19v2.5L16 16h-5.5v-1.5" />
       <path d="M6.5 7.5h5M6.5 9.5h3" strokeWidth="1.3" />
+    </svg>
+  );
+}
+
+/** A small d10 for dice counts. */
+export const DieIcon = () => (
+  <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
+    <path d="M6 .8L11 4.6 6 11.2 1 4.6z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+    <path d="M1 4.6L6 6.4 11 4.6M6 6.4v4.8" fill="none" stroke="currentColor" strokeWidth="1" />
+  </svg>
+);
+/** A small card for card counts. */
+export const CardIcon = () => (
+  <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
+    <rect x="2.5" y="1" width="7" height="10" rx="1.2" fill="none" stroke="currentColor" strokeWidth="1.4" />
+  </svg>
+);
+/** A small hex for move distances. */
+export const HexIcon = () => (
+  <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
+    <path d="M6 .8l4.6 2.6v5.2L6 11.2 1.4 8.6V3.4z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+  </svg>
+);
+
+/** The one number worth showing next to an action's name: dice rolled, cards gained, or hexes moved. */
+export function ActChip({ spec }: { spec: ActionSpec }) {
+  let icon: React.ReactNode = null;
+  let n = 0;
+  let label = "";
+  if (spec.dice) {
+    icon = <DieIcon />;
+    n = spec.dice;
+    label = `${n} dice`;
+  } else if ((spec.id === "reinforce" || spec.id === "rally") && spec.n) {
+    icon = <CardIcon />;
+    n = spec.n;
+    label = `${n} cards`;
+  } else if ((spec.id === "move" || spec.id === "guide") && spec.n && spec.n > 1) {
+    icon = <HexIcon />;
+    n = spec.n;
+    label = `${n} hexes`;
+  }
+  if (!icon) return null;
+  return (
+    <span className="md-actchip" title={label} aria-label={label}>
+      {n}
+      {icon}
+    </span>
+  );
+}
+
+/** Every action, and the bid. */
+export type ActIconKind = ActionId | "bid";
+
+/** A card, 7 by 9.6, its top left corner at x, y. */
+const Card = ({ x, y }: { x: number; y: number }) => <rect x={x} y={y} width="7" height="9.6" rx="1.1" />;
+/** The squiggle of a Dread card, on a card at x, y. */
+const Dread = ({ x, y }: { x: number; y: number }) => <path d={`M${x + 1.3} ${y + 5.2}c.7-.9 1.5-.9 2.2 0s1.5.9 2.2 0`} strokeWidth="1.1" />;
+
+/** Line pictures of what each action does, in a 16 x 16 box. */
+const ACT_ICON: Record<ActIconKind, React.ReactNode> = {
+  // A dotted route that ends in an arrow.
+  move: (
+    <>
+      <path d="M2 14c2.6 0 2.8-3.6 5.4-5.2S12.2 6.4 13.6 2.8" strokeDasharray="1.6 1.9" />
+      <path d="M10.4 2.4l3.5-.2-.5 3.5" />
+    </>
+  ),
+  // A ten-sided die.
+  shoot: (
+    <>
+      <path d="M8 1.2l6.4 5L8 14.8 1.6 6.2z" />
+      <path d="M1.6 6.2L8 8.5l6.4-2.3M8 8.5v6.3" strokeWidth="1" />
+    </>
+  ),
+  // Arrows raining down on a head that ducks behind a wall.
+  suppress: (
+    <>
+      <path d="M3 1.5l2 3.6M7.2 1.5l2 3.6M11.4 1.5l2 3.6" />
+      <path d="M4.6 11a3.4 3.4 0 0 1 6.8 0" />
+      <path d="M1.5 11h13v3.4h-13z" fill="currentColor" fillOpacity=".2" />
+    </>
+  ),
+  // A banner raised on a pole.
+  capture: (
+    <>
+      <path d="M4 14.8V1.4" strokeWidth="1.5" />
+      <path d="M4 2h9l-2.4 3 2.4 3H4" fill="currentColor" fillOpacity=".25" />
+    </>
+  ),
+  // A Dread card struck out of the game.
+  fix: (
+    <>
+      <Card x={2} y={4.4} />
+      <Dread x={2} y={4.4} />
+      <path d="M10.6 1.6l3.8 3.8M14.4 1.6l-3.8 3.8" />
+    </>
+  ),
+  // A Dread card sent across to the enemy.
+  conceal: (
+    <>
+      <Card x={1.5} y={3.2} />
+      <Dread x={1.5} y={3.2} />
+      <path d="M10 8h4.6M12.6 6l2 2-2 2" />
+    </>
+  ),
+  // A card and a plus: more cards for your deck.
+  reinforce: (
+    <>
+      <Card x={2} y={3.2} />
+      <path d="M12.3 5.2v6M9.3 8.2h6" />
+    </>
+  ),
+  // A card drawn up into the hand.
+  rally: (
+    <>
+      <Card x={2} y={5.2} />
+      <path d="M12.4 14V2.6M10 5l2.4-2.4L14.8 5" />
+    </>
+  ),
+  // A token led by an arrow.
+  guide: (
+    <>
+      <circle cx="4.4" cy="11.6" r="2.6" />
+      <path d="M6.6 9.4l6.4-6.4M9.4 3h3.6v3.6" />
+    </>
+  ),
+  // A played card taken back into the hand.
+  push: (
+    <>
+      <Card x={1.5} y={4.4} />
+      <path d="M10.6 4.2a3.6 3.6 0 1 1 0 6.8" />
+      <path d="M10.6 4.2l2.2-1.2M10.6 4.2l1.3 2.1" />
+    </>
+  ),
+  // A card with its initiative corner.
+  bid: (
+    <>
+      <Card x={4.5} y={3.2} />
+      <path d="M4.5 4.3a1.1 1.1 0 0 1 1.1-1.1h2v3.2h-3.1z" fill="currentColor" />
+    </>
+  ),
+  // A card struck through: played for nothing.
+  hold: (
+    <>
+      <Card x={4.5} y={3.2} />
+      <path d="M2.6 14.2L13.4 1.8" />
+    </>
+  ),
+  // A card going back to the reserve.
+  fallback: (
+    <>
+      <Card x={7.5} y={3.2} />
+      <path d="M6 8H1.4M3.4 6l-2 2 2 2" />
+    </>
+  ),
+  // The dashed ring of a unit in cover, and a tick: on its feet again.
+  recover: (
+    <>
+      <circle cx="8" cy="8" r="6.4" strokeDasharray="2.2 1.8" />
+      <path d="M5.2 8.2l2 2 3.8-4" />
+    </>
+  ),
+};
+
+/** What an action does, as a small line picture. */
+export function ActIcon({ act, size = 20 }: { act: ActIconKind; size?: number }) {
+  return (
+    <svg viewBox="0 0 16 16" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" style={{ flex: "none" }}>
+      {ACT_ICON[act]}
     </svg>
   );
 }

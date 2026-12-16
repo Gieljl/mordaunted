@@ -51,7 +51,7 @@ import {
   unitOf,
 } from "./engine/engine";
 import { aiAction } from "./engine/ai";
-import { FactionMark, Glyph, MordauntedLogo, PennantIcon, AnalyseIcon, ChatIcon, ClockIcon, LogIcon } from "./Glyph";
+import { ActChip, CardIcon, DieIcon, FactionMark, Glyph, MordauntedLogo, PennantIcon, AnalyseIcon, ChatIcon, ClockIcon, LogIcon } from "./Glyph";
 import { MapView } from "./MapView";
 import { TUTORIAL, TutorialStep, cardTypeOf, newTutorialGame } from "./tutorial";
 import { Spotlight } from "./Spotlight";
@@ -92,6 +92,7 @@ import { FeedbackForm, FeedbackIcon } from "./Feedback";
 import { ChatPanel, chatName } from "./Chat";
 import { JoinBox, JoinScreen, Lobby, OnlineList, OnlineOptions, PushSwitch, SeatLink, SeatScreen } from "./OnlineScreens";
 import { BookIcon, ButtonGuide, GearIcon, SettingsPanel, View } from "./Settings";
+import { DiceLesson, RollLesson, Rules } from "./Rulebook";
 import { useAudioUnlock, useBattleMusic, useEndSound, useEventSounds, useRoundCues } from "./battleSound";
 
 type Mode = "ai" | "hotseat" | "online";
@@ -245,53 +246,6 @@ function Slide({ show, from, className, children }: { show: boolean; from: "bott
     <div className={`md-slide md-slide-${from}${open && show ? " md-slide-open" : ""}${className ? ` ${className}` : ""}`} aria-hidden={!show}>
       {show ? children : last.current}
     </div>
-  );
-}
-
-/** A small d10 for dice counts. */
-const DieIcon = () => (
-  <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
-    <path d="M6 .8L11 4.6 6 11.2 1 4.6z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
-    <path d="M1 4.6L6 6.4 11 4.6M6 6.4v4.8" fill="none" stroke="currentColor" strokeWidth="1" />
-  </svg>
-);
-/** A small card for card counts. */
-const CardIcon = () => (
-  <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
-    <rect x="2.5" y="1" width="7" height="10" rx="1.2" fill="none" stroke="currentColor" strokeWidth="1.4" />
-  </svg>
-);
-/** A small hex for move distances. */
-const HexIcon = () => (
-  <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
-    <path d="M6 .8l4.6 2.6v5.2L6 11.2 1.4 8.6V3.4z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
-  </svg>
-);
-
-/** The one number worth showing next to an action's name: dice rolled, cards gained, or hexes moved. */
-function ActChip({ spec }: { spec: ActionSpec }) {
-  let icon: React.ReactNode = null;
-  let n = 0;
-  let label = "";
-  if (spec.dice) {
-    icon = <DieIcon />;
-    n = spec.dice;
-    label = `${n} dice`;
-  } else if ((spec.id === "reinforce" || spec.id === "rally") && spec.n) {
-    icon = <CardIcon />;
-    n = spec.n;
-    label = `${n} cards`;
-  } else if ((spec.id === "move" || spec.id === "guide") && spec.n && spec.n > 1) {
-    icon = <HexIcon />;
-    n = spec.n;
-    label = `${n} hexes`;
-  }
-  if (!icon) return null;
-  return (
-    <span className="md-actchip" title={label} aria-label={label}>
-      {n}
-      {icon}
-    </span>
   );
 }
 
@@ -516,124 +470,31 @@ function ReinforceDialog({ game, side, title, max, pool, onConfirm, onClose }: {
   );
 }
 
-/** "4 of the 6 victory points" for a map. */
-const goalText = (id: string) => {
-  const sc = getScenario(id);
-  return `${sc.target} of the ${totalVp(sc)} victory points`;
-};
-
-/** A name for both factions at once: "Spearmen | Orc Warband", or one name when they agree. */
-const both = (a: string, b: string) => (a === b ? a : `${a} | ${b}`);
-/** Both factions' names for one action of a card type. */
-const bothAct = (type: CardType, act: ActionId) => both(actName(type, act, 0), actName(type, act, 1));
-/** Cards of a type per side at the start: in the deck plus the reserve. */
-const cardsOf = (type: CardType) => (START_DECK[type] ?? 0) + (START_RESERVE[type] ?? 0);
-
-/** The rulebook's chapters, for the contents at the top. */
-const CHAPTERS: [string, string][] = [
-  ["rb-round", "Each round"],
-  ["rb-units", "Cards and units"],
-  ["rb-control", "Control"],
-  ["rb-end", "End of the battle"],
-  ["rb-paths", "Paths"],
-  ["rb-attacks", "Attacks"],
-  ["rb-fallback", "Fall Back"],
-  ["rb-camp", "Camp"],
-  ["rb-dread", "Cover and Dread"],
-  ["rb-terrain", "Terrain"],
-  ["rb-buttons", "The buttons"],
-];
-
-function Rules() {
-  const look = (l: Parameters<typeof lookName>[0]) => both(lookName(l, 0), lookName(l, 1));
-  const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-  return (
-    <div className="md-rules">
-      <section className="md-brief" aria-labelledby="rb-brief">
-        <h3 id="rb-brief">The rules in brief</h3>
-        <ol>
-          <li>
-            <b>Bid.</b> Each round both sides draw 4 cards and secretly bid one. The higher initiative gives orders first.
-          </li>
-          <li>
-            <b>Orders.</b> Play your other cards one at a time: march, attack, open paths with your scouts, call up the reserves.
-          </li>
-          <li>
-            <b>Win.</b> Capture objectives with your infantry. Control the goal and you win at once; an enemy with no infantry on the board at the end of a round is pinned and loses.
-          </li>
-        </ol>
-      </section>
-      <nav className="md-toc" aria-label="Chapters">
-        {CHAPTERS.map(([id, name]) => (
-          <button key={id} onClick={() => go(id)}>
-            {name}
-          </button>
-        ))}
-      </nav>
-      <p>
-        The {SIDES[0].full} and the {SIDES[1].full} fight over the objectives of a small vale. Both sides play by exactly the same rules; only their names and looks differ. Your deck of cards is both your orders and the strength of your host.
-      </p>
-      <h3 id="rb-round">Each round</h3>
-      <ol>
-        <li><b>Bid.</b> Both players draw 4 cards and secretly bid one. The higher initiative number goes first and takes the initiative (the button in the middle of the top bar, in the holder's colour). On a tie, the holder keeps it and goes first. Bid cards are discarded. In round 1 the token goes to a random player.</li>
-        <li><b>Orders.</b> The leader plays all remaining cards one at a time, choosing one action per card (or discarding it, or letting it fall back). Then the other player does the same.</li>
-      </ol>
-      <h3 id="rb-units">Cards and units</h3>
-      <p>Your host has three companies, A, B and C, each with {KIND_NAME.rifles.toLowerCase()}, {KIND_NAME.pathfinder.toLowerCase()} and {KIND_NAME.heavy.toLowerCase()}, plus one {KIND_NAME.marksman.toLowerCase()}. A unit card orders the matching token on the map. Only infantry can capture objectives. Names are given as Alliance | Shadow.</p>
-      <ul>
-        <li><b>{KIND_NAME.rifles}: {look("rifles")}</b> (initiative {CARDS.riflesA.initiative}, {cardsOf("riflesA")} cards per company): {bothAct("riflesA", "move")} 1 hex, {bothAct("riflesA", "shoot")} with 2 dice, or {bothAct("riflesA", "capture")} to capture the objective it stands on.</li>
-        <li><b>{KIND_NAME.pathfinder}: {look("pathfinder")}</b> (initiative {CARDS.pathA.initiative}, {cardsOf("pathA")} cards per company): {bothAct("pathA", "move")} up to 2 hexes and open paths, {bothAct("pathA", "shoot")} with 1 die, {bothAct("pathA", "fix")} (remove 1 Dread in your hand from the game and draw 1 card) or {bothAct("pathA", "conceal")} (put 1 Dread from the enemy's supply on the enemy's discard pile).</li>
-        <li><b>{KIND_NAME.heavy}: {look("heavy")}</b> (initiative {CARDS.heavyA.initiative}, {cardsOf("heavyA")} cards per company): {bothAct("heavyA", "move")} 1 hex, {bothAct("heavyA", "shoot")} with 2 dice, or {bothAct("heavyA", "suppress")} with 4 dice (a hit removes no card but drives the target into cover).</li>
-        <li><b>{KIND_NAME.marksman}: {look("marksman")}</b> (initiative {CARDS.marksman.initiative}, {cardsOf("marksman")} cards): {bothAct("marksman", "move")} 1 hex, also without a path, or {bothAct("marksman", "shoot")} with 3 dice.</li>
-      </ul>
-      <p>Command cards have no token:</p>
-      <ul>
-        <li><b>{look("major")}</b> (initiative {CARDS.major.initiative}, 1 card): {bothAct("major", "reinforce")}: add 3 cards of your choice from your reserve, or {bothAct("major", "rally")}: draw 2 cards now and play them this turn.</li>
-        <li><b>{look("captain")}</b> (initiative {CARDS.captain.initiative}, 1 card): {bothAct("captain", "reinforce")}: add 1 card of your choice, or {bothAct("captain", "guide")}: move any one of your units (not taking cover) 1 hex.</li>
-        <li><b>{look("adjutant")} A, B, C</b> (initiative {CARDS.adjutantA.initiative}, 1 per company): {bothAct("adjutantA", "reinforce")}: add 2 cards of its own company, or {bothAct("adjutantA", "push")}: take 1 card of its company that you played this round (not your bid) back into your hand, to play it again.</li>
-      </ul>
-      <p>
-        Your starting deck holds the command cards, 1 infantry and 1 scouts card for companies A and B, and {START_DECK.static} Dread. All other unit cards wait in your reserve, ready to be called in. Only the infantry and scouts of companies A and B start on the map, each company together on one hex; company C, the archers and the hero join at your camp (the tent mark) when you reinforce them ({look("adjutant")} C brings in company C). Tokens are parchment counters with a rim in their side's colour: round for the {SIDES[0].name}, a square with cut corners for the {SIDES[1].name}. The emblem sits on the top half; below it the letter on the coloured disc shows the company and the shield its armour. Companies: {SQUADS.map((q) => `${q} ${SQUAD_COLOR_NAMES[q]}`).join(", ")}.
-      </p>
-      <h3 id="rb-control">Control</h3>
-      <p>Capturing an objective raises your banner on it: its pennant takes your colour, you control it and its value counts as your victory points. It stays yours when your units leave. The enemy can take control by capturing the hex with its own infantry, even while your units stand on it: the pennant changes colour and you lose those points. Units may move onto and through hexes with enemy units.</p>
-      <p>Goals: {SCENARIOS.map((sc) => `on ${sc.name} control ${goalText(sc.id)}`).join("; ")}.</p>
-      <h3 id="rb-end">End of the battle</h3>
-      <p>The battle ends in one of two ways:</p>
-      <ul>
-        <li><b>The goal.</b> Your victory points are the values of the objectives you control right now (the numbers on their pennants). As soon as you control the goal or more, you win at once, without completing the round.</li>
-        <li><b>Pinning the enemy.</b> If your opponent has no infantry ({look("rifles")}) on the board at the end of a round, you have pinned the enemy and you win. Infantry knocked off the board can still return at the camp through Reinforce before the round ends. If both sides are pinned, the side with the most victory points wins; on a tie, the holder of the initiative.</li>
-      </ul>
-      <p>Should neither happen, the battle stops after round {ROUND_CAP} and the side controlling the most victory points wins.</p>
-      <h3 id="rb-paths">Paths</h3>
-      <p>Scouts ({look("pathfinder")}) move freely. Infantry and archers may only enter hexes on your paths, marked in your colour with boot prints for the {SIDES[0].name} and a jagged spearhead for the {SIDES[1].name}. The hero ({look("marksman")}) does not need a path either, but does not make one. You start with paths on your start hexes, your camp and every hex next to them; every hex your scouts enter (their route included) joins them for good. For each new path marker your scouts place, take 1 Dread from your own supply and put it on your discard pile; if the supply runs short, take as many as are left.</p>
-      <h3 id="rb-attacks">Attacks</h3>
-      <p>Roll the listed number of ten-sided dice (d10, numbered 0 to 9). A die hits when it rolls the target's defence or higher, and a 0 always hits, whatever the defence. Defence is the unit's armour (5, or 6 for scouts and heroes), plus the cover of its hex, plus the distance: count the hexes up to and including the defender's hex, not the attacker's own hex (adjacent is +1, two hexes away +2). Any enemy unit can be attacked: there is no range limit. A hit removes one of that unit's cards for good: from the hand if there is one, otherwise from the discard pile, otherwise from the deck. Cards played this round are safe: they only reach the discard pile at the end of the round. If no card can be taken, the unit leaves the board. The dots along the bottom of a token's rim show how many cards it has.</p>
-      <h3 id="rb-fallback">Fall Back</h3>
-      <p>Instead of an action, any card except Dread can <b>Fall Back</b>: return it to your reserve. It leaves your deck until a {bothAct("captain", "reinforce")} action brings it in again, so your deck gets thinner and your other cards come round more often. A unit card that falls back also weakens that unit; if it was the unit's last card, the token leaves the board and returns at your camp when reinforced. Take care with cards that reinforce (the {look("major")}, the {look("captain")} and the {look("adjutant")}s): once they fall back, you may have no card left that can bring them in again.</p>
-      <h3 id="rb-camp">Camp</h3>
-      <p>Each side has a camp (the tent mark) at its edge of the map. When you reinforce a unit that is off the board, it returns there (as long as no enemy stands on it). You lose when you have no units on the board and none can return.</p>
-      <h3 id="rb-dread">Taking cover and Dread</h3>
-      <p>A unit hit by {bothAct("heavyA", "suppress")} takes cover: it must spend its next card to regroup. Each side has {STATIC_TOTAL} Dread cards: {START_DECK.static} in the starting deck and {START_RESERVE.static} in the supply. Dread has no unit and no actions: it clogs your deck when your own scouts mark new paths, or when enemy scouts sow it ({bothAct("pathA", "conceal")}). You can only bid it (initiative 1) or discard it, or remove it from your hand with your scouts' {bothAct("pathA", "fix")}: it then leaves the game for good.</p>
-      <h3 id="rb-terrain">Terrain</h3>
-      <ul>
-        {Object.values(TERRAIN).map((t) => (
-          <li key={t.name}><b>{t.name}:</b> {t.note}</li>
-        ))}
-      </ul>
-      <p className="md-muted">Streams and their old bridges are decoration only: they can be crossed anywhere and give no cover. Any number of units can share a hex, enemies included. Enemy units never stop a move or block an attack.</p>
-      <h3 id="rb-buttons">The buttons</h3>
-      <ButtonGuide />
-    </div>
-  );
-}
-
 /** The tutorial coach: one step of explanation at a time. */
-function Coach({ step, index, compact, onNext, onSkip, onEnd, onFinish }: { step: TutorialStep; index: number; compact?: boolean; onNext: () => void; onSkip: () => void; onEnd: () => void; onFinish: () => void }) {
+function Coach({
+  step,
+  index,
+  compact,
+  attack,
+  onNext,
+  onSkip,
+  onEnd,
+  onFinish,
+}: {
+  step: TutorialStep;
+  index: number;
+  compact?: boolean;
+  /** The player's latest attack, for the step that goes over its dice. */
+  attack: Extract<GameEvent, { kind: "attack" }> | null;
+  onNext: () => void;
+  onSkip: () => void;
+  onEnd: () => void;
+  onFinish: () => void;
+}) {
   const waits = !!(step.expect || step.when);
   const last = index === TUTORIAL.length - 1;
   return (
-    <section className={compact ? "md-coach md-coach-compact" : "md-coach"} aria-live="polite" aria-label="Tutorial">
+    <section className={compact ? "md-coach md-coach-compact" : step.figure ? "md-coach md-coach-figure" : "md-coach"} aria-live="polite" aria-label="Tutorial">
       <header>
         <span className="md-muted">
           Tutorial · step {index + 1} of {TUTORIAL.length}
@@ -644,6 +505,8 @@ function Coach({ step, index, compact, onNext, onSkip, onEnd, onFinish }: { step
       </header>
       <h3>{step.title}</h3>
       <p>{step.text}</p>
+      {step.figure === "dice" && <DiceLesson />}
+      {step.figure === "roll" && attack && <RollLesson rolls={attack.rolls} need={attack.need} result={attack.result} />}
       <div className="md-row">
         {waits ? (
           <>
@@ -1367,6 +1230,14 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const session: Saved | null = net ? { mode: "online", start: net.view.game, actions: [], game: net.view.game } : saved;
   const game = session?.game ?? null;
   const mode = session?.mode ?? "ai";
+
+  // The player's latest attack: the tutorial goes over its dice once the banner has faded.
+  const [myAttack, setMyAttack] = React.useState<Extract<GameEvent, { kind: "attack" }> | null>(null);
+  const events = game?.events;
+  React.useEffect(() => {
+    const ev = events?.find((e) => e.kind === "attack" && e.side === 0);
+    if (ev?.kind === "attack") setMyAttack(ev);
+  }, [events]);
 
   // Computer opponent: bids at once (hidden), then plays one order at a time
   // with a pause so the player can follow what happens.
@@ -2211,6 +2082,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           <Coach
             step={tutStep}
             index={tutIndex}
+            attack={myAttack}
             onNext={() => setTutorial(tutIndex + 1)}
             onSkip={() => setTutorial(tutIndex + 1, false)}
             onEnd={() => setTutorial(TUTORIAL.length)}

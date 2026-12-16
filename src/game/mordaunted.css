@@ -2374,6 +2374,358 @@ a.md-btn {
 .md-rules h3[id] {
   scroll-margin-top: 8px;
 }
+.md-rules h4 {
+  margin: 16px 0 4px;
+  font: 700 18px var(--display);
+  color: var(--bark);
+}
+
+/* ---------- rulebook pictures: drawn with the map's own tiles, tokens and dice */
+.md-fig {
+  margin: 10px 0 8px;
+}
+.md-fig-svg {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  height: auto;
+  margin: 0 auto;
+}
+.md-fig-token {
+  max-width: 400px;
+}
+.md-fig figcaption {
+  margin: 2px 0 10px;
+  text-align: center;
+  font-size: 14.5px;
+  font-style: italic;
+  color: var(--faded);
+}
+.md-fig-label {
+  font: 11px var(--book);
+  fill: var(--ink);
+}
+.md-fig-line {
+  fill: none;
+  stroke: var(--faded);
+  stroke-width: 0.8;
+}
+.md-fig-dot {
+  fill: var(--faded);
+}
+.md-fig-ruler {
+  fill: none;
+  stroke: var(--rubric);
+  stroke-width: 1.4;
+  stroke-dasharray: 3 3;
+}
+.md-fig-count {
+  fill: var(--rubric);
+}
+.md-fig-count-n {
+  font: 700 11px var(--book);
+  fill: var(--vellum);
+}
+.md-fig-arrow {
+  fill: none;
+  stroke: var(--rubric);
+  stroke-width: 2.6;
+  stroke-dasharray: 6 4;
+}
+.md-fig-arrowhead {
+  fill: var(--rubric);
+}
+
+/* an attack in three steps */
+.md-rules .md-attack-steps {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.md-rules .md-attack-steps > li {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--rubric);
+  background: var(--paper);
+}
+.md-step-no {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--rubric);
+  color: var(--vellum);
+  font: 700 15px var(--book);
+}
+.md-step-title {
+  display: block;
+  font: 700 19px var(--display);
+  color: var(--rubric);
+}
+.md-attack-steps p {
+  margin: 6px 0 0;
+  font-size: 14.5px;
+}
+.md-sum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 4px 6px;
+  margin: 6px 0 0;
+}
+.md-sum-term {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 46px;
+}
+.md-sum-term small {
+  font-size: 12.5px;
+  font-style: italic;
+  color: var(--faded);
+}
+.md-sum-op {
+  padding-top: 2px;
+  font: 700 19px var(--book);
+}
+.md-sum .md-shieldbox {
+  margin: 0;
+}
+.md-coverbox {
+  background: #b9a26c;
+  color: var(--ink);
+}
+.md-hexbox,
+.md-needbox {
+  display: inline-grid;
+  place-items: center;
+}
+.md-hexbox {
+  width: 25px;
+  height: 27px;
+  background: var(--tan);
+  color: var(--ink);
+  font: 700 14px var(--book);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+.md-needbox {
+  width: 34px;
+  height: 30px;
+  padding-bottom: 2px;
+  background: var(--rubric);
+  color: var(--vellum);
+  font: 800 14px var(--book);
+  clip-path: polygon(50% 0, 100% 42%, 50% 100%, 0 42%);
+}
+/* all ten faces on one line, a little smaller on a narrow phone */
+.md-faces {
+  display: flex;
+  align-items: flex-start;
+  gap: 3px;
+  margin: 8px 0 0;
+}
+.md-faces .md-die {
+  flex: 0 1 26px;
+  min-width: 0;
+  width: auto;
+  height: auto;
+  aspect-ratio: 26 / 30;
+  font-size: 13px;
+  animation: none;
+}
+.md-roll {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 6px;
+}
+
+/* the chance to hit: darker is likelier */
+.md-chance-wrap {
+  overflow-x: auto;
+}
+.md-chance {
+  width: 100%;
+  max-width: 480px;
+  margin: 6px 0 10px;
+  border-collapse: collapse;
+  font-size: 14.5px;
+}
+.md-chance caption {
+  padding-bottom: 4px;
+  text-align: left;
+  font-style: italic;
+  color: var(--faded);
+}
+.md-chance th,
+.md-chance td {
+  padding: 5px 6px;
+  border: 1px solid #b59b6b80;
+  text-align: center;
+}
+.md-chance thead th {
+  vertical-align: bottom;
+  font: 700 14px var(--book);
+}
+.md-chance thead th > span {
+  white-space: nowrap;
+}
+.md-chance thead small {
+  display: block;
+  font: italic 400 12px var(--book);
+  color: var(--faded);
+}
+.md-chance tbody th {
+  white-space: nowrap;
+  font: 700 14.5px var(--book);
+}
+.md-chance td {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* every card and its actions */
+.md-acts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 10px;
+  margin: 6px 0 12px;
+}
+.md-actcard {
+  padding: 10px 12px 6px;
+  border: 1px solid var(--tan);
+  background: var(--paper);
+}
+.md-actcard header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.md-actcard-glyphs {
+  display: inline-flex;
+  flex: none;
+  gap: 1px;
+}
+.md-actcard-name {
+  display: grid;
+  flex: 1;
+  line-height: 1.2;
+}
+.md-actcard-name b {
+  font: 700 20px var(--display);
+  color: var(--rubric);
+}
+.md-actcard-name span {
+  font-size: 14px;
+  font-style: italic;
+  color: var(--faded);
+}
+.md-rules .md-actcard-meta {
+  margin: 6px 0 2px;
+  font-size: 13.5px;
+  color: var(--faded);
+}
+.md-rules .md-actlist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.md-rules .md-actlist li {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 8px;
+  margin: 0;
+  padding: 7px 0;
+  border-top: 1px dotted var(--faded);
+}
+.md-rules .md-actlist-plain li:first-child {
+  border-top: 0;
+  padding-top: 2px;
+}
+.md-actlist li > svg {
+  margin-top: 1px;
+  color: var(--bark);
+}
+.md-actlist b {
+  font: 700 16px var(--book);
+}
+.md-actlist .md-actchip {
+  margin-left: 6px;
+  vertical-align: 1px;
+}
+.md-act-text {
+  display: block;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.md-rules p.md-act-text {
+  margin: 6px 0 4px;
+}
+
+/* terrain tiles with their cover */
+.md-rules .md-terrain {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 8px 14px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.md-rules .md-terrain li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+.md-terrain svg {
+  flex: none;
+  width: 52px;
+  height: 59px;
+}
+.md-terrain li > span {
+  line-height: 1.35;
+}
+.md-terrain b {
+  display: block;
+}
+.md-terrain li > span > span {
+  font-size: 14px;
+  color: var(--faded);
+}
+
+/* the tutorial coach's dice: the sum and the faces side by side where they fit */
+.md-lesson {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  margin: 0 0 8px;
+}
+.md-lesson .md-sum,
+.md-lesson .md-faces {
+  margin: 0;
+}
+.md-lesson .md-faces {
+  flex: 1 1 230px;
+  max-width: 290px;
+}
+.md-lesson.md-roll {
+  font-size: 14.5px;
+}
+.md-coach-compact .md-lesson {
+  display: none;
+}
+/* a step with dice gets a little more room, so its button stays in view */
+.md-coach-figure {
+  max-height: 46vh;
+}
 
 /* ---------- start screen: rulebook and settings at hand, the game in brief */
 /* the rulebook and settings sit at the top right, tucked into the page's top margin */

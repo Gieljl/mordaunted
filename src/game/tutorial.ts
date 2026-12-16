@@ -38,6 +38,8 @@ export interface TutorialStep {
   expect?: (action: Action, type: CardType | null) => boolean;
   /** The step is done once the game reaches this point. */
   when?: (game: GameState) => boolean;
+  /** A picture under the text: how a die hits ("dice"), or the dice of the player's own attack ("roll"). */
+  figure?: "dice" | "roll";
 }
 
 export const TUTORIAL_SCENARIO = "crossroads";
@@ -181,16 +183,22 @@ export const TUTORIAL: TutorialStep[] = [
     text: "New troops join at your camp, the tent at your edge of the map. Every card you call in goes onto your discard pile: the more cards a unit has, the more often it acts and the more hits it survives.",
   },
   {
+    title: "How attacks work",
+    figure: "dice",
+    text: `An attack rolls ten-sided dice, 0 to 9: ${kind("rifles")} roll 2. A die hits if it reaches the target's armour + cover + distance in hexes, or if it rolls a 0. For example:`,
+  },
+  {
     title: "Attack",
     card: "riflesB",
     acts: ["shoot"],
-    text: `Tap ${n("riflesB")} (or another unit), choose ${act("riflesB", "shoot")} and tap an enemy. The panel shows your chance to hit before you confirm.`,
+    text: `Tap ${n("riflesB")} (or another unit), choose ${act("riflesB", "shoot")} and tap an enemy. Before you confirm, the panel shows the dice, the number needed and your chance to hit.`,
     // Any attack completes the step: the infantry of company B may have lost its only card to an enemy hit.
     expect: played(["shoot", "suppress"]),
   },
   {
-    title: "Hits",
-    text: `An attack rolls ten-sided dice. A die hits when it reaches the target's defence: armour + cover + distance. Each hit removes one of the unit's cards for good, and a unit without cards leaves the map. A side with no ${kind("rifles")} on the map at the end of a round is pinned and loses.`,
+    title: "Your dice",
+    figure: "roll",
+    text: `Red dice hit. One hit is enough: the target loses a card for good, and a unit without cards leaves the map. A side with no ${kind("rifles")} on the map at the end of a round is pinned and loses.`,
   },
   {
     title: "Forces, Analyse and Log",
@@ -200,6 +208,6 @@ export const TUTORIAL: TutorialStep[] = [
   {
     title: "You are ready",
     spot: ["rulebook"],
-    text: `Play on and win: control ${goal}, or leave the enemy without ${kind("rifles")}. Select a card and tap i to read all its actions; the Rulebook has the rest.`,
+    text: `Play on and win: control ${goal}, or leave the enemy without ${kind("rifles")}. Select a card and tap i to read all its actions. The Rulebook has every card and action at a glance, and the chance to hit for every attack.`,
   },
 ];
