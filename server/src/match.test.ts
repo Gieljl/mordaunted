@@ -2,7 +2,7 @@
 import { aiAction } from "../../src/game/engine/ai";
 import type { Side } from "../../src/game/engine/data";
 import { mustAct } from "../../src/game/engine/engine";
-import { CLOCK_MS, Match, MatchError, WARN_BEFORE, act, addPush, cleanName, dueWarnings, historyOf, warningNotice, createMatch, invitePreview, joinMatch, nextAlarm, notice, reopenSeat, resign, sideOf, summaryOf, timeouts, viewOf } from "./match";
+import { CLOCK_MS, Match, MatchError, WARN_BEFORE, act, addPush, dropPushFor, cleanName, dueWarnings, historyOf, warningNotice, createMatch, invitePreview, joinMatch, nextAlarm, notice, reopenSeat, resign, sideOf, summaryOf, timeouts, viewOf } from "./match";
 
 const T0 = 1_700_000_000_000;
 
@@ -242,5 +242,16 @@ describe("online match", () => {
     expect(m.reopened).toBeNull();
     resign(m, 1, T0 + 12);
     expect(() => reopenSeat(m, 0, "late", T0 + 13)).toThrow(/in progress/);
+  });
+  it("one device can stop notifications for one side", () => {
+    const m = started();
+    const sub = (n: number) => ({ endpoint: `https://push.example/${n}`, keys: { p256dh: "k", auth: "a" } });
+    addPush(m, 0, sub(1));
+    addPush(m, 0, sub(2));
+    addPush(m, 1, sub(1));
+    dropPushFor(m, 0, sub(1).endpoint);
+    expect(m.push[0].map((p) => p.endpoint)).toEqual([sub(2).endpoint]);
+    expect(m.push[1]).toHaveLength(1);
+    expect(viewOf(m, 0).push).toBe(true);
   });
 });

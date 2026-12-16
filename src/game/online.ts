@@ -82,6 +82,8 @@ export interface OnlineEntry {
   muted?: boolean;
   /** The server no longer knows this battle (expired). */
   gone?: boolean;
+  /** Notifications for this battle are off on this device (the others keep theirs). */
+  quiet?: boolean;
 }
 
 /** Server address, set at build time (VITE_ONLINE_SERVER). */
@@ -238,6 +240,45 @@ export const inviteUrl = (id: string, invite: string) =>
  * opponent. A battle still waiting for its opponent carries the invite along,
  * so the other device can share it too.
  */
+/** One link with every battle on this device: to keep somewhere safe, or to bring them all to another device. */
+export const backupUrl = (list: OnlineEntry[]) =>
+  `${location.origin}${import.meta.env.BASE_URL}play/?seats=${list
+    .filter((e) => !e.gone)
+    .slice(0, 50)
+    .map((e) => [e.id, e.token, ...(e.status === "waiting" && e.invite ? [e.invite] : [])].join("."))
+    .join("~")}`;
+
+/** Take battles from a backup link into this device's list: new ones are added, known ones get the backup's seat. */
+export async function restoreSeats(seats: Seat[]): Promise<{ added: number; failed: number }> {
+  let added = 0;
+  let failed = 0;
+  await Promise.all(
+    seats.map(async (s) => {
+      try {
+        const view = await api.get(s);
+        const known = listGames().find((e) => e.id === s.id);
+        saveGame({
+          ...(known ?? {}),
+          id: s.id,
+          token: s.token,
+          side: view.side,
+          scenarioId: view.scenarioId,
+          clock: view.clock,
+          ...(s.invite ? { invite: s.invite } : {}),
+          createdAt: known?.createdAt ?? Date.now(),
+          status: view.status,
+          gone: false,
+        });
+        noteView(view);
+        added++;
+      } catch {
+        failed++;
+      }
+    }),
+  );
+  return { added, failed };
+}
+
 export const seatUrl = (e: OnlineEntry, waiting = false) =>
   `${location.origin}${import.meta.env.BASE_URL}play/?seat=${encodeURIComponent([e.id, e.token, ...(waiting && e.invite ? [e.invite] : [])].join("."))}`;
 
@@ -284,6 +325,7 @@ export const api = {
   /** A one-time link that lets the opponent back into their seat, when they lost it (new phone, app reinstalled). */
   reopen: (e: OnlineEntry) => call<{ invite: string }>(`/games/${e.id}/reopen`, { token: e.token, body: {} }),
   resign: (e: OnlineEntry) => call<MatchView>(`/games/${e.id}/resign`, { token: e.token, body: {} }),
+  unpush: (e: OnlineEntry, endpoint: string) => call<MatchView>(`/games/${e.id}/unpush`, { token: e.token, body: { endpoint } }),
   push: (e: OnlineEntry, subscription: PushSubscriptionJSON) => call<MatchView>(`/games/${e.id}/push`, { token: e.token, body: { subscription } }),
   chat: (e: OnlineEntry, text: string) => call<MatchView>(`/games/${e.id}/chat`, { token: e.token, body: { text } }),
   mute: (e: OnlineEntry, muted: boolean) => call<MatchView>(`/games/${e.id}/mute`, { token: e.token, body: { muted } }),
@@ -296,11 +338,22 @@ export const api = {
 };
 
 /** What a link can carry: an invite to accept, or a player's own seat, carried over from another device. */
-export type LinkCode = { kind: "join"; id: string; invite: string } | { kind: "seat"; id: string; token: string; invite?: string };
+export type Seat = { id: string; token: string; invite?: string };
+export type LinkCode = { kind: "join"; id: string; invite: string } | ({ kind: "seat" } & Seat) | { kind: "backup"; seats: Seat[] };
 
 const CODE = /^([A-Za-z0-9_-]{6,32})\.([A-Za-z0-9_-]{6,64})(?:\.([A-Za-z0-9_-]{6,64}))?$/;
 
-function codeOf(kind: LinkCode["kind"], raw: string): LinkCode | null {
+/** A backup: seats joined by "~". */
+function backupOf(raw: string): LinkCode | null {
+  const seats: Seat[] = [];
+  for (const part of raw.split("~")) {
+    const code = codeOf("seat", part);
+    if (code?.kind === "seat") seats.push({ id: code.id, token: code.token, ...(code.invite ? { invite: code.invite } : {}) });
+  }
+  return seats.length ? { kind: "backup", seats: seats.slice(0, 50) } : null;
+}
+
+function codeOf(kind: "join" | "seat", raw: string): LinkCode | null {
   const m = raw.match(CODE);
   if (!m) return null;
   if (kind === "seat") return { kind, id: m[1], token: m[2], ...(m[3] ? { invite: m[3] } : {}) };
@@ -322,9 +375,11 @@ const decoded = (s: string) => {
  */
 export function parseLink(text: string): LinkCode | null {
   for (const t of [text, decoded(text)]) {
+    const b = t.match(/[?&#]seats=([A-Za-z0-9_.~-]+)/);
+    if (b) return backupOf(b[1].replace(/\.+$/, ""));
     const m = t.match(/[?&#](join|seat)=([A-Za-z0-9_.-]+)/);
     // A link at the end of a sentence keeps its full stop.
-    if (m) return codeOf(m[1] as LinkCode["kind"], m[2].replace(/\.+$/, ""));
+    if (m) return codeOf(m[1] as "join" | "seat", m[2].replace(/\.+$/, ""));
   }
   return codeOf("join", text.trim().replace(/\.+$/, ""));
 }
@@ -335,6 +390,8 @@ const SHARED = ["url", "text", "title"];
 /** The invite or seat link this page was opened with: "?join=…", "?seat=…", or in text shared to the app. */
 export function linkFromUrl(): LinkCode | null {
   const q = new URLSearchParams(location.search);
+  const seats = q.get("seats");
+  if (seats) return backupOf(seats);
   for (const kind of ["join", "seat"] as const) {
     const raw = q.get(kind);
     if (raw) return codeOf(kind, raw);
@@ -465,6 +522,51 @@ function keyBytes(b64: string): Uint8Array<ArrayBuffer> {
  * subscription for the battle. One subscription serves every battle.
  */
 export async function enablePush(entry: OnlineEntry): Promise<MatchView> {
+  storeGames(listGames().map((e) => (e.id === entry.id ? { ...e, quiet: false } : e)));
+  const json = await subscribe();
+  // The same subscription serves all of this device's other unfinished battles too.
+  for (const other of listGames()) {
+    if (other.id !== entry.id && other.status !== "over" && !other.gone && !other.quiet) api.push(other, json).catch(() => undefined);
+  }
+  return api.push(entry, json);
+}
+
+/** Notifications for every battle on this device (Settings). Battles turned quiet one by one stay quiet. */
+export async function enableDevicePush(): Promise<void> {
+  const json = await subscribe();
+  await Promise.all(listGames().filter((e) => e.status !== "over" && !e.gone && !e.quiet).map((e) => api.push(e, json).catch(() => undefined)));
+}
+
+/** No more notifications on this device, for any battle. */
+export async function disableDevicePush(): Promise<void> {
+  const sub = await currentSubscription();
+  if (!sub) return;
+  await Promise.all(listGames().filter((e) => !e.gone).map((e) => api.unpush(e, sub.endpoint).catch(() => undefined)));
+  await sub.unsubscribe().catch(() => false);
+}
+
+/** This device has notifications on: permission, and a subscription. */
+export async function devicePushOn(): Promise<boolean> {
+  if (pushSupport() !== "ok" || Notification.permission !== "granted") return false;
+  return !!(await currentSubscription());
+}
+
+async function currentSubscription(): Promise<PushSubscription | null> {
+  if (!("serviceWorker" in navigator)) return null;
+  const reg = await navigator.serviceWorker.getRegistration(import.meta.env.BASE_URL);
+  return (await reg?.pushManager.getSubscription()) ?? null;
+}
+
+/** Notifications for one battle on or off, on this device only. */
+export async function setBattleQuiet(entry: OnlineEntry, quiet: boolean): Promise<MatchView | null> {
+  storeGames(listGames().map((e) => (e.id === entry.id ? { ...e, quiet } : e)));
+  const sub = await currentSubscription();
+  if (!sub) return null;
+  return quiet ? api.unpush(entry, sub.endpoint) : api.push(entry, sub.toJSON());
+}
+
+/** Ask permission (must follow a tap) and subscribe this browser. One subscription serves every battle. */
+async function subscribe(): Promise<PushSubscriptionJSON> {
   const support = pushSupport();
   if (support === "install") throw new OnlineError("On iPhone and iPad, add Mordaunted to your Home Screen first (Share → Add to Home Screen), then open it from there.");
   if (support === "unsupported") throw new OnlineError("This browser does not support notifications.");
@@ -478,19 +580,13 @@ export async function enablePush(entry: OnlineEntry): Promise<MatchView> {
     if (!publicKey) throw new OnlineError("The server has no notification keys set up.");
     sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) });
   }
-  const json = sub.toJSON();
-  // The same subscription serves all of this device's other unfinished battles too.
-  for (const other of listGames()) {
-    if (other.id !== entry.id && other.status !== "over" && !other.gone) api.push(other, json).catch(() => undefined);
-  }
-  return api.push(entry, json);
+  return sub.toJSON();
 }
 
 /** Register this browser's existing subscription for another battle, without asking again. */
 export async function reusePush(entry: OnlineEntry): Promise<MatchView | null> {
-  if (pushSupport() !== "ok" || Notification.permission !== "granted") return null;
-  const reg = await navigator.serviceWorker.getRegistration(import.meta.env.BASE_URL);
-  const sub = await reg?.pushManager.getSubscription();
+  if (pushSupport() !== "ok" || Notification.permission !== "granted" || entry.quiet) return null;
+  const sub = await currentSubscription();
   return sub ? api.push(entry, sub.toJSON()) : null;
 }
 

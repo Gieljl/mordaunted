@@ -20,6 +20,7 @@
 //   POST /games/:id/action           { action } → view
 //   POST /games/:id/resign           → view
 //   POST /games/:id/push             { subscription } → view
+//   POST /games/:id/unpush           { endpoint } → view: no more notifications for this battle on that device
 //   POST /games/:id/chat             { text } → view (both players get the new view)
 //   POST /games/:id/mute             { muted } → view: no chat notifications from the opponent
 //   GET  /games/:id/ws?token=…       WebSocket: { type: "view", view } on every change;
@@ -46,6 +47,7 @@ import {
   invitePreview,
   joinMatch,
   reopenSeat,
+  dropPushFor,
   nextAlarm,
   notice,
   resign,
@@ -373,6 +375,12 @@ export class GameRoom extends DurableObject<Env> {
       if (parts[0] === "mute" && req.method === "POST") {
         const { muted } = await body<{ muted?: boolean }>(req);
         setMuted(m, side, !!muted);
+        await this.save(m);
+        return json(viewOf(m, side));
+      }
+      if (parts[0] === "unpush" && req.method === "POST") {
+        const { endpoint } = await body<{ endpoint: string }>(req);
+        dropPushFor(m, side, endpoint);
         await this.save(m);
         return json(viewOf(m, side));
       }

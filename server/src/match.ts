@@ -416,6 +416,12 @@ export function addPush(m: Match, side: Side, sub: PushSub): void {
   m.push[side] = list.slice(-5);
 }
 
+/** One device stops notifications for its side of this battle. */
+export function dropPushFor(m: Match, side: Side, endpoint: string): void {
+  if (typeof endpoint !== "string") throw new MatchError("Not a valid push subscription.");
+  m.push[side] = m.push[side].filter((p) => p.endpoint !== endpoint);
+}
+
 export function dropPush(m: Match, endpoint: string): void {
   for (const side of [0, 1] as Side[]) m.push[side] = m.push[side].filter((p) => p.endpoint !== endpoint);
 }

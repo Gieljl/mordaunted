@@ -33,7 +33,7 @@ const SpeakerIcon = ({ off }: { off?: boolean }) => (
   </svg>
 );
 
-function OnOff({ label, on, set }: { label: string; on: boolean; set: (on: boolean) => void }) {
+export function OnOff({ label, on, set }: { label: string; on: boolean; set: (on: boolean) => void }) {
   return (
     <div className="md-seg md-seg-sm" role="group" aria-label={label}>
       <button aria-pressed={on} className={on ? "md-seg-on" : undefined} onClick={() => set(true)}>
@@ -62,17 +62,14 @@ export function SettingsPanel({
   setView,
   onGuide,
   held,
-  onOpenBattle,
-  onReopen,
+  online,
 }: {
   view: View;
   setView: (v: View) => void;
   onGuide?: () => void;
   held?: boolean;
-  /** Paste a link to a battle in progress: a seat link, or a link the opponent made to let this player back in. */
-  onOpenBattle?: () => void;
-  /** In an online battle: a link that lets the opponent back into their seat. */
-  onReopen?: () => void;
+  /** Online play on this device: name, notifications, links and backup. */
+  online?: React.ReactNode;
 }) {
   const s = useSoundSettings();
   return (
@@ -133,6 +130,7 @@ export function SettingsPanel({
         />
         <p className="md-muted md-note">The music plays during a battle. Your phone's silent switch and volume buttons work as usual.</p>
       </section>
+      {online}
       {onGuide && (
         <section>
           <h3>Buttons</h3>
@@ -140,27 +138,6 @@ export function SettingsPanel({
           <button className="md-btn" onClick={onGuide}>
             Show the button guide
           </button>
-        </section>
-      )}
-      {(onOpenBattle || onReopen) && (
-        <section>
-          <h3>Online battles</h3>
-          {onReopen && (
-            <>
-              <p className="md-muted">Did your opponent lose this battle, with a new phone or by reinstalling the app? Share a link that brings them back.</p>
-              <button className="md-btn" onClick={onReopen}>
-                Let your opponent back in
-              </button>
-            </>
-          )}
-          {onOpenBattle && (
-            <>
-              <p className="md-muted">Lost a battle on this device? Paste its link: your own seat link, or one your opponent shared to let you back in.</p>
-              <button className="md-btn" onClick={onOpenBattle}>
-                Open a battle in progress
-              </button>
-            </>
-          )}
         </section>
       )}
     </div>
@@ -186,7 +163,7 @@ export function ButtonGuide() {
   return (
     <ul className="md-guide">
       <Row icon={<span className="md-guide-plate">☰</span>} name="Menu.">
-        Back to the homepage, ending this battle and feedback; online also notifications, your other battles and resigning.
+        Back to the homepage, Rulebook, Settings, feedback and ending this battle; online also all your battles, the links for this battle and resigning.
       </Row>
       <Row
         icon={
