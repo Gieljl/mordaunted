@@ -485,10 +485,15 @@ const TERRAIN_CHARS: Record<string, Terrain> = {
   t: "town",
 };
 
+/** How far a battlefield is along: played and balanced, or new and still being tested. */
+export type MapStatus = "tested" | "beta";
+
 export interface Scenario {
   id: string;
   name: string;
   blurb: string;
+  /** "tested": balanced through play; "beta": new or not yet balanced. */
+  status: MapStatus;
   cols: number;
   rows: number;
   /** One entry per grid cell; null where the map has no hex. */
@@ -549,6 +554,8 @@ function makeScenario(def: {
   id: string;
   name: string;
   blurb: string;
+  /** Balanced and tested; battlefields are in beta until they are. */
+  status?: MapStatus;
   map: string[];
   objectives: Array<[col: number, row: number, value: number]>;
   held?: Cell[];
@@ -576,6 +583,7 @@ function makeScenario(def: {
   }
   return {
     id: def.id,
+    status: def.status ?? "beta",
     name: def.name,
     blurb: def.blurb,
     cols,
@@ -673,6 +681,7 @@ export const SCENARIOS: Scenario[] = [
   }),
   makeScenario({
     id: "walledtown",
+    status: "tested",
     name: "The Battle for Bree",
     blurb: "Two hosts dug in at the forest edges, the town of Bree between them behind its wooden palisade. Each side has its own banners to keep and a town to take.",
     map: [
@@ -739,6 +748,12 @@ export const startVp = (sc: Scenario) => sc.held.reduce((sum, hex) => sum + sc.o
 export const staticTotal = (sc: Scenario) => (sc.deck.static ?? 0) + (sc.reserve.static ?? 0);
 /** Dread cards per side in all with the standard deck and reserve. */
 export const STATIC_TOTAL = (START_DECK.static ?? 0) + (START_RESERVE.static ?? 0);
+
+/** The battlefields by status, tested first: for pickers that group them. */
+export const MAP_GROUPS: { status: MapStatus; label: string; note: string }[] = [
+  { status: "tested", label: "Balanced and tested", note: "" },
+  { status: "beta", label: "Beta: new battlefields", note: "This battlefield is new and still being balanced. Tell us how it plays with Send feedback." },
+];
 
 export const getScenario = (id: string): Scenario => SCENARIOS.find((s) => s.id === id) ?? SCENARIOS[0];
 
