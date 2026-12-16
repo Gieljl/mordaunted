@@ -1,24 +1,24 @@
 // Mordaunted battle music: an endless, soft piece in C, made as it plays.
 //
-// The melody comes from the game's ambient theme: a calm, open part in C
-// major and a darker part in C minor (Ab, Eb, Bb and G7 borrowed from it),
-// slowly swaying in three. Four-bar phrases follow one another. Each phrase
-// has a chord progression and a texture: "low" (drone and strings), "march"
-// (a rolling harp and low drums), "battle" (all of that plus the melody and a
-// choir) and "lull" (choir and a distant echo of the melody). Which texture
-// comes next is drawn at random, weighted by how fierce the battle is, so the
-// music keeps changing without ever stopping. Every note is synthesised with
-// soft tones; nothing is downloaded.
+// The melody is the game's ambient theme, played in its own order: a calm
+// part in C major, a quiet bridge and a darker part in C minor (Ab, Eb, Bb and
+// G7 borrowed from it), then round again. Four-bar phrases follow one another.
+// Each phrase has a chord progression and a texture: "low" (drone and
+// strings), "march" (a rolling harp and low drums), "battle" (all of that plus
+// a choir) and "lull" (choir and little else); the melody sings over every
+// texture, softest in the quiet ones. Which texture comes next is drawn at
+// random, weighted by how fierce the battle is, so the music keeps changing
+// without ever stopping. Every note is synthesised with soft tones; nothing
+// is downloaded.
 
 import { noise } from "./audio";
 
-const BPM = 81;
+const BPM = 108;
 const BEAT = 60 / BPM;
-/** Beats in a bar: the theme sways in three. */
-const BEATS = 3;
+const BEATS = 4;
 const BAR = BEAT * BEATS;
 /** The whole piece's level: the soft voices together are as loud as the old march was. */
-const LEVEL = 0.78;
+const LEVEL = 0.75;
 
 const hz = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);
 
@@ -26,7 +26,6 @@ const hz = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);
 const CHORD: Record<string, number[]> = {
   C: [48, 52, 55],
   Cm: [48, 51, 55],
-  Em: [40, 43, 47],
   Eb: [51, 55, 58],
   F: [41, 45, 48],
   Fm: [41, 44, 48],
@@ -46,82 +45,118 @@ interface Phrase {
   tune: [Note[], Note[], Note[], Note[]];
 }
 
-// Bb3 = 58, B3 = 59, C4 = 60, D4 = 62, Eb4 = 63, E4 = 64, F4 = 65, G4 = 67, Ab4 = 68,
-// A4 = 69, Bb4 = 70, B4 = 71, C5 = 72, D5 = 74, E5 = 76, F5 = 77.
+/** A triplet: a third of two beats. */
+const T = 2 / 3;
+
+// Bb3 = 58, C4 = 60, D4 = 62, Eb4 = 63, F4 = 65, G4 = 67, Ab4 = 68, A4 = 69, Bb4 = 70,
+// B4 = 71, C5 = 72, D5 = 74, Eb5 = 75, E5 = 76, F5 = 77, G5 = 79, A5 = 81, B5 = 83, C6 = 84.
+// The theme, phrase after phrase, in the order of the song.
 const PHRASES: Phrase[] = [
-  // The open part, in C major.
+  // The calm part, in C major: "(C D) E - G - | E D - - | C - - - | - E - G | A - C - | B - G - | E - - -".
   {
-    chords: ["C", "C", "G", "C"],
+    chords: ["C", "C", "C", "C"],
     tune: [
-      [[60, 0, 0.5], [62, 0.5, 0.5], [64, 1, 2]],
-      [[67, 0, 3]],
-      [[74, 0, 3]],
-      [[72, 0, 3]],
+      [[76, 0, 2], [79, 2, 2]],
+      [[76, 0, 1], [74, 1, 3]],
+      [[72, 0, 5]],
+      [[76, 1, 2], [79, 3, 1]],
     ],
   },
   {
-    chords: ["Em", "F", "G7", "C"],
+    chords: ["F", "G", "C", "G"],
     tune: [
-      [[64, 0, 1], [67, 1, 2]],
-      [[69, 0, 1.5], [65, 1.5, 1.5]],
-      [[71, 0, 1], [77, 1, 1], [74, 2, 1]],
-      [[64, 0, 3]],
+      [[81, 0, 2], [84, 2, 2]],
+      [[83, 0, 2], [79, 2, 2]],
+      [[76, 0, 4]],
+      [[74, 0, 2], [72, 2, 1], [74, 3, 1]],
     ],
   },
   {
-    chords: ["G", "C", "G", "C"],
+    chords: ["C", "G", "C", "Am"],
     tune: [
-      [[62, 0, 1], [74, 1, 2]],
-      [[74, 0, 1], [76, 1, 2]],
-      [[77, 0, 1.5], [74, 1.5, 1.5]],
-      [[62, 0, 1], [60, 1, 2]],
+      [[76, 0, 2], [79, 2, 2]],
+      [[76, 0, 1], [74, 1, 3]],
+      [[72, 0, 5]],
+      [[76, 1, 2], [79, 3, 1]],
     ],
   },
   {
-    chords: ["Am", "F", "G7", "C"],
+    chords: ["F", "F", "G", "C"],
     tune: [
-      [[64, 0, 1], [69, 1, 2]],
-      [[69, 0, 3]],
-      [[67, 0, 1], [77, 1, 0.5], [76, 1.5, 1.5]],
-      [[74, 0, 1], [72, 1, 2]],
+      [[81, 0, 7]],
+      [[79, 3, 1]],
+      [[76, 0, 2], [74, 2, 2]],
+      [[72, 0, 4]],
     ],
   },
-  // The dark part, in C minor.
+  // The bridge: the bass steps down, the melody barely moves.
   {
-    chords: ["C", "Eb", "Cm", "Fm"],
+    chords: ["Cm", "Cm", "Bb", "Bb"],
+    tune: [[], [[63, 0, 2], [65, 2, 2]], [[62, 0, 4]], []],
+  },
+  {
+    chords: ["Ab", "Ab", "G", "G"],
+    tune: [[[68, 0, 6]], [], [[67, 0, 2], [74, 2, 2]], []],
+  },
+  // The dark part, in C minor: "C | Bb | C | - (F G) | Ab - (G F) | Eb - (F G) | F | Eb D | C".
+  {
+    chords: ["C", "Eb", "C", "Fm"],
     tune: [
-      [[60, 0, 3]],
-      [[58, 0, 3]],
-      [[60, 0, 3]],
-      [[60, 0, 2], [65, 2, 0.5], [67, 2.5, 0.5]],
+      [[72, 0, 4]],
+      [[70, 0, 4]],
+      [[72, 0, 4 + 2 * T]],
+      [[65, 2 * T, T], [67, 3 * T, T]],
     ],
   },
   {
     chords: ["Ab", "Eb", "G7", "G"],
     tune: [
-      [[68, 0, 2], [67, 2, 0.5], [65, 2.5, 0.5]],
-      [[63, 0, 2], [65, 2, 0.5], [67, 2.5, 0.5]],
-      [[65, 0, 3]],
-      [[63, 0, 1.5], [62, 1.5, 1.5]],
+      [[68, 0, 4 * T], [67, 4 * T, T], [65, 5 * T, T]],
+      [[63, 0, 4 * T], [65, 4 * T, T], [67, 5 * T, T]],
+      [[65, 0, 4]],
+      [[63, 0, 2], [62, 2, 2]],
+    ],
+  },
+  {
+    chords: ["C", "Eb", "Cm", "C"],
+    tune: [
+      [[60, 0, 4]],
+      [[58, 0, 4]],
+      [[60, 0, 4 + 2 * T]],
+      [[65, 2 * T, T], [67, 3 * T, T]],
     ],
   },
   {
     chords: ["Ab", "Bb", "C", "C"],
     tune: [
-      [[68, 0, 2], [67, 2, 0.5], [68, 2.5, 0.5]],
-      [[70, 0, 2], [68, 2, 0.5], [70, 2.5, 0.5]],
-      [[72, 0, 3]],
-      [[72, 0, 2], [71, 2, 0.5], [72, 2.5, 0.5]],
+      [[68, 0, 4 * T], [67, 4 * T, 2 * T]],
+      [[70, 0, 4 * T], [68, 4 * T, 2 * T]],
+      [[72, 0, 8]],
+      [],
     ],
   },
   {
-    chords: ["Ab", "Eb", "G7", "C"],
+    chords: ["C", "Eb", "Cm", "C"],
     tune: [
-      [[68, 0, 1.5], [70, 1.5, 1.5]],
-      [[63, 0, 2], [65, 2, 1]],
-      [[63, 0, 1.5], [62, 1.5, 1.5]],
-      [[60, 0, 3]],
+      [[72, 0, 4]],
+      [[70, 0, 4]],
+      [[72, 0, 4]],
+      [[67, 1, 3]],
     ],
+  },
+  {
+    chords: ["Ab", "Eb", "G7", "G"],
+    tune: [
+      [[68, 0, 2], [72, 2, 2]],
+      [[75, 0, 4]],
+      [[77, 0, 4]],
+      [[75, 0, 2], [74, 2, 2]],
+    ],
+  },
+  // The close, leading back to the start: "C - - - | | | - - C D".
+  {
+    chords: ["C", "C", "C", "C"],
+    tune: [[[72, 0, 8]], [], [], [[72, 2, 1], [74, 3, 1]]],
   },
 ];
 
@@ -300,9 +335,8 @@ export class BattleMusic {
           : from === "battle"
             ? pick({ battle: 0.6 + 1.6 * fierce, lull: 1, march: 1 })
             : pick({ march: 1.5, low: 0.8, battle: 0.6 });
-    // Never the same progression twice in a row.
-    let i = Math.floor(this.random() * PHRASES.length);
-    if (i === this.lastPhrase) i = (i + 1 + Math.floor(this.random() * (PHRASES.length - 1))) % PHRASES.length;
+    // The theme goes on in its own order, so the melody stays whole.
+    const i = (this.lastPhrase + 1) % PHRASES.length;
     this.lastPhrase = i;
     this.phrase = PHRASES[i];
   }
@@ -313,13 +347,14 @@ export class BattleMusic {
     const chord = CHORD[this.phrase.chords[inPhrase]];
     const tex = this.texture;
     const last = inPhrase === 3;
-    this.drone(t, chord[0] - 12, tex === "lull" ? 0.06 : 0.1);
-    if (tex !== "lull") this.pad(t, chord, tex === "low" ? 0.07 : 0.055);
+    this.drone(t, chord[0] - 12, tex === "lull" ? 0.06 : tex === "battle" ? 0.1 : 0.065);
+    if (tex !== "lull") this.pad(t, chord, { low: 0.05, march: 0.04, battle: 0.055 }[tex]);
     if (tex === "battle" || tex === "lull") this.choir(t, chord, tex === "lull" ? 0.044 : 0.035);
-    if (tex === "march" || tex === "battle") this.harp(t, chord, tex === "battle" ? 1 : 0.8, last);
+    if (tex === "march" || tex === "battle") this.harp(t, chord, tex === "battle" ? 1 : 0.55, last);
     this.drums(t, tex, last);
-    if (tex === "battle") this.lead(t, this.phrase.tune[inPhrase], 0.2, 1);
-    if (tex === "lull" && inPhrase % 2 === 0) this.lead(t, this.phrase.tune[inPhrase].slice(0, 2), 0.09, 0.6);
+    // The melody sings over every texture: fullest in battle, softest in a lull.
+    const lead = { low: [0.08, 0.75], march: [0.08, 0.85], battle: [0.2, 1], lull: [0.06, 0.6] }[tex];
+    this.lead(t, this.phrase.tune[inPhrase], lead[0], lead[1]);
   }
 
   // ---------------------------------------------------------------- voices
@@ -424,13 +459,13 @@ export class BattleMusic {
     });
   }
 
-  /** A rolling harp: the chord broken in eighths, up and back, rising into the next phrase at its end. */
+  /** A rolling harp: the chord broken in quarters, rising into the next phrase at its end. */
   private harp(t: number, chord: number[], level: number, last: boolean) {
     const [root, third, fifth] = chord.map((m) => m + 12);
-    const line = last ? [root, third, fifth, root + 12, third + 12, fifth + 12] : [root, fifth, root + 12, third + 12, root + 12, fifth];
+    const line = last ? [root, third, fifth, root + 12] : [root, fifth, root + 12, third + 12];
     line.forEach((midi, i) => {
-      const accent = i === 0 ? 1 : i % 2 === 0 ? 0.75 : 0.6;
-      this.pluck(t + (i * BEAT) / 2, midi, 0.13 * level * accent, i === 0 ? 1.2 : 0.8);
+      const accent = i === 0 ? 1 : i === 2 ? 0.75 : 0.6;
+      this.pluck(t + i * BEAT, midi, 0.13 * level * accent, i === 0 ? 1.4 : 1);
     });
   }
 
@@ -470,22 +505,23 @@ export class BattleMusic {
     }
     if (tex === "low") {
       this.taiko(beat(0), 0.42, 0.85);
-      if (last) this.taiko(beat(2), 0.3, 0.85);
+      if (last) this.taiko(beat(3), 0.3, 0.85);
       return;
     }
     this.taiko(beat(0), 0.6, 1);
+    this.taiko(beat(2), 0.4, 1.1);
     if (tex === "battle") {
-      this.taiko(beat(1.5), 0.3, 1.3);
-      this.taiko(beat(2), 0.42, 1.1);
-      this.taiko(beat(2.5), 0.28, 1.3);
+      this.taiko(beat(1.5), 0.28, 1.3);
+      this.taiko(beat(3), 0.34, 1.2);
+      this.taiko(beat(3.5), 0.26, 1.3);
       this.brush(beat(1), 0.12);
-      this.brush(beat(2), 0.12);
+      this.brush(beat(3), 0.12);
     } else {
-      this.taiko(beat(2), 0.36, 1.15);
+      this.taiko(beat(3.5), 0.24, 1.3);
     }
     if (last) {
       // A soft roll into the next phrase: sixteenths, swelling.
-      for (let i = 0; i < 4; i++) this.brush(beat(2 + i / 4), 0.05 + i * 0.03);
+      for (let i = 0; i < 4; i++) this.brush(beat(3 + i / 4), 0.05 + i * 0.03);
     }
   }
 
@@ -561,14 +597,15 @@ export class BattleMusic {
     vib.frequency.value = 4.8;
     const vibDepth = ctx.createGain();
     vibDepth.gain.setValueAtTime(0, t);
-    vibDepth.gain.linearRampToValueAtTime(freq * 0.005, t + Math.max(0.3, dur * 0.6));
+    vibDepth.gain.linearRampToValueAtTime(9, t + Math.max(0.3, dur * 0.6));
     vib.connect(vibDepth);
-    for (const [type, detune, level] of [["triangle", -4, 1], ["sine", 4, 0.8], ["sawtooth", 0, 0.12]] as const) {
+    // Like a soft piano doubled in octaves: the low octave carries, the high one shimmers.
+    for (const [type, detune, level, mul] of [["triangle", -4, 1, 1], ["sine", 4, 0.8, 1], ["sawtooth", 0, 0.12, 1], ["sine", 0, 0.22, 2]] as const) {
       const osc = ctx.createOscillator();
       osc.type = type;
-      osc.frequency.value = freq;
+      osc.frequency.value = freq * mul;
       osc.detune.value = detune;
-      vibDepth.connect(osc.frequency);
+      vibDepth.connect(osc.detune);
       const l = ctx.createGain();
       l.gain.value = level;
       osc.connect(l).connect(f);
