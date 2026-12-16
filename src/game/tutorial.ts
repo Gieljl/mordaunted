@@ -190,7 +190,7 @@ export const TUTORIAL: TutorialStep[] = [
   {
     title: "Attack",
     card: "riflesB",
-    acts: ["shoot"],
+    acts: ["shoot", "suppress"],
     text: `Tap ${n("riflesB")} (or another unit), choose ${act("riflesB", "shoot")} and tap an enemy. Before you confirm, the panel shows the dice, the number needed and your chance to hit.`,
     // Any attack completes the step: the infantry of company B may have lost its only card to an enemy hit.
     expect: played(["shoot", "suppress"]),

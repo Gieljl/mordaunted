@@ -514,6 +514,7 @@ function Coach({
   index,
   compact,
   attack,
+  stuck,
   onNext,
   onSkip,
   onEnd,
@@ -524,6 +525,8 @@ function Coach({
   compact?: boolean;
   /** The player's latest attack, for the step that goes over its dice. */
   attack: Extract<GameEvent, { kind: "attack" }> | null;
+  /** The order the step asks for cannot be given now: the player may go on without it. */
+  stuck?: boolean;
   onNext: () => void;
   onSkip: () => void;
   onEnd: () => void;
@@ -546,13 +549,15 @@ function Coach({
       {step.figure === "dice" && <DiceLesson />}
       {step.figure === "roll" && attack && <RollLesson rolls={attack.rolls} need={attack.need} result={attack.result} />}
       <div className="md-row">
-        {waits ? (
+        {waits && stuck ? (
           <>
-            <em className="md-muted">{step.expect ? "Do this to continue." : "Wait for it…"}</em>
-            <button className="md-btn" onClick={onSkip}>
-              Skip step
+            <em className="md-muted">The battle went another way: this cannot be done now.</em>
+            <button className="md-btn md-primary" onClick={onSkip}>
+              Next
             </button>
           </>
+        ) : waits ? (
+          <em className="md-muted">{step.expect ? "Do this to continue." : "Wait for it…"}</em>
         ) : (
           <button className="md-btn md-primary" onClick={last ? onFinish : onNext}>
             {last ? "Finish tutorial" : "Next"}
@@ -1544,14 +1549,30 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   // Tutorial: the step may ask for one card and certain actions only.
   const tutIndex = session.tutorial?.step ?? TUTORIAL.length;
   const tutStep = !inReplay && game.phase !== "over" ? TUTORIAL[tutIndex] : undefined;
-  const lockCard = tutStep?.card && hand.some((c) => c.type === tutStep.card) ? tutStep.card : null;
+  // While a step explains (Next), the cards wait; while it asks for an order, only that order can be given.
+  const tutAsks = !!tutStep?.expect;
+  const tutWaits = !!tutStep && !tutStep.expect && !tutStep.when;
+  /** The step's task can be done with this card: in the bid any card bids, in orders it needs an allowed action. */
+  const tutCan = (c: Card) =>
+    game.phase === "bid" || cardOptions(game, viewer, c).some((o) => o.enabled && (!tutStep?.acts || tutStep.acts.includes(o.act)));
+  const lockCard = tutAsks && tutStep!.card && hand.some((c) => c.type === tutStep!.card && tutCan(c)) ? tutStep!.card : null;
+  /** The cards the player may pick now. */
+  const tutAllows = (c: Card) => !tutStep || (tutWaits ? false : !tutAsks ? true : lockCard ? c.type === lockCard : tutCan(c));
+  /** The step asks for an order that cannot be given (the game went another way): the coach lets the player go on. */
+  const tutStuck = tutAsks && myTurn && !hand.some(tutAllows);
   const setTutorial = (step: number, keepMark = true) =>
     setSaved((prev) => (prev?.tutorial ? { ...prev, tutorial: { step, mark: keepMark ? prev.tutorial.mark : prev.actions.length } } : prev));
-  const options = (selCard ? cardOptions(game, viewer, selCard) : []).map((o) =>
-    tutStep?.acts && selCard?.type === lockCard && o.enabled && !tutStep.acts.includes(o.act)
-      ? { ...o, enabled: false, reason: "Tutorial: try the action the coach suggests first." }
-      : o,
-  );
+  const rawOptions = selCard ? cardOptions(game, viewer, selCard) : [];
+  // Where the step names one option (one of several for the same action), only that one.
+  const namedOption = tutAsks && tutStep!.option ? rawOptions.find((x) => x.key === tutStep!.option && x.enabled) : undefined;
+  const options = rawOptions.map((o) => {
+    if (!tutStep || !o.enabled) return o;
+    const wrong =
+      !tutAllows(selCard!) ||
+      (tutAsks && !!tutStep.acts && !tutStep.acts.includes(o.act)) ||
+      (!!namedOption && o.act === namedOption.act && o.key !== namedOption.key);
+    return wrong ? { ...o, enabled: false, reason: "Tutorial: follow the coach's order first." } : o;
+  });
   const pendingAct = pending ? pending.act : null;
   const isAttack = pendingAct === "shoot" || pendingAct === "suppress";
   /** The unit the pending action moves or fires with (a guided unit or the card's own unit). */
@@ -1793,7 +1814,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       );
     } else if (game.phase === "bid") {
       const bid = myTurn ? (
-        <button className="md-btn md-primary md-block md-bid-btn" data-tut="bid" title="Give up this card as your bid: the higher initiative goes first" onClick={() => dispatch({ t: "bid", side: viewer, cardId: selCard.id })}>
+        <button className="md-btn md-primary md-block md-bid-btn" data-tut="bid" title="Give up this card as your bid: the higher initiative goes first" onClick={() => tutAllows(selCard) && dispatch({ t: "bid", side: viewer, cardId: selCard.id })}>
           {easy ? "Bid this card · initiative" : "Bid"} <span className="md-initbox">{selDef.initiative}</span>
         </button>
       ) : null;
@@ -2175,6 +2196,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             index={tutIndex}
             attack={myAttack}
             onNext={() => setTutorial(tutIndex + 1)}
+            stuck={tutStuck}
             onSkip={() => setTutorial(tutIndex + 1, false)}
             onEnd={() => setTutorial(TUTORIAL.length)}
             onFinish={() => {
@@ -2204,9 +2226,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               selected={card.id === sel}
               easy={easy}
               deal={cues.dealt.get(card.id)}
-              dim={!!lockCard && card.type !== lockCard}
+              dim={!tutAllows(card)}
               onClick={() => {
-                if (lockCard && card.type !== lockCard) return;
+                if (!tutAllows(card)) return;
                 clearChoice();
                 setInspect(null);
                 setLogOpen(false);
