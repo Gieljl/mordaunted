@@ -753,6 +753,8 @@ export interface MapProps {
   chosenHex: number | null;
   /** Hex of the unit whose card is selected. */
   focusHex: number | null;
+  /** Bring the focus hex into the middle of the map when it changes (on the player's own turn). */
+  followFocus?: boolean;
   inspectHex: number | null;
   onHexTap: (hex: number) => void;
 }
@@ -954,6 +956,7 @@ const sameMap = (a: MapProps, b: MapProps) =>
   a.targetKind === b.targetKind &&
   a.chosenHex === b.chosenHex &&
   a.focusHex === b.focusHex &&
+  a.followFocus === b.followFocus &&
   a.inspectHex === b.inspectHex &&
   (a.targets === b.targets || (a.targets.length === b.targets.length && a.targets.every((h, i) => h === b.targets[i])));
 
@@ -1314,11 +1317,12 @@ export const MapView = React.memo(function MapView(props: MapProps) {
     return { byHex, layouts };
   }, [state.units, state.paths, sc]);
 
-  // Hexes to tap that lie under a panel (or off the box) slide into the open part of the map, once per new set.
-  const targetKey = targets.join(",");
-  React.useEffect(() => {
-    if (!targetKey) return;
-    const hexes = targetKey.split(",").map(Number);
+  /**
+   * Glide the map so that hexes lie in the open part of the box (above the panels slid up over it):
+   * "fit" moves only as far as needed, "centre" puts them in the middle of the open part.
+   * Waits two frames, so that a panel opening at the same moment is measured. Returns a cancel.
+   */
+  const slideTo = (hexes: number[], how: "fit" | "centre") => {
     let frame2 = 0;
     const frame1 = requestAnimationFrame(() => {
       frame2 = requestAnimationFrame(() => {
@@ -1340,8 +1344,8 @@ export const MapView = React.memo(function MapView(props: MapProps) {
         // How far to move along one axis to bring [lo, hi] inside [from, to]; centred when it does not fit.
         const shift = (lo: number, hi: number, from: number, to: number) =>
           hi - lo > to - from ? (from + to) / 2 - (lo + hi) / 2 : lo < from ? from - lo : hi > to ? to - hi : 0;
-        const dx = shift(left, right, PAD_OPEN, w - PAD_OPEN);
-        const dy = shift(top, bottom, PAD_OPEN, open - PAD_OPEN);
+        const dx = how === "centre" ? w / 2 - (left + right) / 2 : shift(left, right, PAD_OPEN, w - PAD_OPEN);
+        const dy = how === "centre" ? open / 2 - (top + bottom) / 2 : shift(top, bottom, PAD_OPEN, open - PAD_OPEN);
         if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
         stopGlide();
         const from = { ...v };
@@ -1366,6 +1370,21 @@ export const MapView = React.memo(function MapView(props: MapProps) {
       cancelAnimationFrame(frame1);
       cancelAnimationFrame(frame2);
     };
+  };
+
+  // A card picked: the hex of its unit (the white ring) comes to the middle of the open part of the map.
+  React.useEffect(() => {
+    if (!props.followFocus || focusHex === null || focusHex < 0) return;
+    return slideTo([focusHex], "centre");
+    // Only a newly picked unit moves the map; a redraw does not.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusHex]);
+
+  // Hexes to tap that lie under a panel (or off the box) slide into the open part of the map, once per new set.
+  const targetKey = targets.join(",");
+  React.useEffect(() => {
+    if (!targetKey) return;
+    return slideTo(targetKey.split(",").map(Number), "fit");
     // Only a new set of hexes to tap moves the map; a redraw of the same set does not.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [targetKey]);

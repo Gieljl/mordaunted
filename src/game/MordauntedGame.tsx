@@ -2137,6 +2137,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           targetKind={pending && !inReplay ? (isAttack ? "attack" : "move") : null}
           chosenHex={inReplay ? null : chosenHex}
           focusHex={!inReplay && actor && actor.hex >= 0 ? actor.hex : null}
+          followFocus={myTurn}
           inspectHex={inspect}
           onHexTap={onHexTap}
         />
