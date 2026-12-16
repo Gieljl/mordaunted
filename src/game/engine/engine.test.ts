@@ -320,8 +320,8 @@ describe("mordaunted engine", () => {
     target.hex = sc.terrain.findIndex((t, h) => t === "plains" && neighbors(sc, h).some(open) && !s.units.some((u) => u.hex === h));
     shooter.hex = neighbors(sc, target.hex).find(open)!;
     const odds = attackOdds(s, shooter, target, "shoot");
-    expect(odds.need).toBe(4 + 0 + 1); // armour 4, no cover, adjacent = 1
-    expect(odds.chance).toBeCloseTo(1 - 0.4 * 0.4); // 0,5,6,7,8,9 hit: 60% per die, 2 dice
+    expect(odds.need).toBe(5 + 0 + 1); // armour 5, no cover, adjacent = 1
+    expect(odds.chance).toBeCloseTo(1 - 0.5 * 0.5); // 0,6,7,8,9 hit: 50% per die, 2 dice
     expect(isHit(0, 99)).toBe(true);
     expect(isHit(5, 6)).toBe(false);
     expect(isHit(6, 6)).toBe(true);
@@ -555,8 +555,8 @@ describe("mordaunted faction themes", () => {
     }
   });
 
-  it("armour: infantry 4, scouts 6, archers 3, hero 6", () => {
-    expect(ARMOR_BY_KIND).toEqual({ rifles: 4, pathfinder: 6, heavy: 3, marksman: 6 });
+  it("armour: infantry 5, scouts 5, archers 4, hero 6", () => {
+    expect(ARMOR_BY_KIND).toEqual({ rifles: 5, pathfinder: 5, heavy: 4, marksman: 6 });
   });
 
   it("hills give cover 3, but only 1 against an attacker on a hill", () => {
@@ -577,11 +577,11 @@ describe("mordaunted faction themes", () => {
     const shooter = unitOf(s, 0, "riflesA");
     target.hex = hills[0];
     shooter.hex = flat;
-    expect(attackOdds(s, shooter, target, "shoot")).toMatchObject({ cover: 3, hillToHill: false, need: 4 + 3 + distance(sc, flat, hills[0]) });
+    expect(attackOdds(s, shooter, target, "shoot")).toMatchObject({ cover: 3, hillToHill: false, need: ARMOR_BY_KIND.rifles + 3 + distance(sc, flat, hills[0]) });
     shooter.hex = hills[1];
-    expect(attackOdds(s, shooter, target, "shoot")).toMatchObject({ cover: 1, hillToHill: true, need: 4 + 1 + distance(sc, hills[1], hills[0]) });
+    expect(attackOdds(s, shooter, target, "shoot")).toMatchObject({ cover: 1, hillToHill: true, need: ARMOR_BY_KIND.rifles + 1 + distance(sc, hills[1], hills[0]) });
     shooter.hex = hills[0];
-    expect(attackOdds(s, shooter, target, "shoot")).toMatchObject({ cover: 1, need: 4 + 1 + 0 });
+    expect(attackOdds(s, shooter, target, "shoot")).toMatchObject({ cover: 1, need: ARMOR_BY_KIND.rifles + 1 + 0 });
   });
 
   it("names cards after the faction in options and logs", () => {

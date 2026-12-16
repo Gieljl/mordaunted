@@ -418,7 +418,7 @@ export const HAND_SIZE = 4;
 /** Attacks roll ten-sided dice numbered 0 to 9. A 0 always hits. */
 export const DIE = 10;
 /** Base defence of each unit kind. */
-export const ARMOR_BY_KIND: Record<UnitKind, number> = { rifles: 4, pathfinder: 6, heavy: 3, marksman: 6 };
+export const ARMOR_BY_KIND: Record<UnitKind, number> = { rifles: 5, pathfinder: 5, heavy: 4, marksman: 6 };
 export const ARMOR = Object.fromEntries(UNIT_IDS.map((id) => [id, ARMOR_BY_KIND[kindOf(id)]])) as Record<UnitId, number>;
 /** After this round the side controlling the most victory points wins. */
 export const ROUND_CAP = 25;

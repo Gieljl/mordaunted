@@ -19,6 +19,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-16c",
+    title: "New armour",
+    date: "16 December 2026",
+    items: [
+      "New armour: infantry and scouts 5, archers 4, the hero 6. Battles already under way use the new numbers too.",
+    ],
+  },
+  {
     id: "2026-12-16b",
     title: "Dark mode",
     date: "16 December 2026",
