@@ -764,72 +764,72 @@ export const MapView = React.memo(function MapView(props: MapProps) {
     return () => el.removeEventListener("wheel", onWheel);
   }, [zoomAt, stopGlide]);
 
-  const onPointerDown = (e: React.PointerEvent) => {
+  // One set of gesture steps for every kind of input: a finger (touch events), a mouse or a pen (pointer events).
+  /** A finger, mouse button or pen comes down at (x, y) at time t (ms). */
+  const press = (id: number, x: number, y: number, t: number) => {
     const stopped = stopGlide();
     measureFree();
     if (pointers.current.size === 0) {
       dragged.current = false;
       caught.current = stopped;
       travel.current = 0;
-      down.current = { x: e.clientX, y: e.clientY };
+      down.current = { x, y };
     }
-    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    trail.current = pointers.current.size === 1 ? [{ t: e.timeStamp, x: e.clientX, y: e.clientY }] : [];
+    pointers.current.set(id, { x, y });
+    trail.current = pointers.current.size === 1 ? [{ t, x, y }] : [];
   };
-  const onPointerMove = (e: React.PointerEvent) => {
-    const prev = pointers.current.get(e.pointerId);
+  /** It moves; `capture` hands the rest of a mouse or pen drag to the map once it really drags. */
+  const move = (id: number, x: number, y: number, t: number, capture?: () => void) => {
+    const prev = pointers.current.get(id);
     if (!prev) return;
     const all = pointers.current;
     if (all.size === 1) {
-      let dx = e.clientX - prev.x;
-      let dy = e.clientY - prev.y;
+      let dx = x - prev.x;
+      let dy = y - prev.y;
       if (!dragged.current) {
         travel.current += Math.abs(dx) + Math.abs(dy);
         if (travel.current > 8) {
           dragged.current = true;
           // The map catches up with the finger: it moves the whole way from where the finger came down.
-          dx = e.clientX - down.current.x;
-          dy = e.clientY - down.current.y;
-          // From here on the drag belongs to the map: the browser no longer looks up the shape under the finger.
-          // (Not before: a tap must still reach the tile it lands on.)
-          try {
-            (e.currentTarget as Element).setPointerCapture(e.pointerId);
-          } catch {
-            /* the pointer is already gone */
-          }
+          dx = x - down.current.x;
+          dy = y - down.current.y;
+          capture?.();
         }
       }
       if (dragged.current) {
         setView((v) => ({ ...v, x: v.x + dx, y: v.y + dy }));
-        const t = trail.current;
-        t.push({ t: e.timeStamp, x: e.clientX, y: e.clientY });
-        while (t.length > 2 && e.timeStamp - t[0].t > 150) t.shift();
+        const tr = trail.current;
+        tr.push({ t, x, y });
+        while (tr.length > 2 && t - tr[0].t > 150) tr.shift();
       }
     } else if (all.size === 2) {
       dragged.current = true;
-      const [a, b] = [...all.entries()].map(([id, p]) => ({ id, ...p }));
-      const o = a.id === e.pointerId ? b : a;
+      const [a, b] = [...all.entries()].map(([key, p]) => ({ key, ...p }));
+      const o = a.key === id ? b : a;
       const before = Math.hypot(prev.x - o.x, prev.y - o.y);
-      const after = Math.hypot(e.clientX - o.x, e.clientY - o.y);
+      const after = Math.hypot(x - o.x, y - o.y);
       if (before > 0) {
-        const mid = inBox((e.clientX + o.x) / 2, (e.clientY + o.y) / 2);
+        const mid = inBox((x + o.x) / 2, (y + o.y) / 2);
         zoomAt(mid.x, mid.y, after / before);
       }
     }
-    all.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    all.set(id, { x, y });
   };
-  const onPointerEnd = (e: React.PointerEvent) => {
+  /** It lifts (`up`), or the browser takes it away. */
+  const release = (id: number, x: number, y: number, t: number, up: boolean) => {
     const all = pointers.current;
-    if (!all.has(e.pointerId)) return;
+    if (!all.has(id)) return;
     const lastFinger = all.size === 1;
-    all.delete(e.pointerId);
-    const t = trail.current;
+    all.delete(id);
+    const tr = trail.current;
     trail.current = [];
-    // A swipe throws the map: it glides on at the speed of the last tenth of a second of the drag.
-    if (!lastFinger || !dragged.current || e.type !== "pointerup" || reduceMotion()) return;
-    t.push({ t: e.timeStamp, x: e.clientX, y: e.clientY });
-    const recent = t.filter((s) => e.timeStamp - s.t <= 100);
-    const [a, b] = [recent[0], recent[recent.length - 1]];
+    // A swipe throws the map: it glides on at the speed of the last tenth of a second of the drag,
+    // if the finger was still moving when it let go (it moved in the last 80 ms).
+    if (!lastFinger || !dragged.current || !up || reduceMotion()) return;
+    const last = tr[tr.length - 1];
+    if (!last || t - last.t > 80) return;
+    const recent = tr.filter((s) => last.t - s.t <= 100);
+    const [a, b] = [recent[0], last];
     if (recent.length < 2 || b.t - a.t < 8) return;
     let vx = (b.x - a.x) / (b.t - a.t);
     let vy = (b.y - a.y) / (b.t - a.t);
@@ -838,6 +838,61 @@ export const MapView = React.memo(function MapView(props: MapProps) {
     if (speed > GLIDE_MAX) [vx, vy] = [(vx * GLIDE_MAX) / speed, (vy * GLIDE_MAX) / speed];
     glideOn(vx, vy);
   };
+  const gesture = React.useRef({ press, move, release });
+  gesture.current = { press, move, release };
+
+  // Fingers go through touch events, which can stop the page from scrolling, zooming or selecting text under them:
+  // the dependable way on every phone, iPhones included. A tap still becomes a click.
+  React.useEffect(() => {
+    const el = boxRef.current!;
+    const each = (e: TouchEvent, f: (t: Touch) => void) => {
+      for (let i = 0; i < e.changedTouches.length; i++) f(e.changedTouches[i]);
+    };
+    const onStart = (e: TouchEvent) => {
+      if ((e.target as Element).closest?.(".md-zoom")) return;
+      each(e, (t) => gesture.current.press(t.identifier, t.clientX, t.clientY, e.timeStamp));
+    };
+    const onMove = (e: TouchEvent) => {
+      if (!pointers.current.size) return;
+      if (e.cancelable) e.preventDefault();
+      each(e, (t) => gesture.current.move(t.identifier, t.clientX, t.clientY, e.timeStamp));
+    };
+    const onEnd = (e: TouchEvent) => each(e, (t) => gesture.current.release(t.identifier, t.clientX, t.clientY, e.timeStamp, e.type === "touchend"));
+    // Safari's own pinch zoom of the whole page.
+    const noPageZoom = (e: Event) => e.preventDefault();
+    el.addEventListener("touchstart", onStart, { passive: true });
+    el.addEventListener("touchmove", onMove, { passive: false });
+    el.addEventListener("touchend", onEnd);
+    el.addEventListener("touchcancel", onEnd);
+    el.addEventListener("gesturestart", noPageZoom);
+    el.addEventListener("gesturechange", noPageZoom);
+    return () => {
+      el.removeEventListener("touchstart", onStart);
+      el.removeEventListener("touchmove", onMove);
+      el.removeEventListener("touchend", onEnd);
+      el.removeEventListener("touchcancel", onEnd);
+      el.removeEventListener("gesturestart", noPageZoom);
+      el.removeEventListener("gesturechange", noPageZoom);
+    };
+  }, []);
+
+  // A mouse or a pen: pointer events (a finger's pointer events are left to the touch events above).
+  const mouse = (e: React.PointerEvent) => e.pointerType !== "touch";
+  const onPointerDown = (e: React.PointerEvent) => mouse(e) && press(e.pointerId, e.clientX, e.clientY, e.timeStamp);
+  const onPointerMove = (e: React.PointerEvent) => {
+    if (!mouse(e)) return;
+    const el = e.currentTarget as Element;
+    move(e.pointerId, e.clientX, e.clientY, e.timeStamp, () => {
+      // From here on the drag belongs to the map: the browser no longer looks up the shape under the pointer.
+      // (Not before: a click must still reach the tile it lands on.)
+      try {
+        el.setPointerCapture(e.pointerId);
+      } catch {
+        /* the pointer is already gone */
+      }
+    });
+  };
+  const onPointerEnd = (e: React.PointerEvent) => mouse(e) && release(e.pointerId, e.clientX, e.clientY, e.timeStamp, e.type === "pointerup");
 
   const onClick = (e: React.MouseEvent) => {
     if (dragged.current || caught.current) return;

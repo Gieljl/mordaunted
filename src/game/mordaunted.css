@@ -302,6 +302,10 @@
   height: 100%;
   overflow: hidden;
   touch-action: none;
+  /* A finger that rests a moment before it drags must not start a text selection or the iPhone's callout. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 .md-map svg {
   position: absolute;
