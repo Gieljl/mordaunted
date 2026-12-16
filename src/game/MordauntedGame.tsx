@@ -216,7 +216,8 @@ function opening(): { saved: Saved | null; inSetup: boolean; askTutorial: boolea
   return { saved: newTutorialSave(), inSetup: false, askTutorial: false };
 }
 
-const pct = (x: number) => `${Math.round(x * 100)}%`;
+/** A chance in whole percent; never 100% (nor 0%): a roll is never certain. */
+const pct = (x: number) => `${Math.min(99, Math.max(1, Math.round(x * 100)))}%`;
 
 // ------------------------------------------------------------ small parts
 

@@ -75,7 +75,8 @@ export function hitChance(need: number, dice: number) {
   for (let r = 0; r < DIE; r++) if (isHit(r, need)) faces++;
   return 1 - Math.pow(1 - faces / DIE, dice);
 }
-const pct = (chance: number) => `${Math.round(chance * 100)}%`;
+/** A chance in whole percent; never 100%: a roll is never certain. */
+const pct = (chance: number) => `${Math.min(99, Math.max(1, Math.round(chance * 100)))}%`;
 
 // ------------------------------------------------------------ cards and actions
 
@@ -336,11 +337,23 @@ function ChanceTable() {
     3: KIND_NAME.marksman.toLowerCase(),
     4: bothAct("heavyA", "suppress"),
   };
-  const needs = [4, 5, 6, 7, 8, 9, 10];
+  // From the lowest defence there is (the lowest armour, in the open, in the same hex) up to 10+, where only a 0 hits.
+  const needs = Array.from({ length: DIE - Math.min(...Object.values(ARMOR_BY_KIND)) + 1 }, (_, i) => DIE - i).reverse();
+  // Armour by unit kind, lowest first: "archers 3, infantry 4, scouts and hero 6".
+  const byArmour = new Map<number, string[]>();
+  for (const kind of Object.keys(ARMOR_BY_KIND) as (keyof typeof ARMOR_BY_KIND)[]) {
+    byArmour.set(ARMOR_BY_KIND[kind], [...(byArmour.get(ARMOR_BY_KIND[kind]) ?? []), KIND_NAME[kind].toLowerCase()]);
+  }
+  const armours = [...byArmour.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([armour, kinds]) => `${kinds.join(" and ")} ${armour}`)
+    .join(", ");
   return (
     <div className="md-chance-wrap">
       <table className="md-chance">
-        <caption>Chance that at least one die hits. At 10+ only a 0 hits.</caption>
+        <caption>
+          Chance that at least one die hits. The number needed is the target's defence: its armour ({armours}), plus cover, plus distance. At {DIE}+ only a 0 hits.
+        </caption>
         <thead>
           <tr>
             <th scope="col">Needed</th>
