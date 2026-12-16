@@ -19,6 +19,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-16b",
+    title: "Dark mode",
+    date: "16 December 2026",
+    items: [
+      "The game can be dark now: open Settings and choose Appearance: Light, Dark, or Device to follow your phone. Dark is night-blue, with the map under a moonlit shade so the counters stand out.",
+    ],
+  },
+  {
     id: "2026-12-16",
     title: "The Battle for Bree",
     date: "16 December 2026",
