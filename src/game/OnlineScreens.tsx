@@ -1,5 +1,6 @@
 // Screens for online play: create a battle, share the invite, accept an
-// invite, the list of this device's online battles, and the notification
+// invite (from a link or pasted in the app), carry a battle over to another
+// device, the list of this device's online battles, and the notification
 // switch. The battle itself is played on the normal game screen.
 
 import * as React from "react";
@@ -8,15 +9,58 @@ import { ChatIcon, ClockIcon, MordauntedLogo } from "./Glyph";
 import {
   CLOCKS,
   Clock,
+  LinkCode,
   MatchView,
   OnlineEntry,
   OnlineError,
   enablePush,
   inviteUrl,
+  isIos,
+  isStandalone,
+  parseLink,
   pushSupport,
+  seatUrl,
   timeLeft,
   unreadChat,
 } from "./online";
+
+/**
+ * Copy text to the clipboard. Where the clipboard API is not allowed, select
+ * the text in `field` and try the old copy command. False when the player has
+ * to copy it by hand.
+ */
+async function copyText(text: string, field?: HTMLInputElement | null): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    /* no clipboard API here: fall back to selecting the field */
+  }
+  if (!field) return false;
+  field.focus();
+  field.select();
+  try {
+    return document.execCommand("copy");
+  } catch {
+    return false;
+  }
+}
+
+/** A "Copy link" button's state: just copied, or copying not allowed (copy by hand). */
+function useCopy(text: string | null) {
+  const [copied, setCopied] = React.useState<null | "ok" | "manual">(null);
+  const fieldRef = React.useRef<HTMLInputElement>(null);
+  const timer = React.useRef(0);
+  React.useEffect(() => () => window.clearTimeout(timer.current), []);
+  const copy = async () => {
+    if (!text) return;
+    const ok = await copyText(text, fieldRef.current);
+    setCopied(ok ? "ok" : "manual");
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setCopied(null), ok ? 2500 : 6000);
+  };
+  return { copied, copy, fieldRef };
+}
 
 /** The name this player goes by online: stored on the device, shown to opponents. */
 export function NameField({ name, setName }: { name: string; setName: (n: string) => void }) {
@@ -80,7 +124,18 @@ export function OnlineOptions({
 }
 
 /** Ask for notifications, with the reason when they cannot be had. */
-export function PushSwitch({ entry, view, onView }: { entry: OnlineEntry; view: MatchView; onView: (v: MatchView) => void }) {
+export function PushSwitch({
+  entry,
+  view,
+  onView,
+  onMove,
+}: {
+  entry: OnlineEntry;
+  view: MatchView;
+  onView: (v: MatchView) => void;
+  /** Carry the battle over to the installed app (iPhone and iPad keep its storage apart from the browser's). */
+  onMove?: () => void;
+}) {
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const support = pushSupport();
@@ -90,9 +145,17 @@ export function PushSwitch({ entry, view, onView }: { entry: OnlineEntry; view: 
   return (
     <div className="md-push">
       {support === "install" ? (
-        <p className="md-note">
-          🔔 To be notified when your opponent moves, add Mordaunted to your Home Screen (Share → <i>Add to Home Screen</i>) and open the battle from there.
-        </p>
+        <>
+          <p className="md-note">
+            🔔 On iPhone and iPad, notifications only come to the Mordaunted app on your Home Screen. Add it with Share → <i>Add to Home Screen</i>
+            {onMove ? ", then carry this battle over to it." : " and play from there."}
+          </p>
+          {onMove && (
+            <button className="md-btn md-block" onClick={onMove}>
+              Carry this battle over to the app
+            </button>
+          )}
+        </>
       ) : support === "unsupported" ? (
         <p className="md-muted md-note">This browser cannot show notifications. Keep the game open, or use another browser.</p>
       ) : support === "denied" ? (
@@ -123,9 +186,10 @@ export function PushSwitch({ entry, view, onView }: { entry: OnlineEntry; view: 
 
 /** The host waits here until the opponent accepts the invite. */
 export function Lobby({ entry, view, onView, onLeave }: { entry: OnlineEntry; view: MatchView; onView: (v: MatchView) => void; onLeave: () => void }) {
-  const [copied, setCopied] = React.useState<null | "ok" | "manual">(null);
-  const inputRef = React.useRef<HTMLInputElement>(null);
   const url = entry.invite ? inviteUrl(entry.id, entry.invite) : null;
+  const { copied, copy, fieldRef } = useCopy(url);
+  /** iPhone and iPad: carry the waiting battle over to the Home Screen app, which alone gets notifications. */
+  const [moving, setMoving] = React.useState(false);
   const sc = getScenario(view.scenarioId);
   const me = view.names?.[view.side];
   const text = `${me ? `${me} invites you` : "Join me"} for a battle of Mordaunted on ${sc.name} (${CLOCKS[view.clock].name}). You lead the ${SIDES[(1 - view.side) as Side].name}.`;
@@ -134,34 +198,6 @@ export function Lobby({ entry, view, onView, onLeave }: { entry: OnlineEntry; vi
   const shareData = url ? { title: "Mordaunted", text: `${text}\n${url}` } : null;
   // The share sheet only where the browser has one (phones, Safari, Chrome on Windows and macOS).
   const canShare = !!shareData && typeof navigator.share === "function" && (!navigator.canShare || navigator.canShare(shareData));
-  const flash = (state: "ok" | "manual") => {
-    setCopied(state);
-    window.setTimeout(() => setCopied(null), state === "ok" ? 2500 : 6000);
-  };
-  const copy = async () => {
-    if (!url) return;
-    try {
-      await navigator.clipboard.writeText(url);
-      flash("ok");
-      return;
-    } catch {
-      /* no clipboard API here: fall back to selecting the field */
-    }
-    const input = inputRef.current;
-    if (input) {
-      input.focus();
-      input.select();
-      try {
-        if (document.execCommand("copy")) {
-          flash("ok");
-          return;
-        }
-      } catch {
-        /* the link stays selected for a manual copy */
-      }
-    }
-    flash("manual");
-  };
   const share = async () => {
     if (!shareData) return;
     try {
@@ -186,7 +222,7 @@ export function Lobby({ entry, view, onView, onLeave }: { entry: OnlineEntry; vi
         </p>
         {url ? (
           <>
-            <input ref={inputRef} className="md-invite" readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label="Invite link" />
+            <input ref={fieldRef} className="md-invite" readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label="Invite link" />
             <div className="md-invite-acts">
               {canShare && (
                 <button className="md-btn md-primary" onClick={share}>
@@ -202,7 +238,12 @@ export function Lobby({ entry, view, onView, onLeave }: { entry: OnlineEntry; vi
         ) : (
           <p className="md-error">The invite link is only stored on the device that created the battle.</p>
         )}
-        <PushSwitch entry={entry} view={view} onView={onView} />
+        <PushSwitch entry={entry} view={view} onView={onView} onMove={moving ? undefined : () => setMoving(true)} />
+        {moving && (
+          <div className="md-hint">
+            <SeatLink entry={entry} waiting />
+          </div>
+        )}
         <button className="md-btn md-block" onClick={onLeave}>
           ← Back to the menu
         </button>
@@ -211,9 +252,34 @@ export function Lobby({ entry, view, onView, onLeave }: { entry: OnlineEntry; vi
   );
 }
 
-/** Someone opened an invite link. */
+/** In the browser: how to accept an invite in the installed app instead. Tapped links never open the app. */
+function AppHint({ url }: { url: string }) {
+  const { copied, copy } = useCopy(url);
+  return (
+    <div className="md-hint">
+      <p>
+        <b>Rather play in the Mordaunted app?</b> Links open in the browser, not in the app. Copy this invite, open the app and paste it under <i>Online → Join a battle</i>.
+        {isIos() && " On iPhone and iPad, notifications only come to the app on your Home Screen."}
+      </p>
+      <div className="md-invite-acts">
+        <button className="md-btn" onClick={copy}>
+          {copied === "ok" ? "Invite copied ✓" : "Copy the invite"}
+        </button>
+      </div>
+      {copied === "manual" && (
+        <>
+          <input className="md-invite" readOnly value={url} autoFocus onFocus={(e) => e.currentTarget.select()} aria-label="Invite link" />
+          <p className="md-muted md-note">Copying is not allowed here: the link above is selected, copy it by hand.</p>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Someone opened an invite link, or pasted one in the app. */
 export function JoinScreen({
   preview,
+  link,
   error,
   busy,
   name,
@@ -222,6 +288,8 @@ export function JoinScreen({
   onCancel,
 }: {
   preview: { scenarioId: string; clock: Clock; side: Side; host: string | null } | null;
+  /** The invite link itself, to copy it into the installed app. */
+  link: string | null;
   error: string | null;
   busy: boolean;
   name: string;
@@ -250,6 +318,7 @@ export function JoinScreen({
             <button className="md-btn md-primary md-block" disabled={busy} onClick={onAccept}>
               {busy ? "Joining…" : "Accept and play"}
             </button>
+            {link && !isStandalone() && <AppHint url={link} />}
           </>
         ) : (
           !error && <p className="md-muted">Looking up the invite…</p>
@@ -257,6 +326,162 @@ export function JoinScreen({
         {error && <p className="md-error">{error}</p>}
         <button className="md-btn md-block" onClick={onCancel}>
           {preview ? "Not now" : "← To the menu"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Paste an invite link to accept it on this device. A tapped link opens in
+ * the browser, never in the installed app, so this is the way into the app.
+ * It takes a seat link too (see SeatLink).
+ */
+export function JoinBox({ onLink }: { onLink: (code: LinkCode) => void }) {
+  const [text, setText] = React.useState("");
+  const [error, setError] = React.useState<string | null>(null);
+  const fieldRef = React.useRef<HTMLInputElement>(null);
+  const canPaste = typeof navigator.clipboard?.readText === "function";
+  const go = (value: string) => {
+    const code = parseLink(value);
+    if (code) {
+      setError(null);
+      onLink(code);
+    } else {
+      setError(value.trim() ? "That is not a Mordaunted invite link. Copy the whole link from the message and paste it here." : "Paste the invite link first.");
+    }
+  };
+  const paste = async () => {
+    let clip: string;
+    try {
+      clip = await navigator.clipboard.readText();
+    } catch {
+      setError("Pasting is not allowed here. Tap and hold the field, then choose Paste.");
+      fieldRef.current?.focus();
+      return;
+    }
+    // Whatever else is on the clipboard stays private: only an invite goes in the field.
+    if (!parseLink(clip)) {
+      setError("There is no invite link on the clipboard. Copy the link from the message first.");
+      return;
+    }
+    setText(clip.trim());
+    go(clip);
+  };
+  return (
+    <div className="md-join">
+      <h3>Join a battle</h3>
+      {isStandalone() && <p className="md-muted md-note">Links you tap open in your browser, not in this app. To play here, copy the invite link from the message and paste it below.</p>}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          go(text);
+        }}
+      >
+        <input
+          ref={fieldRef}
+          className="md-invite"
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value);
+            setError(null);
+          }}
+          onPaste={(e) => {
+            const pasted = e.clipboardData.getData("text");
+            if (!parseLink(pasted)) return;
+            e.preventDefault();
+            setText(pasted.trim());
+            go(pasted);
+          }}
+          placeholder="Paste the invite link"
+          aria-label="Invite link"
+          autoComplete="off"
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+          enterKeyHint="go"
+        />
+        <div className="md-invite-acts">
+          {canPaste && (
+            <button type="button" className="md-btn" onClick={paste}>
+              Paste
+            </button>
+          )}
+          <button type="submit" className="md-btn md-primary">
+            Join
+          </button>
+        </div>
+      </form>
+      {error && <p className="md-error">{error}</p>}
+    </div>
+  );
+}
+
+/**
+ * This player's own seat link, to go on with a battle in the installed app or
+ * on another device. The server keeps notifications for each device apart.
+ */
+export function SeatLink({ entry, waiting }: { entry: OnlineEntry; waiting?: boolean }) {
+  const url = seatUrl(entry, waiting);
+  const { copied, copy, fieldRef } = useCopy(url);
+  return (
+    <>
+      <p>
+        {isStandalone() ? "To go on with this battle on another phone, tablet or computer" : "To go on with this battle in the Mordaunted app, or on another phone, tablet or computer"},
+        copy this link and paste it there under <i>Online → Join a battle</i>. On a computer you can also open it in the browser. The battle stays here too.
+      </p>
+      <input ref={fieldRef} className="md-invite" readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label="Link to your seat in this battle" />
+      <div className="md-row md-row-start">
+        <button className="md-btn md-primary" onClick={copy}>
+          {copied === "ok" ? "Link copied ✓" : "Copy link"}
+        </button>
+      </div>
+      {copied === "manual" && <p className="md-muted md-note">Copying is not allowed here: the link above is selected, copy it with Ctrl+C or ⌘C.</p>}
+      <p className="md-warn">This link is your seat in the battle: whoever opens it plays your side. Keep it to yourself and never send it to your opponent.</p>
+    </>
+  );
+}
+
+/** Someone opened their own seat link (or pasted it): go on with that battle on this device. */
+export function SeatScreen({
+  view,
+  error,
+  busy,
+  onOpen,
+  onCancel,
+}: {
+  view: MatchView | null;
+  error: string | null;
+  busy: boolean;
+  onOpen: () => void;
+  onCancel: () => void;
+}) {
+  const sc = view ? getScenario(view.scenarioId) : null;
+  const foe = view ? view.names?.[(1 - view.side) as Side] : null;
+  return (
+    <div className="md-setup">
+      <div className="md-setup-card">
+        <h1>
+          <MordauntedLogo size={44} /> Mordaunted
+        </h1>
+        <p className="md-tagline">Your battle, on this device</p>
+        {view && sc ? (
+          <>
+            <p>
+              Your battle {foe ? <>against <b>{foe}</b> </> : ""}on <b>{sc.name}</b>, where you lead the <b style={{ color: SIDES[view.side].ink }}>{SIDES[view.side].full}</b>
+              {view.status === "over" ? ". It is over." : view.status === "waiting" ? ". It still waits for your opponent to accept the invite." : "."}
+            </p>
+            <p className="md-muted md-note">The battle stays on your other device too: play it on whichever you like. Turn on notifications on each device where you want them.</p>
+            <button className="md-btn md-primary md-block" disabled={busy} onClick={onOpen}>
+              {busy ? "Opening…" : "Play it here"}
+            </button>
+          </>
+        ) : (
+          !error && <p className="md-muted">Looking up the battle…</p>
+        )}
+        {error && <p className="md-error">{error}</p>}
+        <button className="md-btn md-block" onClick={onCancel}>
+          {view ? "Not now" : "← To the menu"}
         </button>
       </div>
     </div>

@@ -2074,6 +2074,50 @@ a.md-btn {
   background: var(--rubric);
 }
 
+/* ---------- into the app: paste an invite; carry a battle over to another device */
+.md-join {
+  margin-top: 18px;
+  padding: 0 14px 12px;
+  border: 1px solid var(--tan);
+  background: var(--paper);
+}
+.md-setup .md-tab-panel .md-join h3 {
+  margin-top: 12px;
+}
+.md-join .md-note {
+  margin-top: 0 !important;
+}
+.md-join .md-invite {
+  margin-top: 10px;
+  background: var(--vellum);
+}
+.md-join .md-invite-acts {
+  margin-bottom: 0;
+}
+.md-hint {
+  margin-top: 18px;
+  padding: 10px 14px 12px;
+  border-left: 3px solid var(--tan);
+  background: var(--paper);
+  font-size: 15px;
+}
+.md-hint p {
+  margin: 0;
+}
+.md-hint .md-invite-acts {
+  margin: 10px 0 0;
+}
+.md-warn {
+  margin-top: 14px !important;
+  padding: 8px 10px;
+  border-left: 3px solid var(--rubric);
+  background: var(--paper);
+  font-size: 14.5px;
+}
+.md-row-start {
+  justify-content: flex-start;
+}
+
 /* ---------- a new round: banner over the map, cards dealt into the hand */
 .md-round-banner {
   position: absolute;

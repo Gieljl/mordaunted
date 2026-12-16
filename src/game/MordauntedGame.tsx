@@ -59,6 +59,7 @@ import {
   CLOCKS,
   Clock,
   ChatMessage,
+  LinkCode,
   LinkStatus,
   MatchView,
   OnlineEntry,
@@ -67,8 +68,10 @@ import {
   connect,
   forgetGame,
   gameFromUrl,
-  inviteFromUrl,
+  inviteUrl,
+  isStandalone,
   lastFoeChat,
+  linkFromUrl,
   listGames,
   markChatSeen,
   noteView,
@@ -79,13 +82,15 @@ import {
   reusePush,
   saveGame,
   setPlayerName,
+  sharedToApp,
   sortGames,
   timeLeft,
   unreadChat,
+  watchGames,
 } from "./online";
 import { FeedbackForm, FeedbackIcon } from "./Feedback";
 import { ChatPanel, chatName } from "./Chat";
-import { JoinScreen, Lobby, OnlineList, OnlineOptions, PushSwitch } from "./OnlineScreens";
+import { JoinBox, JoinScreen, Lobby, OnlineList, OnlineOptions, PushSwitch, SeatLink, SeatScreen } from "./OnlineScreens";
 import { BookIcon, ButtonGuide, GearIcon, SettingsPanel, View } from "./Settings";
 import { useAudioUnlock, useBattleMusic, useEndSound, useEventSounds, useRoundCues } from "./battleSound";
 
@@ -163,6 +168,8 @@ const loadTutorialDone = () => {
 
 /** Opened as …/play/?tutorial, the homepage's tutorial link: go straight into the tutorial. */
 const OPENED_FOR_TUTORIAL = typeof location !== "undefined" && new URLSearchParams(location.search).has("tutorial");
+/** Text shared to the app (Android's share sheet) that holds no invite: say so on the online tab. */
+const SHARED_NO_LINK = typeof location !== "undefined" && onlineAvailable && sharedToApp() && !linkFromUrl();
 
 /** A fresh tutorial battle. */
 function newTutorialSave(): Saved {
@@ -718,6 +725,7 @@ function Setup({
   online,
   onOpenOnline,
   onForgetOnline,
+  onLink,
   busy,
   error,
   name,
@@ -739,6 +747,8 @@ function Setup({
   online: OnlineEntry[];
   onOpenOnline: (e: OnlineEntry) => void;
   onForgetOnline: (e: OnlineEntry) => void;
+  /** An invite (or seat) link pasted on the online tab. */
+  onLink: (code: LinkCode) => void;
   busy: boolean;
   error: string | null;
   name: string;
@@ -898,6 +908,8 @@ function Setup({
               </>
             ) : (
               <>
+                <JoinBox onLink={onLink} />
+                <h3>Create an invite</h3>
                 <OnlineOptions clock={clock} setClock={setClock} side={side} setSide={setSide} name={name} setName={setName} />
                 <BattlefieldPicker scenario={scenario} setScenario={setScenario} />
                 {error && <p className="md-error">{error}</p>}
@@ -946,7 +958,7 @@ function deviceDetails(): Record<string, string> {
 export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const [open] = React.useState(opening);
   const [saved, setSaved] = React.useState<Saved | null>(open.saved);
-  const [inSetup, setInSetup] = React.useState(open.inSetup);
+  const [inSetup, setInSetup] = React.useState(open.inSetup || SHARED_NO_LINK);
   const [tutorialDone, setTutorialDoneState] = React.useState(loadTutorialDone);
   const setTutorialDone = (done: boolean) => {
     setTutorialDoneState(done);
@@ -963,12 +975,12 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const [inspect, setInspect] = React.useState<number | null>(null);
   const [drawer, setDrawer] = React.useState(false);
   const [menu, setMenu] = React.useState(false);
-  const [dialog, setDialog] = React.useState<null | "rules" | "settings" | "guide" | "tutorial" | "new" | "init" | "resign" | "notify" | "battles" | "feedback" | { pinned: Side }>(
+  const [dialog, setDialog] = React.useState<null | "rules" | "settings" | "guide" | "tutorial" | "new" | "init" | "resign" | "notify" | "move" | "battles" | "feedback" | { pinned: Side }>(
     open.askTutorial ? "tutorial" : null,
   );
-  // The tutorial link has done its work: a reload shows the game as it is, not the tutorial again.
+  // The tutorial link (or shared text without an invite) has done its work: a reload shows the game as it is.
   React.useEffect(() => {
-    if (OPENED_FOR_TUTORIAL) clearUrl();
+    if (OPENED_FOR_TUTORIAL || SHARED_NO_LINK) clearUrl();
   }, []);
   const [view, setView] = React.useState<View>(loadView);
   const easy = view === "beginner";
@@ -1005,11 +1017,15 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     setPlayerName(n);
   };
   /** The opponent choice the setup screen opens with ("New online battle" opens it on online). */
-  const [startMode, setStartMode] = React.useState<Mode>("ai");
+  const [startMode, setStartMode] = React.useState<Mode>(SHARED_NO_LINK ? "online" : "ai");
   const [netBusy, setNetBusy] = React.useState(false);
-  const [netError, setNetError] = React.useState<string | null>(null);
-  const [invite, setInvite] = React.useState(inviteFromUrl);
+  const [netError, setNetError] = React.useState<string | null>(SHARED_NO_LINK ? "What you shared holds no Mordaunted invite link. Copy the link from the message and paste it under Join a battle." : null);
+  // The link the page was opened with: an invite, or this player's own seat from another device.
+  const [openedLink] = React.useState(linkFromUrl);
+  const [invite, setInvite] = React.useState(() => (openedLink?.kind === "join" ? { id: openedLink.id, invite: openedLink.invite } : null));
   const [invitePreview, setInvitePreview] = React.useState<Awaited<ReturnType<typeof api.preview>> | null>(null);
+  const [seat, setSeat] = React.useState(() => (openedLink?.kind === "seat" ? openedLink : null));
+  const [seatView, setSeatView] = React.useState<MatchView | null>(null);
   const [now, setNow] = React.useState(Date.now);
   const errText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
 
@@ -1089,6 +1105,46 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     setNetError(null);
     api.preview(invite.id, invite.invite).then(setInvitePreview, (e) => setNetError(errText(e)));
   }, [invite, openOnline]);
+
+  // Opened with a seat link (?seat=…, or pasted): this player's own battle, carried over from another device.
+  React.useEffect(() => {
+    if (!seat) return;
+    const known = listGames().find((e) => e.id === seat.id);
+    if (known) {
+      if (known.token === seat.token) {
+        clearUrl();
+        setSeat(null);
+        void openOnline(known);
+      } else {
+        setNetError("You already lead the other side of this battle on this device.");
+      }
+      return;
+    }
+    setNetError(null);
+    // A link given up on (or replaced by another) while it was being looked up is ignored.
+    let live = true;
+    api.get(seat).then(
+      (view) => live && setSeatView(view),
+      (e) => live && setNetError(errText(e)),
+    );
+    return () => {
+      live = false;
+    };
+  }, [seat, openOnline]);
+
+  // A battle accepted in another tab, or in the browser while this is the installed app, joins the list.
+  React.useEffect(() => {
+    const sync = () => setOnlineList(sortGames(listGames()));
+    const visible = () => {
+      if (document.visibilityState === "visible") sync();
+    };
+    const stop = watchGames(sync);
+    document.addEventListener("visibilitychange", visible);
+    return () => {
+      stop();
+      document.removeEventListener("visibilitychange", visible);
+    };
+  }, []);
 
   // Live link to the open battle.
   const netKey = net ? `${net.entry.id}:${net.entry.token}` : null;
@@ -1197,6 +1253,49 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       setNetError(errText(e));
     } finally {
       setNetBusy(false);
+    }
+  };
+
+  /** Go on with a battle from another device on this one, from its seat link. */
+  const takeSeat = async () => {
+    if (!seat || !seatView) return;
+    const view = seatView;
+    const entry: OnlineEntry = {
+      id: seat.id,
+      token: seat.token,
+      side: view.side,
+      scenarioId: view.scenarioId,
+      clock: view.clock,
+      ...(seat.invite ? { invite: seat.invite } : {}),
+      createdAt: Date.now(),
+      status: view.status,
+    };
+    saveGame(entry);
+    noteView(view);
+    setNetBusy(true);
+    // Notifications already on for other battles on this device cover this one too.
+    const withPush = await reusePush(entry).catch(() => null);
+    setNetBusy(false);
+    setOnlineList(sortGames(listGames()));
+    clearUrl();
+    setSeat(null);
+    setSeatView(null);
+    setNet({ entry, view: withPush ?? view });
+    setOverSeen(false);
+    setSel(null);
+    setReplay(null);
+    setInSetup(false);
+  };
+
+  /** A link pasted on the online tab: an invite to look up, or a seat to carry over. */
+  const openLink = (code: LinkCode) => {
+    setNetError(null);
+    if (code.kind === "join") {
+      setInvitePreview(null);
+      setInvite({ id: code.id, invite: code.invite });
+    } else {
+      setSeatView(null);
+      setSeat(code);
     }
   };
 
@@ -1372,11 +1471,31 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     </>
   );
 
+  if (seat && !net) {
+    return (
+      <div className="md-root">
+        <SeatScreen
+          view={seatView}
+          error={netError}
+          busy={netBusy}
+          onOpen={() => void takeSeat()}
+          onCancel={() => {
+            clearUrl();
+            setSeat(null);
+            setSeatView(null);
+            setNetError(null);
+          }}
+        />
+      </div>
+    );
+  }
+
   if (invite && !net) {
     return (
       <div className="md-root">
         <JoinScreen
           preview={invitePreview}
+          link={inviteUrl(invite.id, invite.invite)}
           error={netError}
           busy={netBusy}
           name={name}
@@ -1411,6 +1530,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             forgetGame(entry.id);
             setOnlineList(sortGames(listGames()));
           }}
+          onLink={openLink}
           busy={netBusy}
           error={netError}
           name={name}
@@ -1908,6 +2028,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               <>
                 <button onClick={leaveOnline}>Back to the menu</button>
                 <button onClick={() => setDialog("notify")}>Notifications</button>
+                <button onClick={() => setDialog("move")}>{isStandalone() ? "Play on another device" : "Play in the app or on another device"}</button>
                 {net.view.status === "playing" && <button onClick={() => setDialog("resign")}>Yield the field (resign)</button>}
               </>
             ) : (
@@ -2265,7 +2386,12 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       {dialog === "notify" && net && (
         <Modal title="Notifications" onClose={() => setDialog(null)}>
           <p className="md-muted">When the app is closed, a notification tells you that your opponent has moved and when it is your turn.</p>
-          <PushSwitch entry={net.entry} view={net.view} onView={takeView} />
+          <PushSwitch entry={net.entry} view={net.view} onView={takeView} onMove={() => setDialog("move")} />
+        </Modal>
+      )}
+      {dialog === "move" && net && (
+        <Modal title={isStandalone() ? "Play on another device" : "Play in the app"} onClose={() => setDialog(null)}>
+          <SeatLink entry={net.entry} waiting={net.view.status === "waiting"} />
         </Modal>
       )}
       {needHandover && (

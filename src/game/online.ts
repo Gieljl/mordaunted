@@ -139,6 +139,20 @@ export function saveGame(entry: OnlineEntry) {
   storeGames([entry, ...listGames().filter((e) => e.id !== entry.id)]);
 }
 
+/**
+ * Call back when another tab or window of this site changes the list of
+ * battles. On Android and computers the installed app shares its storage with
+ * the browser it came from, so an invite accepted in the browser shows up in
+ * the app too.
+ */
+export function watchGames(changed: () => void): () => void {
+  const on = (e: StorageEvent) => {
+    if (e.key === null || e.key === LIST_KEY) changed();
+  };
+  window.addEventListener("storage", on);
+  return () => window.removeEventListener("storage", on);
+}
+
 export function forgetGame(id: string) {
   storeGames(listGames().filter((e) => e.id !== id));
 }
@@ -218,6 +232,15 @@ export const mustMove = (view: MatchView, side: Side = view.side) => {
 export const inviteUrl = (id: string, invite: string) =>
   `${location.origin}${import.meta.env.BASE_URL}play/?join=${encodeURIComponent(`${id}.${invite}`)}`;
 
+/**
+ * A link to this player's own seat, to go on with the battle in the installed
+ * app or on another device. Whoever has it plays this side: it is never for the
+ * opponent. A battle still waiting for its opponent carries the invite along,
+ * so the other device can share it too.
+ */
+export const seatUrl = (e: OnlineEntry, waiting = false) =>
+  `${location.origin}${import.meta.env.BASE_URL}play/?seat=${encodeURIComponent([e.id, e.token, ...(waiting && e.invite ? [e.invite] : [])].join("."))}`;
+
 // ------------------------------------------------------------------ API
 
 export class OnlineError extends Error {
@@ -256,7 +279,7 @@ export const api = {
     call<{ id: string; scenarioId: string; clock: Clock; side: Side; host: string | null }>(`/games/${encodeURIComponent(id)}/invite/${encodeURIComponent(invite)}`),
   join: (id: string, invite: string, name: string) =>
     call<{ token: string; side: Side; view: MatchView }>(`/games/${encodeURIComponent(id)}/join`, { body: { invite, name } }),
-  get: (e: OnlineEntry) => call<MatchView>(`/games/${e.id}`, { token: e.token }),
+  get: (e: Pick<OnlineEntry, "id" | "token">) => call<MatchView>(`/games/${e.id}`, { token: e.token }),
   act: (e: OnlineEntry, action: Action) => call<MatchView>(`/games/${e.id}/action`, { token: e.token, body: { action } }),
   resign: (e: OnlineEntry) => call<MatchView>(`/games/${e.id}/resign`, { token: e.token, body: {} }),
   push: (e: OnlineEntry, subscription: PushSubscriptionJSON) => call<MatchView>(`/games/${e.id}/push`, { token: e.token, body: { subscription } }),
@@ -270,17 +293,67 @@ export const api = {
   history: (e: OnlineEntry) => call<{ version: number; steps: GameState[] }>(`/games/${e.id}/history`, { token: e.token }),
 };
 
-/** Parse "?join=<id>.<key>" from the address bar. */
-export function inviteFromUrl(): { id: string; invite: string } | null {
-  const raw = new URLSearchParams(location.search).get("join");
-  const m = raw?.match(/^([A-Za-z0-9_-]{6,32})\.([A-Za-z0-9_-]{6,64})$/);
-  return m ? { id: m[1], invite: m[2] } : null;
+/** What a link can carry: an invite to accept, or a player's own seat, carried over from another device. */
+export type LinkCode = { kind: "join"; id: string; invite: string } | { kind: "seat"; id: string; token: string; invite?: string };
+
+const CODE = /^([A-Za-z0-9_-]{6,32})\.([A-Za-z0-9_-]{6,64})(?:\.([A-Za-z0-9_-]{6,64}))?$/;
+
+function codeOf(kind: LinkCode["kind"], raw: string): LinkCode | null {
+  const m = raw.match(CODE);
+  if (!m) return null;
+  if (kind === "seat") return { kind, id: m[1], token: m[2], ...(m[3] ? { invite: m[3] } : {}) };
+  return m[3] ? null : { kind, id: m[1], invite: m[2] };
 }
+
+const decoded = (s: string) => {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+};
+
+/**
+ * Find an invite or seat link in pasted or shared text: the link itself, a
+ * message with the link in it (also one wrapped in another site's redirect),
+ * or just the code after "join=".
+ */
+export function parseLink(text: string): LinkCode | null {
+  for (const t of [text, decoded(text)]) {
+    const m = t.match(/[?&#](join|seat)=([A-Za-z0-9_.-]+)/);
+    // A link at the end of a sentence keeps its full stop.
+    if (m) return codeOf(m[1] as LinkCode["kind"], m[2].replace(/\.+$/, ""));
+  }
+  return codeOf("join", text.trim().replace(/\.+$/, ""));
+}
+
+/** Text shared to the app from another app: Android's share sheet opens "?text=…" (see share_target in the manifest). */
+const SHARED = ["url", "text", "title"];
+
+/** The invite or seat link this page was opened with: "?join=…", "?seat=…", or in text shared to the app. */
+export function linkFromUrl(): LinkCode | null {
+  const q = new URLSearchParams(location.search);
+  for (const kind of ["join", "seat"] as const) {
+    const raw = q.get(kind);
+    if (raw) return codeOf(kind, raw);
+  }
+  for (const key of SHARED) {
+    const found = parseLink(q.get(key) ?? "");
+    if (found) return found;
+  }
+  return null;
+}
+
+/** Something was shared to the app, link or not. */
+export const sharedToApp = () => {
+  const q = new URLSearchParams(location.search);
+  return SHARED.some((key) => q.has(key));
+};
 
 /** "?game=<id>" from a notification. */
 export const gameFromUrl = () => new URLSearchParams(location.search).get("game");
 
-/** Remove ?join / ?game from the address bar once handled. */
+/** Remove ?join, ?seat, ?game and shared text from the address bar once handled. */
 export function clearUrl() {
   history.replaceState(null, "", location.pathname);
 }
@@ -356,14 +429,15 @@ export function connect(entry: OnlineEntry, onView: (v: MatchView) => void, onSt
 
 export type PushSupport = "ok" | "unsupported" | "install" | "denied";
 
-const isIos = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-const standalone = () => window.matchMedia?.("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
+export const isIos = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+/** Running as the installed app (from the Home Screen or the app list), not in a browser tab. */
+export const isStandalone = () => window.matchMedia?.("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
 
 /** Can this browser get push notifications, and if not, why? */
 export function pushSupport(): PushSupport {
   const hasApi = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
   // iPhone and iPad only deliver web push to apps added to the Home Screen.
-  if (isIos() && !standalone()) return "install";
+  if (isIos() && !isStandalone()) return "install";
   if (!hasApi) return "unsupported";
   if (Notification.permission === "denied") return "denied";
   return "ok";

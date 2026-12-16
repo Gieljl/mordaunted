@@ -5,6 +5,9 @@
   "start_url": "play/",
   "scope": "./",
   "display": "standalone",
+  "launch_handler": { "client_mode": ["navigate-existing", "auto"] },
+  "handle_links": "preferred",
+  "share_target": { "action": "play/", "method": "GET", "params": { "title": "title", "text": "text", "url": "url" } },
   "background_color": "#e6d6ad",
   "theme_color": "#e6d6ad",
   "icons": [
