@@ -4,6 +4,15 @@ import { GameState, Unit, strength } from "./engine/engine";
 import { GlyphShape, PathMark, VELLUM } from "./Glyph";
 import { COVER_Y, HILL_SHIELDS, HexLayout, PENNANT_Y, layoutHex } from "./hexLayout";
 
+// TEMP: proposals, picked per page load from localStorage "md-var".
+const VAR: { shield: string; land: string } = (() => {
+  try {
+    return { shield: "0", land: "0", ...JSON.parse(globalThis.localStorage?.getItem("md-var") || "{}") };
+  } catch {
+    return { shield: "0", land: "0" };
+  }
+})();
+
 const S = 40;
 const HEX_W = Math.sqrt(3) * S;
 const PAD = 6;
@@ -294,7 +303,9 @@ function streamStretch(a: Pt, c: Pt, b: Pt, seed: number, still: boolean) {
   const ph = [j(4), j(5), j(6), j(7)].map((v) => v * Math.PI * 2);
   const left: Pt[] = [];
   const right: Pt[] = [];
-  const mid: { p: Pt; n: Pt; t: Pt; w: number }[] = [];
+  const inL: Pt[] = [];
+  const inR: Pt[] = [];
+  const mid: { p: Pt; n: Pt; t: Pt; w: number; hl: number; hr: number }[] = [];
   const N = 36;
   for (let i = 0; i <= N; i++) {
     const g = i / N;
@@ -311,9 +322,19 @@ function streamStretch(a: Pt, c: Pt, b: Pt, seed: number, still: boolean) {
     const q = { x: p.x + n.x * off, y: p.y + n.y * off };
     left.push({ x: q.x + n.x * hl, y: q.y + n.y * hl });
     right.push({ x: q.x - n.x * hr, y: q.y - n.y * hr });
-    mid.push({ p: q, n, t: d, w: hl + hr });
+    inL.push({ x: q.x + n.x * hl * 0.42, y: q.y + n.y * hl * 0.42 });
+    inR.push({ x: q.x - n.x * hr * 0.42, y: q.y - n.y * hr * 0.42 });
+    mid.push({ p: q, n, t: d, w: hl + hr, hl, hr });
   }
   const bank = `M${left.map(fmt).join("L")}L${right.reverse().map(fmt).join("L")}Z`;
+  const inner = `M${inL.map(fmt).join("L")}L${inR.reverse().map(fmt).join("L")}Z`;
+  // Bushes on the banks, now on one side, now on the other.
+  const bushes = [0.3, 0.68].map((g, i) => {
+    const m = mid[Math.round(g * N)];
+    const sgn = (i + Math.round(j(8))) % 2 ? 1 : -1;
+    const h = (sgn > 0 ? m.hl : m.hr) + 4;
+    return { x: m.p.x + m.n.x * h * sgn, y: m.p.y + m.n.y * h * sgn, a: (Math.atan2(m.t.y, m.t.x) * 180) / Math.PI, k: j(9 + i) };
+  });
   // A few ripples where the water is wide, never a line down the middle.
   const ripples = [0.2, 0.5, 0.8]
     .filter((g) => !(still && g === 0.5))
@@ -327,7 +348,43 @@ function streamStretch(a: Pt, c: Pt, b: Pt, seed: number, still: boolean) {
       return `M${fmt(s0)}Q${fmt({ x: o.x + m.n.x * 1.3, y: o.y + m.n.y * 1.3 })} ${fmt(s1)}`;
     })
     .join("");
-  return { bank, ripples };
+  return { bank, inner, ripples, bushes };
+}
+
+/** TEMP: a clump of bushes on a stream bank. */
+function Bush({ x, y, a, k }: { x: number; y: number; a: number; k: number }) {
+  const blobs = [
+    [-3.6, 0.4, 2.6],
+    [0, -0.6, 3.1],
+    [3.4, 0.6, 2.4],
+    [1.2, 1.8, 2],
+  ].slice(0, k > 0.5 ? 4 : 3);
+  return (
+    <g transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(0)}) scale(1.25)`}>
+      {blobs.map(([bx, by, r], i) => (
+        <circle key={i} cx={bx + 0.6} cy={by + 0.9} r={r} fill="#4f5a33" opacity="0.35" />
+      ))}
+      {blobs.map(([bx, by, r], i) => (
+        <circle key={i} cx={bx} cy={by} r={r} fill={i % 2 ? "#8a9558" : "#7b874d"} />
+      ))}
+      {blobs.map(([bx, by, r], i) => (
+        <circle key={i} cx={bx - r * 0.3} cy={by - r * 0.35} r={r * 0.4} fill="#a3ad6e" opacity="0.8" />
+      ))}
+    </g>
+  );
+}
+
+/** TEMP: a grey stone slab across the stream, as in the painted maps. */
+function StoneBridge({ muted }: { muted?: boolean }) {
+  return (
+    <g opacity={muted ? 0.85 : 1}>
+      <rect x="-7.5" y="-15" width="16" height="31" rx="2" fill="#3a3a2a" opacity="0.18" />
+      <rect x="-7" y="-15.5" width="14" height="31" rx="1.2" fill={muted ? "#b3ad9c" : "#a9a497"} stroke="#6f6a5d" strokeWidth="0.6" />
+      <path d="M-5.2 -15.2V15.2" stroke="#d9d4c5" strokeWidth="1.4" />
+      <path d="M5.2 -15.2V15.2" stroke="#8a8578" strokeWidth="1.4" />
+      <path d="M-3.8 -6.5h7.6M-3.8 4h7.6" stroke="#8f8a7d" strokeWidth="0.5" opacity="0.7" />
+    </g>
+  );
 }
 
 /**
@@ -350,15 +407,52 @@ function Stream({ sc, hex, bridge }: { sc: Scenario; hex: number; bridge: boolea
         <polygon points={hexPoints(c.x, c.y, TILE)} />
       </clipPath>
       <g clipPath={`url(#${clip})`}>
-        {stretches.map((st, i) => (
-          <g key={i}>
-            <path d={st.bank} fill="#8f8658" fillOpacity="0.35" stroke="#8f8658" strokeOpacity="0.35" strokeWidth="5" strokeLinejoin="round" />
-            <path d={st.bank} fill="#5b8794" stroke="#2c3f44" strokeWidth="1" strokeLinejoin="round" />
-            <path d={st.ripples} fill="none" stroke="#d3e4df" strokeWidth="0.9" strokeLinecap="round" opacity="0.85" />
-          </g>
-        ))}
+        {stretches.map((st, i) =>
+          VAR.land === "1" ? (
+            <g key={i}>
+              <path d={st.bank} fill="#9c8a5a" fillOpacity="0.3" stroke="#9c8a5a" strokeOpacity="0.3" strokeWidth="4.5" strokeLinejoin="round" />
+              <path d={st.bank} fill="#86a8a1" />
+              <path d={st.ripples} fill="none" stroke="#e6eee4" strokeWidth="0.8" strokeLinecap="round" opacity="0.55" />
+            </g>
+          ) : VAR.land === "2" ? (
+            <g key={i}>
+              <path d={st.bank} fill="#8c7a4c" fillOpacity="0.4" stroke="#8c7a4c" strokeOpacity="0.4" strokeWidth="4.5" strokeLinejoin="round" />
+              <path d={st.bank} fill="#72a09d" stroke="#5f8a86" strokeWidth="0.6" strokeLinejoin="round" />
+              <path d={st.inner} fill="#93bfb6" />
+              <path d={st.ripples} fill="none" stroke="#e6f0ea" strokeWidth="0.7" strokeLinecap="round" opacity="0.5" />
+              {!bridge && st.bushes.map((b, k) => <Bush key={k} {...b} />)}
+            </g>
+          ) : VAR.land === "3" ? (
+            <g key={i}>
+              <path d={st.bank} fill="#a39468" fillOpacity="0.22" stroke="#a39468" strokeOpacity="0.22" strokeWidth="4" strokeLinejoin="round" />
+              <path d={st.bank} fill="#a3b7a6" />
+              <path d={st.inner} fill="#b4c6b3" />
+            </g>
+          ) : (
+            <g key={i}>
+              <path d={st.bank} fill="#8f8658" fillOpacity="0.35" stroke="#8f8658" strokeOpacity="0.35" strokeWidth="5" strokeLinejoin="round" />
+              <path d={st.bank} fill="#5b8794" stroke="#2c3f44" strokeWidth="1" strokeLinejoin="round" />
+              <path d={st.ripples} fill="none" stroke="#d3e4df" strokeWidth="0.9" strokeLinecap="round" opacity="0.85" />
+            </g>
+          ),
+        )}
       </g>
-      {bridge && (
+      {bridge && (VAR.land === "2" || VAR.land === "3") && (
+        <g transform={`translate(${c.x} ${c.y}) rotate(${(angle + 18).toFixed(1)})`}>
+          <StoneBridge muted={VAR.land === "3"} />
+        </g>
+      )}
+      {bridge && VAR.land === "1" && (
+        <g transform={`translate(${c.x} ${c.y}) rotate(${angle.toFixed(1)})`}>
+          <ellipse cx="0" cy="0" rx="10" ry="14" fill="#1d2416" opacity="0.12" />
+          <path d="M-6.5 -13.5Q0 -11.5 6.5 -13.5V13.5Q0 11.5 -6.5 13.5Z" fill="#b2a283" stroke="#7d6d50" strokeWidth="0.8" strokeLinejoin="round" />
+          {[-8.5, -4.2, 0, 4.2, 8.5].map((y) => (
+            <path key={y} d={`M-6.5 ${y}h13`} stroke="#8f8062" strokeWidth="0.6" />
+          ))}
+          <path d="M-7 -14V14M7 -14V14" stroke="#6b5c43" strokeWidth="1.4" strokeLinecap="round" />
+        </g>
+      )}
+      {bridge && VAR.land === "0" && (
         // A small old footbridge across the stream.
         <g transform={`translate(${c.x} ${c.y}) rotate(${angle.toFixed(1)})`}>
           <ellipse cx="0" cy="0" rx="11" ry="15" fill="#1d2416" opacity="0.22" />
@@ -409,27 +503,63 @@ const SHIELD = "M-6 -5Q-2.4 -5.3 0 -6.7Q2.4 -5.3 6 -5V-0.3C6 3.6 3.3 5.6 0 6.7C-
  * Cover bonus printed on the tile: a dark shield with the bonus. A hill has a
  * second, light shield beside it: its cover against an attacker on a hill.
  */
-function CoverShield({ x, y, cover, hill }: { x: number; y: number; cover: number; hill?: number }) {
-  const shield = (value: number, light: boolean, dx: number, dy: number, s: number) => (
-    <g transform={`translate(${x + dx} ${y + dy}) scale(${s})`}>
+function CoverShield({ x, y, cover, hill, ground }: { x: number; y: number; cover: number; hill?: number; ground?: string }) {
+  type Kind = "faint" | "dark" | "light";
+  const ink = "#2b1f12";
+  const shield = (value: number, kind: Kind, dx: number, dy: number, s: number) => (
+    <g key={`${kind}${dx}`} transform={`translate(${(x + dx).toFixed(2)} ${(y + dy).toFixed(2)}) scale(${s})`}>
+      {kind === "faint" && ground && <path d={SHIELD} className={`md-t-${ground}`} />}
+      {kind === "faint" ? (
+        <path d={SHIELD} fill={ink} fillOpacity="0.14" stroke={ink} strokeOpacity="0.62" strokeWidth="1.1" strokeLinejoin="round" />
+      ) : kind === "dark" ? (
+        <path d={SHIELD} fill="#4a3b28" stroke={ink} strokeWidth="1.1" strokeLinejoin="round" />
+      ) : (
+        <path d={SHIELD} fill="#f1e6c6" stroke={ink} strokeOpacity="0.75" strokeWidth="1.1" strokeLinejoin="round" />
+      )}
+      <text y="2.5" textAnchor="middle" className="md-cover" style={kind === "dark" ? undefined : { fill: ink, fillOpacity: 0.85 }}>
+        {value}
+      </text>
+    </g>
+  );
+  const v = VAR.shield;
+  const base: Kind = v === "3" || v === "4" ? "dark" : v === "0" ? "dark" : "faint";
+  if (hill === undefined) {
+    if (v === "0") return <g pointerEvents="none">{oldShield(cover, false, x, y + COVER_Y, 1)}</g>;
+    return <g pointerEvents="none">{shield(cover, base, 0, COVER_Y, 1)}</g>;
+  }
+  let parts: React.ReactNode[];
+  const s = 0.92;
+  const yy = 27.6;
+  if (v === "0") {
+    parts = [oldShield(cover, false, x - HILL_SHIELDS.x, y + HILL_SHIELDS.y, HILL_SHIELDS.s), oldShield(hill, true, x + HILL_SHIELDS.x, y + HILL_SHIELDS.y, HILL_SHIELDS.s)];
+  } else if (v === "1") {
+    parts = [shield(cover, "faint", -4.3, yy, s), shield(hill, "light", 4.3, yy, s)];
+  } else if (v === "2") {
+    parts = [shield(hill, "light", 4.3, yy, s), shield(cover, "faint", -4.3, yy, s)];
+  } else if (v === "3") {
+    parts = [shield(cover, "dark", -4.3, yy, s), shield(hill, "light", 4.3, yy, s)];
+  } else if (v === "4") {
+    parts = [shield(hill, "light", 5.2, yy - 2.2, 0.86), shield(cover, "dark", -3.4, yy + 0.4, s)];
+  } else {
+    parts = [shield(cover, "faint", -1.6, COVER_Y - 0.6, 1), shield(hill, "light", 5.6, COVER_Y + 2.4, 0.72)];
+  }
+  return (
+    <g pointerEvents="none">
+      <title>{`Cover +${cover}, or +${hill} against an attacker on a hill`}</title>
+      {parts}
+    </g>
+  );
+}
+
+/** The shields as they are now. */
+function oldShield(value: number, light: boolean, x: number, y: number, s: number) {
+  return (
+    <g key={String(light)} transform={`translate(${x} ${y}) scale(${s})`}>
       <path d={SHIELD} fill={light ? "#f1e6c6" : "#4a3b28"} stroke={light ? "#4a3b28" : "#f1e6c6"} strokeWidth={light ? 1.1 : 0.7} strokeLinejoin="round" />
       {!light && <path d={SHIELD} fill="none" stroke="#2b1f12" strokeWidth="0.6" strokeLinejoin="round" transform="scale(1.1)" />}
       <text y="2.5" textAnchor="middle" className={light ? "md-cover md-cover-light" : "md-cover"}>
         {value}
       </text>
-    </g>
-  );
-  return (
-    <g pointerEvents="none">
-      {hill === undefined ? (
-        shield(cover, false, 0, COVER_Y, 1)
-      ) : (
-        <>
-          <title>{`Cover +${cover}, or +${hill} against an attacker on a hill`}</title>
-          {shield(cover, false, -HILL_SHIELDS.x, HILL_SHIELDS.y, HILL_SHIELDS.s)}
-          {shield(hill, true, HILL_SHIELDS.x, HILL_SHIELDS.y, HILL_SHIELDS.s)}
-        </>
-      )}
     </g>
   );
 }
@@ -442,7 +572,7 @@ const Ground = ({ terrain, x, y }: { terrain: Terrain; x: number; y: number }) =
 /** The cover shields printed on a tile of this terrain, if any. */
 function TileShield({ terrain, x, y }: { terrain: Terrain; x: number; y: number }) {
   const t = TERRAIN[terrain];
-  return t.cover > 0 || t.hill !== undefined ? <CoverShield x={x} y={y} cover={t.cover} hill={t.hill} /> : null;
+  return t.cover > 0 || t.hill !== undefined ? <CoverShield x={x} y={y} cover={t.cover} hill={t.hill} ground={terrain} /> : null;
 }
 
 /**
@@ -702,9 +832,30 @@ const Board = React.memo(function Board({ sc }: { sc: Scenario }) {
         </g>
       ))}
       <g pointerEvents="none">
-        {sc.roads.map((road, i) => (
-          <path key={i} d={roadPath(road.map(([x, y]) => ({ x, y })))} className="md-road" />
-        ))}
+        {sc.roads.length > 0 && (
+          <clipPath id={`md-tiles-${sc.id}`}>
+            {hexes.map(({ hex, x, y }) => (
+              <polygon key={hex} points={hexPoints(x, y, TILE)} />
+            ))}
+          </clipPath>
+        )}
+        <g clipPath={VAR.land === "0" ? undefined : `url(#md-tiles-${sc.id})`}>
+          {sc.roads.map((road, i) => {
+            const d = roadPath(road.map(([x, y]) => ({ x, y })));
+            return VAR.land === "1" ? (
+              <path key={i} d={d} fill="none" stroke="#e2d3a4" strokeOpacity="0.75" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
+            ) : VAR.land === "2" ? (
+              <g key={i} fill="none" strokeLinecap="round" strokeLinejoin="round">
+                <path d={d} stroke="#a8915f" strokeOpacity="0.2" strokeWidth="6.5" />
+                <path d={d} stroke="#c9b484" strokeOpacity="0.7" strokeWidth="3.4" />
+              </g>
+            ) : VAR.land === "3" ? (
+              <path key={i} d={d} fill="none" stroke="#b49f6e" strokeOpacity="0.35" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+            ) : (
+              <path key={i} d={d} className="md-road" />
+            );
+          })}
+        </g>
         {hexes.map(({ terrain, hex, x, y }) => (
           <React.Fragment key={hex}>
             <TerrainArt terrain={isRiver(terrain) ? "plains" : terrain} x={x} y={y} />
