@@ -4,7 +4,7 @@
 // waits for "Next", for a specific action of the player, or for the game to
 // reach a certain point (for example the enemy finishing its turn).
 
-import { ActionId, CardType, SIDES, Side, actName, cardDef, getScenario, lookName, totalVp } from "./engine/data";
+import { ActionId, CardType, SCENARIOS, SIDES, Side, TERRAIN, actName, cardDef, getScenario, lookName, startVp } from "./engine/data";
 import { Action, Card, GameState, newGame, spawnHex } from "./engine/engine";
 
 /** Buttons and panels the coach can point at: the `data-tut` names in the battle screen. */
@@ -44,7 +44,10 @@ export interface TutorialStep {
 
 export const TUTORIAL_SCENARIO = "crossroads";
 const tutorialMap = getScenario(TUTORIAL_SCENARIO);
-const goal = `${tutorialMap.target} of the ${totalVp(tutorialMap)} victory points`;
+const goal = `${tutorialMap.target} victory points`;
+/** A battlefield where both sides start with banners up, for the coach to name. */
+const bannerMap = SCENARIOS.find((sc) => startVp(sc) > 0);
+const hill = TERRAIN.ridge;
 
 /** The tutorial match: fixed seed, stacked decks so the lesson plays out as written. */
 export const newTutorialGame = (): GameState =>
@@ -76,6 +79,7 @@ const played = (act: ActionId | ActionId[], card?: CardType) => (a: Action, type
 /** Where the player's units stand. */
 const myUnits = (g: GameState) => [...new Set(g.units.filter((u) => u.side === 0 && u.hex >= 0).map((u) => u.hex))];
 const objectives = (g: GameState) => Object.keys(getScenario(g.scenarioId).objectives).map(Number);
+const hills = (g: GameState) => getScenario(g.scenarioId).terrain.flatMap((t, hex) => (t === "ridge" ? [hex] : []));
 
 export const TUTORIAL: TutorialStep[] = [
   {
@@ -90,17 +94,21 @@ export const TUTORIAL: TutorialStep[] = [
   {
     title: "Your troops",
     hexes: myUnits,
-    text: `You start with two companies, A and B, each with ${kind("rifles")} and ${kind("pathfinder")} on one hex. The letter on a token is its company. The number in its shield is its armour: the higher, the harder to hit. More troops wait in your reserve and join later.`,
+    text: `You start with two companies, A and B, each with ${kind("rifles")} and ${kind("pathfinder")} on one hex. The letter on a token is its company. The number in its shield is its armour: the higher, the harder to hit. More troops wait in your reserve and join later. Each battlefield deals its own starting deck and reserve.`,
   },
   {
     title: "Objectives",
     hexes: objectives,
-    text: `A hex with a pennant is an objective, worth the number on the pennant. Only ${kind("rifles")} can capture them. Control ${goal} and you win at once.`,
+    text: `A hex with a pennant is an objective, worth the number on the pennant. Only ${kind("rifles")} can capture them. Control ${goal} and you win at once.${
+      bannerMap
+        ? ` Here every pennant starts unclaimed; on ${bannerMap.name} both sides start with their own banners, ${startVp(bannerMap)} points each, which the enemy can take.`
+        : ""
+    }`,
   },
   {
     title: "The score",
     spot: ["vp", "init", "round"],
-    text: `The top bar shows the victory points of both sides, the round, and the goal: ${tutorialMap.target} of ${totalVp(tutorialMap)}. The button in the middle shows who holds the initiative; tap it to learn more.`,
+    text: `The top bar shows the victory points of both sides, the round, and the goal: ${tutorialMap.target}. The button in the middle shows who holds the initiative: here you start with it. Some battlefields give it to one side at the start, on others chance decides. Tap the button to learn more.`,
   },
   {
     title: "Look around",
@@ -188,6 +196,11 @@ export const TUTORIAL: TutorialStep[] = [
     text: `An attack rolls ten-sided dice, 0 to 9: ${kind("rifles")} roll 2. A die hits if it reaches the target's armour + cover + distance in hexes, or if it rolls a 0. For example:`,
   },
   {
+    title: "Hill cover bonus",
+    hexes: hills,
+    text: `Hills have two shields. A unit on a hill gets cover +${hill.cover} (the dark shield), but only +${hill.hill} (the light shield) when its attacker stands on a hill too. Attack a hill from a hill, or keep your own troops up there.`,
+  },
+  {
     title: "Attack",
     card: "riflesB",
     acts: ["shoot", "suppress"],
@@ -208,6 +221,6 @@ export const TUTORIAL: TutorialStep[] = [
   {
     title: "You are ready",
     spot: ["rulebook"],
-    text: `Play on and win: control ${goal}, or leave the enemy without ${kind("rifles")}. Select a card and tap i to read all its actions. The Rulebook has every card and action at a glance, and the chance to hit for every attack.`,
+    text: `Play on and win: control ${goal}, or leave the enemy without ${kind("rifles")}. Select a card and tap i to read all its actions. The Rulebook has every card and action at a glance, the chance to hit for every attack, and each battlefield's goal, starting banners, initiative and starting deck.`,
   },
 ];

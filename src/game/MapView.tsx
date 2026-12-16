@@ -2,7 +2,7 @@ import * as React from "react";
 import { ARMOR, CARDS, SIDES, SQUAD_COLORS, Scenario, Side, TERRAIN, Terrain, UnitId, cardDef, colOf, mirrorHex, neighbors, rowOf } from "./engine/data";
 import { GameState, Unit, strength } from "./engine/engine";
 import { GlyphShape, PathMark, VELLUM } from "./Glyph";
-import { COVER_Y, HexLayout, PENNANT_Y, layoutHex } from "./hexLayout";
+import { COVER_Y, HILL_SHIELDS, HexLayout, PENNANT_Y, layoutHex } from "./hexLayout";
 
 const S = 40;
 const HEX_W = Math.sqrt(3) * S;
@@ -65,8 +65,124 @@ function Tree({ x, y, s = 1, pine }: { x: number; y: number; s?: number; pine?: 
   );
 }
 
+/** Ink for the outlines of buildings. */
+const OUTLINE = "#3b3122";
+/** Roof colours: tiles, slate and thatch. */
+const ROOFS = ["#b0634a", "#5d7a7f", "#b39257"];
+
+/**
+ * A small house, its gable end to the front and its side wall and roof to the
+ * right (to the left with `flip`). The origin is the bottom of the gable end.
+ */
+function House({ x, y, s = 1, roof, flip }: { x: number; y: number; s?: number; roof: string; flip?: boolean }) {
+  return (
+    <g transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${flip ? -s : s} ${s})`}>
+      <ellipse cx="3.6" cy="0.5" rx="8.6" ry="1.7" fill="#1d2416" opacity="0.22" />
+      <g stroke={OUTLINE} strokeWidth="0.8" strokeLinejoin="round">
+        <path d="M4.2 0V-5.6H10.6V0Z" fill="#dacba1" />
+        <path d="M0 -9.9H6.4L11.3 -5H4.9Z" fill={roof} />
+        <path d="M-4.2 0V-5.6L0 -9.8L4.2 -5.6V0Z" fill="#f1e5c4" />
+      </g>
+      {/* The roof's edge over the gable. */}
+      <path d="M-4.9 -5L0 -9.9L4.9 -5" fill="none" stroke={OUTLINE} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M-4.9 -5L0 -9.9L4.9 -5" fill="none" stroke={roof} strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M-1.2 0V-2.6A1.2 1.2 0 0 1 1.2 -2.6V0Z" fill="#5a4a36" />
+      <rect x="7" y="-4" width="0.9" height="1.9" rx="0.3" fill="#5a4a36" />
+    </g>
+  );
+}
+
+/** A church: a nave and a tall tower with a spire. The origin is the bottom of the tower. */
+function Church({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
+  return (
+    <g transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s})`}>
+      <ellipse cx="5" cy="0.5" rx="10" ry="1.8" fill="#1d2416" opacity="0.22" />
+      <g stroke={OUTLINE} strokeWidth="0.8" strokeLinejoin="round">
+        <path d="M2.6 0V-7H12.4V0Z" fill="#dacba1" />
+        <path d="M2.6 -7L6 -11.4H14.6L12.4 -7Z" fill={ROOFS[1]} />
+        <path d="M-3 0V-15H2.6V0Z" fill="#e7dcbd" />
+        <path d="M-3.6 -15L-0.2 -24.5L3.2 -15Z" fill={ROOFS[1]} />
+      </g>
+      <path d="M-1.4 0V-3A1.4 1.4 0 0 1 1.4 -3V0Z" fill="#5a4a36" />
+      <rect x="-0.8" y="-11.6" width="1.6" height="2.6" rx="0.8" fill="#5a4a36" />
+    </g>
+  );
+}
+
+/** A patch of land seen at a slant, with its furrows: ploughed earth, or ripe grain. */
+function Field({ x, y, s = 1, grain }: { x: number; y: number; s?: number; grain?: boolean }) {
+  // Corners: a, b along the far edge, d, c along the near one.
+  const [a, b, c, d] = [[-15, 3], [3, -5], [17, 1], [-1, 9]];
+  const lerp = (p: number[], q: number[], t: number) => `${(p[0] + (q[0] - p[0]) * t).toFixed(1)} ${(p[1] + (q[1] - p[1]) * t).toFixed(1)}`;
+  const furrows = [0.2, 0.4, 0.6, 0.8].map((t) => `M${lerp(a, d, t)}L${lerp(b, c, t)}`).join("");
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <path d={`M${a}L${b}L${c}L${d}Z`} fill={grain ? "#e0c56e" : "#c9a35f"} stroke={grain ? "#9b7d3a" : "#8a6a3c"} strokeWidth="0.9" strokeLinejoin="round" />
+      <path d={furrows} stroke={grain ? "#b99a4c" : "#a07c45"} strokeWidth="0.8" strokeLinecap="round" fill="none" />
+    </g>
+  );
+}
+
+/** Dense forest: tall pines and round trees, close together. Drawn from the back to the front. */
+const FOREST: [x: number, y: number, s: number, pine: boolean][] = [
+  [-9, -12, 1.25, true],
+  [9, -14, 1.35, true],
+  [22, -6, 1.05, true],
+  [-22, -4, 1.05, true],
+  [0, -4, 1.5, true],
+  [15, 2, 1.2, true],
+  [-16, 6, 1.15, false],
+  [-4, 9, 1.2, false],
+  [25, 8, 0.95, false],
+  [8, 11, 1.05, false],
+];
+
 function TerrainArt({ terrain, x, y }: { terrain: string; x: number; y: number }) {
   switch (terrain) {
+    case "forest":
+      return (
+        <g pointerEvents="none">
+          {FOREST.map(([dx, dy, s, pine], i) => (
+            <Tree key={i} x={x + dx} y={y + dy} s={s} pine={pine} />
+          ))}
+        </g>
+      );
+    case "village":
+      return (
+        <g pointerEvents="none">
+          <House x={x + 3} y={y - 9} s={1.2} roof={ROOFS[1]} />
+          <House x={x - 15} y={y - 3} s={1.05} roof={ROOFS[0]} />
+          <House x={x + 14} y={y + 1} s={0.95} roof={ROOFS[2]} />
+          <House x={x - 4} y={y + 6} s={0.95} roof={ROOFS[1]} flip />
+          <Tree x={x + 26} y={y - 4} s={0.85} />
+        </g>
+      );
+    case "hamlet":
+      return (
+        <g pointerEvents="none">
+          <House x={x - 9} y={y + 2} s={1.25} roof={ROOFS[0]} />
+          <Tree x={x + 10} y={y - 4} s={1.05} />
+          <Tree x={x + 18} y={y - 2} s={0.9} pine />
+        </g>
+      );
+    case "farm":
+      return (
+        <g pointerEvents="none">
+          <House x={x - 12} y={y - 6} s={1.15} roof={ROOFS[2]} />
+          <House x={x + 7} y={y - 12} s={0.9} roof={ROOFS[1]} />
+          <Field x={x + 3} y={y + 5} s={1.15} />
+          <Tree x={x + 25} y={y - 5} s={0.8} />
+        </g>
+      );
+    case "grain":
+      return (
+        <g pointerEvents="none">
+          <House x={x - 15} y={y - 4} s={0.95} roof={ROOFS[2]} />
+          <Field x={x + 17} y={y - 8} s={0.55} grain />
+          <Field x={x + 3} y={y + 6} s={1.3} grain />
+        </g>
+      );
+    case "plains":
     case "plains":
       // A few tufts of grass.
       return (
@@ -287,24 +403,46 @@ function Pennant({ x, y, value, owner }: { x: number; y: number; value: number; 
   );
 }
 
-/** Cover bonus printed on the tile: a small shield in a darker tone of the ground, faintly outlined, with the bonus. */
-function CoverShield({ x, y, cover }: { x: number; y: number; cover: number }) {
-  return (
-    <g transform={`translate(${x} ${y + COVER_Y})`} pointerEvents="none">
-      <path
-        d="M-6 -5Q-2.4 -5.3 0 -6.7Q2.4 -5.3 6 -5V-0.3C6 3.6 3.3 5.6 0 6.7C-3.3 5.6 -6 3.6 -6 -0.3Z"
-        fill="#2b1f12"
-        fillOpacity="0.14"
-        stroke="#2b1f12"
-        strokeOpacity="0.62"
-        strokeWidth="1.1"
-        strokeLinejoin="round"
-      />
-      <text y="2.5" textAnchor="middle" className="md-cover">
-        {cover}
+const SHIELD = "M-6 -5Q-2.4 -5.3 0 -6.7Q2.4 -5.3 6 -5V-0.3C6 3.6 3.3 5.6 0 6.7C-3.3 5.6 -6 3.6 -6 -0.3Z";
+
+/**
+ * Cover bonus printed on the tile: a dark shield with the bonus. A hill has a
+ * second, light shield beside it: its cover against an attacker on a hill.
+ */
+function CoverShield({ x, y, cover, hill }: { x: number; y: number; cover: number; hill?: number }) {
+  const shield = (value: number, light: boolean, dx: number, dy: number, s: number) => (
+    <g transform={`translate(${x + dx} ${y + dy}) scale(${s})`}>
+      <path d={SHIELD} fill={light ? "#f1e6c6" : "#4a3b28"} stroke={light ? "#4a3b28" : "#f1e6c6"} strokeWidth={light ? 1.1 : 0.7} strokeLinejoin="round" />
+      {!light && <path d={SHIELD} fill="none" stroke="#2b1f12" strokeWidth="0.6" strokeLinejoin="round" transform="scale(1.1)" />}
+      <text y="2.5" textAnchor="middle" className={light ? "md-cover md-cover-light" : "md-cover"}>
+        {value}
       </text>
     </g>
   );
+  return (
+    <g pointerEvents="none">
+      {hill === undefined ? (
+        shield(cover, false, 0, COVER_Y, 1)
+      ) : (
+        <>
+          <title>{`Cover +${cover}, or +${hill} against an attacker on a hill`}</title>
+          {shield(cover, false, -HILL_SHIELDS.x, HILL_SHIELDS.y, HILL_SHIELDS.s)}
+          {shield(hill, true, HILL_SHIELDS.x, HILL_SHIELDS.y, HILL_SHIELDS.s)}
+        </>
+      )}
+    </g>
+  );
+}
+
+/** The ground of a hex tile, centred on x, y. */
+const Ground = ({ terrain, x, y }: { terrain: Terrain; x: number; y: number }) => (
+  <polygon points={hexPoints(x, y, TILE)} className={`md-t-${isRiver(terrain) ? "plains" : terrain}`} />
+);
+
+/** The cover shields printed on a tile of this terrain, if any. */
+function TileShield({ terrain, x, y }: { terrain: Terrain; x: number; y: number }) {
+  const t = TERRAIN[terrain];
+  return t.cover > 0 || t.hill !== undefined ? <CoverShield x={x} y={y} cover={t.cover} hill={t.hill} /> : null;
 }
 
 /**
@@ -313,16 +451,150 @@ function CoverShield({ x, y, cover }: { x: number; y: number; cover: number }) {
  * stream) goes in as children. The rulebook draws its pictures with it too.
  */
 export function HexTile({ terrain, x, y, children }: { terrain: Terrain; x: number; y: number; children?: React.ReactNode }) {
-  const ground = isRiver(terrain) ? "plains" : terrain;
-  const cover = TERRAIN[terrain].cover;
   return (
     <>
-      <polygon points={hexPoints(x, y, TILE)} className={`md-t-${ground}`} />
-      <TerrainArt terrain={ground} x={x} y={y} />
+      <Ground terrain={terrain} x={x} y={y} />
+      <TerrainArt terrain={isRiver(terrain) ? "plains" : terrain} x={x} y={y} />
+      {terrain === "town" && <TownArt centres={[{ x, y }]} />}
       {children}
-      {cover > 0 && <CoverShield x={x} y={y} cover={cover} />}
+      <TileShield terrain={terrain} x={x} y={y} />
     </>
   );
+}
+
+/** A road through points: a smooth curve (Catmull-Rom) drawn as a pale track. */
+function roadPath(points: Pt[]): string {
+  if (points.length < 2) return "";
+  let d = `M${fmt(points[0])}`;
+  for (let i = 0; i < points.length - 1; i++) {
+    const [p0, p1, p2, p3] = [points[Math.max(0, i - 1)], points[i], points[i + 1], points[Math.min(points.length - 1, i + 2)]];
+    const c1 = { x: p1.x + (p2.x - p0.x) / 6, y: p1.y + (p2.y - p0.y) / 6 };
+    const c2 = { x: p2.x - (p3.x - p1.x) / 6, y: p2.y - (p3.y - p1.y) / 6 };
+    d += `C${fmt(c1)} ${fmt(c2)} ${fmt(p2)}`;
+  }
+  return d;
+}
+
+/**
+ * A walled town over one or more neighbouring hexes: a ring of walls with
+ * towers and a gate, houses and a church inside, and a dashed line where one
+ * hex ends and the next begins.
+ */
+function TownArt({ centres }: { centres: Pt[] }) {
+  const xs = centres.map((c) => c.x);
+  const ys = centres.map((c) => c.y);
+  const m = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 };
+  const rx = Math.max(25, (Math.max(...xs) - Math.min(...xs)) / 2 + 14.5);
+  const ry = Math.max(18, (Math.max(...ys) - Math.min(...ys)) / 2 + 18);
+  // The wall: eight corners round an ellipse, each with a tower; the gate in the middle of the near side.
+  const corners = Array.from({ length: 8 }, (_, i) => {
+    const a = ((22.5 + 45 * i) * Math.PI) / 180;
+    return { x: m.x + rx * Math.cos(a), y: m.y + ry * Math.sin(a) };
+  });
+  const ring = (pts: Pt[]) => `M${pts.map(fmt).join("L")}`;
+  const back = ring([corners[3], corners[4], corners[5], corners[6], corners[7], corners[0]]);
+  const front = ring([corners[0], corners[1], corners[2], corners[3]]);
+  const wall = (d: string) => (
+    <>
+      <path d={d} fill="none" stroke={OUTLINE} strokeWidth="4.4" strokeLinejoin="round" />
+      <path d={d} fill="none" stroke="#cfc7b0" strokeWidth="2.6" strokeLinejoin="round" />
+      <path d={d} fill="none" stroke="#9a937f" strokeWidth="0.9" strokeDasharray="1.2 2.2" transform="translate(0 -0.9)" />
+    </>
+  );
+  const tower = (p: Pt, k: string, big = false) => {
+    const [w, h] = big ? [5.2, 8] : [4.4, 6.2];
+    return (
+      <g key={k} stroke={OUTLINE} strokeWidth="0.7" strokeLinejoin="round">
+        <rect x={p.x - w / 2} y={p.y - h + 1.6} width={w} height={h} fill="#bdb6a2" />
+        <rect x={p.x - w / 2} y={p.y - h} width={w} height={1.8} fill="#ddd6c2" />
+      </g>
+    );
+  };
+  // Houses inside, in the ellipse's own units (-1 to 1 across and down), from the back to the front.
+  const at = (u: number, v: number) => ({ x: m.x + u * rx, y: m.y + v * ry });
+  const houses: [u: number, v: number, roof: number, s: number, flip: boolean][] = [
+    [-0.42, -0.5, 1, 0.8, false],
+    [-0.15, -0.55, 2, 0.85, false],
+    [0.62, -0.4, 0, 0.75, true],
+    [-0.66, -0.12, 0, 0.78, false],
+    [0.78, 0.05, 1, 0.7, false],
+    [-0.32, 0.18, 2, 0.75, true],
+    [0.3, 0.45, 0, 0.72, false],
+    [-0.6, 0.5, 1, 0.72, false],
+    [0.62, 0.55, 2, 0.7, true],
+  ];
+  // Where two town hexes meet: the shared edge, dashed, inside the walls.
+  const seams: string[] = [];
+  centres.forEach((a, i) =>
+    centres.slice(i + 1).forEach((b) => {
+      if (Math.hypot(b.x - a.x, b.y - a.y) > HEX_W * 1.1) return;
+      const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      const n = unit({ x: -(b.y - a.y), y: b.x - a.x });
+      const l = ry * 0.82;
+      seams.push(`M${fmt({ x: mid.x - n.x * l, y: mid.y - n.y * l })}L${fmt({ x: mid.x + n.x * l, y: mid.y + n.y * l })}`);
+    }),
+  );
+  /** A gate: two towers and an arch. */
+  const gate = (g: Pt, k: string) => (
+    <g key={k}>
+      {tower({ x: g.x - 4.4, y: g.y + 0.6 }, `${k}1`, true)}
+      {tower({ x: g.x + 4.4, y: g.y + 0.6 }, `${k}2`, true)}
+      <path d={`M${g.x - 1.8} ${g.y + 2.2}V${g.y - 0.6}A1.8 1.8 0 0 1 ${g.x + 1.8} ${g.y - 0.6}V${g.y + 2.2}Z`} fill="#4a3d2c" />
+    </g>
+  );
+  return (
+    <g pointerEvents="none">
+      <ellipse cx={m.x} cy={m.y} rx={rx - 1} ry={ry - 1} fill="#d9cfae" opacity="0.55" />
+      {seams.map((d) => (
+        <path key={d} d={d} stroke="#6b604c" strokeWidth="0.9" strokeDasharray="2.4 2" opacity="0.8" />
+      ))}
+      {wall(back)}
+      {[3, 4, 5, 6, 7].map((i) => tower(corners[i], `t${i}`))}
+      {gate(at(0, -1), "north")}
+      {houses.slice(0, 3).map(([u, v, roof, s, flip], i) => {
+        const p = at(u, v);
+        return <House key={i} x={p.x} y={p.y} s={s} roof={ROOFS[roof]} flip={flip} />;
+      })}
+      <Church x={at(0.3, -0.05).x} y={at(0.3, -0.05).y} s={0.85} />
+      {/* The well in the square. */}
+      <g transform={`translate(${fmt(at(-0.05, 0.12))})`} stroke={OUTLINE} strokeWidth="0.6" strokeLinejoin="round">
+        <ellipse cx="0" cy="0" rx="2.6" ry="1.2" fill="#8d8572" />
+        <path d="M-2.4 -0.2V-3.4M2.4 -0.2V-3.4" fill="none" />
+        <path d="M-3.4 -3.2L0 -5.2L3.4 -3.2Z" fill={ROOFS[2]} />
+      </g>
+      {houses.slice(3).map(([u, v, roof, s, flip], i) => {
+        const p = at(u, v);
+        return <House key={i + 3} x={p.x} y={p.y} s={s} roof={ROOFS[roof]} flip={flip} />;
+      })}
+      {wall(front)}
+      {[0, 1, 2].map((i) => tower(corners[i], `f${i}`))}
+      {gate(at(0, 1), "south")}
+    </g>
+  );
+}
+
+/** Groups of neighbouring town hexes: each group is one walled town. */
+function townGroups(sc: Scenario): number[][] {
+  const seen = new Set<number>();
+  const groups: number[][] = [];
+  sc.terrain.forEach((t, hex) => {
+    if (t !== "town" || seen.has(hex)) return;
+    const group: number[] = [];
+    const todo = [hex];
+    seen.add(hex);
+    while (todo.length) {
+      const h = todo.pop()!;
+      group.push(h);
+      for (const n of neighbors(sc, h)) {
+        if (sc.terrain[n] === "town" && !seen.has(n)) {
+          seen.add(n);
+          todo.push(n);
+        }
+      }
+    }
+    groups.push(group);
+  });
+  return groups;
 }
 
 /**
@@ -415,24 +687,37 @@ const reduceMotion = () => typeof window !== "undefined" && !!window.matchMedia?
 const NO_TARGETS: number[] = [];
 
 /**
- * The terrain: tiles, their art, streams and cover shields. It never changes
- * during a battle, so it renders once; taps reach the map through the
+ * The terrain: tiles, their roads, art, streams, towns and cover shields, in
+ * layers so a road or a town can cross from one tile to the next. It never
+ * changes during a battle, so it renders once; taps reach the map through the
  * data-hex attribute of each tile.
  */
 const Board = React.memo(function Board({ sc }: { sc: Scenario }) {
+  const hexes = sc.terrain.flatMap((terrain, hex) => (terrain ? [{ terrain, hex, ...hexCenter(sc, hex) }] : []));
   return (
     <g>
-      {sc.terrain.map((terrain, hex) => {
-        if (!terrain) return null;
-        const { x, y } = hexCenter(sc, hex);
-        return (
-          <g key={hex} data-hex={hex} className="md-hex">
-            <HexTile terrain={terrain} x={x} y={y}>
-              {isRiver(terrain) && <Stream sc={sc} hex={hex} bridge={terrain === "bridge"} />}
-            </HexTile>
-          </g>
-        );
-      })}
+      {hexes.map(({ terrain, hex, x, y }) => (
+        <g key={hex} data-hex={hex} className="md-hex">
+          <Ground terrain={terrain} x={x} y={y} />
+        </g>
+      ))}
+      <g pointerEvents="none">
+        {sc.roads.map((road, i) => (
+          <path key={i} d={roadPath(road.map(([x, y]) => ({ x, y })))} className="md-road" />
+        ))}
+        {hexes.map(({ terrain, hex, x, y }) => (
+          <React.Fragment key={hex}>
+            <TerrainArt terrain={isRiver(terrain) ? "plains" : terrain} x={x} y={y} />
+            {isRiver(terrain) && <Stream sc={sc} hex={hex} bridge={terrain === "bridge"} />}
+          </React.Fragment>
+        ))}
+        {townGroups(sc).map((group) => (
+          <TownArt key={group[0]} centres={group.map((hex) => hexCenter(sc, hex))} />
+        ))}
+        {hexes.map(({ terrain, hex, x, y }) => (
+          <TileShield key={hex} terrain={terrain} x={x} y={y} />
+        ))}
+      </g>
     </g>
   );
 });
@@ -916,6 +1201,7 @@ export const MapView = React.memo(function MapView(props: MapProps) {
           units: (byHex.get(hex) ?? []).map((u) => ({ side: u.side, takingCover: !!u.takingCover })),
           objective: value !== undefined,
           cover: TERRAIN[terrain].cover,
+          hill: TERRAIN[terrain].hill !== undefined,
           camp: camps.has(hex),
           paths: ([0, 1] as Side[]).filter((side) => state.paths[side].includes(hex)),
         }),

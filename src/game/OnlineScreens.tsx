@@ -4,7 +4,7 @@
 // switch. The battle itself is played on the normal game screen.
 
 import * as React from "react";
-import { SIDES, Side, getScenario, totalVp } from "./engine/data";
+import { SIDES, Side, getScenario, missionText } from "./engine/data";
 import { ChatIcon, ClockIcon, MordauntedLogo } from "./Glyph";
 import { OnOff } from "./Settings";
 import {
@@ -399,7 +399,7 @@ export function JoinScreen({
             )}
             <NameField name={name} setName={setName} once />
             <p className="md-muted md-note">
-              {CLOCKS[preview.clock].name}: {CLOCKS[preview.clock].text} Control {sc.target} of {totalVp(sc)} VP to win.
+              {CLOCKS[preview.clock].name}: {CLOCKS[preview.clock].text} {missionText(sc)}
             </p>
             <button className="md-btn md-primary md-block" disabled={busy} onClick={onAccept}>
               {busy ? "Joining…" : preview.rejoin ? "Take my seat back" : "Accept and play"}

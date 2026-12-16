@@ -16,8 +16,11 @@ import {
   START_DECK,
   START_RESERVE,
   STATIC_TOTAL,
-  totalVp,
   CardType,
+  coverLabel,
+  coverOf,
+  isHill,
+  missionText,
   Scenario,
   DIE,
   SCENARIOS,
@@ -341,7 +344,7 @@ function ForcesTable({ game, viewer, onInfo }: { game: GameState; viewer: Side; 
               {SIDES[side].name} {mine ? "(you)" : "(enemy)"}
             </h3>
             <p className="md-muted">
-              Controls {p.vp} of {totalVp(sc)} VP (goal {sc.target})
+              Controls {p.vp} VP · goal {sc.target}
               {mine ? ` · deck ${p.deck.length} · discard ${p.discard.length} · played ${p.played.length}` : ` · ${p.hand.length} in hand`}
             </p>
             <table>
@@ -420,7 +423,8 @@ function AttackRow({ ev, sc }: { ev: Extract<GameEvent, { kind: "attack" }>; sc:
   const label = { miss: "Miss", hit: "Hit: card removed", eliminated: "Hit: unit off the board", cover: "Hit: takes cover" }[ev.result];
   const ground = sc.terrain[ev.to];
   const armour = ARMOR[ev.target];
-  const cover = ground ? TERRAIN[ground].cover : 0;
+  const cover = ground ? coverOf(sc, ev.to, ev.from) : 0;
+  const hillToHill = isHill(ground) && isHill(sc.terrain[ev.from]);
   const dist = distance(sc, ev.from, ev.to);
   // The parts as the engine added them up; should a battle from an older version differ, only the total is shown.
   const parts = !!ground && armour + cover + dist === ev.need;
@@ -434,7 +438,7 @@ function AttackRow({ ev, sc }: { ev: Extract<GameEvent, { kind: "attack" }>; sc:
       </span>
       <span className="md-banner-roll">
         {parts ? (
-          <DefenceSum mini armour={armour} cover={cover} dist={dist} terrain={TERRAIN[ground!].name.toLowerCase()} />
+          <DefenceSum mini armour={armour} cover={cover} dist={dist} terrain={hillToHill ? "hill to hill" : TERRAIN[ground!].name.toLowerCase()} />
         ) : (
           <span className="md-needbox" title={`${ev.need} or more needed, or a 0`}>
             {ev.need}+
@@ -601,7 +605,7 @@ function BattlefieldPicker({ scenario, setScenario }: { scenario: string; setSce
         <MapView state={preview} scenario={sc} targets={[]} targetKind={null} chosenHex={null} focusHex={null} inspectHex={null} onHexTap={() => undefined} />
       </div>
       <p className="md-field-note">
-        {sc.blurb} <span className="md-muted">Control {sc.target} of {totalVp(sc)} VP to win.</span>
+        {sc.blurb} <span className="md-muted">{missionText(sc)}</span>
       </p>
     </div>
   );
@@ -1343,7 +1347,12 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     const steps: GameState[] = [];
     let s = session.start;
     for (const action of session.actions) {
-      s = applyAction(s, action);
+      try {
+        s = applyAction(s, action);
+      } catch {
+        // A battle begun under older rules (other armour or cover) can part ways with them: show what still fits.
+        break;
+      }
       if (s.events.length) steps.push(s);
     }
     return steps;
@@ -1726,7 +1735,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       <div className="md-inspect">
         <button className="md-icon" onClick={() => setInspect(null)} aria-label="Close" title="Close">✕</button>
         <b>{terrain.name}</b>
-        {easy ? <span className="md-muted"> {terrain.note}</span> : terrain.cover > 0 && <span className="md-muted"> · cover +{terrain.cover}</span>}
+        {easy ? <span className="md-muted"> {terrain.note}</span> : terrain.cover > 0 && <span className="md-muted"> · cover {coverLabel(terrain)}</span>}
         {value !== undefined &&
           (easy ? (
             <div>
@@ -1766,7 +1775,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         const choices = targetsAt(chosenHex);
         const target = choices.find((u) => u.id === chosenTarget) ?? choices[0];
         const o = attackOdds(game, actor, target, pendingAct as "shoot" | "suppress");
-        const ground = TERRAIN[sc.terrain[target.hex]!].name.toLowerCase();
+        const ground = o.hillToHill ? "hill to hill" : TERRAIN[sc.terrain[target.hex]!].name.toLowerCase();
         const aim = pendingAct === "suppress" ? "drive it into cover" : "hit";
         detail = (
           <>
@@ -1819,7 +1828,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         ) : (
           <>
             {actor.id !== selUnit?.id ? `${cardDef(actor.id, viewer).name} ` : ""}→ <b>{t.name}</b>
-            {t.cover > 0 && <span className="md-muted"> · cover +{t.cover}</span>}
+            {t.cover > 0 && <span className="md-muted"> · cover {coverLabel(t)}</span>}
             {marks > 0 && (
               <span className="md-dread-cost" title={`${marks} new path${marks === 1 ? "" : "s"}: ${dread} Dread from your supply onto your discard pile`}>
                 +{dread} <Glyph type="static" side={viewer} size={14} />
@@ -2006,9 +2015,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <FactionMark side={1} size={16} />
           </b>
         </div>
-        <span className="md-round" title={`Round ${shown.round}. Control ${sc.target} of ${totalVp(sc)} victory points to win.`} data-tut="round">
+        <span className="md-round" title={`Round ${shown.round}. Goal: control ${sc.target} victory points to win.`} data-tut="round">
           R{shown.round}
-          <small><PennantIcon size={11} /> {sc.target}/{totalVp(sc)}</small>
+          <small aria-label={`Goal ${sc.target} victory points`}><PennantIcon size={11} /> {sc.target}</small>
         </span>
         <button className="md-icon md-top-btn" onClick={() => { setMenu(false); setDialog("rules"); }} aria-label="Rulebook" title="Rulebook" data-tut="rulebook">
           <BookIcon size={20} />
@@ -2327,6 +2336,16 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <li>Each round both sides bid one card: the highest initiative number gives orders first.</li>
             <li>On a tie, the holder goes first.</li>
             <li>A bid card is discarded; its actions are not used.</li>
+            <li>
+              On {sc.name}{" "}
+              {sc.initiative !== undefined ? (
+                <>
+                  the <b style={{ color: SIDES[sc.initiative].ink }}>{SIDES[sc.initiative].name}</b> holds it at the start of the battle.
+                </>
+              ) : (
+                <>chance decides who holds it at the start of the battle.</>
+              )}
+            </li>
           </ul>
         </Modal>
       )}

@@ -21,14 +21,14 @@ import {
   RECOVER,
   ROUND_CAP,
   SIDES,
-  START_DECK,
-  START_RESERVE,
   Scenario,
   Side,
   TERRAIN,
   UNIT_IDS,
   UnitId,
+  coverOf,
   distance,
+  isHill,
   kindOf,
   lookName,
   movesFreely,
@@ -287,7 +287,7 @@ function relocate(state: GameState, unit: Unit, to: number): [number, number] {
 export interface SetupOptions {
   /** Per side, card types to put on top of the deck, in draw order (used by the tutorial). */
   stacks?: [CardType[], CardType[]];
-  /** Who holds the initiative token at the start (random otherwise). */
+  /** Who holds the initiative token at the start (otherwise the battlefield's choice, or chance). */
   initiative?: Side;
 }
 
@@ -328,7 +328,7 @@ export function newGame(scenarioId: string, seed: number, options: SetupOptions 
   for (const side of [0, 1] as Side[]) {
     const deck: Card[] = [];
     for (const type of CARD_TYPES) {
-      for (let i = 0; i < (START_DECK[type] ?? 0); i++) deck.push({ id: state.nextCardId++, type });
+      for (let i = 0; i < (sc.deck[type] ?? 0); i++) deck.push({ id: state.nextCardId++, type });
     }
     shuffle(state, deck);
     if (options.stacks) stackDeck(deck, options.stacks[side]);
@@ -337,30 +337,49 @@ export function newGame(scenarioId: string, seed: number, options: SetupOptions 
       hand: [],
       discard: [],
       played: [],
-      reserve: { ...zeroCounts(), ...START_RESERVE },
+      reserve: { ...zeroCounts(), ...sc.reserve },
       lost: zeroCounts(),
       vp: 0,
+    };
+    const mine = (hex: number) => (side === 0 ? hex : mirrorHex(sc, hex));
+    const add = (hex: number) => {
+      if (!state.paths[side].includes(hex)) state.paths[side].push(hex);
     };
     for (const id of UNIT_IDS) {
       const start = sc.starts[id];
       // -1: the unit starts off the board and joins at the spawn hex through Reinforce.
-      const hex = start < 0 ? -1 : side === 0 ? start : mirrorHex(sc, start);
+      const hex = start < 0 ? -1 : mine(start);
       state.units.push({ id, side, hex, takingCover: false });
-      if (hex >= 0 && !state.paths[side].includes(hex)) state.paths[side].push(hex);
+      if (hex >= 0) add(hex);
     }
-    const spawn = side === 0 ? sc.spawn : mirrorHex(sc, sc.spawn);
-    if (!state.paths[side].includes(spawn)) state.paths[side].push(spawn);
-    // A ring of paths around the start and spawn hexes, so every unit can make
-    // its first moves before a Pathfinder has scouted further.
-    for (const hex of [...state.paths[side]]) {
-      for (const n of neighbors(sc, hex)) {
-        if (TERRAIN[sc.terrain[n]!].passable && !state.paths[side].includes(n)) state.paths[side].push(n);
+    add(mine(sc.spawn));
+    if (sc.paths) {
+      // The battlefield marks the starting paths.
+      for (const hex of sc.paths) add(mine(hex));
+    } else {
+      // A ring of paths around the start and spawn hexes, so every unit can make
+      // its first moves before a Pathfinder has scouted further.
+      for (const hex of [...state.paths[side]]) {
+        for (const n of neighbors(sc, hex)) {
+          if (TERRAIN[sc.terrain[n]!].passable) add(n);
+        }
       }
     }
+    // Objectives this side controls from the start: its banners already fly there.
+    for (const hex of sc.held) state.flags[mine(hex)] = side;
   }
-  state.initiative = rand(state) < 0.5 ? 0 : 1;
-  if (options.initiative !== undefined) state.initiative = options.initiative;
-  log(state, null, `${sc.name}: control ${sc.target} victory points to win.`);
+  updateVp(state);
+  // Chance is always asked, so a map that names the holder deals the same cards and dice.
+  const coin: Side = rand(state) < 0.5 ? 0 : 1;
+  state.initiative = options.initiative ?? sc.initiative ?? coin;
+  const start = state.players[0].vp;
+  log(
+    state,
+    null,
+    `${sc.name}: control ${sc.target} victory points to win.` +
+      (start ? ` Each side starts with ${start} VP.` : "") +
+      (sc.initiative !== undefined ? ` ${SIDES[sc.initiative].name} holds the initiative.` : ""),
+  );
   startRound(state);
   return state;
 }
@@ -426,6 +445,8 @@ export interface Odds {
   cover: number;
   /** Hexes to the target, the target's hex included. */
   dist: number;
+  /** Attacker and target both stand on a hill: the target's hill gives less cover. */
+  hillToHill: boolean;
 }
 
 /** A d10 (0-9) hits on a 0, whatever the defence, or when it reaches the defence. */
@@ -434,20 +455,22 @@ export const isHit = (roll: number, need: number) => roll === 0 || roll >= need;
 /**
  * To hit, a d10 (0-9) must roll at least the target's defence: its armour,
  * plus the cover of its hex, plus the distance in hexes (the attacker's own
- * hex not counted, the defender's hex counted). A 0 always hits.
+ * hex not counted, the defender's hex counted). A 0 always hits. A hill gives
+ * less cover when the attacker stands on a hill too (see coverOf).
  */
 export function attackOdds(state: GameState, attacker: Unit, target: Unit, act: "shoot" | "suppress"): Odds {
   const sc = scenarioOf(state);
   const spec = CARDS[attacker.id].actions.find((a) => a.id === act)!;
   const dice = spec.dice ?? 1;
   const armor = ARMOR[target.id];
-  const cover = TERRAIN[sc.terrain[target.hex]!].cover;
+  const cover = coverOf(sc, target.hex, attacker.hex);
+  const hillToHill = isHill(sc.terrain[target.hex]) && isHill(sc.terrain[attacker.hex]);
   const dist = distance(sc, attacker.hex, target.hex);
   const need = armor + cover + dist;
   // Faces 1-9 that reach the defence, plus the 0 that always hits.
   const faces = Math.min(DIE, 1 + Math.max(0, DIE - Math.max(1, need)));
   const chance = 1 - Math.pow(1 - faces / DIE, dice);
-  return { dice, need, chance, armor, cover, dist };
+  return { dice, need, chance, armor, cover, dist, hillToHill };
 }
 
 /** The side's spawn hex: where a reinforced unit returns to the board. */

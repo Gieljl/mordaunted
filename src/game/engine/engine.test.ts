@@ -1,7 +1,7 @@
-import { CARDS, CARD_TYPES, SCENARIOS, Side, cardDef, distance, getScenario, mirrorHex, neighbors } from "./data";
+import { ARMOR_BY_KIND, CARDS, CARD_TYPES, SCENARIOS, Side, TERRAIN, cardDef, coverOf, distance, getScenario, mirrorHex, neighbors, startVp } from "./data";
 import { aiAction } from "./ai";
 import { newTutorialGame } from "../tutorial";
-import { GameState, applyAction, attackOdds, cardOptions, isHit, isPinned, newGame, newPaths, reachable, spawnHex, strength, unitOf, viewFor } from "./engine";
+import { GameState, applyAction, attackOdds, cardOptions, isHit, isPinned, newGame, newPaths, reachable, reinforceable, spawnHex, strength, unitOf, viewFor } from "./engine";
 
 const play = (state: GameState, maxSteps = 5000) => {
   let steps = 0;
@@ -320,8 +320,8 @@ describe("mordaunted engine", () => {
     target.hex = sc.terrain.findIndex((t, h) => t === "plains" && neighbors(sc, h).some(open) && !s.units.some((u) => u.hex === h));
     shooter.hex = neighbors(sc, target.hex).find(open)!;
     const odds = attackOdds(s, shooter, target, "shoot");
-    expect(odds.need).toBe(5 + 0 + 1); // armour 5, no cover, adjacent = 1
-    expect(odds.chance).toBeCloseTo(1 - 0.5 * 0.5); // 0,6,7,8,9 hit: 50% per die, 2 dice
+    expect(odds.need).toBe(4 + 0 + 1); // armour 4, no cover, adjacent = 1
+    expect(odds.chance).toBeCloseTo(1 - 0.4 * 0.4); // 0,5,6,7,8,9 hit: 60% per die, 2 dice
     expect(isHit(0, 99)).toBe(true);
     expect(isHit(5, 6)).toBe(false);
     expect(isHit(6, 6)).toBe(true);
@@ -555,6 +555,35 @@ describe("mordaunted faction themes", () => {
     }
   });
 
+  it("armour: infantry 4, scouts 6, archers 3, hero 6", () => {
+    expect(ARMOR_BY_KIND).toEqual({ rifles: 4, pathfinder: 6, heavy: 3, marksman: 6 });
+  });
+
+  it("hills give cover 3, but only 1 against an attacker on a hill", () => {
+    const sc = getScenario("crossroads");
+    const hills = sc.terrain.flatMap((t, h) => (t === "ridge" ? [h] : []));
+    const flat = sc.terrain.findIndex((t) => t === "plains");
+    expect(hills.length).toBeGreaterThan(1);
+    expect(coverOf(sc, hills[0])).toBe(3);
+    expect(coverOf(sc, hills[0], flat)).toBe(3);
+    // From another hill, and from the same hill.
+    expect(coverOf(sc, hills[0], hills[1])).toBe(1);
+    expect(coverOf(sc, hills[0], hills[0])).toBe(1);
+    // Other ground does not change with the attacker's hex.
+    expect(coverOf(sc, flat, hills[0])).toBe(0);
+
+    const s = newGame("crossroads", 31);
+    const target = unitOf(s, 1, "riflesA");
+    const shooter = unitOf(s, 0, "riflesA");
+    target.hex = hills[0];
+    shooter.hex = flat;
+    expect(attackOdds(s, shooter, target, "shoot")).toMatchObject({ cover: 3, hillToHill: false, need: 4 + 3 + distance(sc, flat, hills[0]) });
+    shooter.hex = hills[1];
+    expect(attackOdds(s, shooter, target, "shoot")).toMatchObject({ cover: 1, hillToHill: true, need: 4 + 1 + distance(sc, hills[1], hills[0]) });
+    shooter.hex = hills[0];
+    expect(attackOdds(s, shooter, target, "shoot")).toMatchObject({ cover: 1, need: 4 + 1 + 0 });
+  });
+
   it("names cards after the faction in options and logs", () => {
     let s = newGame("crossroads", 5, { initiative: 0, stacks: [["riflesA", "pathA", "captain", "adjutantA"], ["riflesA", "pathA", "static", "static"]] });
     expect(cardOptions(s, 0, s.players[0].hand[0]).map((o) => o.spec.name)).toContain("March");
@@ -567,5 +596,120 @@ describe("mordaunted faction themes", () => {
     expect(s.log.some((e) => e.text.includes("Alliance Rangers A moves"))).toBe(true);
     const push = cardOptions(s, 0, s.players[0].hand.find((c) => c.type === "adjutantA")!).find((o) => o.act === "push")!;
     expect(push.spec.name).toBe("Inspire Rangers A");
+  });
+});
+
+describe("The Walled Town: its own deck, initiative and starting banners", () => {
+  const sc = getScenario("walledtown");
+  const cell = (c: number, r: number) => r * sc.cols + c;
+
+  it("is a 4 by 5 map with 17 victory points, 6 held by each side and a goal of 10", () => {
+    expect([sc.cols, sc.rows]).toEqual([4, 5]);
+    expect(Object.values(sc.objectives).reduce((a, b) => a + b, 0)).toBe(17);
+    expect(startVp(sc)).toBe(6);
+    expect(sc.target).toBe(10);
+    expect(sc.terrain[cell(0, 0)]).toBe("forest");
+    expect(sc.terrain[cell(1, 4)]).toBe("ridge");
+    expect([sc.terrain[cell(1, 2)], sc.terrain[cell(2, 2)]]).toEqual(["town", "town"]);
+    expect(TERRAIN.forest.cover).toBe(3);
+    for (const t of ["village", "hamlet", "farm", "grain", "town"] as const) expect(TERRAIN[t].cover).toBe(1);
+  });
+
+  it("starts with banners, victory points and the initiative already handed out", () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const s = newGame("walledtown", seed);
+      expect(s.initiative).toBe(1);
+      expect(s.players.map((p) => p.vp)).toEqual([6, 6]);
+      for (const hex of [cell(0, 4), cell(1, 4), cell(2, 4)]) {
+        expect(s.flags[hex]).toBe(0);
+        expect(s.flags[mirrorHex(sc, hex)]).toBe(1);
+      }
+      expect(Object.keys(s.flags)).toHaveLength(6);
+    }
+    // The other maps still leave the first holder to chance, with no banners up.
+    const holders = new Set([1, 2, 3, 4, 5, 6, 7, 8].map((seed) => newGame("crossroads", seed).initiative));
+    expect(holders.size).toBe(2);
+    expect(newGame("crossroads", 1).players.map((p) => p.vp)).toEqual([0, 0]);
+    // An explicit choice (the tutorial's) still wins.
+    expect(newGame("walledtown", 1, { initiative: 0 }).initiative).toBe(0);
+  });
+
+  it("deals its own starting deck and reserve: the Marshal and Lieutenant C wait in the reserve", () => {
+    const s = newGame("walledtown", 9);
+    for (const side of [0, 1] as Side[]) {
+      const p = s.players[side];
+      const deck = [...p.deck, ...p.hand];
+      const count = (t: string) => deck.filter((c) => c.type === t).length;
+      expect(deck).toHaveLength(9);
+      for (const t of ["major", "adjutantA", "adjutantB", "riflesA", "riflesB", "pathA", "pathB"]) expect(count(t)).toBe(1);
+      expect(count("static")).toBe(2);
+      expect(count("captain") + count("adjutantC")).toBe(0);
+      expect(p.reserve).toMatchObject({
+        major: 0,
+        captain: 1,
+        adjutantA: 0,
+        adjutantB: 0,
+        adjutantC: 1,
+        riflesA: 4,
+        riflesB: 4,
+        riflesC: 5,
+        pathA: 2,
+        pathB: 2,
+        pathC: 3,
+        heavyA: 3,
+        heavyB: 3,
+        heavyC: 3,
+        marksman: 3,
+        static: 8,
+      });
+      expect(Object.values(p.reserve).reduce((a, b) => a + b, 0)).toBe(42);
+    }
+  });
+
+  it("puts both companies on the corner forest and marks only the map's own starting paths", () => {
+    const s = newGame("walledtown", 9);
+    for (const side of [0, 1] as Side[]) {
+      const at = (hex: number) => (side === 0 ? hex : mirrorHex(sc, hex));
+      for (const u of s.units.filter((u) => u.side === side)) {
+        expect(u.hex).toBe(["riflesA", "pathA", "riflesB", "pathB"].includes(u.id) ? at(cell(0, 4)) : -1);
+      }
+      expect([...s.paths[side]].sort((a, b) => a - b)).toEqual([cell(0, 4), cell(1, 4), cell(2, 4), cell(1, 3)].map(at).sort((a, b) => a - b));
+    }
+  });
+
+  it("taking an enemy banner moves its points, and the goal of 10 wins", () => {
+    let s = newGame("walledtown", 12);
+    // The Shadow's infantry stands on an Alliance banner worth 2.
+    unitOf(s, 1, "riflesA").hex = cell(2, 4);
+    s.phase = "play";
+    s.active = 1;
+    s.turnsDone = 0;
+    s.players[1].hand = [{ id: 8800, type: "riflesA" }];
+    s.players[0].hand = [{ id: 8801, type: "static" }];
+    s = applyAction(s, { t: "play", side: 1, cardId: 8800, act: "capture" });
+    expect(s.players.map((p) => p.vp)).toEqual([4, 8]);
+    expect(s.phase).not.toBe("over");
+    // Two more points: the town's 2 reaches the goal at once.
+    unitOf(s, 1, "riflesB").hex = cell(2, 2);
+    s.phase = "play";
+    s.active = 1;
+    s.players[1].hand = [{ id: 8802, type: "riflesB" }, { id: 8803, type: "static" }];
+    s = applyAction(s, { t: "play", side: 1, cardId: 8802, act: "capture" });
+    expect(s.players[1].vp).toBe(10);
+    expect(s.phase).toBe("over");
+    expect(s.winner).toBe(1);
+  });
+
+  it("the King can call the Marshal and Lieutenant C in from the reserve", () => {
+    let s = newGame("walledtown", 14);
+    s.phase = "play";
+    s.active = 0;
+    s.turnsDone = 0;
+    s.players[0].hand = [{ id: 8900, type: "major" }];
+    const reinforce = cardOptions(s, 0, s.players[0].hand[0]).find((o) => o.act === "reinforce")!;
+    expect(reinforceable(s, 0, reinforce.pool)).toEqual(expect.arrayContaining(["captain", "adjutantC"]));
+    s = applyAction(s, { t: "play", side: 0, cardId: 8900, act: "reinforce", picks: ["captain", "adjutantC"] });
+    expect(s.players[0].reserve.captain).toBe(0);
+    expect(s.players[0].discard.map((c) => c.type)).toEqual(expect.arrayContaining(["captain", "adjutantC"]));
   });
 });

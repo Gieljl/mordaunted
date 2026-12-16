@@ -372,12 +372,16 @@ export const RECOVER: ActionSpec = {
   text: "This unit is taking cover. Spend the card to get it moving again.",
 };
 
+/** Card counts per type: a starting deck, or a reserve. */
+export type CardCounts = Partial<Record<CardType, number>>;
+
 /**
- * Starting deck per side: the command cards, 1 infantry and 1 scouts card
- * for companies A and B, and 2 Dread. Company C, the archers and the hero
- * start with no cards: they begin off the board and join through Reinforce.
+ * The standard starting deck per side: the command cards, 1 infantry and 1
+ * scouts card for companies A and B, and 2 Dread. Company C, the archers and
+ * the hero start with no cards: they begin off the board and join through
+ * Reinforce. A battlefield can deal its own deck instead (Scenario.deck).
  */
-export const START_DECK: Partial<Record<CardType, number>> = {
+export const START_DECK: CardCounts = {
   major: 1,
   captain: 1,
   adjutantA: 1,
@@ -391,10 +395,12 @@ export const START_DECK: Partial<Record<CardType, number>> = {
 };
 
 /**
- * Reinforcements per side, plus the Dread supply: 10 Dread in all, 2 of
- * them already in the starting deck. Command cards have no reserve.
+ * The standard reinforcements per side, plus the Dread supply: 10 Dread in
+ * all, 2 of them already in the starting deck. Here the command cards have
+ * no reserve; a battlefield with its own reserve (Scenario.reserve) can hold
+ * some back, to be brought in by Reinforce like any other card.
  */
-export const START_RESERVE: Partial<Record<CardType, number>> = {
+export const START_RESERVE: CardCounts = {
   riflesA: 4,
   riflesB: 4,
   riflesC: 5,
@@ -412,23 +418,57 @@ export const HAND_SIZE = 4;
 /** Attacks roll ten-sided dice numbered 0 to 9. A 0 always hits. */
 export const DIE = 10;
 /** Base defence of each unit kind. */
-export const ARMOR_BY_KIND: Record<UnitKind, number> = { rifles: 5, pathfinder: 6, heavy: 5, marksman: 6 };
+export const ARMOR_BY_KIND: Record<UnitKind, number> = { rifles: 4, pathfinder: 6, heavy: 3, marksman: 6 };
 export const ARMOR = Object.fromEntries(UNIT_IDS.map((id) => [id, ARMOR_BY_KIND[kindOf(id)]])) as Record<UnitId, number>;
 /** After this round the side controlling the most victory points wins. */
 export const ROUND_CAP = 25;
 
 // ---------------------------------------------------------------- terrain
 
-export type Terrain = "plains" | "woods" | "ridge" | "ruins" | "water" | "bridge";
+export type Terrain =
+  | "plains"
+  | "woods"
+  | "ridge"
+  | "ruins"
+  | "water"
+  | "bridge"
+  | "forest"
+  | "village"
+  | "hamlet"
+  | "farm"
+  | "grain"
+  | "town";
 
-export const TERRAIN: Record<Terrain, { name: string; cover: number; passable: boolean; note: string }> = {
+export interface TerrainDef {
+  name: string;
+  /** Cover bonus: added to the defence of a unit on this hex. */
+  cover: number;
+  /**
+   * Hills: the cover bonus when the attacker stands on a hill too (this one or
+   * another). Against any other attacker the hex gives `cover`.
+   */
+  hill?: number;
+  passable: boolean;
+  note: string;
+}
+
+export const TERRAIN: Record<Terrain, TerrainDef> = {
   plains: { name: "Fields", cover: 0, passable: true, note: "No cover." },
-  woods: { name: "Forest", cover: 1, passable: true, note: "Cover +1." },
-  ridge: { name: "Hills", cover: 1, passable: true, note: "Cover +1." },
+  woods: { name: "Woods", cover: 1, passable: true, note: "Cover +1." },
+  ridge: { name: "Hills", cover: 3, hill: 1, passable: true, note: "Cover +3, but only +1 against an attacker on a hill." },
   ruins: { name: "Ruins", cover: 2, passable: true, note: "Old stone walls. Cover +2." },
   water: { name: "Stream", cover: 0, passable: true, note: "A shallow stream through the fields. No cover." },
   bridge: { name: "Old bridge", cover: 0, passable: true, note: "An old footbridge over the stream. No cover." },
+  forest: { name: "Dense forest", cover: 3, passable: true, note: "Old trees, close together. Cover +3." },
+  village: { name: "Village", cover: 1, passable: true, note: "Houses and gardens. Cover +1." },
+  hamlet: { name: "Hamlet", cover: 1, passable: true, note: "A farmhouse among trees. Cover +1." },
+  farm: { name: "Farm", cover: 1, passable: true, note: "A farmstead and its ploughed land. Cover +1." },
+  grain: { name: "Grain fields", cover: 1, passable: true, note: "Tall grain around a barn. Cover +1." },
+  town: { name: "Walled town", cover: 1, passable: true, note: "Inside the town walls. Cover +1." },
 };
+
+/** Hill tiles: their cover drops when the attacker stands on a hill too. */
+export const isHill = (t: Terrain | null | undefined) => !!t && TERRAIN[t].hill !== undefined;
 
 const TERRAIN_CHARS: Record<string, Terrain> = {
   ".": "plains",
@@ -437,6 +477,12 @@ const TERRAIN_CHARS: Record<string, Terrain> = {
   u: "ruins",
   "~": "water",
   b: "bridge",
+  f: "forest",
+  v: "village",
+  h: "hamlet",
+  m: "farm",
+  g: "grain",
+  t: "town",
 };
 
 export interface Scenario {
@@ -449,11 +495,32 @@ export interface Scenario {
   terrain: (Terrain | null)[];
   /** hex index -> victory points for the side that controls it */
   objectives: Record<number, number>;
+  /**
+   * Objectives side 0 controls at the start (side 1 controls their mirror
+   * images): each side starts with their victory points, and can lose them.
+   */
+  held: number[];
   /** Starting hex per unit, for side 0 (bottom); -1 for units that start off the board. Side 1 is mirrored. */
   starts: Record<UnitId, number>;
   /** Spawn hex for side 0, where reinforced units return to the board. Side 1 is mirrored. */
   spawn: number;
+  /** The goal: control this many victory points and you win at once. */
   target: number;
+  /** Each side's starting deck on this battlefield. */
+  deck: CardCounts;
+  /** Each side's reserve on this battlefield, with the Dread supply. */
+  reserve: CardCounts;
+  /** Who holds the initiative token at the start; chance decides when not set. */
+  initiative?: Side;
+  /**
+   * Side 0's starting paths besides its start hexes and camp (side 1 is
+   * mirrored). Null: every hex next to the start hexes and the camp.
+   */
+  paths: number[] | null;
+  /** The rulebook's words for those starting paths, when the map marks them. */
+  pathsNote?: string;
+  /** Roads: decoration only. Each is a line of points in map units (hex radius 40), drawn as a smooth curve. */
+  roads: [x: number, y: number][][];
 }
 
 type Cell = [col: number, row: number];
@@ -462,12 +529,21 @@ type Cell = [col: number, row: number];
  * hex. Units with no card in the starting deck (company C, the archers and
  * the hero) start off the board and are left out.
  */
-function squadStarts(a: Cell, b: Cell): Partial<Record<UnitId, Cell>> {
+function squadStarts(a: Cell, b: Cell, deck: CardCounts = START_DECK): Partial<Record<UnitId, Cell>> {
   const at: Partial<Record<Squad, Cell>> = { A: a, B: b };
   return Object.fromEntries(
-    UNIT_IDS.filter((id) => (START_DECK[id] ?? 0) > 0).map((id) => [id, at[CARDS[id].squad!]!]),
+    UNIT_IDS.filter((id) => (deck[id] ?? 0) > 0).map((id) => [id, at[CARDS[id].squad!]!]),
   ) as Partial<Record<UnitId, Cell>>;
 }
+
+/** Map geometry, in map units: what MapView draws with (hex radius 40, 6 padding). */
+const MAP_S = 40;
+const MAP_PAD = 6;
+/** The centre of a cell in map units, plus an offset. */
+const at = (col: number, row: number, dx = 0, dy = 0): [number, number] => [
+  MAP_PAD + Math.sqrt(3) * MAP_S * (col + 0.5 + 0.5 * (row & 1)) + dx,
+  MAP_PAD + MAP_S + 1.5 * MAP_S * row + dy,
+];
 
 function makeScenario(def: {
   id: string;
@@ -475,23 +551,78 @@ function makeScenario(def: {
   blurb: string;
   map: string[];
   objectives: Array<[col: number, row: number, value: number]>;
+  held?: Cell[];
   starts: Partial<Record<UnitId, Cell>>;
   spawn: [col: number, row: number];
   target: number;
+  deck?: CardCounts;
+  reserve?: CardCounts;
+  initiative?: Side;
+  paths?: Cell[];
+  pathsNote?: string;
+  /** Road points as [col, row, dx, dy]: a cell's centre plus an offset in map units. */
+  roads?: Array<Array<[col: number, row: number, dx?: number, dy?: number]>>;
 }): Scenario {
   const rows = def.map.length;
   const cols = def.map[0].length;
   const terrain = def.map.flatMap((line) => [...line].map((ch) => TERRAIN_CHARS[ch] ?? null));
+  const cell = ([c, r]: Cell) => r * cols + c;
   const objectives: Record<number, number> = {};
   for (const [c, r, v] of def.objectives) objectives[r * cols + c] = v;
   const starts = {} as Record<UnitId, number>;
   for (const id of UNIT_IDS) {
-    const cell = def.starts[id];
-    starts[id] = cell ? cell[1] * cols + cell[0] : -1;
+    const start = def.starts[id];
+    starts[id] = start ? cell(start) : -1;
   }
-  const spawn = def.spawn[1] * cols + def.spawn[0];
-  return { id: def.id, name: def.name, blurb: def.blurb, cols, rows, terrain, objectives, starts, spawn, target: def.target };
+  return {
+    id: def.id,
+    name: def.name,
+    blurb: def.blurb,
+    cols,
+    rows,
+    terrain,
+    objectives,
+    held: (def.held ?? []).map(cell),
+    starts,
+    spawn: cell(def.spawn),
+    target: def.target,
+    deck: def.deck ?? START_DECK,
+    reserve: def.reserve ?? START_RESERVE,
+    initiative: def.initiative,
+    paths: def.paths ? def.paths.map(cell) : null,
+    pathsNote: def.pathsNote,
+    roads: (def.roads ?? []).map((road) => road.map(([c, r, dx, dy]) => at(c, r, dx, dy))),
+  };
 }
+
+/** The starting deck of The Walled Town: no Marshal and no Lieutenant C yet. */
+const TOWN_DECK: CardCounts = {
+  major: 1,
+  adjutantA: 1,
+  adjutantB: 1,
+  riflesA: 1,
+  riflesB: 1,
+  pathA: 1,
+  pathB: 1,
+  static: 2,
+};
+
+/** The reserve of The Walled Town: the Marshal and Lieutenant C wait here, and fewer scouts. */
+const TOWN_RESERVE: CardCounts = {
+  captain: 1,
+  adjutantC: 1,
+  riflesA: 4,
+  riflesB: 4,
+  riflesC: 5,
+  pathA: 2,
+  pathB: 2,
+  pathC: 3,
+  heavyA: 3,
+  heavyB: 3,
+  heavyC: 3,
+  marksman: 3,
+  static: 8,
+};
 
 export const SCENARIOS: Scenario[] = [
   makeScenario({
@@ -540,12 +671,73 @@ export const SCENARIOS: Scenario[] = [
     spawn: [2, 6],
     target: 3,
   }),
+  makeScenario({
+    id: "walledtown",
+    name: "The Walled Town",
+    blurb: "Two hosts dug in at the forest edges, a walled town between them. Each side has its own banners to keep and a town to take.",
+    map: [
+      "frf ",
+      "vhm ",
+      "vttg",
+      "vhm ",
+      "frf ",
+    ],
+    objectives: [
+      // Each side's own edge: three banners worth 2, held from the start.
+      [0, 4, 2],
+      [1, 4, 2],
+      [2, 4, 2],
+      [0, 0, 2],
+      [1, 0, 2],
+      [2, 0, 2],
+      // In between: the town (1 and 2) and the villages on its flanks.
+      [0, 2, 1],
+      [1, 2, 1],
+      [2, 2, 2],
+      [3, 2, 1],
+    ],
+    held: [
+      [0, 4],
+      [1, 4],
+      [2, 4],
+    ],
+    // Both companies start together in the corner forest.
+    starts: squadStarts([0, 4], [0, 4], TOWN_DECK),
+    spawn: [1, 4],
+    target: 10,
+    deck: TOWN_DECK,
+    reserve: TOWN_RESERVE,
+    initiative: 1,
+    // Paths along the own edge and one hex towards the town.
+    paths: [
+      [2, 4],
+      [1, 3],
+    ],
+    pathsNote: "the rest of your own edge, and one hex towards the town",
+    roads: [
+      // From the town's west gate across the village to the map's edge.
+      [[1, 2, -14, 1], [0, 2, 2, 5], [0, 2, -33, 5]],
+      // From the town's east gate past the grain fields.
+      [[2, 2, 14, 1], [3, 2, -16, 3], [3, 2, 29, 16]],
+      // From the south gate down to the villages and farms.
+      [[1, 2, 34.6, 19], [1, 2, 14, 31], [0, 3, 4, -6]],
+      [[1, 2, 34.6, 19], [2, 2, -14, 31], [2, 3, 4, 2]],
+      // The same from the north gate.
+      [[1, 2, 34.6, -19], [1, 2, 14, -31], [0, 1, 4, 6]],
+      [[1, 2, 34.6, -19], [2, 2, -14, -31], [2, 1, 4, -2]],
+    ],
+  }),
 ];
 
 /** All victory points on the map: the pennant values of every objective added up. */
 export const totalVp = (sc: Scenario) => Object.values(sc.objectives).reduce((a, b) => a + b, 0);
 
-/** Dread cards per side in all: in the starting deck plus the supply. */
+/** Victory points each side controls at the start of a battle on this map. */
+export const startVp = (sc: Scenario) => sc.held.reduce((sum, hex) => sum + sc.objectives[hex], 0);
+
+/** Dread cards per side in all on a map: in the starting deck plus the supply. */
+export const staticTotal = (sc: Scenario) => (sc.deck.static ?? 0) + (sc.reserve.static ?? 0);
+/** Dread cards per side in all with the standard deck and reserve. */
 export const STATIC_TOTAL = (START_DECK.static ?? 0) + (START_RESERVE.static ?? 0);
 
 export const getScenario = (id: string): Scenario => SCENARIOS.find((s) => s.id === id) ?? SCENARIOS[0];
@@ -589,3 +781,26 @@ export function distance(sc: Scenario, a: number, b: number): number {
  * the same geometry; a 180° rotation would not be.
  */
 export const mirrorHex = (sc: Scenario, hex: number) => (sc.rows - 1 - rowOf(sc, hex)) * sc.cols + colOf(sc, hex);
+
+/**
+ * The cover bonus of a unit on `hex` against an attacker on `from`. A hill
+ * gives its full cover, but less when the attacker stands on a hill too (the
+ * same hill or another one).
+ */
+export function coverOf(sc: Scenario, hex: number, from?: number): number {
+  const t = TERRAIN[sc.terrain[hex]!];
+  return t.hill !== undefined && from !== undefined && isHill(sc.terrain[from]) ? t.hill : t.cover;
+}
+
+/** A terrain's cover as printed on its shields: "+1", or "+3/+1" for a hill. */
+export const coverLabel = (t: TerrainDef) => (t.hill !== undefined ? `+${t.cover}/+${t.hill}` : `+${t.cover}`);
+
+/** The battlefield's mission in a sentence: the goal, the points each side starts with, and who holds the initiative. */
+export function missionText(sc: Scenario): string {
+  const start = startVp(sc);
+  return (
+    `Control ${sc.target} victory points to win` +
+    (start ? `; each side starts with ${start} on its own banners.` : ".") +
+    (sc.initiative !== undefined ? ` The ${SIDES[sc.initiative].name} holds the initiative at the start.` : "")
+  );
+}

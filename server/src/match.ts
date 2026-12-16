@@ -355,7 +355,12 @@ export function historyOf(m: Match, side: Side): GameState[] | null {
   const steps: GameState[] = [];
   let s = newGame(m.scenarioId, m.seed);
   for (const action of m.actions) {
-    s = applyAction(s, action);
+    try {
+      s = applyAction(s, action);
+    } catch {
+      // A battle begun under older rules (other armour or cover) can part ways with them: show what still fits.
+      break;
+    }
     if (!s.events.length) continue;
     const v = viewFor(s, side);
     v.log = [];

@@ -190,13 +190,13 @@ export function ButtonGuide() {
           <span className="md-guide-round">
             R2
             <small>
-              <PennantIcon size={9} /> 4/6
+              <PennantIcon size={9} /> 10
             </small>
           </span>
         }
         name="Round and goal."
       >
-        The round, and how many victory points win the battle (4 of the 6 on the map).
+        The round, and the goal: control this many victory points and you win at once.
       </Row>
       <Row icon={<span className="md-guide-plate"><BookIcon size={17} /></span>} name="Rulebook.">
         All the rules, starting with the rules in brief.
