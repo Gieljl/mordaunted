@@ -17,11 +17,11 @@ export const BookIcon = ({ size = 20 }: { size?: number }) => (
   </svg>
 );
 
-/** A cog wheel: the settings. */
+/** A cog wheel: the settings. Eight even teeth around a hub. */
 export const GearIcon = ({ size = 20 }: { size?: number }) => (
   <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
-    <path d="M10.3 2.8h3.4l.5 2.6 1.6.9 2.5-.9 1.7 2.9-2 1.8v1.8l2 1.8-1.7 2.9-2.5-.9-1.6.9-.5 2.6h-3.4l-.5-2.6-1.6-.9-2.5.9-1.7-2.9 2-1.8v-1.8l-2-1.8 1.7-2.9 2.5.9 1.6-.9z" />
-    <circle cx="12" cy="12" r="3" />
+    <path d="M10 4.77 10.46 1.82A10.3 10.3 0 0 1 13.54 1.82L14 4.77A7.5 7.5 0 0 1 15.7 5.47L18.11 3.71A10.3 10.3 0 0 1 20.29 5.89L18.53 8.3A7.5 7.5 0 0 1 19.23 10L22.18 10.46A10.3 10.3 0 0 1 22.18 13.54L19.23 14A7.5 7.5 0 0 1 18.53 15.7L20.29 18.11A10.3 10.3 0 0 1 18.11 20.29L15.7 18.53A7.5 7.5 0 0 1 14 19.23L13.54 22.18A10.3 10.3 0 0 1 10.46 22.18L10 19.23A7.5 7.5 0 0 1 8.3 18.53L5.89 20.29A10.3 10.3 0 0 1 3.71 18.11L5.47 15.7A7.5 7.5 0 0 1 4.77 14L1.82 13.54A10.3 10.3 0 0 1 1.82 10.46L4.77 10A7.5 7.5 0 0 1 5.47 8.3L3.71 5.89A10.3 10.3 0 0 1 5.89 3.71L8.3 5.47A7.5 7.5 0 0 1 10 4.77Z" />
+    <circle cx="12" cy="12" r="3.2" />
   </svg>
 );
 
@@ -57,7 +57,7 @@ function Volume({ label, value, disabled, set }: { label: string; value: number;
 }
 
 /** The settings: player view, music and sound effects. */
-export function SettingsPanel({ view, setView, onGuide }: { view: View; setView: (v: View) => void; onGuide?: () => void }) {
+export function SettingsPanel({ view, setView, onGuide, held }: { view: View; setView: (v: View) => void; onGuide?: () => void; held?: boolean }) {
   const s = useSoundSettings();
   return (
     <div className="md-settings">
@@ -76,6 +76,9 @@ export function SettingsPanel({ view, setView, onGuide }: { view: View; setView:
             ? "Beginner: cards list their actions, every action explains itself, and the map buttons carry their names."
             : "Advanced: short labels and more room for the map. The i button on a card explains it in full."}
         </p>
+        {held && view === "beginner" && (
+          <p className="md-muted md-note">On this small screen the tutorial uses the advanced view, to leave room for the map. Your choice returns when the tutorial ends.</p>
+        )}
       </section>
       <section>
         <h3>Sound</h3>
@@ -146,7 +149,7 @@ export function ButtonGuide() {
   return (
     <ul className="md-guide">
       <Row icon={<span className="md-guide-plate">☰</span>} name="Menu.">
-        Back to the homepage, a new battle and feedback; online also notifications, your other battles and resigning.
+        Back to the homepage, ending this battle and feedback; online also notifications, your other battles and resigning.
       </Row>
       <Row
         icon={

@@ -771,6 +771,16 @@
   right: 0;
   bottom: 0;
   transform: translateY(105%);
+  /* Never taller than the battlefield (on a small screen, with the tutorial open, it is short): the panel scrolls instead. */
+  max-height: calc(100% - 60px);
+  display: flex;
+  flex-direction: column;
+}
+.md-slide-bottom > .md-panel {
+  flex: 0 1 auto;
+  min-height: 0;
+  width: 100%;
+  box-sizing: border-box;
 }
 .md-slide-open {
   transform: none;
@@ -1503,6 +1513,25 @@
 }
 .md-coach em {
   margin-right: auto;
+}
+/* a short screen (a small phone, or a phone browser with its bars): a tighter coach, so its buttons stay in view */
+@media (max-height: 720px) {
+  .md-coach {
+    padding: 6px 12px;
+    max-height: 38vh;
+  }
+  .md-coach header {
+    font-size: 12px;
+  }
+  .md-coach h3 {
+    margin: 1px 0 3px;
+    font-size: 18px;
+  }
+  .md-coach p {
+    margin-bottom: 6px;
+    line-height: 1.35;
+    font-size: 14px;
+  }
 }
 /* while a card's actions are open, the coach shrinks to keep the map visible */
 .md-coach-compact {

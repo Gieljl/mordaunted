@@ -85,7 +85,7 @@ export const TUTORIAL: TutorialStep[] = [
   {
     title: "Help at hand",
     spot: ["rulebook", "settings", "menu"],
-    text: "The book opens the Rulebook. The cog opens Settings: the Beginner or Advanced view, music and sound, and a guide to every button. The ☰ menu starts a new battle. On a computer, hover over a button to see what it does.",
+    text: "The book opens the Rulebook. The cog opens Settings: the Beginner or Advanced view, music and sound, and a guide to every button. The ☰ menu ends this battle, or takes you back to the homepage. On a computer, hover over a button to see what it does.",
   },
   {
     title: "Your troops",

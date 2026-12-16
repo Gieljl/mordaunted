@@ -66,8 +66,8 @@ export function Spotlight({ selector, clear }: { selector: string; clear: string
     const measure = () => {
       frame = 0;
       const targets = [...document.querySelectorAll(selector)];
-      // A card out of view in a scrolled hand: bring it in once.
-      if (!scrolled && targets[0]?.closest(".md-hand")) {
+      // A card out of view in a scrolled hand, or a button below the fold of a panel: bring it in once.
+      if (!scrolled && targets[0]?.closest(".md-hand, .md-panel")) {
         scrolled = true;
         targets[0].scrollIntoView({ block: "nearest", inline: "nearest" });
       }

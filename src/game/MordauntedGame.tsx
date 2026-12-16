@@ -126,6 +126,21 @@ const commit = (prev: Saved, action: Action): Saved => ({
 const STORAGE_KEY = "mordaunted:v1";
 const VIEW_KEY = "mordaunted:view";
 
+/** True on a screen less than 720 CSS px high (a small phone, or a phone browser with its bars showing). */
+function useShortScreen() {
+  const query = "(max-height: 720px)";
+  const [short, setShort] = React.useState(() => typeof window !== "undefined" && !!window.matchMedia?.(query).matches);
+  React.useEffect(() => {
+    const mq = window.matchMedia?.(query);
+    if (!mq) return;
+    const update = () => setShort(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+  return short;
+}
+
 const loadView = (): View => {
   try {
     return localStorage.getItem(VIEW_KEY) === "beginner" ? "beginner" : "advanced";
@@ -869,7 +884,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     if (OPENED_FOR_TUTORIAL || SHARED_NO_LINK) clearUrl();
   }, []);
   const [view, setView] = React.useState<View>(loadView);
-  const easy = view === "beginner";
   React.useEffect(() => {
     try {
       localStorage.setItem(VIEW_KEY, view);
@@ -895,6 +909,11 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
 
   // ---- online play: the open battle, its live link and this device's list of battles
   const [net, setNet] = React.useState<{ entry: OnlineEntry; view: MatchView } | null>(null);
+  // On a short screen the tutorial's coach leaves little room for the map and the panels: the tutorial then runs in
+  // the advanced view, with less text, whatever the setting (which comes back when the tutorial ends).
+  const short = useShortScreen();
+  const viewHeld = view === "beginner" && short && !net && !!saved?.tutorial;
+  const easy = view === "beginner" && !viewHeld;
   const [link, setLink] = React.useState<LinkStatus>("connecting");
   const [onlineList, setOnlineList] = React.useState<OnlineEntry[]>(() => sortGames(listGames()));
   const [name, setNameState] = React.useState(playerName);
@@ -1341,7 +1360,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       )}
       {dialog === "settings" && (
         <Modal title="Settings" onClose={() => setDialog(null)}>
-          <SettingsPanel view={view} setView={setView} onGuide={() => setDialog("guide")} />
+          <SettingsPanel view={view} setView={setView} held={viewHeld} onGuide={() => setDialog("guide")} />
         </Modal>
       )}
       {dialog === "guide" && (
@@ -1938,7 +1957,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
                 {net.view.status === "playing" && <button onClick={() => setDialog("resign")}>Yield the field (resign)</button>}
               </>
             ) : (
-              <button onClick={() => setDialog("new")}>New battle</button>
+              <button onClick={() => setDialog("new")}>{saved?.tutorial ? "End the tutorial battle" : "End this battle"}</button>
             )}
           </div>
         )}
@@ -2234,12 +2253,12 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       )}
       {sharedDialogs}
       {dialog === "new" && (
-        <Modal title="Start a new battle?" onClose={() => setDialog(null)}>
-          <p>The current battle will be lost.</p>
+        <Modal title={saved?.tutorial ? "End the tutorial battle?" : "End this battle?"} onClose={() => setDialog(null)}>
+          <p>The battle stops here and is not kept. You go back to the start screen, where you can begin a new battle or the tutorial.</p>
           <div className="md-row">
             <button className="md-btn" onClick={() => setDialog(null)}>Keep playing</button>
             <button className="md-btn md-primary" onClick={() => { setDialog(null); setSaved(null); localStorage.removeItem(STORAGE_KEY); setInSetup(true); }}>
-              New battle
+              End battle
             </button>
           </div>
         </Modal>

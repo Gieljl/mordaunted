@@ -601,6 +601,24 @@ export const MapView = React.memo(function MapView(props: MapProps) {
   /** The last moments of a one-finger drag, to throw the map on with when the finger lets go. */
   const trail = React.useRef<{ t: number; x: number; y: number }[]>([]);
   const glide = React.useRef(0);
+  /** How far down the box is not covered by a panel slid up over the map (CSS px from its top). */
+  const free = React.useRef(Infinity);
+
+  /** Measure the free part of the box: panels that slide up from below cover the rest (measured without their slide). */
+  const measureFree = React.useCallback(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    let bottom = r.height;
+    const host = el.closest(".md-main") ?? el.parentElement;
+    for (const s of host?.querySelectorAll<HTMLElement>('.md-slide-bottom[aria-hidden="false"]') ?? []) {
+      const p = (s.offsetParent as HTMLElement | null)?.getBoundingClientRect();
+      if (!p) continue;
+      const top = p.bottom - s.offsetHeight - r.top;
+      if (top > 0 && top < bottom) bottom = top;
+    }
+    free.current = bottom;
+  }, []);
 
   /**
    * Keep part of the map in view, but let it go well past the edges of the box,
@@ -616,14 +634,16 @@ export const MapView = React.memo(function MapView(props: MapProps) {
       // Size of the drawing itself and its margin inside the layer at zoom 1 (the layer keeps the box's shape).
       const [mw, mh] = [W * fit, H * fit];
       const [ox, oy] = [(w - mw) / 2, (h - mh) / 2];
-      const along = (pos: number, size: number, map: number, margin: number) => {
+      const along = (pos: number, size: number, map: number, margin: number, open = size) => {
         const length = k * map;
         const keep = Math.min(length, KEEP * size);
-        // The drawing's near edge on screen, between "only `keep` of it left at the near side" and "at the far side".
-        const edge = Math.min(size - keep, Math.max(keep - length, pos + k * margin));
+        // While a panel covers the bottom of the box, the map may go up further: far enough to keep a part in the open.
+        const up = Math.min(keep, KEEP * open) - length;
+        // The drawing's near edge on screen, between "only a part of it left at the near side" and "at the far side".
+        const edge = Math.min(size - keep, Math.max(up, pos + k * margin));
         return edge - k * margin;
       };
-      return { k, x: along(v.x, w, mw, ox), y: along(v.y, h, mh, oy) };
+      return { k, x: along(v.x, w, mw, ox), y: along(v.y, h, mh, oy, Math.max(60, Math.min(h, free.current))) };
     },
     [W, H],
   );
@@ -746,6 +766,7 @@ export const MapView = React.memo(function MapView(props: MapProps) {
 
   const onPointerDown = (e: React.PointerEvent) => {
     const stopped = stopGlide();
+    measureFree();
     if (pointers.current.size === 0) {
       dragged.current = false;
       caught.current = stopped;
@@ -847,6 +868,62 @@ export const MapView = React.memo(function MapView(props: MapProps) {
     });
     return { byHex, layouts };
   }, [state.units, state.paths, sc]);
+
+  // Hexes to tap that lie under a panel (or off the box) slide into the open part of the map, once per new set.
+  const targetKey = targets.join(",");
+  React.useEffect(() => {
+    if (!targetKey) return;
+    const hexes = targetKey.split(",").map(Number);
+    let frame2 = 0;
+    const frame1 = requestAnimationFrame(() => {
+      frame2 = requestAnimationFrame(() => {
+        measureFree();
+        const { w, h } = box.current;
+        const v = view.current;
+        const fit = Math.min(w / W, h / H);
+        const [ox, oy] = [(w - W * fit) / 2, (h - H * fit) / 2];
+        const at = (x: number, y: number) => ({ x: v.x + v.k * (ox + x * fit), y: v.y + v.k * (oy + y * fit) });
+        let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
+        for (const hex of hexes) {
+          const c = hexCenter(sc, hex);
+          const a = at(c.x - S, c.y - S);
+          const b = at(c.x + S, c.y + S);
+          [left, top, right, bottom] = [Math.min(left, a.x), Math.min(top, a.y), Math.max(right, b.x), Math.max(bottom, b.y)];
+        }
+        const open = Math.max(60, Math.min(h, free.current));
+        const PAD_OPEN = 6;
+        // How far to move along one axis to bring [lo, hi] inside [from, to]; centred when it does not fit.
+        const shift = (lo: number, hi: number, from: number, to: number) =>
+          hi - lo > to - from ? (from + to) / 2 - (lo + hi) / 2 : lo < from ? from - lo : hi > to ? to - hi : 0;
+        const dx = shift(left, right, PAD_OPEN, w - PAD_OPEN);
+        const dy = shift(top, bottom, PAD_OPEN, open - PAD_OPEN);
+        if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+        stopGlide();
+        const from = { ...v };
+        const to = clamp({ k: v.k, x: v.x + dx, y: v.y + dy });
+        if (reduceMotion()) {
+          setView(() => to);
+          return;
+        }
+        const start = performance.now();
+        const step = (now: number) => {
+          const p = Math.min(1, (now - start) / 320);
+          const e = 1 - Math.pow(1 - p, 3);
+          view.current = clamp({ k: from.k, x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e });
+          cancelAnimationFrame(frame.current);
+          place();
+          glide.current = p < 1 ? requestAnimationFrame(step) : 0;
+        };
+        glide.current = requestAnimationFrame(step);
+      });
+    });
+    return () => {
+      cancelAnimationFrame(frame1);
+      cancelAnimationFrame(frame2);
+    };
+    // Only a new set of hexes to tap moves the map; a redraw of the same set does not.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [targetKey]);
 
   const centre = () => ({ x: box.current.w / 2, y: box.current.h / 2 });
   return (
