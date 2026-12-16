@@ -34,14 +34,6 @@ function apply() {
   const root = document.documentElement;
   if (isDark()) root.dataset.theme = "dark";
   else delete root.dataset.theme;
-  // TEMP: the second dark proposal, chosen per browser.
-  try {
-    const variant = localStorage.getItem("md-dark");
-    if (variant) root.dataset.dark = variant;
-    else delete root.dataset.dark;
-  } catch {
-    /* no storage */
-  }
   const el = document.querySelector(".md-root");
   const bar = el && getComputedStyle(el).getPropertyValue("--vellum").trim();
   if (bar) document.querySelector('meta[name="theme-color"]')?.setAttribute("content", bar);

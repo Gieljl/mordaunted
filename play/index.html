@@ -27,7 +27,6 @@
       try {
         var theme = localStorage.getItem("mordaunted:theme");
         if (theme === "dark" || (theme === "device" && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.setAttribute("data-theme", "dark");
-        if (localStorage.getItem("md-dark")) document.documentElement.setAttribute("data-dark", localStorage.getItem("md-dark"));
       } catch (_) {}
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />

@@ -44,36 +44,11 @@
   overflow: hidden;
   -webkit-tap-highlight-color: transparent;
 }
-/* Dark: the same page by candlelight. The roles stay, the tones turn round:
-   light ink on dark leather, and filled chips and buttons become light plates
-   with dark letters. The map keeps its printed colours, a little dimmed. */
+/* Dark: the same page by moonlight. The roles stay, the tones turn round:
+   light ink on night-blue paper, and filled chips and buttons become brass
+   plates with dark letters. The map keeps its printed colours under a blue
+   night, so the counters and pennants on top stand out. */
 :root[data-theme="dark"] .md-root {
-  --vellum: #1f1810;
-  --paper: #2b2117;
-  --desk: #382a1c;
-  --ink: #eee0bd;
-  --bark: #d8c193;
-  --faded: #b9a47f;
-  --rubric: #e07b62;
-  --tan: #4b3a27;
-  --umber: #33271a;
-  --ink-soft: #e0d0aa;
-  --card: #33281d;
-  --card-command: #3e2f1f;
-  --card-dead: #2a231b;
-  --plate: #6b5a3c;
-  --plate-hex: #7a6644;
-  --plate-cover: #6e5c3b;
-  --die-rolling: #8a7652;
-  --vignette: #00000080;
-  --side-ink-0: #8fb6f2;
-  --side-ink-1: #f08a78;
-  --map-dim: #000;
-  --map-dim-opacity: 0.14;
-  color-scheme: dark;
-}
-/* TEMP proposal B: moonlight. Night-blue paper, brass plates, a blue night over the map. */
-:root[data-theme="dark"][data-dark="b"] .md-root {
   --vellum: #151a22;
   --paper: #1e2430;
   --desk: #262d3a;
@@ -96,6 +71,7 @@
   --side-ink-1: #ff9a88;
   --map-dim: #0b1838;
   --map-dim-opacity: 0.3;
+  color-scheme: dark;
 }
 /* Dims the map's tiles in a dark theme; the counters and pennants on top stay bright. */
 .md-map-dim {
