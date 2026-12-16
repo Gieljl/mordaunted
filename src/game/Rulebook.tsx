@@ -600,7 +600,7 @@ function Battlefields() {
 
 /** The kinds of ground, as tiles with their cover. */
 function TerrainTiles() {
-  const kinds: Terrain[] = ["plains", "woods", "ruins", "forest", "ridge", "village", "hamlet", "farm", "grain", "town"];
+  const kinds: Terrain[] = ["plains", "woods", "ruins", "forest", "ridge", "village", "orchard", "farm", "grain", "town"];
   return (
     <ul className="md-terrain">
       {kinds.map((t) => (

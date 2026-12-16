@@ -123,6 +123,20 @@ function Field({ x, y, s = 1, grain }: { x: number; y: number; s?: number; grain
   );
 }
 
+/** Tufts of grass, each standing on one of the points. */
+function Tufts({ pts }: { pts: number[][] }) {
+  return (
+    <path
+      className="md-art"
+      d={pts.map(([x, y]) => `M${(x - 3).toFixed(1)} ${y.toFixed(1)}l1.5 -4M${x.toFixed(1)} ${y.toFixed(1)}v-5M${(x + 3).toFixed(1)} ${y.toFixed(1)}l-1.5 -4`).join("")}
+      stroke="#7d7446"
+      strokeWidth="1.1"
+      strokeLinecap="round"
+      fill="none"
+    />
+  );
+}
+
 /** Dense forest: tall pines and round trees, close together. Drawn from the back to the front. */
 const FOREST: [x: number, y: number, s: number, pine: boolean][] = [
   [-9, -12, 1.25, true],
@@ -147,53 +161,57 @@ function TerrainArt({ terrain, x, y }: { terrain: string; x: number; y: number }
           ))}
         </g>
       );
-    case "village":
+    case "village": {
+      // Two houses, laid out one way or the other, and some grass.
+      const f = jitter(x, y, 7) > 0.5 ? -1 : 1;
+      const r = Math.floor(jitter(x, y, 8) * 3);
       return (
         <g pointerEvents="none">
-          <House x={x + 3} y={y - 9} s={1.2} roof={ROOFS[1]} />
-          <House x={x - 15} y={y - 3} s={1.05} roof={ROOFS[0]} />
-          <House x={x + 14} y={y + 1} s={0.95} roof={ROOFS[2]} />
-          <House x={x - 4} y={y + 6} s={0.95} roof={ROOFS[1]} flip />
-          <Tree x={x + 26} y={y - 4} s={0.85} />
+          <Tufts pts={[[x - 17 * f, y + 13], [x + 17 * f, y + 11], [x + 4 * f, y + 17]]} />
+          <House x={x + 9 * f} y={y - 8} s={1.05} roof={ROOFS[(r + 1) % 3]} flip={f < 0} />
+          <House x={x - 10 * f} y={y - 2} s={1.2} roof={ROOFS[r]} flip={f > 0} />
         </g>
       );
-    case "hamlet":
+    }
+    case "orchard": {
+      // One or two fruit trees in the grass.
+      const f = jitter(x, y, 7) > 0.5 ? -1 : 1;
+      const one = jitter(x, y, 9) < 0.3;
       return (
         <g pointerEvents="none">
-          <House x={x - 9} y={y + 2} s={1.25} roof={ROOFS[0]} />
-          <Tree x={x + 10} y={y - 4} s={1.05} />
-          <Tree x={x + 18} y={y - 2} s={0.9} pine />
+          <Tufts pts={[[x - 18 * f, y + 12], [x + 18 * f, y + 9], [x - 2 * f, y + 16], [x + 6 * f, y - 14]]} />
+          {one ? (
+            <Tree x={x + 3 * f} y={y - 3} s={1.25} />
+          ) : (
+            <>
+              <Tree x={x - 10 * f} y={y - 6} s={1.1} />
+              <Tree x={x + 11 * f} y={y} s={1} />
+            </>
+          )}
         </g>
       );
+    }
     case "farm":
+      // A farmhouse and its ploughed field.
       return (
         <g pointerEvents="none">
-          <House x={x - 12} y={y - 6} s={1.15} roof={ROOFS[2]} />
-          <House x={x + 7} y={y - 12} s={0.9} roof={ROOFS[1]} />
-          <Field x={x + 3} y={y + 5} s={1.15} />
-          <Tree x={x + 25} y={y - 5} s={0.8} />
+          <Tufts pts={[[x - 20, y + 12], [x + 24, y - 6], [x - 4, y + 18]]} />
+          <House x={x - 13} y={y - 3} s={1.15} roof={ROOFS[2]} />
+          <Field x={x + 11} y={y + 6} s={0.9} />
         </g>
       );
     case "grain":
+      // A barn and a field of ripe grain.
       return (
         <g pointerEvents="none">
-          <House x={x - 15} y={y - 4} s={0.95} roof={ROOFS[2]} />
-          <Field x={x + 17} y={y - 8} s={0.55} grain />
-          <Field x={x + 3} y={y + 6} s={1.3} grain />
+          <Tufts pts={[[x - 20, y + 13], [x + 3, y + 18], [x + 24, y - 12]]} />
+          <House x={x - 14} y={y - 6} s={1} roof={ROOFS[2]} />
+          <Field x={x + 9} y={y - 6} s={0.95} grain />
         </g>
       );
-    case "plains":
     case "plains":
       // A few tufts of grass.
-      return (
-        <g className="md-art" stroke="#7d7446" strokeWidth="1.1" strokeLinecap="round" fill="none">
-          {[0, 1, 2].map((k) => {
-            const dx = (jitter(x, y, k) - 0.5) * 36;
-            const dy = (jitter(x, y, k + 5) - 0.5) * 24;
-            return <path key={k} d={`M${x + dx - 3} ${y + dy}l1.5 -4M${x + dx} ${y + dy}v-5M${x + dx + 3} ${y + dy}l-1.5 -4`} />;
-          })}
-        </g>
-      );
+      return <Tufts pts={[0, 1, 2].map((k) => [x + (jitter(x, y, k) - 0.5) * 36, y + (jitter(x, y, k + 5) - 0.5) * 24])} />;
     case "woods":
       return (
         <g pointerEvents="none">
@@ -540,9 +558,9 @@ function roadPath(points: Pt[]): string {
 }
 
 /**
- * A walled town over one or more neighbouring hexes: a ring of walls with
- * towers and a gate, houses and a church inside, and a dashed line where one
- * hex ends and the next begins.
+ * A town over one or more neighbouring hexes, behind a wooden palisade: a
+ * ring of logs with watchtowers and a gate on each side, houses and a church
+ * inside, and a dashed line where one hex ends and the next begins.
  */
 function TownArt({ centres }: { centres: Pt[] }) {
   const xs = centres.map((c) => c.x);
@@ -550,7 +568,7 @@ function TownArt({ centres }: { centres: Pt[] }) {
   const m = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 };
   const rx = Math.max(25, (Math.max(...xs) - Math.min(...xs)) / 2 + 14.5);
   const ry = Math.max(18, (Math.max(...ys) - Math.min(...ys)) / 2 + 18);
-  // The wall: eight corners round an ellipse, each with a tower; the gate in the middle of the near side.
+  // The palisade: eight corners round an ellipse, a watchtower on the four at the sides; a gate in the middle of the far and the near side.
   const corners = Array.from({ length: 8 }, (_, i) => {
     const a = ((22.5 + 45 * i) * Math.PI) / 180;
     return { x: m.x + rx * Math.cos(a), y: m.y + ry * Math.sin(a) };
@@ -558,19 +576,25 @@ function TownArt({ centres }: { centres: Pt[] }) {
   const ring = (pts: Pt[]) => `M${pts.map(fmt).join("L")}`;
   const back = ring([corners[3], corners[4], corners[5], corners[6], corners[7], corners[0]]);
   const front = ring([corners[0], corners[1], corners[2], corners[3]]);
+  // Logs side by side: the wood, the dark joints between the logs, and their sharpened tops catching the light.
   const wall = (d: string) => (
     <>
-      <path d={d} fill="none" stroke={OUTLINE} strokeWidth="4.4" strokeLinejoin="round" />
-      <path d={d} fill="none" stroke="#cfc7b0" strokeWidth="2.6" strokeLinejoin="round" />
-      <path d={d} fill="none" stroke="#9a937f" strokeWidth="0.9" strokeDasharray="1.2 2.2" transform="translate(0 -0.9)" />
+      <path d={d} fill="none" stroke={OUTLINE} strokeWidth="4.6" strokeLinejoin="round" />
+      <path d={d} fill="none" stroke="#9c7347" strokeWidth="2.8" strokeLinejoin="round" />
+      <path d={d} fill="none" stroke="#5f4329" strokeWidth="2.8" strokeDasharray="0.55 1.6" />
+      <path d={d} fill="none" stroke="#c99f6a" strokeWidth="0.8" strokeDasharray="1.6 0.55" transform="translate(0 -1)" />
     </>
   );
+  /** A wooden watchtower with a pointed roof, standing on p. */
   const tower = (p: Pt, k: string, big = false) => {
-    const [w, h] = big ? [5.2, 8] : [4.4, 6.2];
+    // Low enough that the far gate stays clear of the cover shield on the tile behind it.
+    const [w, h] = big ? [5.4, 7.4] : [4.6, 6.4];
+    const top = p.y - h + 2;
     return (
       <g key={k} stroke={OUTLINE} strokeWidth="0.7" strokeLinejoin="round">
-        <rect x={p.x - w / 2} y={p.y - h + 1.6} width={w} height={h} fill="#bdb6a2" />
-        <rect x={p.x - w / 2} y={p.y - h} width={w} height={1.8} fill="#ddd6c2" />
+        <rect x={p.x - w / 2} y={top} width={w} height={h - 0.4} fill="#8c6640" />
+        <path d={`M${p.x} ${top + 0.4}V${p.y + 1.4}`} stroke="#5f4329" strokeWidth="0.5" />
+        <path d={`M${p.x - w / 2 - 0.9} ${top + 0.3}L${p.x} ${top - 2.6}L${p.x + w / 2 + 0.9} ${top + 0.3}Z`} fill={ROOFS[2]} />
       </g>
     );
   };
@@ -598,12 +622,12 @@ function TownArt({ centres }: { centres: Pt[] }) {
       seams.push(`M${fmt({ x: mid.x - n.x * l, y: mid.y - n.y * l })}L${fmt({ x: mid.x + n.x * l, y: mid.y + n.y * l })}`);
     }),
   );
-  /** A gate: two towers and an arch. */
+  /** A gate: two watchtowers and the dark opening between them. */
   const gate = (g: Pt, k: string) => (
     <g key={k}>
-      {tower({ x: g.x - 4.4, y: g.y + 0.6 }, `${k}1`, true)}
-      {tower({ x: g.x + 4.4, y: g.y + 0.6 }, `${k}2`, true)}
-      <path d={`M${g.x - 1.8} ${g.y + 2.2}V${g.y - 0.6}A1.8 1.8 0 0 1 ${g.x + 1.8} ${g.y - 0.6}V${g.y + 2.2}Z`} fill="#4a3d2c" />
+      {tower({ x: g.x - 4.6, y: g.y + 0.6 }, `${k}1`, true)}
+      {tower({ x: g.x + 4.6, y: g.y + 0.6 }, `${k}2`, true)}
+      <path d={`M${g.x - 1.9} ${g.y + 2.2}V${g.y - 1.6}H${g.x + 1.9}V${g.y + 2.2}Z`} fill="#3d2c1c" />
     </g>
   );
   return (
@@ -613,7 +637,7 @@ function TownArt({ centres }: { centres: Pt[] }) {
         <path key={d} d={d} stroke="#6b604c" strokeWidth="0.9" strokeDasharray="2.4 2" opacity="0.8" />
       ))}
       {wall(back)}
-      {[3, 4, 5, 6, 7].map((i) => tower(corners[i], `t${i}`))}
+      {[4, 7].map((i) => tower(corners[i], `t${i}`))}
       {gate(at(0, -1), "north")}
       {houses.slice(0, 3).map(([u, v, roof, s, flip], i) => {
         const p = at(u, v);
@@ -631,13 +655,13 @@ function TownArt({ centres }: { centres: Pt[] }) {
         return <House key={i + 3} x={p.x} y={p.y} s={s} roof={ROOFS[roof]} flip={flip} />;
       })}
       {wall(front)}
-      {[0, 1, 2].map((i) => tower(corners[i], `f${i}`))}
+      {[0, 3].map((i) => tower(corners[i], `f${i}`))}
       {gate(at(0, 1), "south")}
     </g>
   );
 }
 
-/** Groups of neighbouring town hexes: each group is one walled town. */
+/** Groups of neighbouring town hexes: each group is one town inside one palisade. */
 function townGroups(sc: Scenario): number[][] {
   const seen = new Set<number>();
   const groups: number[][] = [];

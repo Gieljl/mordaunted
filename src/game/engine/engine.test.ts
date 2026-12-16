@@ -599,7 +599,7 @@ describe("mordaunted faction themes", () => {
   });
 });
 
-describe("The Walled Town: its own deck, initiative and starting banners", () => {
+describe("The Battle for Bree: its own deck, initiative and starting banners", () => {
   const sc = getScenario("walledtown");
   const cell = (c: number, r: number) => r * sc.cols + c;
 
@@ -612,7 +612,7 @@ describe("The Walled Town: its own deck, initiative and starting banners", () =>
     expect(sc.terrain[cell(1, 4)]).toBe("ridge");
     expect([sc.terrain[cell(1, 2)], sc.terrain[cell(2, 2)]]).toEqual(["town", "town"]);
     expect(TERRAIN.forest.cover).toBe(3);
-    for (const t of ["village", "hamlet", "farm", "grain", "town"] as const) expect(TERRAIN[t].cover).toBe(1);
+    for (const t of ["village", "orchard", "farm", "grain", "town"] as const) expect(TERRAIN[t].cover).toBe(1);
   });
 
   it("starts with banners, victory points and the initiative already handed out", () => {

@@ -434,7 +434,7 @@ export type Terrain =
   | "bridge"
   | "forest"
   | "village"
-  | "hamlet"
+  | "orchard"
   | "farm"
   | "grain"
   | "town";
@@ -461,10 +461,10 @@ export const TERRAIN: Record<Terrain, TerrainDef> = {
   bridge: { name: "Old bridge", cover: 0, passable: true, note: "An old stone bridge over the stream. No cover." },
   forest: { name: "Dense forest", cover: 3, passable: true, note: "Old trees, close together. Cover +3." },
   village: { name: "Village", cover: 1, passable: true, note: "Houses and gardens. Cover +1." },
-  hamlet: { name: "Hamlet", cover: 1, passable: true, note: "A farmhouse among trees. Cover +1." },
+  orchard: { name: "Orchard", cover: 1, passable: true, note: "A few fruit trees in the grass. Cover +1." },
   farm: { name: "Farm", cover: 1, passable: true, note: "A farmstead and its ploughed land. Cover +1." },
   grain: { name: "Grain fields", cover: 1, passable: true, note: "Tall grain around a barn. Cover +1." },
-  town: { name: "Walled town", cover: 1, passable: true, note: "Inside the town walls. Cover +1." },
+  town: { name: "Walled town", cover: 1, passable: true, note: "Inside the town's wooden palisade. Cover +1." },
 };
 
 /** Hill tiles: their cover drops when the attacker stands on a hill too. */
@@ -479,7 +479,7 @@ const TERRAIN_CHARS: Record<string, Terrain> = {
   b: "bridge",
   f: "forest",
   v: "village",
-  h: "hamlet",
+  o: "orchard",
   m: "farm",
   g: "grain",
   t: "town",
@@ -595,7 +595,7 @@ function makeScenario(def: {
   };
 }
 
-/** The starting deck of The Walled Town: no Marshal and no Lieutenant C yet. */
+/** The starting deck of The Battle for Bree: no Marshal and no Lieutenant C yet. */
 const TOWN_DECK: CardCounts = {
   major: 1,
   adjutantA: 1,
@@ -607,7 +607,7 @@ const TOWN_DECK: CardCounts = {
   static: 2,
 };
 
-/** The reserve of The Walled Town: the Marshal and Lieutenant C wait here, and fewer scouts. */
+/** The reserve of The Battle for Bree: the Marshal and Lieutenant C wait here, and fewer scouts. */
 const TOWN_RESERVE: CardCounts = {
   captain: 1,
   adjutantC: 1,
@@ -673,13 +673,13 @@ export const SCENARIOS: Scenario[] = [
   }),
   makeScenario({
     id: "walledtown",
-    name: "The Walled Town",
-    blurb: "Two hosts dug in at the forest edges, a walled town between them. Each side has its own banners to keep and a town to take.",
+    name: "The Battle for Bree",
+    blurb: "Two hosts dug in at the forest edges, the town of Bree between them behind its wooden palisade. Each side has its own banners to keep and a town to take.",
     map: [
       "frf ",
-      "vhm ",
+      "vom ",
       "vttg",
-      "vhm ",
+      "vom ",
       "frf ",
     ],
     objectives: [
