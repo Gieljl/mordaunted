@@ -206,7 +206,7 @@ describe("mordaunted engine", () => {
     }
     console.log("wins", wins, "avg rounds", rounds / (15 * SCENARIOS.length));
     expect(Object.keys(CARDS)).toHaveLength(16);
-  });
+  }, 30_000); // An AI battle on every battlefield: more maps take longer.
 
   it("has the new command cards and initiatives", () => {
     expect(CARDS.major.initiative).toBe(9);
