@@ -1,28 +1,40 @@
-// Mordaunted battle music: an endless march in D minor, made as it plays.
+// Mordaunted battle music: an endless, soft piece in C, made as it plays.
 //
-// Four-bar phrases follow one another. Each phrase has a chord progression
-// and a texture: "low" (drone and strings), "march" (galloping low strings
-// and war drums), "battle" (all of that plus a horn melody and a choir) and
-// "lull" (choir and a distant horn). Which texture comes next is drawn at
-// random, weighted by how fierce the battle is, so the music keeps changing
-// without ever stopping. Every note is synthesised; nothing is downloaded.
+// The melody comes from the game's ambient theme: a calm, open part in C
+// major and a darker part in C minor (Ab, Eb, Bb and G7 borrowed from it),
+// slowly swaying in three. Four-bar phrases follow one another. Each phrase
+// has a chord progression and a texture: "low" (drone and strings), "march"
+// (a rolling harp and low drums), "battle" (all of that plus the melody and a
+// choir) and "lull" (choir and a distant echo of the melody). Which texture
+// comes next is drawn at random, weighted by how fierce the battle is, so the
+// music keeps changing without ever stopping. Every note is synthesised with
+// soft tones; nothing is downloaded.
 
-import { brass, noise } from "./audio";
+import { noise } from "./audio";
 
-const BPM = 76;
+const BPM = 81;
 const BEAT = 60 / BPM;
-const BAR = BEAT * 4;
+/** Beats in a bar: the theme sways in three. */
+const BEATS = 3;
+const BAR = BEAT * BEATS;
+/** The whole piece's level: the soft voices together are as loud as the old march was. */
+const LEVEL = 0.78;
 
 const hz = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);
 
-// Chords in D minor, as MIDI notes around the third octave (D3 = 50).
+// Chords around C, as MIDI notes around the third octave (C3 = 48). The root comes first.
 const CHORD: Record<string, number[]> = {
-  Dm: [50, 53, 57],
-  Gm: [43, 46, 50],
-  Bb: [46, 50, 53],
   C: [48, 52, 55],
-  A: [45, 49, 52],
+  Cm: [48, 51, 55],
+  Em: [40, 43, 47],
+  Eb: [51, 55, 58],
   F: [41, 45, 48],
+  Fm: [41, 44, 48],
+  G: [43, 47, 50],
+  G7: [43, 47, 53],
+  Am: [45, 48, 52],
+  Ab: [44, 48, 51],
+  Bb: [46, 50, 53],
 };
 
 // A melody note: [midi, start beat, length in beats].
@@ -30,55 +42,85 @@ type Note = [number, number, number];
 
 interface Phrase {
   chords: [string, string, string, string];
-  /** The horn line, one list of notes per bar. */
+  /** The melody, one list of notes per bar. */
   tune: [Note[], Note[], Note[], Note[]];
 }
 
-// D4 = 62, E4 = 64, F4 = 65, G4 = 67, A4 = 69, Bb4 = 70, C5 = 72, C#5 = 73, D5 = 74, E5 = 76.
+// Bb3 = 58, B3 = 59, C4 = 60, D4 = 62, Eb4 = 63, E4 = 64, F4 = 65, G4 = 67, Ab4 = 68,
+// A4 = 69, Bb4 = 70, B4 = 71, C5 = 72, D5 = 74, E5 = 76, F5 = 77.
 const PHRASES: Phrase[] = [
+  // The open part, in C major.
   {
-    chords: ["Dm", "Bb", "C", "Dm"],
+    chords: ["C", "C", "G", "C"],
     tune: [
-      [[69, 0, 1.5], [74, 1.5, 1.5], [72, 3, 1]],
-      [[70, 0, 2], [65, 2, 1], [67, 3, 1]],
-      [[69, 0, 1.5], [67, 1.5, 0.5], [64, 2, 1], [67, 3, 1]],
-      [[65, 0, 1], [64, 1, 1], [62, 2, 2]],
+      [[60, 0, 0.5], [62, 0.5, 0.5], [64, 1, 2]],
+      [[67, 0, 3]],
+      [[74, 0, 3]],
+      [[72, 0, 3]],
     ],
   },
   {
-    chords: ["Dm", "Gm", "Bb", "A"],
+    chords: ["Em", "F", "G7", "C"],
     tune: [
-      [[74, 0, 1], [72, 1, 0.5], [69, 1.5, 1.5], [65, 3, 1]],
-      [[67, 0, 1.5], [70, 1.5, 1.5], [74, 3, 1]],
-      [[74, 0, 1], [72, 1, 1], [70, 2, 1], [69, 3, 1]],
-      [[64, 0, 1], [69, 1, 1], [73, 2, 2]],
+      [[64, 0, 1], [67, 1, 2]],
+      [[69, 0, 1.5], [65, 1.5, 1.5]],
+      [[71, 0, 1], [77, 1, 1], [74, 2, 1]],
+      [[64, 0, 3]],
     ],
   },
   {
-    chords: ["Bb", "C", "Dm", "Dm"],
+    chords: ["G", "C", "G", "C"],
     tune: [
-      [[65, 0, 1], [70, 1, 1], [74, 2, 2]],
-      [[72, 0, 1.5], [67, 1.5, 0.5], [64, 2, 1], [67, 3, 1]],
-      [[69, 0, 3], [67, 3, 0.5], [65, 3.5, 0.5]],
-      [[64, 0, 1], [62, 1, 3]],
+      [[62, 0, 1], [74, 1, 2]],
+      [[74, 0, 1], [76, 1, 2]],
+      [[77, 0, 1.5], [74, 1.5, 1.5]],
+      [[62, 0, 1], [60, 1, 2]],
     ],
   },
   {
-    chords: ["Gm", "Dm", "A", "Dm"],
+    chords: ["Am", "F", "G7", "C"],
     tune: [
-      [[74, 0, 2], [70, 2, 1], [67, 3, 1]],
-      [[69, 0, 1.5], [65, 1.5, 0.5], [62, 2, 2]],
-      [[64, 0, 1], [69, 1, 1], [73, 2, 1], [76, 3, 1]],
-      [[74, 0, 4]],
+      [[64, 0, 1], [69, 1, 2]],
+      [[69, 0, 3]],
+      [[67, 0, 1], [77, 1, 0.5], [76, 1.5, 1.5]],
+      [[74, 0, 1], [72, 1, 2]],
+    ],
+  },
+  // The dark part, in C minor.
+  {
+    chords: ["C", "Eb", "Cm", "Fm"],
+    tune: [
+      [[60, 0, 3]],
+      [[58, 0, 3]],
+      [[60, 0, 3]],
+      [[60, 0, 2], [65, 2, 0.5], [67, 2.5, 0.5]],
     ],
   },
   {
-    chords: ["F", "C", "Dm", "A"],
+    chords: ["Ab", "Eb", "G7", "G"],
     tune: [
-      [[69, 0, 2], [72, 2, 2]],
-      [[67, 0, 1], [64, 1, 1], [67, 2, 2]],
-      [[69, 0, 1], [74, 1, 2], [72, 3, 1]],
-      [[69, 0, 2], [64, 2, 1], [61, 3, 1]],
+      [[68, 0, 2], [67, 2, 0.5], [65, 2.5, 0.5]],
+      [[63, 0, 2], [65, 2, 0.5], [67, 2.5, 0.5]],
+      [[65, 0, 3]],
+      [[63, 0, 1.5], [62, 1.5, 1.5]],
+    ],
+  },
+  {
+    chords: ["Ab", "Bb", "C", "C"],
+    tune: [
+      [[68, 0, 2], [67, 2, 0.5], [68, 2.5, 0.5]],
+      [[70, 0, 2], [68, 2, 0.5], [70, 2.5, 0.5]],
+      [[72, 0, 3]],
+      [[72, 0, 2], [71, 2, 0.5], [72, 2.5, 0.5]],
+    ],
+  },
+  {
+    chords: ["Ab", "Eb", "G7", "C"],
+    tune: [
+      [[68, 0, 1.5], [70, 1.5, 1.5]],
+      [[63, 0, 2], [65, 2, 1]],
+      [[63, 0, 1.5], [62, 1.5, 1.5]],
+      [[60, 0, 3]],
     ],
   },
 ];
@@ -184,13 +226,14 @@ export class BattleMusic {
     this.bus.gain.value = 0;
     this.bus.connect(out);
     this.dry = ctx.createGain();
+    this.dry.gain.value = LEVEL;
     this.dry.connect(this.bus);
     // The hall is shared by every piece played into `out`; each piece has its own send.
     this.send = ctx.createGain();
     this.send.gain.value = 0;
     this.send.connect(musicHall(ctx, out));
     this.wet = ctx.createGain();
-    this.wet.gain.value = 0.55;
+    this.wet.gain.value = 0.7 * LEVEL;
     this.wet.connect(this.send);
   }
 
@@ -270,30 +313,30 @@ export class BattleMusic {
     const chord = CHORD[this.phrase.chords[inPhrase]];
     const tex = this.texture;
     const last = inPhrase === 3;
-    this.drone(t, chord[0] - 12, tex === "lull" ? 0.05 : 0.075);
-    if (tex !== "lull") this.pad(t, chord, tex === "low" ? 0.05 : 0.04);
-    if (tex === "battle" || tex === "lull") this.choir(t, chord, tex === "lull" ? 0.05 : 0.035);
-    if (tex === "march" || tex === "battle") this.ostinato(t, chord, tex === "battle" ? 1 : 0.8, last);
+    this.drone(t, chord[0] - 12, tex === "lull" ? 0.06 : 0.1);
+    if (tex !== "lull") this.pad(t, chord, tex === "low" ? 0.07 : 0.055);
+    if (tex === "battle" || tex === "lull") this.choir(t, chord, tex === "lull" ? 0.044 : 0.035);
+    if (tex === "march" || tex === "battle") this.harp(t, chord, tex === "battle" ? 1 : 0.8, last);
     this.drums(t, tex, last);
-    if (tex === "battle") this.horn(t, this.phrase.tune[inPhrase], 0.2, 1);
-    if (tex === "lull" && inPhrase % 2 === 0) this.horn(t, this.phrase.tune[inPhrase].slice(0, 2), 0.09, 0.6);
+    if (tex === "battle") this.lead(t, this.phrase.tune[inPhrase], 0.2, 1);
+    if (tex === "lull" && inPhrase % 2 === 0) this.lead(t, this.phrase.tune[inPhrase].slice(0, 2), 0.09, 0.6);
   }
 
   // ---------------------------------------------------------------- voices
 
-  /** A low drone on the chord's root, two octaves down. */
+  /** A soft low drone on the chord's root, an octave down: round waves, kept dark. */
   private drone(t: number, midi: number, gain: number) {
     const { ctx } = this;
     const f = ctx.createBiquadFilter();
     f.type = "lowpass";
-    f.frequency.value = 460;
-    f.Q.value = 0.7;
+    f.frequency.value = 320;
+    f.Q.value = 0.5;
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(gain, t + 0.5);
+    g.gain.linearRampToValueAtTime(gain, t + 0.9);
     g.gain.setValueAtTime(gain, t + BAR - 0.2);
-    g.gain.linearRampToValueAtTime(0.0001, t + BAR + 0.5);
-    for (const [type, detune, level] of [["sawtooth", -5, 1], ["sawtooth", 6, 1], ["sine", 0, 0.5]] as const) {
+    g.gain.linearRampToValueAtTime(0.0001, t + BAR + 0.8);
+    for (const [type, detune, level] of [["triangle", -4, 1], ["triangle", 5, 1], ["sine", 0, 0.9]] as const) {
       const osc = ctx.createOscillator();
       osc.type = type;
       osc.frequency.value = hz(midi);
@@ -302,37 +345,38 @@ export class BattleMusic {
       lv.gain.value = level;
       osc.connect(lv).connect(f);
       osc.start(t);
-      osc.stop(t + BAR + 0.6);
+      osc.stop(t + BAR + 0.9);
     }
     f.connect(g);
     g.connect(this.dry);
   }
 
-  /** Sustained strings on the chord, spread left and right. */
+  /** Sustained, muted strings on the chord, swelling slowly and spread left and right. */
   private pad(t: number, chord: number[], gain: number) {
     const { ctx } = this;
     chord.forEach((midi, i) => {
       const note = midi + 12;
       const f = ctx.createBiquadFilter();
       f.type = "lowpass";
-      f.frequency.setValueAtTime(900, t);
-      f.frequency.linearRampToValueAtTime(1900, t + BAR * 0.6);
-      f.frequency.linearRampToValueAtTime(1000, t + BAR);
+      f.Q.value = 0.4;
+      f.frequency.setValueAtTime(600, t);
+      f.frequency.linearRampToValueAtTime(1100, t + BAR * 0.6);
+      f.frequency.linearRampToValueAtTime(700, t + BAR);
       const g = ctx.createGain();
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(gain, t + 0.7);
+      g.gain.linearRampToValueAtTime(gain, t + 1.1);
       g.gain.setValueAtTime(gain, t + BAR - 0.3);
-      g.gain.linearRampToValueAtTime(0.0001, t + BAR + 0.7);
+      g.gain.linearRampToValueAtTime(0.0001, t + BAR + 1);
       const pan = ctx.createStereoPanner();
       pan.pan.value = (i - 1) * 0.55;
-      for (const detune of [-8, 7]) {
+      for (const [type, detune] of [["sawtooth", -6], ["triangle", 5]] as const) {
         const osc = ctx.createOscillator();
-        osc.type = "sawtooth";
+        osc.type = type;
         osc.frequency.value = hz(note);
         osc.detune.value = detune + (i - 1) * 2;
         osc.connect(f);
         osc.start(t);
-        osc.stop(t + BAR + 0.8);
+        osc.stop(t + BAR + 1.1);
       }
       f.connect(g).connect(pan);
       pan.connect(this.dry);
@@ -340,7 +384,7 @@ export class BattleMusic {
     });
   }
 
-  /** A wordless choir: saws shaped into an "ah" by three vowel filters. */
+  /** A wordless choir, far away: soft saws shaped into an "ooh" by vowel filters. */
   private choir(t: number, chord: number[], gain: number) {
     const { ctx } = this;
     chord.forEach((midi, i) => {
@@ -349,12 +393,12 @@ export class BattleMusic {
       src.type = "sawtooth";
       src.frequency.value = hz(note);
       const vib = ctx.createOscillator();
-      vib.frequency.value = 4.6 + i * 0.4;
+      vib.frequency.value = 4.4 + i * 0.4;
       const depth = ctx.createGain();
-      depth.gain.value = hz(note) * 0.005;
+      depth.gain.value = hz(note) * 0.004;
       vib.connect(depth).connect(src.frequency);
       const sum = ctx.createGain();
-      for (const [freq, q, level] of [[730, 9, 1], [1090, 10, 0.6], [2440, 12, 0.25]]) {
+      for (const [freq, q, level] of [[400, 6, 1], [800, 8, 0.45], [2300, 10, 0.08]]) {
         const bp = ctx.createBiquadFilter();
         bp.type = "bandpass";
         bp.frequency.value = freq;
@@ -365,9 +409,9 @@ export class BattleMusic {
       }
       const g = ctx.createGain();
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(gain * 3, t + 1.1);
+      g.gain.linearRampToValueAtTime(gain * 3, t + 1.4);
       g.gain.setValueAtTime(gain * 3, t + BAR - 0.4);
-      g.gain.linearRampToValueAtTime(0.0001, t + BAR + 0.9);
+      g.gain.linearRampToValueAtTime(0.0001, t + BAR + 1.2);
       const pan = ctx.createStereoPanner();
       pan.pan.value = (1 - i) * 0.4;
       sum.connect(g).connect(pan);
@@ -375,52 +419,49 @@ export class BattleMusic {
       pan.connect(this.wet);
       src.start(t);
       vib.start(t);
-      src.stop(t + BAR + 1);
-      vib.stop(t + BAR + 1);
+      src.stop(t + BAR + 1.3);
+      vib.stop(t + BAR + 1.3);
     });
   }
 
-  /** Galloping low strings: da-da-dum on every beat, a turn at the end of the phrase. */
-  private ostinato(t: number, chord: number[], level: number, last: boolean) {
-    const root = chord[0];
-    const fifth = root + 7;
-    const steps: [number, number][] = []; // [sixteenth, midi]
-    for (let beat = 0; beat < 4; beat++) {
-      const turn = last && beat === 3;
-      const note = turn ? fifth : root;
-      steps.push([beat * 4, note], [beat * 4 + 2, turn ? root + 8 : note], [beat * 4 + 3, turn ? root + 10 : note]);
-    }
-    for (const [s, midi] of steps) {
-      const at = t + (s * BEAT) / 4;
-      const accent = s % 4 === 0 ? 1 : 0.7;
-      this.pluck(at, midi, 0.15 * level * accent, s % 4 === 0 ? 0.22 : 0.12);
-    }
+  /** A rolling harp: the chord broken in eighths, up and back, rising into the next phrase at its end. */
+  private harp(t: number, chord: number[], level: number, last: boolean) {
+    const [root, third, fifth] = chord.map((m) => m + 12);
+    const line = last ? [root, third, fifth, root + 12, third + 12, fifth + 12] : [root, fifth, root + 12, third + 12, root + 12, fifth];
+    line.forEach((midi, i) => {
+      const accent = i === 0 ? 1 : i % 2 === 0 ? 0.75 : 0.6;
+      this.pluck(t + (i * BEAT) / 2, midi, 0.13 * level * accent, i === 0 ? 1.2 : 0.8);
+    });
   }
 
+  /** A soft plucked string: a rounded wave that dies away, darker as it fades. */
   private pluck(t: number, midi: number, gain: number, len: number) {
     const { ctx } = this;
     const f = ctx.createBiquadFilter();
     f.type = "lowpass";
-    f.Q.value = 2;
-    f.frequency.setValueAtTime(1700, t);
-    f.frequency.exponentialRampToValueAtTime(380, t + len);
+    f.Q.value = 0.6;
+    f.frequency.setValueAtTime(Math.min(3200, hz(midi) * 6), t);
+    f.frequency.exponentialRampToValueAtTime(Math.max(300, hz(midi) * 1.5), t + len);
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(gain, t + 0.006);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + len + 0.05);
-    for (const [shift, detune] of [[0, -4], [12, 5]]) {
+    g.gain.exponentialRampToValueAtTime(gain, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    for (const [type, shift, lv] of [["triangle", 0, 1], ["sine", 12, 0.3]] as const) {
       const osc = ctx.createOscillator();
-      osc.type = "sawtooth";
+      osc.type = type;
       osc.frequency.value = hz(midi + shift);
-      osc.detune.value = detune;
-      osc.connect(f);
+      const l = ctx.createGain();
+      l.gain.value = lv;
+      osc.connect(l).connect(f);
       osc.start(t);
-      osc.stop(t + len + 0.1);
+      osc.stop(t + len + 0.05);
     }
-    f.connect(g).connect(this.dry);
+    f.connect(g);
+    g.connect(this.dry);
+    g.connect(this.wet);
   }
 
-  /** War drums: a big drum on the beat, smaller ones and a field drum as the battle grows, a roll at the end of the phrase. */
+  /** Low, muffled drums: one on the bar, more as the battle grows, a soft roll at the end of the phrase. */
   private drums(t: number, tex: Texture, last: boolean) {
     const beat = (b: number) => t + b * BEAT;
     if (tex === "lull") {
@@ -429,36 +470,35 @@ export class BattleMusic {
     }
     if (tex === "low") {
       this.taiko(beat(0), 0.42, 0.85);
-      if (last) this.taiko(beat(3), 0.32, 0.85);
+      if (last) this.taiko(beat(2), 0.3, 0.85);
       return;
     }
     this.taiko(beat(0), 0.6, 1);
-    this.taiko(beat(2), 0.42, 1);
     if (tex === "battle") {
-      this.taiko(beat(1.5), 0.3, 1.5);
-      this.taiko(beat(3), 0.38, 1.25);
-      this.taiko(beat(3.5), 0.3, 1.5);
-      this.snare(beat(1), 0.16);
-      this.snare(beat(3), 0.16);
+      this.taiko(beat(1.5), 0.3, 1.3);
+      this.taiko(beat(2), 0.42, 1.1);
+      this.taiko(beat(2.5), 0.28, 1.3);
+      this.brush(beat(1), 0.12);
+      this.brush(beat(2), 0.12);
     } else {
-      this.taiko(beat(3.5), 0.26, 1.35);
+      this.taiko(beat(2), 0.36, 1.15);
     }
     if (last) {
-      // A roll into the next phrase: sixteenths, swelling.
-      for (let i = 0; i < 4; i++) this.snare(beat(3 + i / 4), 0.07 + i * 0.04);
+      // A soft roll into the next phrase: sixteenths, swelling.
+      for (let i = 0; i < 4; i++) this.brush(beat(2 + i / 4), 0.05 + i * 0.03);
     }
   }
 
-  /** A taiko-like drum: a falling body with an overtone that small speakers can play, and a slap. */
+  /** A deep, padded drum: a falling round body with a gentle overtone, no hard slap. */
   private taiko(t: number, gain: number, pitch: number) {
     const { ctx } = this;
-    for (const [from, to, level, decay] of [[115, 58, 0.75, 0.5], [230, 120, 0.7, 0.18], [410, 260, 0.22, 0.06]]) {
+    for (const [from, to, level, decay] of [[105, 55, 0.85, 0.6], [210, 115, 0.5, 0.22]]) {
       const osc = ctx.createOscillator();
       osc.frequency.setValueAtTime(from * pitch, t);
       osc.frequency.exponentialRampToValueAtTime(to * pitch, t + decay * 0.7);
       const g = ctx.createGain();
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(gain * level, t + 0.004);
+      g.gain.exponentialRampToValueAtTime(gain * level, t + 0.012);
       g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
       osc.connect(g);
       g.connect(this.dry);
@@ -466,24 +506,12 @@ export class BattleMusic {
       osc.start(t);
       osc.stop(t + decay + 0.05);
     }
-    this.hiss(t, "lowpass", 1500, gain * 0.4, 0.07);
+    this.hiss(t, "lowpass", 700, gain * 0.3, 0.09);
   }
 
-  /** A field drum: a short burst of bright noise with a little body. */
-  private snare(t: number, gain: number) {
-    this.hiss(t, "bandpass", 1900, gain, 0.11);
-    const { ctx } = this;
-    const osc = ctx.createOscillator();
-    osc.type = "triangle";
-    osc.frequency.setValueAtTime(240, t);
-    osc.frequency.exponentialRampToValueAtTime(170, t + 0.06);
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(gain * 0.8, t + 0.003);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
-    osc.connect(g).connect(this.dry);
-    osc.start(t);
-    osc.stop(t + 0.1);
+  /** A brush on a drum skin: a short breath of soft noise. */
+  private brush(t: number, gain: number) {
+    this.hiss(t, "bandpass", 1400, gain, 0.16);
   }
 
   private hiss(t: number, type: BiquadFilterType, freq: number, gain: number, decay: number) {
@@ -493,10 +521,10 @@ export class BattleMusic {
     const f = ctx.createBiquadFilter();
     f.type = type;
     f.frequency.value = freq;
-    f.Q.value = 0.9;
+    f.Q.value = 0.7;
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(gain, t + 0.003);
+    g.gain.exponentialRampToValueAtTime(gain, t + 0.01);
     g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
     src.connect(f).connect(g);
     g.connect(this.dry);
@@ -505,13 +533,50 @@ export class BattleMusic {
     src.stop(t + decay + 0.05);
   }
 
-  /** The horn line of one bar. */
-  private horn(t: number, notes: Note[], gain: number, bright: number) {
+  /** The melody of one bar, sung by a soft, breathy voice. */
+  private lead(t: number, notes: Note[], gain: number, bright: number) {
     const sum = this.ctx.createGain();
     sum.connect(this.dry);
     sum.connect(this.wet);
     for (const [midi, start, len] of notes) {
-      brass(this.ctx, sum, t + start * BEAT, hz(midi), len * BEAT * 0.92, gain, bright);
+      this.flute(sum, t + start * BEAT, hz(midi), len * BEAT * 0.95, gain, bright);
     }
+  }
+
+  /** One soft melody note: rounded waves with a slow swell, a late vibrato and a long fade. */
+  private flute(out: AudioNode, t: number, freq: number, dur: number, gain: number, bright: number) {
+    const { ctx } = this;
+    const f = ctx.createBiquadFilter();
+    f.type = "lowpass";
+    f.Q.value = 0.5;
+    f.frequency.setValueAtTime(freq * 2, t);
+    f.frequency.linearRampToValueAtTime(freq * 3.5 * bright + 200, t + Math.min(0.25, dur * 0.5));
+    const g = ctx.createGain();
+    const attack = Math.min(0.14, dur * 0.4);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(gain, t + attack);
+    g.gain.setTargetAtTime(gain * 0.8, t + attack, 0.4);
+    g.gain.setTargetAtTime(0.0001, t + dur, 0.16);
+    const vib = ctx.createOscillator();
+    vib.frequency.value = 4.8;
+    const vibDepth = ctx.createGain();
+    vibDepth.gain.setValueAtTime(0, t);
+    vibDepth.gain.linearRampToValueAtTime(freq * 0.005, t + Math.max(0.3, dur * 0.6));
+    vib.connect(vibDepth);
+    for (const [type, detune, level] of [["triangle", -4, 1], ["sine", 4, 0.8], ["sawtooth", 0, 0.12]] as const) {
+      const osc = ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.value = freq;
+      osc.detune.value = detune;
+      vibDepth.connect(osc.frequency);
+      const l = ctx.createGain();
+      l.gain.value = level;
+      osc.connect(l).connect(f);
+      osc.start(t);
+      osc.stop(t + dur + 1);
+    }
+    vib.start(t);
+    vib.stop(t + dur + 1);
+    f.connect(g).connect(out);
   }
 }
