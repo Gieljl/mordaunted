@@ -13,6 +13,22 @@
   /* tones between the vellum and the ink: the prompt bar and the map's sheet */
   --tan: #b59b6b;
   --umber: #7a6244;
+  /* a softer ink: the prompt and the steps */
+  --ink-soft: #46361f;
+  /* card faces in the hand: a unit, a command, a card that is gone */
+  --card: #f6edd2;
+  --card-command: #efdfb2;
+  --card-dead: #cdbf9f;
+  /* small tan plates: a die at rest, a hex, the cover in a sum */
+  --plate: #c4b089;
+  --plate-hex: #d9c48f;
+  --plate-cover: #b9a26c;
+  --die-rolling: #fbf5e3;
+  /* the page's darker edges */
+  --vignette: #9c7a4238;
+  /* the sides' colours for text (dark themes make them lighter) */
+  --side-ink-0: #2a5390;
+  --side-ink-1: #962b1f;
   --display: "Almendra", "Palatino Linotype", Georgia, serif;
   --book: "Brygada 1918", "Palatino Linotype", Georgia, serif;
   /* buttons: a plate with cut corners, like the Shadow counters */
@@ -22,11 +38,74 @@
   inset: 0;
   z-index: 1300;
   background-color: var(--vellum);
-  background-image: radial-gradient(ellipse at 30% 20%, transparent 50%, #9c7a4238 100%), var(--texture);
+  background-image: radial-gradient(ellipse at 30% 20%, transparent 50%, var(--vignette) 100%), var(--texture);
   color: var(--ink);
   font: 16.5px/1.45 var(--book);
   overflow: hidden;
   -webkit-tap-highlight-color: transparent;
+}
+/* Dark: the same page by candlelight. The roles stay, the tones turn round:
+   light ink on dark leather, and filled chips and buttons become light plates
+   with dark letters. The map keeps its printed colours, a little dimmed. */
+:root[data-theme="dark"] .md-root {
+  --vellum: #1f1810;
+  --paper: #2b2117;
+  --desk: #382a1c;
+  --ink: #eee0bd;
+  --bark: #d8c193;
+  --faded: #b9a47f;
+  --rubric: #e07b62;
+  --tan: #4b3a27;
+  --umber: #33271a;
+  --ink-soft: #e0d0aa;
+  --card: #33281d;
+  --card-command: #3e2f1f;
+  --card-dead: #2a231b;
+  --plate: #6b5a3c;
+  --plate-hex: #7a6644;
+  --plate-cover: #6e5c3b;
+  --die-rolling: #8a7652;
+  --vignette: #00000080;
+  --side-ink-0: #8fb6f2;
+  --side-ink-1: #f08a78;
+  --map-dim: #000;
+  --map-dim-opacity: 0.14;
+  color-scheme: dark;
+}
+/* TEMP proposal B: moonlight. Night-blue paper, brass plates, a blue night over the map. */
+:root[data-theme="dark"][data-dark="b"] .md-root {
+  --vellum: #151a22;
+  --paper: #1e2430;
+  --desk: #262d3a;
+  --ink: #e8e0cc;
+  --bark: #cfb47a;
+  --faded: #9aa3b2;
+  --rubric: #e8806c;
+  --tan: #2c3442;
+  --umber: #1b212b;
+  --ink-soft: #d9d2c0;
+  --card: #232a36;
+  --card-command: #2b3242;
+  --card-dead: #1b2029;
+  --plate: #4a5568;
+  --plate-hex: #56617a;
+  --plate-cover: #4f5a70;
+  --die-rolling: #6b7890;
+  --vignette: #00000099;
+  --side-ink-0: #9cc0ff;
+  --side-ink-1: #ff9a88;
+  --map-dim: #0b1838;
+  --map-dim-opacity: 0.3;
+}
+/* Dims the map's tiles in a dark theme; the counters and pennants on top stay bright. */
+.md-map-dim {
+  display: none;
+  pointer-events: none;
+}
+:root[data-theme="dark"] .md-map-dim {
+  display: inline;
+  fill: var(--map-dim);
+  fill-opacity: var(--map-dim-opacity);
 }
 .md-root *,
 .md-root *::before {
@@ -274,7 +353,7 @@
   font: 700 18px/1.2 var(--display);
 }
 .md-prompt:not(.md-prompt-me) p {
-  color: #46361f;
+  color: var(--ink-soft);
 }
 .md-steps {
   display: flex;
@@ -286,8 +365,8 @@
 }
 .md-steps li {
   padding: 1px 8px 2px;
-  border: 1px solid #46361f99;
-  color: #46361f;
+  border: 1px solid color-mix(in srgb, var(--ink-soft) 60%, transparent);
+  color: var(--ink-soft);
   font: 600 12.5px var(--book);
 }
 .md-steps .md-step-on {
@@ -609,14 +688,14 @@
   height: 38px;
   padding-bottom: 3px;
   clip-path: polygon(50% 0, 100% 42%, 50% 100%, 0 42%);
-  background: #c4b089;
+  background: var(--plate);
   color: var(--ink);
   font-style: normal;
   font-size: 15px;
   font-weight: 800;
 }
 .md-die-rolling {
-  background: #fbf5e3;
+  background: var(--die-rolling);
   animation: md-tumble 0.35s linear infinite;
 }
 .md-die-hit {
@@ -744,7 +823,7 @@
   border: 1px solid var(--ink);
   border-top: 5px solid var(--side);
   border-radius: 0;
-  background: #f6edd2;
+  background: var(--card);
   box-shadow: 0 2px 6px #1a120a66;
   transition: transform 0.12s, box-shadow 0.12s;
 }
@@ -752,10 +831,10 @@
   color: var(--ink);
 }
 .md-role-command {
-  background: #efdfb2;
+  background: var(--card-command);
 }
 .md-role-dead {
-  background: #cdbf9f;
+  background: var(--card-dead);
   border-style: dashed;
   border-top-style: solid;
 }
@@ -894,7 +973,7 @@
 .md-pinned {
   padding: 0 7px;
   background: #e8c548;
-  color: var(--ink);
+  color: #241a10;
   font-size: 12px;
   font-weight: 700;
 }
@@ -1816,7 +1895,7 @@
 }
 @keyframes md-clock-pulse {
   to {
-    background: #f3c9b8;
+    background: color-mix(in srgb, var(--rubric) 25%, transparent);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1889,7 +1968,7 @@
   color: var(--vellum) !important;
 }
 .md-tab-on span {
-  color: #e6d6adcc;
+  color: color-mix(in srgb, var(--vellum) 80%, transparent);
 }
 .md-tab:disabled {
   opacity: 0.55;
@@ -2209,14 +2288,14 @@ a.md-btn {
   margin: 0;
   padding: 8px 24px 9px;
   border: 0;
-  background: rgba(95, 71, 48, 0.16);
+  background: color-mix(in srgb, var(--bark) 16%, transparent);
   color: var(--ink);
   font: 20px var(--book);
   text-decoration: none;
   clip-path: var(--banner);
 }
 .md-root .md-setup .md-invite-acts .md-btn:not(.md-primary):hover {
-  background: rgba(95, 71, 48, 0.26);
+  background: color-mix(in srgb, var(--bark) 26%, transparent);
 }
 .md-root .md-setup .md-invite-acts .md-primary {
   background: var(--bark);
@@ -2293,12 +2372,12 @@ a.md-btn {
   font: 700 38px/1 var(--display);
   letter-spacing: 0.02em;
   clip-path: var(--banner);
-  box-shadow: inset 0 0 0 2px #e6d6ad55;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--vellum) 33%, transparent);
 }
 .md-round-banner span {
   max-width: min(84vw, 420px);
   padding: 4px 14px 5px;
-  background: #241a10cc;
+  background: color-mix(in srgb, var(--ink) 80%, transparent);
   color: var(--vellum);
   font: italic 15px/1.3 var(--book);
   clip-path: var(--banner);
@@ -2449,7 +2528,7 @@ a.md-btn {
   min-width: 0;
   padding: 0;
   border: 0;
-  background: #d9c48f;
+  background: var(--plate-hex);
   clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
 }
 .md-guide-card {
@@ -2461,7 +2540,7 @@ a.md-btn {
   padding: 2px 3px;
   border: 1px solid var(--ink);
   border-top: 4px solid #3d6fb6;
-  background: #f6edd2;
+  background: var(--card);
   font: 700 12px var(--book);
 }
 .md-guide-score {
@@ -2469,7 +2548,7 @@ a.md-btn {
   align-items: center;
   gap: 3px;
   font: 700 17px var(--book);
-  color: #2a5390;
+  color: var(--side-ink-0);
 }
 .md-guide-init {
   display: inline-grid;
@@ -2650,7 +2729,7 @@ a.md-btn {
   margin: 0;
 }
 .md-coverbox {
-  background: #b9a26c;
+  background: var(--plate-cover);
   color: var(--ink);
 }
 .md-hexbox,

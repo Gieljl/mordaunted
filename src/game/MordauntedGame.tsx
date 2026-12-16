@@ -1,4 +1,5 @@
 import * as React from "react";
+import { sideInk, useThemeChoice } from "./theme";
 import "./mordaunted.css";
 import {
   ActionId,
@@ -342,7 +343,7 @@ function ForcesTable({ game, viewer, onInfo }: { game: GameState; viewer: Side; 
         const mine = side === viewer;
         return (
           <section key={side}>
-            <h3 style={{ color: SIDES[side].ink }}>
+            <h3 style={{ color: sideInk(side) }}>
               {SIDES[side].name} {mine ? "(you)" : "(enemy)"}
             </h3>
             <p className="md-muted">
@@ -435,7 +436,7 @@ function AttackRow({ ev, sc }: { ev: Extract<GameEvent, { kind: "attack" }>; sc:
       <span className="md-banner-act">
         <ActIcon act={ev.suppress ? "suppress" : "shoot"} size={17} />
         <span>
-          <b style={{ color: SIDES[ev.side].ink }}>{SIDES[ev.side].name} {cardDef(ev.unit, ev.side).name}</b>: {actName(ev.unit, ev.suppress ? "suppress" : "shoot", ev.side)} at {cardDef(ev.target, other(ev.side)).name}
+          <b style={{ color: sideInk(ev.side) }}>{SIDES[ev.side].name} {cardDef(ev.unit, ev.side).name}</b>: {actName(ev.unit, ev.suppress ? "suppress" : "shoot", ev.side)} at {cardDef(ev.target, other(ev.side)).name}
         </span>
       </span>
       <span className="md-banner-roll">
@@ -767,7 +768,7 @@ function Setup({
                     <b>{skirmish.mode === "hotseat" ? "Skirmish · pass and play" : "Skirmish vs computer"}</b>
                     <span>
                       {currentSc.name} · round {skirmish.round} ·{" "}
-                      <span className="md-vp" style={{ color: SIDES[0].ink }}>{SIDES[0].name} {skirmish.vp[0]}</span> : <span className="md-vp" style={{ color: SIDES[1].ink }}>{skirmish.vp[1]} {SIDES[1].name}</span>
+                      <span className="md-vp" style={{ color: sideInk(0) }}>{SIDES[0].name} {skirmish.vp[0]}</span> : <span className="md-vp" style={{ color: sideInk(1) }}>{skirmish.vp[1]} {SIDES[1].name}</span>
                     </span>
                     <span className="md-list-move">Continue</span>
                   </button>
@@ -873,6 +874,8 @@ function deviceDetails(): Record<string, string> {
 // ------------------------------------------------------------ main screen
 
 export function MordauntedGame({ onExit }: { onExit: () => void }) {
+  // Light or dark, as chosen in Settings: puts the theme on the page.
+  useThemeChoice();
   const [open] = React.useState(opening);
   const [saved, setSaved] = React.useState<Saved | null>(open.saved);
   const [inSetup, setInSetup] = React.useState(open.inSetup || SHARED_NO_LINK);
@@ -1721,9 +1724,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           <>
             <span className="md-banner-bid">
               <FactionMark side={0} size={15} />
-              <b style={{ color: SIDES[0].ink }}>{ev.types[0] ? CARDS[ev.types[0]!].initiative : 0}</b>
+              <b style={{ color: sideInk(0) }}>{ev.types[0] ? CARDS[ev.types[0]!].initiative : 0}</b>
               :
-              <b style={{ color: SIDES[1].ink }}>{ev.types[1] ? CARDS[ev.types[1]!].initiative : 0}</b>
+              <b style={{ color: sideInk(1) }}>{ev.types[1] ? CARDS[ev.types[1]!].initiative : 0}</b>
               <FactionMark side={1} size={15} />
             </span>
             <b>
@@ -1744,7 +1747,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         row = (
           <>
             {easy ? "End of round, control: " : "End of round · "}
-            <b style={{ color: SIDES[0].ink }}>{easy ? `${SIDES[0].name} ` : ""}{ev.held[0]}</b> : <b style={{ color: SIDES[1].ink }}>{ev.held[1]}{easy ? ` ${SIDES[1].name}` : ""}</b> VP
+            <b style={{ color: sideInk(0) }}>{easy ? `${SIDES[0].name} ` : ""}{ev.held[0]}</b> : <b style={{ color: sideInk(1) }}>{ev.held[1]}{easy ? ` ${SIDES[1].name}` : ""}</b> VP
           </>
         );
       } else if (ev.kind === "move") {
@@ -1776,18 +1779,18 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <div>
               <PennantIcon value={value} owner={owner} size={16} /> Objective worth {value} VP ·{" "}
               {owner === undefined ? "unclaimed" : <>
-                controlled by the <b style={{ color: SIDES[owner].ink }}>{SIDES[owner].name}</b>
+                controlled by the <b style={{ color: sideInk(owner) }}>{SIDES[owner].name}</b>
               </>}
             </div>
           ) : (
-            <div><PennantIcon value={value} owner={owner} size={16} /> {value} VP · {owner === undefined ? <span className="md-muted">unclaimed</span> : <b style={{ color: SIDES[owner].ink }}>{SIDES[owner].name}</b>}</div>
+            <div><PennantIcon value={value} owner={owner} size={16} /> {value} VP · {owner === undefined ? <span className="md-muted">unclaimed</span> : <b style={{ color: sideInk(owner) }}>{SIDES[owner].name}</b>}</div>
           ))}
         {here.map((unit) => (
           <button key={unit.side + unit.id} className="md-inspect-unit" onClick={() => setInfo({ type: unit.id, side: unit.side })}>
             <span className="md-chip" style={{ background: SIDES[unit.side].color }}>
               <Glyph type={unit.id} side={unit.side} size={18} />
             </span>
-            <b style={{ color: SIDES[unit.side].ink }}>{cardDef(unit.id, unit.side).name}</b>
+            <b style={{ color: sideInk(unit.side) }}>{cardDef(unit.id, unit.side).name}</b>
             <span className="md-muted">
               {" "}
               {easy ? `armour ${ARMOR[unit.id]} · ${strength(shown, unit.side, unit.id)} card(s) left` : <>{strength(shown, unit.side, unit.id)} <CardIcon /></>}
@@ -2029,7 +2032,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       <header className="md-top">
         <button className="md-icon md-menu-btn" onClick={() => setMenu((m) => !m)} aria-label="Menu" aria-expanded={menu} title="Menu" data-tut="menu">☰</button>
         <div className="md-score" aria-label="Victory points" data-tut="score">
-          <b className="md-score-side" style={{ color: SIDES[0].ink }} title={`${SIDES[0].name}: victory points`} data-tut="vp">
+          <b className="md-score-side" style={{ color: sideInk(0) }} title={`${SIDES[0].name}: victory points`} data-tut="vp">
             <FactionMark side={0} size={16} />
             <span className="md-score-name">{SIDES[0].name}</span> {shown.players[0].vp}
             {pinnedTag(0)}
@@ -2044,7 +2047,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           >
             <FactionMark side={holder} size={22} />
           </button>
-          <b className="md-score-side" style={{ color: SIDES[1].ink }} title={`${SIDES[1].name}: victory points`} data-tut="vp">
+          <b className="md-score-side" style={{ color: sideInk(1) }} title={`${SIDES[1].name}: victory points`} data-tut="vp">
             {pinnedTag(1)}
             {shown.players[1].vp} <span className="md-score-name">{SIDES[1].name}</span>
             <FactionMark side={1} size={16} />
@@ -2104,7 +2107,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               const short = d - now < (net.view.clock === "realtime" ? 60_000 : 3_600_000);
               return (
                 <span key={side} className={short ? "md-clock-run md-clock-short" : "md-clock-run"} title={side === viewer ? "Time left for your move" : "Time left for the enemy's move"}>
-                  <b style={{ color: SIDES[side].ink }}>{side === viewer ? "You" : net.view.names?.[side] ?? SIDES[side].name}</b> <ClockIcon /> {timeLeft(d, now)}
+                  <b style={{ color: sideInk(side) }}>{side === viewer ? "You" : net.view.names?.[side] ?? SIDES[side].name}</b> <ClockIcon /> {timeLeft(d, now)}
                 </span>
               );
             })}
@@ -2250,7 +2253,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             }}
             aria-label={`New message from ${chatName(net!.view, chatToast.side)}: ${chatToast.text}. Open the chat`}
           >
-            <b style={{ color: SIDES[chatToast.side].ink }}>{chatName(net!.view, chatToast.side)}</b> {chatToast.text}
+            <b style={{ color: sideInk(chatToast.side) }}>{chatName(net!.view, chatToast.side)}</b> {chatToast.text}
           </button>
         )}
         <Slide show={inReplay && !logOpen} from="bottom">
@@ -2258,7 +2261,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <p>
               <b>{replayIndex + 1}</b>
               <span className="md-muted">/{replaySteps.length}</span> · R{shown.round} ·{" "}
-              <b style={{ color: SIDES[0].ink }}>{shown.players[0].vp}</b> : <b style={{ color: SIDES[1].ink }}>{shown.players[1].vp}</b>
+              <b style={{ color: sideInk(0) }}>{shown.players[0].vp}</b> : <b style={{ color: sideInk(1) }}>{shown.players[1].vp}</b>
             </p>
             <button className="md-icon" onClick={() => setReplay(0)} aria-label="First step" title="The start of the battle">⏮</button>
             <button className="md-icon" onClick={() => setReplay(Math.max(0, replayIndex - 1))} aria-label="Previous step" title="One step back">◀</button>
@@ -2291,7 +2294,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           data-tut="hand"
           style={{ "--deal-delay": `${cues.dealDelay}s` } as React.CSSProperties}
         >
-          <div className="md-hand-label" style={{ color: SIDES[viewer].ink }}>
+          <div className="md-hand-label" style={{ color: sideInk(viewer) }}>
             <b>{SIDES[viewer].name}</b>
             <span title="Cards in your deck">deck {me.deck.length}</span>
             <span title="Cards in your discard pile">discard {me.discard.length}</span>
@@ -2350,7 +2353,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       {dialog !== null && typeof dialog === "object" && (
         <Modal title="Pinned" onClose={() => setDialog(null)}>
           <p>
-            <b style={{ color: SIDES[dialog.pinned].ink }}>{SIDES[dialog.pinned].name}</b> has no {lookName("rifles", dialog.pinned)} on the board.
+            <b style={{ color: sideInk(dialog.pinned) }}>{SIDES[dialog.pinned].name}</b> has no {lookName("rifles", dialog.pinned)} on the board.
           </p>
           <ul className="md-bullets">
             <li>At the end of the round a pinned side loses.</li>
@@ -2365,7 +2368,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <span className="md-init-btn md-init-static" style={{ background: SIDES[holder].color }}>
               <FactionMark side={holder} size={22} />
             </span>
-            <b style={{ color: SIDES[holder].ink }}>{holder === viewer && mode === "ai" ? "You hold" : `${SIDES[holder].name} holds`} the initiative.</b>
+            <b style={{ color: sideInk(holder) }}>{holder === viewer && mode === "ai" ? "You hold" : `${SIDES[holder].name} holds`} the initiative.</b>
           </p>
           <ul className="md-bullets">
             <li>Each round both sides bid one card: the highest initiative number gives orders first.</li>
@@ -2375,7 +2378,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               On {sc.name}{" "}
               {sc.initiative !== undefined ? (
                 <>
-                  the <b style={{ color: SIDES[sc.initiative].ink }}>{SIDES[sc.initiative].name}</b> holds it at the start of the battle.
+                  the <b style={{ color: sideInk(sc.initiative) }}>{SIDES[sc.initiative].name}</b> holds it at the start of the battle.
                 </>
               ) : (
                 <>chance decides who holds it at the start of the battle.</>
@@ -2467,7 +2470,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         <div className="md-backdrop md-handover">
           <div className="md-modal">
             <div className="md-modal-body">
-              <h2 style={{ color: SIDES[viewer].ink }}>{SIDES[viewer].name}'s turn</h2>
+              <h2 style={{ color: sideInk(viewer) }}>{SIDES[viewer].name}'s turn</h2>
               <p>Pass the device to the player of the {SIDES[viewer].full}. {game.phase === "bid" ? "Time to bid for initiative." : "Time to give orders."}</p>
               <button className="md-btn md-primary md-block" onClick={() => { setHandover(viewer); setSel(null); clearChoice(); }}>
                 I lead the {SIDES[viewer].name}: show my hand
@@ -2479,7 +2482,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       {game.phase === "over" && !overSeen && (
         <Modal title={mode === "ai" || net ? (game.winner === viewer ? "Victory" : "Defeat") : `${SIDES[game.winner!].name} wins`} onClose={() => setOverSeen(true)}>
           <p>
-            Final control: <b style={{ color: SIDES[0].ink }}>{SIDES[0].name} {game.players[0].vp}</b> : <b style={{ color: SIDES[1].ink }}>{game.players[1].vp} {SIDES[1].name}</b> after {game.round} rounds.
+            Final control: <b style={{ color: sideInk(0) }}>{SIDES[0].name} {game.players[0].vp}</b> : <b style={{ color: sideInk(1) }}>{game.players[1].vp} {SIDES[1].name}</b> after {game.round} rounds.
           </p>
           <p className="md-muted">{game.log[game.log.length - 1]?.text}</p>
           <div className="md-row">

@@ -3,6 +3,7 @@
 // battle; the guide also appears in the rulebook.
 
 import * as React from "react";
+import { ThemeChoice, setThemeChoice, useThemeChoice } from "./theme";
 import { SIDES } from "./engine/data";
 import { AnalyseIcon, ChatIcon, FactionMark, LogIcon, PennantIcon } from "./Glyph";
 import { playSfx, setSoundSettings, unlockAudio, useSoundSettings } from "./audio";
@@ -75,6 +76,12 @@ export function SettingsPanel({
   online?: React.ReactNode;
 }) {
   const s = useSoundSettings();
+  const theme = useThemeChoice();
+  const themes: [ThemeChoice, string][] = [
+    ["light", "Light"],
+    ["dark", "Dark"],
+    ["device", "Device"],
+  ];
   return (
     <div className="md-settings">
       <section>
@@ -95,6 +102,19 @@ export function SettingsPanel({
         {held && view === "beginner" && (
           <p className="md-muted md-note">On this small screen the tutorial uses the advanced view, to leave room for the map. Your choice returns when the tutorial ends.</p>
         )}
+      </section>
+      <section>
+        <h3>Appearance</h3>
+        <div className="md-seg" role="group" aria-label="Appearance">
+          {themes.map(([t, label]) => (
+            <button key={t} aria-pressed={theme === t} className={theme === t ? "md-seg-on" : undefined} onClick={() => setThemeChoice(t)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <p className="md-muted md-note">
+          {theme === "device" ? "Light or dark, as your device is set." : theme === "dark" ? "Dark: easy on the eyes at night." : "Light: the parchment page."}
+        </p>
       </section>
       <section>
         <h3>Sound</h3>

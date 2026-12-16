@@ -6,6 +6,7 @@
 // dice pictures.
 
 import * as React from "react";
+import { sideInk } from "./theme";
 import {
   ARMOR_BY_KIND,
   ActionId,
@@ -106,7 +107,7 @@ function Emblems({ type }: { type: CardType }) {
   return (
     <span className="md-actcard-glyphs">
       {([0, 1] as Side[]).map((side) => (
-        <svg key={side} viewBox="0 0 24 24" width="26" height="26" color={SIDES[side].ink} aria-hidden="true">
+        <svg key={side} viewBox="0 0 24 24" width="26" height="26" style={{ color: sideInk(side) }} aria-hidden="true">
           <GlyphShape type={type} side={side} noTag />
         </svg>
       ))}

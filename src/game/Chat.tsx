@@ -2,6 +2,7 @@
 // the conversation, a few quick phrases for phones, and a mute switch.
 
 import * as React from "react";
+import { sideInk } from "./theme";
 import { SIDES, Side, other } from "./engine/data";
 import type { ChatMessage, MatchView } from "./online";
 
@@ -96,7 +97,7 @@ export function ChatPanel({
           return (
             <li key={c.id} className={mine ? "md-chat-line md-chat-mine" : "md-chat-line"}>
               {first && (
-                <span className="md-chat-who" style={{ color: SIDES[c.side].ink }}>
+                <span className="md-chat-who" style={{ color: sideInk(c.side) }}>
                   {chatName(view, c.side)}
                 </span>
               )}

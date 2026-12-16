@@ -819,6 +819,8 @@ const Board = React.memo(function Board({ sc }: { sc: Scenario }) {
         {hexes.map(({ terrain, hex, x, y }) => (
           <TileShield key={hex} terrain={terrain} x={x} y={y} />
         ))}
+        {/* In a dark theme: a shade over the tiles, one path for them all. */}
+        <path className="md-map-dim" d={hexes.map(({ x, y }) => `M${hexPoints(x, y, TILE)}Z`).join("")} />
       </g>
     </g>
   );

@@ -4,6 +4,7 @@
 // switch. The battle itself is played on the normal game screen.
 
 import * as React from "react";
+import { sideInk } from "./theme";
 import { SIDES, Side, getScenario, missionText } from "./engine/data";
 import { ChatIcon, ClockIcon, MordauntedLogo } from "./Glyph";
 import { OnOff } from "./Settings";
@@ -120,7 +121,7 @@ export function ReopenSeat({ entry, view }: { entry: OnlineEntry; view: MatchVie
     <>
       <p>
         Did {foe ? <b>{foe}</b> : "your opponent"} lose this battle, for example with a new phone or by reinstalling the app? Make a link that brings them back to their seat, the{" "}
-        <b style={{ color: SIDES[foeSide].ink }}>{SIDES[foeSide].full}</b>, with everything as it is now.
+        <b style={{ color: sideInk(foeSide) }}>{SIDES[foeSide].full}</b>, with everything as it is now.
       </p>
       <p className="md-warn">Whoever opens this link plays the {SIDES[foeSide].name}. Send it only to {foe ?? "your opponent"}. It works once, and their old link stops working when it is used.</p>
       {url ? (
@@ -294,7 +295,7 @@ export function Lobby({ entry, view, onView, onLeave }: { entry: OnlineEntry; vi
         </h1>
         <p className="md-tagline">Waiting for your opponent…</p>
         <p>
-          {sc.name} · {CLOCKS[view.clock].name} · you lead the <b style={{ color: SIDES[view.side].ink }}>{SIDES[view.side].full}</b>.
+          {sc.name} · {CLOCKS[view.clock].name} · you lead the <b style={{ color: sideInk(view.side) }}>{SIDES[view.side].full}</b>.
         </p>
         <p className="md-muted md-note">
           Send this link to your opponent. The battle starts as soon as they accept it, and the clock starts with it. The link works once. Meanwhile you can go back to the menu and start or play other battles: this one stays in your list.
@@ -389,12 +390,12 @@ export function JoinScreen({
             {preview.rejoin ? (
               <p>
                 {preview.host ? <b>{preview.host}</b> : "Your opponent"} opened your seat again in your battle on <b>{sc.name}</b>. You lead the{" "}
-                <b style={{ color: SIDES[preview.side].ink }}>{SIDES[preview.side].full}</b>, and everything is as you left it.
+                <b style={{ color: sideInk(preview.side) }}>{SIDES[preview.side].full}</b>, and everything is as you left it.
               </p>
             ) : (
               <p>
                 {preview.host ? <b>{preview.host}</b> : "Your opponent"} invites you to fight on <b>{sc.name}</b>. You lead the{" "}
-                <b style={{ color: SIDES[preview.side].ink }}>{SIDES[preview.side].full}</b>.
+                <b style={{ color: sideInk(preview.side) }}>{SIDES[preview.side].full}</b>.
               </p>
             )}
             <NameField name={name} setName={setName} once />
@@ -554,7 +555,7 @@ export function SeatScreen({
         {view && sc ? (
           <>
             <p>
-              Your battle {foe ? <>against <b>{foe}</b> </> : ""}on <b>{sc.name}</b>, where you lead the <b style={{ color: SIDES[view.side].ink }}>{SIDES[view.side].full}</b>
+              Your battle {foe ? <>against <b>{foe}</b> </> : ""}on <b>{sc.name}</b>, where you lead the <b style={{ color: sideInk(view.side) }}>{SIDES[view.side].full}</b>
               {view.status === "over" ? ". It is over." : view.status === "waiting" ? ". It still waits for your opponent to accept the invite." : "."}
             </p>
             <p className="md-muted md-note">The battle stays on your other device too: play it on whichever you like. Turn on notifications on each device where you want them.</p>
