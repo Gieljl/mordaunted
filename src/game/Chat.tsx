@@ -2,6 +2,7 @@
 // the conversation, a few quick phrases for phones, and a mute switch.
 
 import * as React from "react";
+import { sideInk } from "./theme";
 import { SIDES, Side, other } from "./engine/data";
 import type { ChatMessage, MatchView } from "./online";
 
@@ -23,12 +24,15 @@ export function ChatPanel({
   now,
   onSend,
   onMute,
+  notify,
   onClose,
 }: {
   view: MatchView;
   now: number;
   onSend: (text: string) => Promise<void>;
   onMute: (muted: boolean) => Promise<void>;
+  /** Notifications for this battle on this device, where the device has them on. */
+  notify?: { on: boolean; set: (on: boolean) => Promise<void> };
   onClose: () => void;
 }) {
   const [text, setText] = React.useState("");
@@ -68,6 +72,16 @@ export function ChatPanel({
     <div className="md-panel md-chat">
       <header>
         <b className="md-sheet-title">Chat with {view.names?.[foe] ?? `the ${SIDES[foe].name}`}</b>
+        {notify && (
+          <button
+            className="md-link-btn"
+            aria-pressed={notify.on}
+            title={notify.on ? "Notifications for this battle are on: tap to turn them off" : "Notifications for this battle are off: tap to turn them on"}
+            onClick={() => void notify.set(!notify.on).catch((e) => setError(e instanceof Error ? e.message : String(e)))}
+          >
+            {notify.on ? "🔔 On" : "🔕 Off"}
+          </button>
+        )}
         <button className="md-link-btn" onClick={() => void onMute(!muted).catch((e) => setError(e instanceof Error ? e.message : String(e)))}>
           {muted ? "Unmute" : "Mute"}
         </button>
@@ -83,7 +97,7 @@ export function ChatPanel({
           return (
             <li key={c.id} className={mine ? "md-chat-line md-chat-mine" : "md-chat-line"}>
               {first && (
-                <span className="md-chat-who" style={{ color: SIDES[c.side].ink }}>
+                <span className="md-chat-who" style={{ color: sideInk(c.side) }}>
                   {chatName(view, c.side)}
                 </span>
               )}

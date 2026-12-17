@@ -1,0 +1,124 @@
+/**
+ * What's new: the important news of each release, newest first. A player who
+ * opens the game after an update sees, once, the releases they have not seen
+ * yet. Add an entry only for news worth a popup (a new battlefield, rules that
+ * change, a big new feature); fixes and small touches need none, and then the
+ * update shows nothing.
+ *
+ * Write the notes as they were true on the day: they are history, so they do
+ * not follow later changes to the rules.
+ */
+export interface Release {
+  /** The release's date (YYYY-MM-DD), with a letter after it for a second release that day. Never changed once out. */
+  id: string;
+  title: string;
+  /** The date as shown. */
+  date: string;
+  items: string[];
+}
+
+export const RELEASES: Release[] = [
+  {
+    id: "2026-12-17c",
+    title: "A new tutorial",
+    date: "17 December 2026",
+    items: [
+      "The tutorial is new: four rounds of The Battle for Bree that teach the main rules of the rulebook, from bidding for the initiative to banners, hill cover, attacks and Dread. Try it from the start screen: Play the tutorial again.",
+      "The coach points at tiles with a hex outline now, shows pictures of what it explains, and uses the game's own icons: the shield for armour, the banner for victory points, the die for a roll.",
+    ],
+  },
+  {
+    id: "2026-12-17b",
+    title: "Five new battlefields",
+    date: "17 December 2026",
+    items: [
+      "Five new battlefields in beta: Helmsdeep, Minas Tirith, Moria, Rivendell and Númenor. Tell us how they play with Send feedback.",
+      "On Minas Tirith and Moria the Alliance must take 2 victory points within 15 rounds, or the Shadow holds out and wins.",
+    ],
+  },
+  {
+    id: "2026-12-17",
+    title: "One deck for every battlefield",
+    date: "17 December 2026",
+    items: [
+      "Every battlefield now deals the deck of The Battle for Bree: you start with 9 cards, and the Marshal and Herald C wait in your reserve until you call them in. Battles are shorter and end with a winner more often. Battles already under way keep the cards they were dealt.",
+    ],
+  },
+  {
+    // Replaces 2026-12-16c, which gave wrong numbers: a new id, so it shows again to those who saw that one.
+    id: "2026-12-16d",
+    title: "New armour",
+    date: "16 December 2026",
+    items: ["New armour: infantry 4, archers 4, scouts 5, the hero 6. Battles already under way use the new numbers too."],
+  },
+  {
+    id: "2026-12-16b",
+    title: "Dark mode",
+    date: "16 December 2026",
+    items: [
+      "The game can be dark now: open Settings and choose Appearance: Light, Dark, or Device to follow your phone. Dark is night-blue, with the map under a moonlit shade so the counters stand out.",
+    ],
+  },
+  {
+    id: "2026-12-16",
+    title: "The Battle for Bree",
+    date: "16 December 2026",
+    items: [
+      "A new battlefield: The Battle for Bree. A town behind a wooden palisade between two forests. Each side starts with its own banners, worth 6 victory points; control 10 to win. The Shadow holds the initiative at the start, and both sides start with a smaller deck.",
+      "Every battlefield has its own mission now: the goal, the starting banners, who holds the initiative and the starting deck. See Battlefields in the rulebook.",
+      "New armour: infantry 4, archers 3, scouts and the hero 6. Battles already under way use the new numbers too.",
+      "Hills give cover +3, but only +1 against an attacker on a hill: that is the white shield. New ground: dense forest (+3), and villages, orchards, farms, grain fields and the town (+1).",
+      "Calmer maps, with softer streams and roads. The chance table in the rulebook now starts at 3+.",
+    ],
+  },
+];
+
+/** At most this many releases in one popup: someone back after a long time gets the latest. */
+const MAX_SHOWN = 3;
+
+/**
+ * The releases a player has not seen, newest first. `seen` is the id of the
+ * latest one they saw. A new player (`returning` false) gets none: to them
+ * everything is new. A player from before there was news gets the latest,
+ * and so does one whose last seen release is no longer on the list.
+ */
+export function unseenReleases(seen: string | null, returning: boolean, releases: Release[] = RELEASES): Release[] {
+  if (seen === null) return returning ? releases.slice(0, 1) : [];
+  const i = releases.findIndex((r) => r.id === seen);
+  return (i === -1 ? releases.slice(0, 1) : releases.slice(0, i)).slice(0, MAX_SHOWN);
+}
+
+/** The latest releases, for reading them again. */
+export const latestReleases = () => RELEASES.slice(0, MAX_SHOWN);
+
+const SEEN_KEY = "mordaunted:news-seen";
+
+/** Mark every release as seen on this device. */
+export function markNewsSeen() {
+  try {
+    if (RELEASES.length) localStorage.setItem(SEEN_KEY, RELEASES[0].id);
+  } catch {
+    /* no storage: the news shows again next time */
+  }
+}
+
+/**
+ * The news to show when the game opens on this device. A new player's
+ * device is marked up to date at once. With `holdOff` (the game opens for
+ * something else, such as the tutorial) nothing shows now, and the news
+ * waits for the next time.
+ */
+export function newsOnOpening(holdOff: boolean): Release[] {
+  try {
+    const seen = localStorage.getItem(SEEN_KEY);
+    // Anything else this game keeps on the device means the player was here before.
+    const returning = Object.keys(localStorage).some((k) => k.startsWith("mordaunted:") && k !== SEEN_KEY);
+    if (seen === null && !returning) {
+      markNewsSeen();
+      return [];
+    }
+    return holdOff ? [] : unseenReleases(seen, returning);
+  } catch {
+    return [];
+  }
+}

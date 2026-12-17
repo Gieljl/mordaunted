@@ -13,6 +13,22 @@
   /* tones between the vellum and the ink: the prompt bar and the map's sheet */
   --tan: #b59b6b;
   --umber: #7a6244;
+  /* a softer ink: the prompt and the steps */
+  --ink-soft: #46361f;
+  /* card faces in the hand: a unit, a command, a card that is gone */
+  --card: #f6edd2;
+  --card-command: #efdfb2;
+  --card-dead: #cdbf9f;
+  /* small tan plates: a die at rest, a hex, the cover in a sum */
+  --plate: #c4b089;
+  --plate-hex: #d9c48f;
+  --plate-cover: #b9a26c;
+  --die-rolling: #fbf5e3;
+  /* the page's darker edges */
+  --vignette: #9c7a4238;
+  /* the sides' colours for text (dark themes make them lighter) */
+  --side-ink-0: #2a5390;
+  --side-ink-1: #962b1f;
   --display: "Almendra", "Palatino Linotype", Georgia, serif;
   --book: "Brygada 1918", "Palatino Linotype", Georgia, serif;
   /* buttons: a plate with cut corners, like the Shadow counters */
@@ -22,11 +38,50 @@
   inset: 0;
   z-index: 1300;
   background-color: var(--vellum);
-  background-image: radial-gradient(ellipse at 30% 20%, transparent 50%, #9c7a4238 100%), var(--texture);
+  background-image: radial-gradient(ellipse at 30% 20%, transparent 50%, var(--vignette) 100%), var(--texture);
   color: var(--ink);
   font: 16.5px/1.45 var(--book);
   overflow: hidden;
   -webkit-tap-highlight-color: transparent;
+}
+/* Dark: the same page by moonlight. The roles stay, the tones turn round:
+   light ink on night-blue paper, and filled chips and buttons become brass
+   plates with dark letters. The map keeps its printed colours under a blue
+   night, so the counters and pennants on top stand out. */
+:root[data-theme="dark"] .md-root {
+  --vellum: #151a22;
+  --paper: #1e2430;
+  --desk: #262d3a;
+  --ink: #e8e0cc;
+  --bark: #cfb47a;
+  --faded: #9aa3b2;
+  --rubric: #e8806c;
+  --tan: #2c3442;
+  --umber: #1b212b;
+  --ink-soft: #d9d2c0;
+  --card: #232a36;
+  --card-command: #2b3242;
+  --card-dead: #1b2029;
+  --plate: #4a5568;
+  --plate-hex: #56617a;
+  --plate-cover: #4f5a70;
+  --die-rolling: #6b7890;
+  --vignette: #00000099;
+  --side-ink-0: #9cc0ff;
+  --side-ink-1: #ff9a88;
+  --map-dim: #0b1838;
+  --map-dim-opacity: 0.3;
+  color-scheme: dark;
+}
+/* Dims the map's tiles in a dark theme; the counters and pennants on top stay bright. */
+.md-map-dim {
+  display: none;
+  pointer-events: none;
+}
+:root[data-theme="dark"] .md-map-dim {
+  display: inline;
+  fill: var(--map-dim);
+  fill-opacity: var(--map-dim-opacity);
 }
 .md-root *,
 .md-root *::before {
@@ -244,6 +299,17 @@
 .md-menu button:hover {
   color: var(--rubric);
 }
+/* a quieter last option: rarely needed */
+.md-menu button.md-menu-quiet {
+  padding-top: 9px;
+  padding-bottom: 9px;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--faded);
+}
+.md-menu button.md-menu-quiet:hover {
+  color: var(--rubric);
+}
 
 /* prompt: the step of the round and what to do now */
 .md-prompt {
@@ -263,7 +329,7 @@
   font: 700 18px/1.2 var(--display);
 }
 .md-prompt:not(.md-prompt-me) p {
-  color: #46361f;
+  color: var(--ink-soft);
 }
 .md-steps {
   display: flex;
@@ -275,8 +341,8 @@
 }
 .md-steps li {
   padding: 1px 8px 2px;
-  border: 1px solid #46361f99;
-  color: #46361f;
+  border: 1px solid color-mix(in srgb, var(--ink-soft) 60%, transparent);
+  color: var(--ink-soft);
   font: 600 12.5px var(--book);
 }
 .md-steps .md-step-on {
@@ -302,6 +368,10 @@
   height: 100%;
   overflow: hidden;
   touch-action: none;
+  /* A finger that rests a moment before it drags must not start a text selection or the iPhone's callout. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 .md-map svg {
   position: absolute;
@@ -337,6 +407,39 @@
 .md-t-water,
 .md-t-bridge {
   fill: #cdbd88;
+}
+.md-t-forest {
+  fill: #96a171;
+}
+.md-t-village,
+.md-t-town {
+  fill: #cbc19b;
+}
+.md-t-orchard {
+  fill: #cbc893;
+}
+.md-t-farm {
+  fill: #cabe91;
+}
+.md-t-grain {
+  fill: #d5c28a;
+}
+/* A road: a worn sandy track over the ground, under the houses and trees, soft at its edges. */
+.md-road,
+.md-road-edge {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.md-road-edge {
+  stroke: #a8915f;
+  stroke-opacity: 0.2;
+  stroke-width: 6.5;
+}
+.md-road {
+  stroke: #c9b484;
+  stroke-opacity: 0.7;
+  stroke-width: 3.4;
 }
 .md-art {
   /* stroke-opacity, not opacity: a group opacity costs an extra drawing pass per tile */
@@ -561,14 +664,14 @@
   height: 38px;
   padding-bottom: 3px;
   clip-path: polygon(50% 0, 100% 42%, 50% 100%, 0 42%);
-  background: #c4b089;
+  background: var(--plate);
   color: var(--ink);
   font-style: normal;
   font-size: 15px;
   font-weight: 800;
 }
 .md-die-rolling {
-  background: #fbf5e3;
+  background: var(--die-rolling);
   animation: md-tumble 0.35s linear infinite;
 }
 .md-die-hit {
@@ -696,7 +799,7 @@
   border: 1px solid var(--ink);
   border-top: 5px solid var(--side);
   border-radius: 0;
-  background: #f6edd2;
+  background: var(--card);
   box-shadow: 0 2px 6px #1a120a66;
   transition: transform 0.12s, box-shadow 0.12s;
 }
@@ -704,10 +807,10 @@
   color: var(--ink);
 }
 .md-role-command {
-  background: #efdfb2;
+  background: var(--card-command);
 }
 .md-role-dead {
-  background: #cdbf9f;
+  background: var(--card-dead);
   border-style: dashed;
   border-top-style: solid;
 }
@@ -771,6 +874,16 @@
   right: 0;
   bottom: 0;
   transform: translateY(105%);
+  /* Never taller than the battlefield (on a small screen, with the tutorial open, it is short): the panel scrolls instead. */
+  max-height: calc(100% - 60px);
+  display: flex;
+  flex-direction: column;
+}
+.md-slide-bottom > .md-panel {
+  flex: 0 1 auto;
+  min-height: 0;
+  width: 100%;
+  box-sizing: border-box;
 }
 .md-slide-open {
   transform: none;
@@ -836,7 +949,7 @@
 .md-pinned {
   padding: 0 7px;
   background: #e8c548;
-  color: var(--ink);
+  color: #241a10;
   font-size: 12px;
   font-weight: 700;
 }
@@ -1504,6 +1617,25 @@
 .md-coach em {
   margin-right: auto;
 }
+/* a short screen (a small phone, or a phone browser with its bars): a tighter coach, so its buttons stay in view */
+@media (max-height: 720px) {
+  .md-coach {
+    padding: 6px 12px;
+    max-height: 38vh;
+  }
+  .md-coach header {
+    font-size: 12px;
+  }
+  .md-coach h3 {
+    margin: 1px 0 3px;
+    font-size: 18px;
+  }
+  .md-coach p {
+    margin-bottom: 6px;
+    line-height: 1.35;
+    font-size: 14px;
+  }
+}
 /* while a card's actions are open, the coach shrinks to keep the map visible */
 .md-coach-compact {
   padding: 6px 14px;
@@ -1523,6 +1655,116 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+/* the coach's words and its picture: the picture beside the words where there is room, below them on a phone */
+.md-coach-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 20px;
+}
+.md-coach-body > p {
+  flex: 1 1 300px;
+}
+.md-coach-fig {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin: 0 0 8px;
+}
+.md-coach-body > .md-lesson {
+  flex: 0 1 auto;
+}
+.md-fig-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13.5px;
+  font-style: italic;
+}
+.md-fig-lines {
+  display: grid;
+  gap: 8px;
+  font-size: 13.5px;
+  font-style: italic;
+}
+.md-coach-token {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.md-coach-token .md-fig-label {
+  font-size: 12.5px;
+}
+.md-coach-compact .md-coach-fig {
+  display: none;
+}
+/* icons in the coach's words: small versions of the shapes on the map and in the action panel */
+.md-ico {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 1px;
+  line-height: 1;
+  vertical-align: -0.3em;
+}
+.md-ico .md-shieldbox {
+  width: 18px;
+  height: 21px;
+  margin: 0;
+  padding-bottom: 3px;
+  font-size: 11.5px;
+}
+.md-ico .md-hexbox {
+  width: 18px;
+  height: 20px;
+  font-size: 11.5px;
+}
+.md-ico .md-needbox {
+  width: 28px;
+  height: 22px;
+  font-size: 11.5px;
+}
+.md-ico .md-initbox {
+  min-width: 19px;
+  height: 19px;
+  padding: 0 3px;
+  font-size: 12.5px;
+}
+.md-ico .md-die {
+  width: 20px;
+  height: 23px;
+  padding-bottom: 2px;
+  font-size: 11px;
+  animation: none;
+}
+.md-ico .md-actchip {
+  padding: 1px 5px;
+  font-size: 12px;
+  background: var(--tan);
+}
+.md-ico-glyph {
+  display: inline-flex;
+}
+.md-ico-lead {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--paper);
+  border-radius: 50%;
+  color: #fff;
+}
+.md-whiteshield path {
+  fill: #f6efd9;
+  stroke: #2b1f12;
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}
+.md-whiteshield text {
+  font: 700 11.5px var(--book);
+  fill: #2b1f12;
 }
 
 /* ---------- narrow screens */
@@ -1694,6 +1936,25 @@
 .md-modal h3 {
   margin-top: 12px;
 }
+/* What's new: one section per release */
+.md-news h3 {
+  margin: 4px 0 6px;
+}
+.md-news + .md-news h3 {
+  margin-top: 16px;
+}
+.md-news h3 small {
+  margin-left: 6px;
+  font: italic 400 13px var(--book);
+  color: var(--faded);
+}
+.md-news ul {
+  margin: 0;
+  padding-left: 20px;
+}
+.md-news li + li {
+  margin-top: 6px;
+}
 
 /* clocks in the prompt bar */
 .md-prompt {
@@ -1720,7 +1981,7 @@
 }
 @keyframes md-clock-pulse {
   to {
-    background: #f3c9b8;
+    background: color-mix(in srgb, var(--rubric) 25%, transparent);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1793,7 +2054,7 @@
   color: var(--vellum) !important;
 }
 .md-tab-on span {
-  color: #e6d6adcc;
+  color: color-mix(in srgb, var(--vellum) 80%, transparent);
 }
 .md-tab:disabled {
   opacity: 0.55;
@@ -2113,14 +2374,14 @@ a.md-btn {
   margin: 0;
   padding: 8px 24px 9px;
   border: 0;
-  background: rgba(95, 71, 48, 0.16);
+  background: color-mix(in srgb, var(--bark) 16%, transparent);
   color: var(--ink);
   font: 20px var(--book);
   text-decoration: none;
   clip-path: var(--banner);
 }
 .md-root .md-setup .md-invite-acts .md-btn:not(.md-primary):hover {
-  background: rgba(95, 71, 48, 0.26);
+  background: color-mix(in srgb, var(--bark) 26%, transparent);
 }
 .md-root .md-setup .md-invite-acts .md-primary {
   background: var(--bark);
@@ -2197,12 +2458,12 @@ a.md-btn {
   font: 700 38px/1 var(--display);
   letter-spacing: 0.02em;
   clip-path: var(--banner);
-  box-shadow: inset 0 0 0 2px #e6d6ad55;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--vellum) 33%, transparent);
 }
 .md-round-banner span {
   max-width: min(84vw, 420px);
   padding: 4px 14px 5px;
-  background: #241a10cc;
+  background: color-mix(in srgb, var(--ink) 80%, transparent);
   color: var(--vellum);
   font: italic 15px/1.3 var(--book);
   clip-path: var(--banner);
@@ -2353,7 +2614,7 @@ a.md-btn {
   min-width: 0;
   padding: 0;
   border: 0;
-  background: #d9c48f;
+  background: var(--plate-hex);
   clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
 }
 .md-guide-card {
@@ -2365,7 +2626,7 @@ a.md-btn {
   padding: 2px 3px;
   border: 1px solid var(--ink);
   border-top: 4px solid #3d6fb6;
-  background: #f6edd2;
+  background: var(--card);
   font: 700 12px var(--book);
 }
 .md-guide-score {
@@ -2373,7 +2634,7 @@ a.md-btn {
   align-items: center;
   gap: 3px;
   font: 700 17px var(--book);
-  color: #2a5390;
+  color: var(--side-ink-0);
 }
 .md-guide-init {
   display: inline-grid;
@@ -2554,7 +2815,7 @@ a.md-btn {
   margin: 0;
 }
 .md-coverbox {
-  background: #b9a26c;
+  background: var(--plate-cover);
   color: var(--ink);
 }
 .md-hexbox,
@@ -2675,6 +2936,54 @@ a.md-btn {
 .md-chance td {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+
+/* each battlefield's starting forces: deck and reserve per card */
+.md-forces-start {
+  max-width: 560px;
+}
+.md-forces-start tbody th {
+  text-align: left;
+  white-space: normal;
+}
+.md-forces-start tbody th small {
+  display: block;
+  font: italic 400 12px var(--book);
+  color: var(--faded);
+}
+.md-forces-start .md-zero {
+  font-weight: 400;
+  color: var(--faded);
+}
+.md-forces-start .md-total th,
+.md-forces-start .md-total td {
+  border-top: 2px solid var(--ink);
+}
+.md-rules .md-field-facts {
+  margin: 4px 0 6px;
+  padding-left: 0;
+  list-style: none;
+  font-size: 14.5px;
+}
+.md-rules .md-field-facts li {
+  margin: 3px 0;
+}
+
+/* hill cover: the two sums side by side where they fit */
+.md-rules .md-hill-sums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.md-rules .md-hill-sums li {
+  margin: 0;
+}
+.md-hill-sums b {
+  display: block;
+  margin-bottom: 2px;
 }
 
 /* every card and its actions */
@@ -2866,8 +3175,24 @@ a.md-btn {
   border-radius: 8px;
   box-shadow: 0 0 0 2px var(--vellum);
 }
-.md-spot-round {
-  border-radius: 50%;
+/* a hex of the map: outlined just inside the tile, a pale edge outside the outline */
+.md-spot-hex,
+.md-spot-halo {
+  fill: none;
+  stroke-linejoin: round;
+}
+.md-spot-hex {
+  stroke: var(--rubric);
+  stroke-width: 3;
+}
+.md-spot-halo {
+  stroke: var(--vellum);
+  stroke-width: 2;
+}
+.md-spot-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: md-spot-pulse 1.5s ease-out infinite;
 }
 .md-spot-ring::after {
   content: "";
@@ -2888,7 +3213,8 @@ a.md-btn {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .md-spot-ring::after {
+  .md-spot-ring::after,
+  .md-spot-pulse {
     animation: none;
     opacity: 0;
   }
@@ -2942,4 +3268,17 @@ a.md-btn {
     gap: 10px;
     padding: 12px 12px 14px;
   }
+}
+
+/* a battlefield that is new and still being balanced */
+.md-beta {
+  display: inline-block;
+  padding: 0 6px;
+  margin-right: 4px;
+  border: 1px solid var(--rubric);
+  color: var(--rubric);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  vertical-align: 1px;
 }

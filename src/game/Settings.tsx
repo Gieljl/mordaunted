@@ -3,6 +3,7 @@
 // battle; the guide also appears in the rulebook.
 
 import * as React from "react";
+import { ThemeChoice, setThemeChoice, useThemeChoice } from "./theme";
 import { SIDES } from "./engine/data";
 import { AnalyseIcon, ChatIcon, FactionMark, LogIcon, PennantIcon } from "./Glyph";
 import { playSfx, setSoundSettings, unlockAudio, useSoundSettings } from "./audio";
@@ -17,11 +18,11 @@ export const BookIcon = ({ size = 20 }: { size?: number }) => (
   </svg>
 );
 
-/** A cog wheel: the settings. */
+/** A cog wheel: the settings. Eight even teeth around a hub. */
 export const GearIcon = ({ size = 20 }: { size?: number }) => (
   <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
-    <path d="M10.3 2.8h3.4l.5 2.6 1.6.9 2.5-.9 1.7 2.9-2 1.8v1.8l2 1.8-1.7 2.9-2.5-.9-1.6.9-.5 2.6h-3.4l-.5-2.6-1.6-.9-2.5.9-1.7-2.9 2-1.8v-1.8l-2-1.8 1.7-2.9 2.5.9 1.6-.9z" />
-    <circle cx="12" cy="12" r="3" />
+    <path d="M10 4.77 10.46 1.82A10.3 10.3 0 0 1 13.54 1.82L14 4.77A7.5 7.5 0 0 1 15.7 5.47L18.11 3.71A10.3 10.3 0 0 1 20.29 5.89L18.53 8.3A7.5 7.5 0 0 1 19.23 10L22.18 10.46A10.3 10.3 0 0 1 22.18 13.54L19.23 14A7.5 7.5 0 0 1 18.53 15.7L20.29 18.11A10.3 10.3 0 0 1 18.11 20.29L15.7 18.53A7.5 7.5 0 0 1 14 19.23L13.54 22.18A10.3 10.3 0 0 1 10.46 22.18L10 19.23A7.5 7.5 0 0 1 8.3 18.53L5.89 20.29A10.3 10.3 0 0 1 3.71 18.11L5.47 15.7A7.5 7.5 0 0 1 4.77 14L1.82 13.54A10.3 10.3 0 0 1 1.82 10.46L4.77 10A7.5 7.5 0 0 1 5.47 8.3L3.71 5.89A10.3 10.3 0 0 1 5.89 3.71L8.3 5.47A7.5 7.5 0 0 1 10 4.77Z" />
+    <circle cx="12" cy="12" r="3.2" />
   </svg>
 );
 
@@ -33,7 +34,7 @@ const SpeakerIcon = ({ off }: { off?: boolean }) => (
   </svg>
 );
 
-function OnOff({ label, on, set }: { label: string; on: boolean; set: (on: boolean) => void }) {
+export function OnOff({ label, on, set }: { label: string; on: boolean; set: (on: boolean) => void }) {
   return (
     <div className="md-seg md-seg-sm" role="group" aria-label={label}>
       <button aria-pressed={on} className={on ? "md-seg-on" : undefined} onClick={() => set(true)}>
@@ -57,8 +58,30 @@ function Volume({ label, value, disabled, set }: { label: string; value: number;
 }
 
 /** The settings: player view, music and sound effects. */
-export function SettingsPanel({ view, setView, onGuide }: { view: View; setView: (v: View) => void; onGuide?: () => void }) {
+export function SettingsPanel({
+  view,
+  setView,
+  onGuide,
+  onNews,
+  held,
+  online,
+}: {
+  view: View;
+  setView: (v: View) => void;
+  onGuide?: () => void;
+  /** Shows the latest release notes. */
+  onNews?: () => void;
+  held?: boolean;
+  /** Online play on this device: name, notifications, links and backup. */
+  online?: React.ReactNode;
+}) {
   const s = useSoundSettings();
+  const theme = useThemeChoice();
+  const themes: [ThemeChoice, string][] = [
+    ["light", "Light"],
+    ["dark", "Dark"],
+    ["device", "Device"],
+  ];
   return (
     <div className="md-settings">
       <section>
@@ -75,6 +98,22 @@ export function SettingsPanel({ view, setView, onGuide }: { view: View; setView:
           {view === "beginner"
             ? "Beginner: cards list their actions, every action explains itself, and the map buttons carry their names."
             : "Advanced: short labels and more room for the map. The i button on a card explains it in full."}
+        </p>
+        {held && view === "beginner" && (
+          <p className="md-muted md-note">On this small screen the tutorial uses the advanced view, to leave room for the map. Your choice returns when the tutorial ends.</p>
+        )}
+      </section>
+      <section>
+        <h3>Appearance</h3>
+        <div className="md-seg" role="group" aria-label="Appearance">
+          {themes.map(([t, label]) => (
+            <button key={t} aria-pressed={theme === t} className={theme === t ? "md-seg-on" : undefined} onClick={() => setThemeChoice(t)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <p className="md-muted md-note">
+          {theme === "device" ? "Light or dark, as your device is set." : theme === "dark" ? "Dark: easy on the eyes at night." : "Light: the parchment page."}
         </p>
       </section>
       <section>
@@ -114,12 +153,22 @@ export function SettingsPanel({ view, setView, onGuide }: { view: View; setView:
         />
         <p className="md-muted md-note">The music plays during a battle. Your phone's silent switch and volume buttons work as usual.</p>
       </section>
+      {online}
       {onGuide && (
         <section>
           <h3>Buttons</h3>
           <p className="md-muted">What every button on the battle screen does.</p>
           <button className="md-btn" onClick={onGuide}>
             Show the button guide
+          </button>
+        </section>
+      )}
+      {onNews && (
+        <section>
+          <h3>What's new</h3>
+          <p className="md-muted">The latest new battlefields, rules and features.</p>
+          <button className="md-btn" onClick={onNews}>
+            Show what's new
           </button>
         </section>
       )}
@@ -146,7 +195,7 @@ export function ButtonGuide() {
   return (
     <ul className="md-guide">
       <Row icon={<span className="md-guide-plate">☰</span>} name="Menu.">
-        Back to the homepage, a new battle and feedback; online also notifications, your other battles and resigning.
+        Back to the homepage, Rulebook, Settings, feedback and ending this battle; online also all your battles, the links for this battle and resigning.
       </Row>
       <Row
         icon={
@@ -173,13 +222,13 @@ export function ButtonGuide() {
           <span className="md-guide-round">
             R2
             <small>
-              <PennantIcon size={9} /> 4/6
+              <PennantIcon size={9} /> 10
             </small>
           </span>
         }
         name="Round and goal."
       >
-        The round, and how many victory points win the battle (4 of the 6 on the map).
+        The round, and the goal: control this many victory points and you win at once.
       </Row>
       <Row icon={<span className="md-guide-plate"><BookIcon size={17} /></span>} name="Rulebook.">
         All the rules, starting with the rules in brief.

@@ -4,8 +4,10 @@
 // switch. The battle itself is played on the normal game screen.
 
 import * as React from "react";
-import { SIDES, Side, getScenario, totalVp } from "./engine/data";
+import { sideInk } from "./theme";
+import { SIDES, Side, getScenario, missionText } from "./engine/data";
 import { ChatIcon, ClockIcon, MordauntedLogo } from "./Glyph";
+import { OnOff } from "./Settings";
 import {
   CLOCKS,
   Clock,
@@ -13,8 +15,16 @@ import {
   MatchView,
   OnlineEntry,
   OnlineError,
+  api,
   enablePush,
   inviteUrl,
+  backupUrl,
+  restoreSeats,
+  devicePushOn,
+  disableDevicePush,
+  enableDevicePush,
+  listGames,
+  Seat,
   isIos,
   isStandalone,
   parseLink,
@@ -62,8 +72,91 @@ function useCopy(text: string | null) {
   return { copied, copy, fieldRef };
 }
 
+/** Share a link through the system share sheet where there is one, else copy it. */
+function useShare(text: string, url: string | null, copy: () => Promise<void>) {
+  // The link goes inside the text, not in a separate url field: many apps (WhatsApp,
+  // Messages, mail) keep only the text of a share and silently drop the url.
+  const shareData = url ? { title: "Mordaunted", text: `${text}\n${url}` } : null;
+  // The share sheet only where the browser has one (phones, Safari, Chrome on Windows and macOS).
+  const canShare = !!shareData && typeof navigator.share === "function" && (!navigator.canShare || navigator.canShare(shareData));
+  const share = async () => {
+    if (!shareData) return;
+    try {
+      await navigator.share(shareData);
+    } catch (e) {
+      // Closing the share sheet is not an error; anything else: copy instead.
+      if ((e as Error)?.name !== "AbortError") await copy();
+    }
+  };
+  return { canShare, share };
+}
+
+/**
+ * Let the opponent back into their seat, when they lost it with their phone or by reinstalling the app:
+ * a one-time link to their side of this battle. Their old link stops working once it is used.
+ */
+export function ReopenSeat({ entry, view }: { entry: OnlineEntry; view: MatchView }) {
+  const [url, setUrl] = React.useState<string | null>(null);
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const { copied, copy, fieldRef } = useCopy(url);
+  const foeSide = (1 - view.side) as Side;
+  const foe = view.names?.[foeSide] ?? null;
+  const sc = getScenario(view.scenarioId);
+  const me = view.names?.[view.side];
+  const { canShare, share } = useShare(`${me ?? "Your opponent"} opened your seat again in our battle of Mordaunted on ${sc.name}. This link brings you back:`, url, copy);
+  const make = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const { invite } = await api.reopen(entry);
+      setUrl(inviteUrl(entry.id, invite));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <p>
+        Did {foe ? <b>{foe}</b> : "your opponent"} lose this battle, for example with a new phone or by reinstalling the app? Make a link that brings them back to their seat, the{" "}
+        <b style={{ color: sideInk(foeSide) }}>{SIDES[foeSide].full}</b>, with everything as it is now.
+      </p>
+      <p className="md-warn">Whoever opens this link plays the {SIDES[foeSide].name}. Send it only to {foe ?? "your opponent"}. It works once, and their old link stops working when it is used.</p>
+      {url ? (
+        <>
+          <input ref={fieldRef} className="md-invite" readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label="Link back to their seat" />
+          <div className="md-invite-acts">
+            {canShare && (
+              <button className="md-btn md-primary" onClick={share}>
+                Share the link
+              </button>
+            )}
+            <button className={canShare ? "md-btn" : "md-btn md-primary"} onClick={copy}>
+              {copied === "ok" ? "Link copied ✓" : "Copy link"}
+            </button>
+          </div>
+          {copied === "manual" && <p className="md-muted md-note">Copying is not allowed here: the link above is selected, copy it with Ctrl+C or ⌘C.</p>}
+          <p className="md-muted md-note">A new link replaces this one.</p>
+        </>
+      ) : (
+        <div className="md-row md-row-start">
+          <button className="md-btn md-primary" disabled={busy} onClick={() => void make()}>
+            {busy ? "Making the link…" : "Make a link for them"}
+          </button>
+        </div>
+      )}
+      {error && <p className="md-error">{error}</p>}
+    </>
+  );
+}
+
 /** The name this player goes by online: stored on the device, shown to opponents. */
-export function NameField({ name, setName }: { name: string; setName: (n: string) => void }) {
+export function NameField({ name, setName, once }: { name: string; setName: (n: string) => void; once?: boolean }) {
+  // Outside Settings the field only asks for a name not given yet; the name itself lives in Settings.
+  const [ask] = React.useState(() => !once || !name.trim());
+  if (!ask) return <p className="md-muted md-note">You play as <b>{name}</b>. Change your name in Settings.</p>;
   return (
     <label className="md-name">
       <span>Your name</span>
@@ -98,7 +191,7 @@ export function OnlineOptions({
 }) {
   return (
     <>
-      <NameField name={name} setName={setName} />
+      <NameField name={name} setName={setName} once />
       <h3>Time per turn</h3>
       <div className="md-choices">
         {(Object.keys(CLOCKS) as Clock[]).map((c) => (
@@ -193,20 +286,7 @@ export function Lobby({ entry, view, onView, onLeave }: { entry: OnlineEntry; vi
   const sc = getScenario(view.scenarioId);
   const me = view.names?.[view.side];
   const text = `${me ? `${me} invites you` : "Join me"} for a battle of Mordaunted on ${sc.name} (${CLOCKS[view.clock].name}). You lead the ${SIDES[(1 - view.side) as Side].name}.`;
-  // The link goes inside the text, not in a separate url field: many apps (WhatsApp,
-  // Messages, mail) keep only the text of a share and silently drop the url.
-  const shareData = url ? { title: "Mordaunted", text: `${text}\n${url}` } : null;
-  // The share sheet only where the browser has one (phones, Safari, Chrome on Windows and macOS).
-  const canShare = !!shareData && typeof navigator.share === "function" && (!navigator.canShare || navigator.canShare(shareData));
-  const share = async () => {
-    if (!shareData) return;
-    try {
-      await navigator.share(shareData);
-    } catch (e) {
-      // Closing the share sheet is not an error; anything else: copy instead.
-      if ((e as Error)?.name !== "AbortError") await copy();
-    }
-  };
+  const { canShare, share } = useShare(text, url, copy);
   return (
     <div className="md-setup">
       <div className="md-setup-card">
@@ -215,7 +295,7 @@ export function Lobby({ entry, view, onView, onLeave }: { entry: OnlineEntry; vi
         </h1>
         <p className="md-tagline">Waiting for your opponent…</p>
         <p>
-          {sc.name} · {CLOCKS[view.clock].name} · you lead the <b style={{ color: SIDES[view.side].ink }}>{SIDES[view.side].full}</b>.
+          {sc.name} · {CLOCKS[view.clock].name} · you lead the <b style={{ color: sideInk(view.side) }}>{SIDES[view.side].full}</b>.
         </p>
         <p className="md-muted md-note">
           Send this link to your opponent. The battle starts as soon as they accept it, and the clock starts with it. The link works once. Meanwhile you can go back to the menu and start or play other battles: this one stays in your list.
@@ -258,7 +338,7 @@ function AppHint({ url }: { url: string }) {
   return (
     <div className="md-hint">
       <p>
-        <b>Rather play in the Mordaunted app?</b> Links open in the browser, not in the app. Copy this invite, open the app and paste it under <i>Online → Join a battle</i>.
+        <b>Rather play in the Mordaunted app?</b> Links open in the browser, not in the app. Copy this invite, open the app and tap <i>Open a link</i>.
         {isIos() && " On iPhone and iPad, notifications only come to the app on your Home Screen."}
       </p>
       <div className="md-invite-acts">
@@ -287,7 +367,7 @@ export function JoinScreen({
   onAccept,
   onCancel,
 }: {
-  preview: { scenarioId: string; clock: Clock; side: Side; host: string | null } | null;
+  preview: { scenarioId: string; clock: Clock; side: Side; host: string | null; rejoin?: boolean } | null;
   /** The invite link itself, to copy it into the installed app. */
   link: string | null;
   error: string | null;
@@ -304,19 +384,26 @@ export function JoinScreen({
         <h1>
           <MordauntedLogo size={44} /> Mordaunted
         </h1>
-        <p className="md-tagline">You are called to battle</p>
+        <p className="md-tagline">{preview?.rejoin ? "Back to your battle" : "You are called to battle"}</p>
         {preview && sc ? (
           <>
-            <p>
-              {preview.host ? <b>{preview.host}</b> : "Your opponent"} invites you to fight on <b>{sc.name}</b>. You lead the{" "}
-              <b style={{ color: SIDES[preview.side].ink }}>{SIDES[preview.side].full}</b>.
-            </p>
-            <NameField name={name} setName={setName} />
+            {preview.rejoin ? (
+              <p>
+                {preview.host ? <b>{preview.host}</b> : "Your opponent"} opened your seat again in your battle on <b>{sc.name}</b>. You lead the{" "}
+                <b style={{ color: sideInk(preview.side) }}>{SIDES[preview.side].full}</b>, and everything is as you left it.
+              </p>
+            ) : (
+              <p>
+                {preview.host ? <b>{preview.host}</b> : "Your opponent"} invites you to fight on <b>{sc.name}</b>. You lead the{" "}
+                <b style={{ color: sideInk(preview.side) }}>{SIDES[preview.side].full}</b>.
+              </p>
+            )}
+            <NameField name={name} setName={setName} once />
             <p className="md-muted md-note">
-              {CLOCKS[preview.clock].name}: {CLOCKS[preview.clock].text} Control {sc.target} of {totalVp(sc)} VP to win.
+              {CLOCKS[preview.clock].name}: {CLOCKS[preview.clock].text} {missionText(sc)}
             </p>
             <button className="md-btn md-primary md-block" disabled={busy} onClick={onAccept}>
-              {busy ? "Joining…" : "Accept and play"}
+              {busy ? "Joining…" : preview.rejoin ? "Take my seat back" : "Accept and play"}
             </button>
             {link && !isStandalone() && <AppHint url={link} />}
           </>
@@ -337,7 +424,7 @@ export function JoinScreen({
  * the browser, never in the installed app, so this is the way into the app.
  * It takes a seat link too (see SeatLink).
  */
-export function JoinBox({ onLink }: { onLink: (code: LinkCode) => void }) {
+export function JoinBox({ onLink, title = "Open a link" }: { onLink: (code: LinkCode) => void; title?: string | null }) {
   const [text, setText] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
   const fieldRef = React.useRef<HTMLInputElement>(null);
@@ -348,7 +435,7 @@ export function JoinBox({ onLink }: { onLink: (code: LinkCode) => void }) {
       setError(null);
       onLink(code);
     } else {
-      setError(value.trim() ? "That is not a Mordaunted invite link. Copy the whole link from the message and paste it here." : "Paste the invite link first.");
+      setError(value.trim() ? "That is not a Mordaunted link. Copy the whole link from the message and paste it here." : "Paste the link first.");
     }
   };
   const paste = async () => {
@@ -362,7 +449,7 @@ export function JoinBox({ onLink }: { onLink: (code: LinkCode) => void }) {
     }
     // Whatever else is on the clipboard stays private: only an invite goes in the field.
     if (!parseLink(clip)) {
-      setError("There is no invite link on the clipboard. Copy the link from the message first.");
+      setError("There is no Mordaunted link on the clipboard. Copy the link from the message first.");
       return;
     }
     setText(clip.trim());
@@ -370,8 +457,8 @@ export function JoinBox({ onLink }: { onLink: (code: LinkCode) => void }) {
   };
   return (
     <div className="md-join">
-      <h3>Join a battle</h3>
-      {isStandalone() && <p className="md-muted md-note">Links you tap open in your browser, not in this app. To play here, copy the invite link from the message and paste it below.</p>}
+      {title && <h3>{title}</h3>}
+      {isStandalone() && <p className="md-muted md-note">Links you tap open in your browser, not in this app. To play here, copy the link from the message and paste it below.</p>}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -393,8 +480,8 @@ export function JoinBox({ onLink }: { onLink: (code: LinkCode) => void }) {
             setText(pasted.trim());
             go(pasted);
           }}
-          placeholder="Paste the invite link"
-          aria-label="Invite link"
+          placeholder="Paste an invite, seat or backup link"
+          aria-label="Link to open"
           autoComplete="off"
           autoCapitalize="off"
           autoCorrect="off"
@@ -408,7 +495,7 @@ export function JoinBox({ onLink }: { onLink: (code: LinkCode) => void }) {
             </button>
           )}
           <button type="submit" className="md-btn md-primary">
-            Join
+            Open
           </button>
         </div>
       </form>
@@ -428,7 +515,7 @@ export function SeatLink({ entry, waiting }: { entry: OnlineEntry; waiting?: boo
     <>
       <p>
         {isStandalone() ? "To go on with this battle on another phone, tablet or computer" : "To go on with this battle in the Mordaunted app, or on another phone, tablet or computer"},
-        copy this link and paste it there under <i>Online → Join a battle</i>. On a computer you can also open it in the browser. The battle stays here too.
+        copy this link and open it there with <i>Open a link</i> (on the Online tab, or in Settings). On a computer you can also open it in the browser. The battle stays here too.
       </p>
       <input ref={fieldRef} className="md-invite" readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label="Link to your seat in this battle" />
       <div className="md-row md-row-start">
@@ -468,7 +555,7 @@ export function SeatScreen({
         {view && sc ? (
           <>
             <p>
-              Your battle {foe ? <>against <b>{foe}</b> </> : ""}on <b>{sc.name}</b>, where you lead the <b style={{ color: SIDES[view.side].ink }}>{SIDES[view.side].full}</b>
+              Your battle {foe ? <>against <b>{foe}</b> </> : ""}on <b>{sc.name}</b>, where you lead the <b style={{ color: sideInk(view.side) }}>{SIDES[view.side].full}</b>
               {view.status === "over" ? ". It is over." : view.status === "waiting" ? ". It still waits for your opponent to accept the invite." : "."}
             </p>
             <p className="md-muted md-note">The battle stays on your other device too: play it on whichever you like. Turn on notifications on each device where you want them.</p>
@@ -562,5 +649,184 @@ export function OnlineList({
         })}
       </ul>
     </>
+  );
+}
+
+/** A backup link was opened: bring its battles to this device. */
+export function BackupScreen({ seats, onDone, onCancel }: { seats: Seat[]; onDone: () => void; onCancel: () => void }) {
+  const [busy, setBusy] = React.useState(false);
+  const [result, setResult] = React.useState<{ added: number; failed: number } | null>(null);
+  const n = seats.length;
+  const restore = async () => {
+    setBusy(true);
+    setResult(await restoreSeats(seats));
+    setBusy(false);
+  };
+  return (
+    <div className="md-setup">
+      <div className="md-setup-card">
+        <h1>
+          <MordauntedLogo size={44} /> Mordaunted
+        </h1>
+        <p className="md-tagline">Your battles, on this device</p>
+        {result ? (
+          <>
+            <p>
+              {result.added ? `${result.added} battle${result.added === 1 ? " is" : "s are"} on this device now.` : "No battle could be added."}
+              {result.failed > 0 && ` ${result.failed} could not be found: ${result.failed === 1 ? "it has" : "they have"} ended long ago, or the seat was taken over on another device.`}
+            </p>
+            <p className="md-muted md-note">Turn on notifications in Settings to hear when it is your move.</p>
+            <button className="md-btn md-primary md-block" onClick={onDone}>
+              To my battles
+            </button>
+          </>
+        ) : (
+          <>
+            <p>
+              This backup holds {n} online battle{n === 1 ? "" : "s"}. Add {n === 1 ? "it" : "them"} to this device and play on where you left off.
+            </p>
+            <p className="md-muted md-note">Battles that are already here keep going. They stay on your other devices too.</p>
+            <button className="md-btn md-primary md-block" disabled={busy} onClick={() => void restore()}>
+              {busy ? "Adding…" : `Add ${n === 1 ? "this battle" : `these ${n} battles`}`}
+            </button>
+            <button className="md-btn md-block" onClick={onCancel}>
+              Not now
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Settings → Notifications on this device: one switch for every battle. */
+function DevicePush() {
+  const support = pushSupport();
+  const [on, setOn] = React.useState<boolean | null>(null);
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    let live = true;
+    devicePushOn().then((v) => live && setOn(v), () => live && setOn(false));
+    return () => {
+      live = false;
+    };
+  }, []);
+  const toggle = async (want: boolean) => {
+    if (busy || want === on) return;
+    setBusy(true);
+    setError(null);
+    try {
+      if (want) await enableDevicePush();
+      else await disableDevicePush();
+      setOn(want);
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <div className="md-setting-row">
+        <span>Notifications on this device</span>
+        {support === "ok" && on !== null && <OnOff label="Notifications on this device" on={on} set={(v) => void toggle(v)} />}
+      </div>
+      <p className="md-muted md-note">
+        {support === "install"
+          ? "On iPhone and iPad, notifications only come to the Mordaunted app on your Home Screen. Add it with Share → Add to Home Screen and turn them on there."
+          : support === "unsupported"
+            ? "This browser cannot show notifications."
+            : support === "denied"
+              ? "Notifications are blocked for this site. Allow them in your browser settings."
+              : "A notification tells you when it is your move in any of your battles. Turn them off for one battle in its chat."}
+      </p>
+      {error && <p className="md-error">{error}</p>}
+    </>
+  );
+}
+
+/** Settings → Back up your battles: one link with every battle on this device. */
+function BackupLink() {
+  const [url, setUrl] = React.useState<string | null>(null);
+  const [count, setCount] = React.useState(0);
+  const { copied, copy, fieldRef } = useCopy(url);
+  const { canShare, share } = useShare("My Mordaunted battles: keep this link private.", url, copy);
+  const games = listGames().filter((e) => !e.gone);
+  if (!games.length) return <p className="md-muted md-note">No online battles on this device yet.</p>;
+  return (
+    <>
+      <p className="md-muted">
+        One link with all {games.length} of your online battles. Keep it in your notes: if you reinstall the app or get a new phone, open it with <i>Open a link</i> and every battle is back.
+      </p>
+      {url ? (
+        <>
+          <input ref={fieldRef} className="md-invite" readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label="Backup link" />
+          <div className="md-invite-acts">
+            {canShare && (
+              <button className="md-btn md-primary" onClick={share}>
+                Share
+              </button>
+            )}
+            <button className={canShare ? "md-btn" : "md-btn md-primary"} onClick={copy}>
+              {copied === "ok" ? "Link copied ✓" : "Copy link"}
+            </button>
+          </div>
+          {copied === "manual" && <p className="md-muted md-note">Copying is not allowed here: the link above is selected, copy it with Ctrl+C or ⌘C.</p>}
+          <p className="md-muted md-note">This link holds {count} battle{count === 1 ? "" : "s"}. Make a new one after you start more battles.</p>
+        </>
+      ) : (
+        <button
+          className="md-btn"
+          onClick={() => {
+            setUrl(backupUrl(games));
+            setCount(games.length);
+          }}
+        >
+          Make a backup link
+        </button>
+      )}
+      <p className="md-warn">Whoever has this link plays all your battles. Keep it to yourself.</p>
+    </>
+  );
+}
+
+/** Settings → Online: everything about online play on this device. */
+export function OnlineSettings({ name, setName, onLink }: { name: string; setName: (n: string) => void; onLink: (code: LinkCode) => void }) {
+  return (
+    <>
+      <section>
+        <h3>Online</h3>
+        <NameField name={name} setName={setName} />
+        <DevicePush />
+      </section>
+      <section>
+        <h3>Open a link</h3>
+        <p className="md-muted">An invite, your seat from another device, a link your opponent made to let you back in, or a backup.</p>
+        <JoinBox title={null} onLink={onLink} />
+      </section>
+      <section>
+        <h3>Back up your battles</h3>
+        <BackupLink />
+      </section>
+    </>
+  );
+}
+
+/** ☰ → Links for this battle: your own seat, and your opponent's. */
+export function BattleLinks({ entry, view }: { entry: OnlineEntry; view: MatchView }) {
+  return (
+    <div className="md-settings">
+      <section>
+        <h3>Your seat</h3>
+        <SeatLink entry={entry} waiting={view.status === "waiting"} />
+      </section>
+      {view.status === "playing" && (
+        <section>
+          <h3>Your opponent's seat</h3>
+          <ReopenSeat entry={entry} view={view} />
+        </section>
+      )}
+    </div>
   );
 }

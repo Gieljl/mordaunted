@@ -53,6 +53,11 @@ export interface Match {
   tokens: [string | null, string | null];
   /** Join key of the invite link, until the guest has used it. */
   invite: string | null;
+  /**
+   * While set, `invite` lets a player back into this side's seat (opened by the opponent for a player who lost
+   * their device or app): it replaces the side's token instead of starting the battle.
+   */
+  reopened?: Side | null;
   hostSide: Side;
   /** Per side: the name the player gave (no accounts: just how the opponent sees them). */
   names: [string | null, string | null];
@@ -191,12 +196,37 @@ export function sideOf(m: Match, token: string | null | undefined): Side {
 /** What the invite link shows before it is accepted. */
 export function invitePreview(m: Match, invite: string) {
   if (!m.invite || m.invite !== invite) throw new MatchError("This invite has already been used or is not valid.", 410);
+  const back = m.reopened ?? null;
+  if (back !== null) return { id: m.id, scenarioId: m.scenarioId, clock: m.clock, side: back, host: namesOf(m)[other(back)], rejoin: true };
   return { id: m.id, scenarioId: m.scenarioId, clock: m.clock, side: guestSide(m), host: namesOf(m)[m.hostSide] };
 }
 
-/** The guest accepts the invite: the match starts and the first clocks run. */
+/**
+ * A player opens the opponent's seat again, for an opponent who lost their device or app (and with it their
+ * token): a new one-time invite for that seat. Whoever accepts it plays that side; the old token stops working.
+ */
+export function reopenSeat(m: Match, by: Side, invite: string, now: number): string {
+  if (!m.startedAt || m.result) throw new MatchError("Only a battle in progress can be reopened.", 409);
+  m.invite = invite;
+  m.reopened = other(by);
+  m.updatedAt = now;
+  return invite;
+}
+
+/** The guest accepts the invite: the match starts and the first clocks run. A reopened seat just changes hands. */
 export function joinMatch(m: Match, invite: string, token: string, now: number, name?: string | null): Side {
   invitePreview(m, invite);
+  const back = m.reopened ?? null;
+  if (back !== null) {
+    m.tokens[back] = token;
+    // Notifications went to the lost device.
+    m.push[back] = [];
+    if (name) m.names = Object.assign(namesOf(m), { [back]: cleanName(name) }) as Match["names"];
+    m.invite = null;
+    m.reopened = null;
+    m.updatedAt = now;
+    return back;
+  }
   const side = guestSide(m);
   m.tokens[side] = token;
   m.names = namesOf(m);
@@ -325,7 +355,12 @@ export function historyOf(m: Match, side: Side): GameState[] | null {
   const steps: GameState[] = [];
   let s = newGame(m.scenarioId, m.seed);
   for (const action of m.actions) {
-    s = applyAction(s, action);
+    try {
+      s = applyAction(s, action);
+    } catch {
+      // A battle begun under older rules (other armour or cover) can part ways with them: show what still fits.
+      break;
+    }
     if (!s.events.length) continue;
     const v = viewFor(s, side);
     v.log = [];
@@ -384,6 +419,12 @@ export function addPush(m: Match, side: Side, sub: PushSub): void {
   const list = m.push[side].filter((p) => p.endpoint !== sub.endpoint);
   list.push({ endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } });
   m.push[side] = list.slice(-5);
+}
+
+/** One device stops notifications for its side of this battle. */
+export function dropPushFor(m: Match, side: Side, endpoint: string): void {
+  if (typeof endpoint !== "string") throw new MatchError("Not a valid push subscription.");
+  m.push[side] = m.push[side].filter((p) => p.endpoint !== endpoint);
 }
 
 export function dropPush(m: Match, endpoint: string): void {

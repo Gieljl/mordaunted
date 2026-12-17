@@ -1,6 +1,6 @@
 import * as React from "react";
 import "./home.css";
-import { SCENARIOS, SIDES, Side, UnitKind, lookName, totalVp } from "../game/engine/data";
+import { SCENARIOS, SIDES, Side, UnitKind, lookName, missionText } from "../game/engine/data";
 import type { CardType } from "../game/engine/data";
 import { Glyph, MordauntedLogo } from "../game/Glyph";
 
@@ -105,7 +105,7 @@ export function Home() {
         <h2>Fields of battle</h2>
         {SCENARIOS.map((s) => (
           <p key={s.id}>
-            <b>{s.name}.</b> {s.blurb} Hold {s.target} of its {totalVp(s)} victory points.
+            <b>{s.name}.</b> {s.blurb} {missionText(s)}
           </p>
         ))}
       </section>

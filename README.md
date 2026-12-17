@@ -12,6 +12,7 @@ Play it at **https://gieljl.github.io/mordaunted/**.
 | `play/index.html`, `src/game/` | The game: React UI, map and tutorial |
 | `src/game/engine/` | Rules engine (pure reducer, seeded RNG), card data, faction themes and the computer opponent |
 | `src/game/online.ts`, `src/game/OnlineScreens.tsx` | Online play in the app: invites, live link, clocks, push notifications |
+| `src/game/news.ts` | What's new: release notes, shown once to returning players after an update |
 | `public/sw.js`, `public/manifest.webmanifest` | Service worker that shows notifications; web app manifest (Add to Home Screen) |
 | `server/` | Online server: a Cloudflare Worker with one Durable Object per match |
 
@@ -64,3 +65,5 @@ Then start the app against it: `VITE_ONLINE_SERVER=http://127.0.0.1:8787 yarn de
 ## Deployment
 
 `.github/workflows/deploy.yml` runs the tests on pull requests. Every push to `main` builds the site and deploys it to GitHub Pages. The build takes its base path from the Pages settings, so a custom domain works without changes.
+
+For news worth telling players (a new battlefield, rules that change, a big new feature), add an entry at the top of `RELEASES` in `src/game/news.ts` before the push. Players who come back after the update see it once, in a "What's new" popup on the start screen; new players do not. An update without a new entry shows nothing. Settings → What's new shows the latest notes again.

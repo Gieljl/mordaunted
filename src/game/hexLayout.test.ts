@@ -25,12 +25,12 @@ describe("hex layout", () => {
     let smallest = 1;
     for (const units of unitSets)
       for (const objective of [false, true])
-        for (const cover of [0, 1])
+        for (const [cover, hill] of [[0, false], [1, false], [3, true]] as const)
           for (const paths of pathSets)
             for (const camp of [false, true]) {
-                const content: HexContent = { units, objective, cover, camp, paths };
+                const content: HexContent = { units, objective, cover, hill, camp, paths };
                 const l = layoutHex(content);
-                const boxes = [...printBoxes(objective, cover), ...layoutBoxes(content, l)];
+                const boxes = [...printBoxes(objective, cover, hill), ...layoutBoxes(content, l)];
                 for (let i = 0; i < boxes.length; i++)
                   for (let j = i + 1; j < boxes.length; j++) expect(boxesOverlap(boxes[i], boxes[j]), JSON.stringify(content)).toBe(false);
                 for (const u of l.units) smallest = Math.min(smallest, u.s);

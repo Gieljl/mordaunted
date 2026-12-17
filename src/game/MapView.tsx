@@ -1,8 +1,8 @@
 import * as React from "react";
 import { ARMOR, CARDS, SIDES, SQUAD_COLORS, Scenario, Side, TERRAIN, Terrain, UnitId, cardDef, colOf, mirrorHex, neighbors, rowOf } from "./engine/data";
 import { GameState, Unit, strength } from "./engine/engine";
-import { GlyphShape, PathMark, VELLUM } from "./Glyph";
-import { COVER_Y, HexLayout, PENNANT_Y, layoutHex } from "./hexLayout";
+import { CampMark, GlyphShape, PathMark, VELLUM } from "./Glyph";
+import { COVER_Y, HILL_SHIELDS, HexLayout, PENNANT_Y, layoutHex } from "./hexLayout";
 
 const S = 40;
 const HEX_W = Math.sqrt(3) * S;
@@ -65,19 +65,153 @@ function Tree({ x, y, s = 1, pine }: { x: number; y: number; s?: number; pine?: 
   );
 }
 
+/** Ink for the outlines of buildings. */
+const OUTLINE = "#3b3122";
+/** Roof colours: tiles, slate and thatch. */
+const ROOFS = ["#b0634a", "#5d7a7f", "#b39257"];
+
+/**
+ * A small house, its gable end to the front and its side wall and roof to the
+ * right (to the left with `flip`). The origin is the bottom of the gable end.
+ */
+function House({ x, y, s = 1, roof, flip }: { x: number; y: number; s?: number; roof: string; flip?: boolean }) {
+  return (
+    <g transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${flip ? -s : s} ${s})`}>
+      <ellipse cx="3.6" cy="0.5" rx="8.6" ry="1.7" fill="#1d2416" opacity="0.22" />
+      <g stroke={OUTLINE} strokeWidth="0.8" strokeLinejoin="round">
+        <path d="M4.2 0V-5.6H10.6V0Z" fill="#dacba1" />
+        <path d="M0 -9.9H6.4L11.3 -5H4.9Z" fill={roof} />
+        <path d="M-4.2 0V-5.6L0 -9.8L4.2 -5.6V0Z" fill="#f1e5c4" />
+      </g>
+      {/* The roof's edge over the gable. */}
+      <path d="M-4.9 -5L0 -9.9L4.9 -5" fill="none" stroke={OUTLINE} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M-4.9 -5L0 -9.9L4.9 -5" fill="none" stroke={roof} strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M-1.2 0V-2.6A1.2 1.2 0 0 1 1.2 -2.6V0Z" fill="#5a4a36" />
+      <rect x="7" y="-4" width="0.9" height="1.9" rx="0.3" fill="#5a4a36" />
+    </g>
+  );
+}
+
+/** A church: a nave and a tall tower with a spire. The origin is the bottom of the tower. */
+function Church({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
+  return (
+    <g transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s})`}>
+      <ellipse cx="5" cy="0.5" rx="10" ry="1.8" fill="#1d2416" opacity="0.22" />
+      <g stroke={OUTLINE} strokeWidth="0.8" strokeLinejoin="round">
+        <path d="M2.6 0V-7H12.4V0Z" fill="#dacba1" />
+        <path d="M2.6 -7L6 -11.4H14.6L12.4 -7Z" fill={ROOFS[1]} />
+        <path d="M-3 0V-15H2.6V0Z" fill="#e7dcbd" />
+        <path d="M-3.6 -15L-0.2 -24.5L3.2 -15Z" fill={ROOFS[1]} />
+      </g>
+      <path d="M-1.4 0V-3A1.4 1.4 0 0 1 1.4 -3V0Z" fill="#5a4a36" />
+      <rect x="-0.8" y="-11.6" width="1.6" height="2.6" rx="0.8" fill="#5a4a36" />
+    </g>
+  );
+}
+
+/** A patch of land seen at a slant, with its furrows: ploughed earth, or ripe grain. */
+function Field({ x, y, s = 1, grain }: { x: number; y: number; s?: number; grain?: boolean }) {
+  // Corners: a, b along the far edge, d, c along the near one.
+  const [a, b, c, d] = [[-15, 3], [3, -5], [17, 1], [-1, 9]];
+  const lerp = (p: number[], q: number[], t: number) => `${(p[0] + (q[0] - p[0]) * t).toFixed(1)} ${(p[1] + (q[1] - p[1]) * t).toFixed(1)}`;
+  const furrows = [0.2, 0.4, 0.6, 0.8].map((t) => `M${lerp(a, d, t)}L${lerp(b, c, t)}`).join("");
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <path d={`M${a}L${b}L${c}L${d}Z`} fill={grain ? "#e0c56e" : "#c9a35f"} stroke={grain ? "#9b7d3a" : "#8a6a3c"} strokeWidth="0.9" strokeLinejoin="round" />
+      <path d={furrows} stroke={grain ? "#b99a4c" : "#a07c45"} strokeWidth="0.8" strokeLinecap="round" fill="none" />
+    </g>
+  );
+}
+
+/** Tufts of grass, each standing on one of the points. */
+function Tufts({ pts }: { pts: number[][] }) {
+  return (
+    <path
+      className="md-art"
+      d={pts.map(([x, y]) => `M${(x - 3).toFixed(1)} ${y.toFixed(1)}l1.5 -4M${x.toFixed(1)} ${y.toFixed(1)}v-5M${(x + 3).toFixed(1)} ${y.toFixed(1)}l-1.5 -4`).join("")}
+      stroke="#7d7446"
+      strokeWidth="1.1"
+      strokeLinecap="round"
+      fill="none"
+    />
+  );
+}
+
+/** Dense forest: tall pines and round trees, close together. Drawn from the back to the front. */
+const FOREST: [x: number, y: number, s: number, pine: boolean][] = [
+  [-9, -12, 1.25, true],
+  [9, -14, 1.35, true],
+  [22, -6, 1.05, true],
+  [-22, -4, 1.05, true],
+  [0, -4, 1.5, true],
+  [15, 2, 1.2, true],
+  [-16, 6, 1.15, false],
+  [-4, 9, 1.2, false],
+  [25, 8, 0.95, false],
+  [8, 11, 1.05, false],
+];
+
 function TerrainArt({ terrain, x, y }: { terrain: string; x: number; y: number }) {
   switch (terrain) {
-    case "plains":
-      // A few tufts of grass.
+    case "forest":
       return (
-        <g className="md-art" stroke="#7d7446" strokeWidth="1.1" strokeLinecap="round" fill="none">
-          {[0, 1, 2].map((k) => {
-            const dx = (jitter(x, y, k) - 0.5) * 36;
-            const dy = (jitter(x, y, k + 5) - 0.5) * 24;
-            return <path key={k} d={`M${x + dx - 3} ${y + dy}l1.5 -4M${x + dx} ${y + dy}v-5M${x + dx + 3} ${y + dy}l-1.5 -4`} />;
-          })}
+        <g pointerEvents="none">
+          {FOREST.map(([dx, dy, s, pine], i) => (
+            <Tree key={i} x={x + dx} y={y + dy} s={s} pine={pine} />
+          ))}
         </g>
       );
+    case "village": {
+      // Two houses, laid out one way or the other, and some grass.
+      const f = jitter(x, y, 7) > 0.5 ? -1 : 1;
+      const r = Math.floor(jitter(x, y, 8) * 3);
+      return (
+        <g pointerEvents="none">
+          <Tufts pts={[[x - 17 * f, y + 13], [x + 17 * f, y + 11], [x + 4 * f, y + 17]]} />
+          <House x={x + 9 * f} y={y - 8} s={1.05} roof={ROOFS[(r + 1) % 3]} flip={f < 0} />
+          <House x={x - 10 * f} y={y - 2} s={1.2} roof={ROOFS[r]} flip={f > 0} />
+        </g>
+      );
+    }
+    case "orchard": {
+      // One or two fruit trees in the grass.
+      const f = jitter(x, y, 7) > 0.5 ? -1 : 1;
+      const one = jitter(x, y, 9) < 0.3;
+      return (
+        <g pointerEvents="none">
+          <Tufts pts={[[x - 18 * f, y + 12], [x + 18 * f, y + 9], [x - 2 * f, y + 16], [x + 6 * f, y - 14]]} />
+          {one ? (
+            <Tree x={x + 3 * f} y={y - 3} s={1.25} />
+          ) : (
+            <>
+              <Tree x={x - 10 * f} y={y - 6} s={1.1} />
+              <Tree x={x + 11 * f} y={y} s={1} />
+            </>
+          )}
+        </g>
+      );
+    }
+    case "farm":
+      // A farmhouse and its ploughed field.
+      return (
+        <g pointerEvents="none">
+          <Tufts pts={[[x - 20, y + 12], [x + 24, y - 6], [x - 4, y + 18]]} />
+          <House x={x - 13} y={y - 3} s={1.15} roof={ROOFS[2]} />
+          <Field x={x + 11} y={y + 6} s={0.9} />
+        </g>
+      );
+    case "grain":
+      // A barn and a field of ripe grain.
+      return (
+        <g pointerEvents="none">
+          <Tufts pts={[[x - 20, y + 13], [x + 3, y + 18], [x + 24, y - 12]]} />
+          <House x={x - 14} y={y - 6} s={1} roof={ROOFS[2]} />
+          <Field x={x + 9} y={y - 6} s={0.95} grain />
+        </g>
+      );
+    case "plains":
+      // A few tufts of grass.
+      return <Tufts pts={[0, 1, 2].map((k) => [x + (jitter(x, y, k) - 0.5) * 36, y + (jitter(x, y, k + 5) - 0.5) * 24])} />;
     case "woods":
       return (
         <g pointerEvents="none">
@@ -178,7 +312,9 @@ function streamStretch(a: Pt, c: Pt, b: Pt, seed: number, still: boolean) {
   const ph = [j(4), j(5), j(6), j(7)].map((v) => v * Math.PI * 2);
   const left: Pt[] = [];
   const right: Pt[] = [];
-  const mid: { p: Pt; n: Pt; t: Pt; w: number }[] = [];
+  const inL: Pt[] = [];
+  const inR: Pt[] = [];
+  const mid: { p: Pt; n: Pt; t: Pt; w: number; hl: number; hr: number }[] = [];
   const N = 36;
   for (let i = 0; i <= N; i++) {
     const g = i / N;
@@ -195,9 +331,19 @@ function streamStretch(a: Pt, c: Pt, b: Pt, seed: number, still: boolean) {
     const q = { x: p.x + n.x * off, y: p.y + n.y * off };
     left.push({ x: q.x + n.x * hl, y: q.y + n.y * hl });
     right.push({ x: q.x - n.x * hr, y: q.y - n.y * hr });
-    mid.push({ p: q, n, t: d, w: hl + hr });
+    inL.push({ x: q.x + n.x * hl * 0.42, y: q.y + n.y * hl * 0.42 });
+    inR.push({ x: q.x - n.x * hr * 0.42, y: q.y - n.y * hr * 0.42 });
+    mid.push({ p: q, n, t: d, w: hl + hr, hl, hr });
   }
   const bank = `M${left.map(fmt).join("L")}L${right.reverse().map(fmt).join("L")}Z`;
+  const inner = `M${inL.map(fmt).join("L")}L${inR.reverse().map(fmt).join("L")}Z`;
+  // Bushes on the banks, now on one side, now on the other.
+  const bushes = [0.3, 0.68].map((g, i) => {
+    const m = mid[Math.round(g * N)];
+    const sgn = (i + Math.round(j(8))) % 2 ? 1 : -1;
+    const h = (sgn > 0 ? m.hl : m.hr) + 4;
+    return { x: m.p.x + m.n.x * h * sgn, y: m.p.y + m.n.y * h * sgn, a: (Math.atan2(m.t.y, m.t.x) * 180) / Math.PI, k: j(9 + i) };
+  });
   // A few ripples where the water is wide, never a line down the middle.
   const ripples = [0.2, 0.5, 0.8]
     .filter((g) => !(still && g === 0.5))
@@ -211,13 +357,51 @@ function streamStretch(a: Pt, c: Pt, b: Pt, seed: number, still: boolean) {
       return `M${fmt(s0)}Q${fmt({ x: o.x + m.n.x * 1.3, y: o.y + m.n.y * 1.3 })} ${fmt(s1)}`;
     })
     .join("");
-  return { bank, ripples };
+  return { bank, inner, ripples, bushes };
+}
+
+/** A clump of three or four bushes on a stream bank, lying along the stream (at angle a degrees). */
+function Bush({ x, y, a, k }: { x: number; y: number; a: number; k: number }) {
+  const blobs = [
+    [-3.6, 0.4, 2.6],
+    [0, -0.6, 3.1],
+    [3.4, 0.6, 2.4],
+    [1.2, 1.8, 2],
+  ].slice(0, k > 0.5 ? 4 : 3);
+  return (
+    <g transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(0)}) scale(1.25)`}>
+      {blobs.map(([bx, by, r], i) => (
+        <circle key={i} cx={bx + 0.6} cy={by + 0.9} r={r} fill="#4f5a33" opacity="0.35" />
+      ))}
+      {blobs.map(([bx, by, r], i) => (
+        <circle key={i} cx={bx} cy={by} r={r} fill={i % 2 ? "#8a9558" : "#7b874d"} />
+      ))}
+      {blobs.map(([bx, by, r], i) => (
+        <circle key={i} cx={bx - r * 0.3} cy={by - r * 0.35} r={r * 0.4} fill="#a3ad6e" opacity="0.8" />
+      ))}
+    </g>
+  );
+}
+
+/** An old bridge: a grey stone slab across the stream, one edge catching the light. */
+function StoneBridge() {
+  return (
+    <g>
+      <rect x="-7.5" y="-15" width="16" height="31" rx="2" fill="#3a3a2a" opacity="0.18" />
+      <rect x="-7" y="-15.5" width="14" height="31" rx="1.2" fill="#a9a497" stroke="#6f6a5d" strokeWidth="0.6" />
+      <path d="M-5.2 -15.2V15.2" stroke="#d9d4c5" strokeWidth="1.4" />
+      <path d="M5.2 -15.2V15.2" stroke="#8a8578" strokeWidth="1.4" />
+      <path d="M-3.8 -6.5h7.6M-3.8 4h7.6" stroke="#8f8a7d" strokeWidth="0.5" opacity="0.7" />
+    </g>
+  );
 }
 
 /**
- * A small winding stream across a field hex, with an old footbridge on bridge
- * hexes. Decoration only. It runs through the middle of the tile and is cut
- * off at the tile's edge, where it meets the stream on the next tile.
+ * A small winding stream across a field hex, painted in soft colours so it
+ * stays in the background: an earthy bank, water that is lighter in the
+ * middle, bushes along the banks, and an old stone bridge on bridge hexes.
+ * Decoration only. It runs through the middle of the tile and is cut off at
+ * the tile's edge, where it meets the stream on the next tile.
  */
 function Stream({ sc, hex, bridge }: { sc: Scenario; hex: number; bridge: boolean }) {
   const c = hexCenter(sc, hex);
@@ -236,27 +420,18 @@ function Stream({ sc, hex, bridge }: { sc: Scenario; hex: number; bridge: boolea
       <g clipPath={`url(#${clip})`}>
         {stretches.map((st, i) => (
           <g key={i}>
-            <path d={st.bank} fill="#8f8658" fillOpacity="0.35" stroke="#8f8658" strokeOpacity="0.35" strokeWidth="5" strokeLinejoin="round" />
-            <path d={st.bank} fill="#5b8794" stroke="#2c3f44" strokeWidth="1" strokeLinejoin="round" />
-            <path d={st.ripples} fill="none" stroke="#d3e4df" strokeWidth="0.9" strokeLinecap="round" opacity="0.85" />
+            <path d={st.bank} fill="#8c7a4c" fillOpacity="0.4" stroke="#8c7a4c" strokeOpacity="0.4" strokeWidth="4.5" strokeLinejoin="round" />
+            <path d={st.bank} fill="#72a09d" stroke="#5f8a86" strokeWidth="0.6" strokeLinejoin="round" />
+            <path d={st.inner} fill="#93bfb6" />
+            <path d={st.ripples} fill="none" stroke="#e6f0ea" strokeWidth="0.7" strokeLinecap="round" opacity="0.5" />
+            {!bridge && st.bushes.map((b, k) => <Bush key={k} {...b} />)}
           </g>
         ))}
       </g>
       {bridge && (
-        // A small old footbridge across the stream.
-        <g transform={`translate(${c.x} ${c.y}) rotate(${angle.toFixed(1)})`}>
-          <ellipse cx="0" cy="0" rx="11" ry="15" fill="#1d2416" opacity="0.22" />
-          <path d="M-7 -14Q0 -11.5 7 -14V14Q0 11.5 -7 14Z" fill="#9a8c70" stroke="#4b3f2c" strokeWidth="1.2" strokeLinejoin="round" />
-          {[-9, -4.5, 0, 4.5, 9].map((y) => (
-            <path key={y} d={`M-7 ${y}h14`} stroke="#6f6249" strokeWidth="0.8" />
-          ))}
-          <path d="M-7.5 -14.5V14.5M7.5 -14.5V14.5" stroke="#3b3122" strokeWidth="2" strokeLinecap="round" />
-          {[-14.5, 14.5].map((y) => (
-            <g key={y} fill="#5a4b35">
-              <circle cx="-7.5" cy={y} r="1.8" />
-              <circle cx="7.5" cy={y} r="1.8" />
-            </g>
-          ))}
+        // Laid a little askew across the stream.
+        <g transform={`translate(${c.x} ${c.y}) rotate(${(angle + 18).toFixed(1)})`}>
+          <StoneBridge />
         </g>
       )}
     </g>
@@ -287,24 +462,69 @@ function Pennant({ x, y, value, owner }: { x: number; y: number; value: number; 
   );
 }
 
-/** Cover bonus printed on the tile: a small shield in a darker tone of the ground, faintly outlined, with the bonus. */
-function CoverShield({ x, y, cover }: { x: number; y: number; cover: number }) {
+const SHIELD = "M-6 -5Q-2.4 -5.3 0 -6.7Q2.4 -5.3 6 -5V-0.3C6 3.6 3.3 5.6 0 6.7C-3.3 5.6 -6 3.6 -6 -0.3Z";
+
+/** Ink of the cover shields: their outline and their number. */
+const SHIELD_INK = "#2b1f12";
+
+/**
+ * One cover shield, centred on x, y at scale s: shaded and see-through, as
+ * printed on the tile, or white (a hill's cover against an attacker on a
+ * hill). A shaded shield lying over another one first fills itself with the
+ * tile's `ground`, so the shield behind it does not show through.
+ */
+function Shield({ x, y, s = 1, value, white, ground }: { x: number; y: number; s?: number; value: number; white?: boolean; ground?: Terrain }) {
   return (
-    <g transform={`translate(${x} ${y + COVER_Y})`} pointerEvents="none">
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      {ground && <path d={SHIELD} className={`md-t-${ground}`} />}
       <path
-        d="M-6 -5Q-2.4 -5.3 0 -6.7Q2.4 -5.3 6 -5V-0.3C6 3.6 3.3 5.6 0 6.7C-3.3 5.6 -6 3.6 -6 -0.3Z"
-        fill="#2b1f12"
-        fillOpacity="0.14"
-        stroke="#2b1f12"
+        d={SHIELD}
+        fill={white ? "#f1e6c6" : SHIELD_INK}
+        fillOpacity={white ? 1 : 0.14}
+        stroke={SHIELD_INK}
         strokeOpacity="0.62"
         strokeWidth="1.1"
         strokeLinejoin="round"
       />
       <text y="2.5" textAnchor="middle" className="md-cover">
-        {cover}
+        {value}
       </text>
     </g>
   );
+}
+
+/**
+ * Cover bonus printed on the tile: a shield with the bonus. A hill has a
+ * second, white shield tucked behind it: its cover against an attacker on a
+ * hill.
+ */
+function CoverShield({ x, y, cover, hill, ground }: { x: number; y: number; cover: number; hill?: number; ground: Terrain }) {
+  if (hill === undefined) {
+    return (
+      <g pointerEvents="none">
+        <Shield x={x} y={y + COVER_Y} value={cover} />
+      </g>
+    );
+  }
+  const { x: dx, y: dy, s } = HILL_SHIELDS;
+  return (
+    <g pointerEvents="none">
+      <title>{`Cover +${cover}, or +${hill} against an attacker on a hill`}</title>
+      <Shield x={x + dx} y={y + dy} s={s} value={hill} white />
+      <Shield x={x - dx} y={y + dy} s={s} value={cover} ground={ground} />
+    </g>
+  );
+}
+
+/** The ground of a hex tile, centred on x, y. */
+const Ground = ({ terrain, x, y }: { terrain: Terrain; x: number; y: number }) => (
+  <polygon points={hexPoints(x, y, TILE)} className={`md-t-${isRiver(terrain) ? "plains" : terrain}`} />
+);
+
+/** The cover shields printed on a tile of this terrain, if any. */
+function TileShield({ terrain, x, y }: { terrain: Terrain; x: number; y: number }) {
+  const t = TERRAIN[terrain];
+  return t.cover > 0 || t.hill !== undefined ? <CoverShield x={x} y={y} cover={t.cover} hill={t.hill} ground={terrain} /> : null;
 }
 
 /**
@@ -313,16 +533,156 @@ function CoverShield({ x, y, cover }: { x: number; y: number; cover: number }) {
  * stream) goes in as children. The rulebook draws its pictures with it too.
  */
 export function HexTile({ terrain, x, y, children }: { terrain: Terrain; x: number; y: number; children?: React.ReactNode }) {
-  const ground = isRiver(terrain) ? "plains" : terrain;
-  const cover = TERRAIN[terrain].cover;
   return (
     <>
-      <polygon points={hexPoints(x, y, TILE)} className={`md-t-${ground}`} />
-      <TerrainArt terrain={ground} x={x} y={y} />
+      <Ground terrain={terrain} x={x} y={y} />
+      <TerrainArt terrain={isRiver(terrain) ? "plains" : terrain} x={x} y={y} />
+      {terrain === "town" && <TownArt centres={[{ x, y }]} />}
       {children}
-      {cover > 0 && <CoverShield x={x} y={y} cover={cover} />}
+      <TileShield terrain={terrain} x={x} y={y} />
     </>
   );
+}
+
+/** A road through points: a smooth curve (Catmull-Rom). */
+function roadPath(points: Pt[]): string {
+  if (points.length < 2) return "";
+  let d = `M${fmt(points[0])}`;
+  for (let i = 0; i < points.length - 1; i++) {
+    const [p0, p1, p2, p3] = [points[Math.max(0, i - 1)], points[i], points[i + 1], points[Math.min(points.length - 1, i + 2)]];
+    const c1 = { x: p1.x + (p2.x - p0.x) / 6, y: p1.y + (p2.y - p0.y) / 6 };
+    const c2 = { x: p2.x - (p3.x - p1.x) / 6, y: p2.y - (p3.y - p1.y) / 6 };
+    d += `C${fmt(c1)} ${fmt(c2)} ${fmt(p2)}`;
+  }
+  return d;
+}
+
+/**
+ * A town over one or more neighbouring hexes, behind a wooden palisade: a
+ * ring of logs with watchtowers and a gate on each side, houses and a church
+ * inside, and a dashed line where one hex ends and the next begins.
+ */
+function TownArt({ centres }: { centres: Pt[] }) {
+  const xs = centres.map((c) => c.x);
+  const ys = centres.map((c) => c.y);
+  const m = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 };
+  const rx = Math.max(25, (Math.max(...xs) - Math.min(...xs)) / 2 + 14.5);
+  const ry = Math.max(18, (Math.max(...ys) - Math.min(...ys)) / 2 + 18);
+  // The palisade: eight corners round an ellipse, a watchtower on the four at the sides; a gate in the middle of the far and the near side.
+  const corners = Array.from({ length: 8 }, (_, i) => {
+    const a = ((22.5 + 45 * i) * Math.PI) / 180;
+    return { x: m.x + rx * Math.cos(a), y: m.y + ry * Math.sin(a) };
+  });
+  const ring = (pts: Pt[]) => `M${pts.map(fmt).join("L")}`;
+  const back = ring([corners[3], corners[4], corners[5], corners[6], corners[7], corners[0]]);
+  const front = ring([corners[0], corners[1], corners[2], corners[3]]);
+  // Logs side by side: the wood, the dark joints between the logs, and their sharpened tops catching the light.
+  const wall = (d: string) => (
+    <>
+      <path d={d} fill="none" stroke={OUTLINE} strokeWidth="4.6" strokeLinejoin="round" />
+      <path d={d} fill="none" stroke="#9c7347" strokeWidth="2.8" strokeLinejoin="round" />
+      <path d={d} fill="none" stroke="#5f4329" strokeWidth="2.8" strokeDasharray="0.55 1.6" />
+      <path d={d} fill="none" stroke="#c99f6a" strokeWidth="0.8" strokeDasharray="1.6 0.55" transform="translate(0 -1)" />
+    </>
+  );
+  /** A wooden watchtower with a pointed roof, standing on p. */
+  const tower = (p: Pt, k: string, big = false) => {
+    // Low enough that the far gate stays clear of the cover shield on the tile behind it.
+    const [w, h] = big ? [5.4, 7.4] : [4.6, 6.4];
+    const top = p.y - h + 2;
+    return (
+      <g key={k} stroke={OUTLINE} strokeWidth="0.7" strokeLinejoin="round">
+        <rect x={p.x - w / 2} y={top} width={w} height={h - 0.4} fill="#8c6640" />
+        <path d={`M${p.x} ${top + 0.4}V${p.y + 1.4}`} stroke="#5f4329" strokeWidth="0.5" />
+        <path d={`M${p.x - w / 2 - 0.9} ${top + 0.3}L${p.x} ${top - 2.6}L${p.x + w / 2 + 0.9} ${top + 0.3}Z`} fill={ROOFS[2]} />
+      </g>
+    );
+  };
+  // Houses inside, in the ellipse's own units (-1 to 1 across and down), from the back to the front.
+  const at = (u: number, v: number) => ({ x: m.x + u * rx, y: m.y + v * ry });
+  const houses: [u: number, v: number, roof: number, s: number, flip: boolean][] = [
+    [-0.42, -0.5, 1, 0.8, false],
+    [-0.15, -0.55, 2, 0.85, false],
+    [0.62, -0.4, 0, 0.75, true],
+    [-0.66, -0.12, 0, 0.78, false],
+    [0.78, 0.05, 1, 0.7, false],
+    [-0.32, 0.18, 2, 0.75, true],
+    [0.3, 0.45, 0, 0.72, false],
+    [-0.6, 0.5, 1, 0.72, false],
+    [0.62, 0.55, 2, 0.7, true],
+  ];
+  // Where two town hexes meet: the shared edge, dashed, inside the walls.
+  const seams: string[] = [];
+  centres.forEach((a, i) =>
+    centres.slice(i + 1).forEach((b) => {
+      if (Math.hypot(b.x - a.x, b.y - a.y) > HEX_W * 1.1) return;
+      const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      const n = unit({ x: -(b.y - a.y), y: b.x - a.x });
+      const l = ry * 0.82;
+      seams.push(`M${fmt({ x: mid.x - n.x * l, y: mid.y - n.y * l })}L${fmt({ x: mid.x + n.x * l, y: mid.y + n.y * l })}`);
+    }),
+  );
+  /** A gate: two watchtowers and the dark opening between them. */
+  const gate = (g: Pt, k: string) => (
+    <g key={k}>
+      {tower({ x: g.x - 4.6, y: g.y + 0.6 }, `${k}1`, true)}
+      {tower({ x: g.x + 4.6, y: g.y + 0.6 }, `${k}2`, true)}
+      <path d={`M${g.x - 1.9} ${g.y + 2.2}V${g.y - 1.6}H${g.x + 1.9}V${g.y + 2.2}Z`} fill="#3d2c1c" />
+    </g>
+  );
+  return (
+    <g pointerEvents="none">
+      <ellipse cx={m.x} cy={m.y} rx={rx - 1} ry={ry - 1} fill="#d9cfae" opacity="0.55" />
+      {seams.map((d) => (
+        <path key={d} d={d} stroke="#6b604c" strokeWidth="0.9" strokeDasharray="2.4 2" opacity="0.8" />
+      ))}
+      {wall(back)}
+      {[4, 7].map((i) => tower(corners[i], `t${i}`))}
+      {gate(at(0, -1), "north")}
+      {houses.slice(0, 3).map(([u, v, roof, s, flip], i) => {
+        const p = at(u, v);
+        return <House key={i} x={p.x} y={p.y} s={s} roof={ROOFS[roof]} flip={flip} />;
+      })}
+      <Church x={at(0.3, -0.05).x} y={at(0.3, -0.05).y} s={0.85} />
+      {/* The well in the square. */}
+      <g transform={`translate(${fmt(at(-0.05, 0.12))})`} stroke={OUTLINE} strokeWidth="0.6" strokeLinejoin="round">
+        <ellipse cx="0" cy="0" rx="2.6" ry="1.2" fill="#8d8572" />
+        <path d="M-2.4 -0.2V-3.4M2.4 -0.2V-3.4" fill="none" />
+        <path d="M-3.4 -3.2L0 -5.2L3.4 -3.2Z" fill={ROOFS[2]} />
+      </g>
+      {houses.slice(3).map(([u, v, roof, s, flip], i) => {
+        const p = at(u, v);
+        return <House key={i + 3} x={p.x} y={p.y} s={s} roof={ROOFS[roof]} flip={flip} />;
+      })}
+      {wall(front)}
+      {[0, 3].map((i) => tower(corners[i], `f${i}`))}
+      {gate(at(0, 1), "south")}
+    </g>
+  );
+}
+
+/** Groups of neighbouring town hexes: each group is one town inside one palisade. */
+function townGroups(sc: Scenario): number[][] {
+  const seen = new Set<number>();
+  const groups: number[][] = [];
+  sc.terrain.forEach((t, hex) => {
+    if (t !== "town" || seen.has(hex)) return;
+    const group: number[] = [];
+    const todo = [hex];
+    seen.add(hex);
+    while (todo.length) {
+      const h = todo.pop()!;
+      group.push(h);
+      for (const n of neighbors(sc, h)) {
+        if (sc.terrain[n] === "town" && !seen.has(n)) {
+          seen.add(n);
+          todo.push(n);
+        }
+      }
+    }
+    groups.push(group);
+  });
+  return groups;
 }
 
 /**
@@ -393,6 +753,8 @@ export interface MapProps {
   chosenHex: number | null;
   /** Hex of the unit whose card is selected. */
   focusHex: number | null;
+  /** Bring the focus hex into view when it changes and lies out of sight or under a panel (on the player's own turn). */
+  followFocus?: boolean;
   inspectHex: number | null;
   onHexTap: (hex: number) => void;
 }
@@ -415,24 +777,53 @@ const reduceMotion = () => typeof window !== "undefined" && !!window.matchMedia?
 const NO_TARGETS: number[] = [];
 
 /**
- * The terrain: tiles, their art, streams and cover shields. It never changes
- * during a battle, so it renders once; taps reach the map through the
+ * The terrain: tiles, their roads, art, streams, towns and cover shields, in
+ * layers so a road or a town can cross from one tile to the next. It never
+ * changes during a battle, so it renders once; taps reach the map through the
  * data-hex attribute of each tile.
  */
 const Board = React.memo(function Board({ sc }: { sc: Scenario }) {
+  const hexes = sc.terrain.flatMap((terrain, hex) => (terrain ? [{ terrain, hex, ...hexCenter(sc, hex) }] : []));
+  // All roads in one path, so that where they meet they do not darken.
+  const roads = sc.roads.map((road) => roadPath(road.map(([x, y]) => ({ x, y })))).join("");
   return (
     <g>
-      {sc.terrain.map((terrain, hex) => {
-        if (!terrain) return null;
-        const { x, y } = hexCenter(sc, hex);
-        return (
-          <g key={hex} data-hex={hex} className="md-hex">
-            <HexTile terrain={terrain} x={x} y={y}>
-              {isRiver(terrain) && <Stream sc={sc} hex={hex} bridge={terrain === "bridge"} />}
-            </HexTile>
-          </g>
-        );
-      })}
+      {hexes.map(({ terrain, hex, x, y }) => (
+        <g key={hex} data-hex={hex} className="md-hex">
+          <Ground terrain={terrain} x={x} y={y} />
+        </g>
+      ))}
+      <g pointerEvents="none">
+        {roads && (
+          // A worn sandy track, soft at its edges. Like the streams, roads stop
+          // at the edge of each tile: the seams between the tiles stay clear.
+          <>
+            <clipPath id={`md-tiles-${sc.id}`}>
+              {hexes.map(({ hex, x, y }) => (
+                <polygon key={hex} points={hexPoints(x, y, TILE)} />
+              ))}
+            </clipPath>
+            <g clipPath={`url(#md-tiles-${sc.id})`}>
+              <path d={roads} className="md-road-edge" />
+              <path d={roads} className="md-road" />
+            </g>
+          </>
+        )}
+        {hexes.map(({ terrain, hex, x, y }) => (
+          <React.Fragment key={hex}>
+            <TerrainArt terrain={isRiver(terrain) ? "plains" : terrain} x={x} y={y} />
+            {isRiver(terrain) && <Stream sc={sc} hex={hex} bridge={terrain === "bridge"} />}
+          </React.Fragment>
+        ))}
+        {townGroups(sc).map((group) => (
+          <TownArt key={group[0]} centres={group.map((hex) => hexCenter(sc, hex))} />
+        ))}
+        {hexes.map(({ terrain, hex, x, y }) => (
+          <TileShield key={hex} terrain={terrain} x={x} y={y} />
+        ))}
+        {/* In a dark theme: a shade over the tiles, one path for them all. */}
+        <path className="md-map-dim" d={hexes.map(({ x, y }) => `M${hexPoints(x, y, TILE)}Z`).join("")} />
+      </g>
     </g>
   );
 });
@@ -499,10 +890,7 @@ const Markers = React.memo(function Markers({ sc, layouts, paths }: { sc: Scenar
             {l.camp && campSide !== undefined && (
               <g transform={`translate(${(x + l.camp.x).toFixed(1)} ${(y + l.camp.y).toFixed(1)}) scale(${(0.8 * l.camp.s).toFixed(2)})`}>
                 <title>{`${SIDES[campSide].name} camp: reinforced units return here`}</title>
-                <circle r="9" fill={VELLUM} stroke={SIDES[campSide].color} strokeWidth="1.2" />
-                {/* A tent: the camp where reinforced units return. */}
-                <path d="M-5.6 4.4L0 -5.2L5.6 4.4Z" fill={SIDES[campSide].ink} strokeLinejoin="round" />
-                <path d="M-1.4 4.4L0 1.2L1.4 4.4Z" fill={VELLUM} />
+                <CampMark side={campSide} />
               </g>
             )}
             {here.map((side, i) => (
@@ -565,6 +953,7 @@ const sameMap = (a: MapProps, b: MapProps) =>
   a.targetKind === b.targetKind &&
   a.chosenHex === b.chosenHex &&
   a.focusHex === b.focusHex &&
+  a.followFocus === b.followFocus &&
   a.inspectHex === b.inspectHex &&
   (a.targets === b.targets || (a.targets.length === b.targets.length && a.targets.every((h, i) => h === b.targets[i])));
 
@@ -601,6 +990,24 @@ export const MapView = React.memo(function MapView(props: MapProps) {
   /** The last moments of a one-finger drag, to throw the map on with when the finger lets go. */
   const trail = React.useRef<{ t: number; x: number; y: number }[]>([]);
   const glide = React.useRef(0);
+  /** How far down the box is not covered by a panel slid up over the map (CSS px from its top). */
+  const free = React.useRef(Infinity);
+
+  /** Measure the free part of the box: panels that slide up from below cover the rest (measured without their slide). */
+  const measureFree = React.useCallback(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    let bottom = r.height;
+    const host = el.closest(".md-main") ?? el.parentElement;
+    for (const s of host?.querySelectorAll<HTMLElement>('.md-slide-bottom[aria-hidden="false"]') ?? []) {
+      const p = (s.offsetParent as HTMLElement | null)?.getBoundingClientRect();
+      if (!p) continue;
+      const top = p.bottom - s.offsetHeight - r.top;
+      if (top > 0 && top < bottom) bottom = top;
+    }
+    free.current = bottom;
+  }, []);
 
   /**
    * Keep part of the map in view, but let it go well past the edges of the box,
@@ -616,14 +1023,16 @@ export const MapView = React.memo(function MapView(props: MapProps) {
       // Size of the drawing itself and its margin inside the layer at zoom 1 (the layer keeps the box's shape).
       const [mw, mh] = [W * fit, H * fit];
       const [ox, oy] = [(w - mw) / 2, (h - mh) / 2];
-      const along = (pos: number, size: number, map: number, margin: number) => {
+      const along = (pos: number, size: number, map: number, margin: number, open = size) => {
         const length = k * map;
         const keep = Math.min(length, KEEP * size);
-        // The drawing's near edge on screen, between "only `keep` of it left at the near side" and "at the far side".
-        const edge = Math.min(size - keep, Math.max(keep - length, pos + k * margin));
+        // While a panel covers the bottom of the box, the map may go up further: far enough to keep a part in the open.
+        const up = Math.min(keep, KEEP * open) - length;
+        // The drawing's near edge on screen, between "only a part of it left at the near side" and "at the far side".
+        const edge = Math.min(size - keep, Math.max(up, pos + k * margin));
         return edge - k * margin;
       };
-      return { k, x: along(v.x, w, mw, ox), y: along(v.y, h, mh, oy) };
+      return { k, x: along(v.x, w, mw, ox), y: along(v.y, h, mh, oy, Math.max(60, Math.min(h, free.current))) };
     },
     [W, H],
   );
@@ -744,71 +1153,72 @@ export const MapView = React.memo(function MapView(props: MapProps) {
     return () => el.removeEventListener("wheel", onWheel);
   }, [zoomAt, stopGlide]);
 
-  const onPointerDown = (e: React.PointerEvent) => {
+  // One set of gesture steps for every kind of input: a finger (touch events), a mouse or a pen (pointer events).
+  /** A finger, mouse button or pen comes down at (x, y) at time t (ms). */
+  const press = (id: number, x: number, y: number, t: number) => {
     const stopped = stopGlide();
+    measureFree();
     if (pointers.current.size === 0) {
       dragged.current = false;
       caught.current = stopped;
       travel.current = 0;
-      down.current = { x: e.clientX, y: e.clientY };
+      down.current = { x, y };
     }
-    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    trail.current = pointers.current.size === 1 ? [{ t: e.timeStamp, x: e.clientX, y: e.clientY }] : [];
+    pointers.current.set(id, { x, y });
+    trail.current = pointers.current.size === 1 ? [{ t, x, y }] : [];
   };
-  const onPointerMove = (e: React.PointerEvent) => {
-    const prev = pointers.current.get(e.pointerId);
+  /** It moves; `capture` hands the rest of a mouse or pen drag to the map once it really drags. */
+  const move = (id: number, x: number, y: number, t: number, capture?: () => void) => {
+    const prev = pointers.current.get(id);
     if (!prev) return;
     const all = pointers.current;
     if (all.size === 1) {
-      let dx = e.clientX - prev.x;
-      let dy = e.clientY - prev.y;
+      let dx = x - prev.x;
+      let dy = y - prev.y;
       if (!dragged.current) {
         travel.current += Math.abs(dx) + Math.abs(dy);
         if (travel.current > 8) {
           dragged.current = true;
           // The map catches up with the finger: it moves the whole way from where the finger came down.
-          dx = e.clientX - down.current.x;
-          dy = e.clientY - down.current.y;
-          // From here on the drag belongs to the map: the browser no longer looks up the shape under the finger.
-          // (Not before: a tap must still reach the tile it lands on.)
-          try {
-            (e.currentTarget as Element).setPointerCapture(e.pointerId);
-          } catch {
-            /* the pointer is already gone */
-          }
+          dx = x - down.current.x;
+          dy = y - down.current.y;
+          capture?.();
         }
       }
       if (dragged.current) {
         setView((v) => ({ ...v, x: v.x + dx, y: v.y + dy }));
-        const t = trail.current;
-        t.push({ t: e.timeStamp, x: e.clientX, y: e.clientY });
-        while (t.length > 2 && e.timeStamp - t[0].t > 150) t.shift();
+        const tr = trail.current;
+        tr.push({ t, x, y });
+        while (tr.length > 2 && t - tr[0].t > 150) tr.shift();
       }
     } else if (all.size === 2) {
       dragged.current = true;
-      const [a, b] = [...all.entries()].map(([id, p]) => ({ id, ...p }));
-      const o = a.id === e.pointerId ? b : a;
+      const [a, b] = [...all.entries()].map(([key, p]) => ({ key, ...p }));
+      const o = a.key === id ? b : a;
       const before = Math.hypot(prev.x - o.x, prev.y - o.y);
-      const after = Math.hypot(e.clientX - o.x, e.clientY - o.y);
+      const after = Math.hypot(x - o.x, y - o.y);
       if (before > 0) {
-        const mid = inBox((e.clientX + o.x) / 2, (e.clientY + o.y) / 2);
+        const mid = inBox((x + o.x) / 2, (y + o.y) / 2);
         zoomAt(mid.x, mid.y, after / before);
       }
     }
-    all.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    all.set(id, { x, y });
   };
-  const onPointerEnd = (e: React.PointerEvent) => {
+  /** It lifts (`up`), or the browser takes it away. */
+  const release = (id: number, x: number, y: number, t: number, up: boolean) => {
     const all = pointers.current;
-    if (!all.has(e.pointerId)) return;
+    if (!all.has(id)) return;
     const lastFinger = all.size === 1;
-    all.delete(e.pointerId);
-    const t = trail.current;
+    all.delete(id);
+    const tr = trail.current;
     trail.current = [];
-    // A swipe throws the map: it glides on at the speed of the last tenth of a second of the drag.
-    if (!lastFinger || !dragged.current || e.type !== "pointerup" || reduceMotion()) return;
-    t.push({ t: e.timeStamp, x: e.clientX, y: e.clientY });
-    const recent = t.filter((s) => e.timeStamp - s.t <= 100);
-    const [a, b] = [recent[0], recent[recent.length - 1]];
+    // A swipe throws the map: it glides on at the speed of the last tenth of a second of the drag,
+    // if the finger was still moving when it let go (it moved in the last 80 ms).
+    if (!lastFinger || !dragged.current || !up || reduceMotion()) return;
+    const last = tr[tr.length - 1];
+    if (!last || t - last.t > 80) return;
+    const recent = tr.filter((s) => last.t - s.t <= 100);
+    const [a, b] = [recent[0], last];
     if (recent.length < 2 || b.t - a.t < 8) return;
     let vx = (b.x - a.x) / (b.t - a.t);
     let vy = (b.y - a.y) / (b.t - a.t);
@@ -817,6 +1227,61 @@ export const MapView = React.memo(function MapView(props: MapProps) {
     if (speed > GLIDE_MAX) [vx, vy] = [(vx * GLIDE_MAX) / speed, (vy * GLIDE_MAX) / speed];
     glideOn(vx, vy);
   };
+  const gesture = React.useRef({ press, move, release });
+  gesture.current = { press, move, release };
+
+  // Fingers go through touch events, which can stop the page from scrolling, zooming or selecting text under them:
+  // the dependable way on every phone, iPhones included. A tap still becomes a click.
+  React.useEffect(() => {
+    const el = boxRef.current!;
+    const each = (e: TouchEvent, f: (t: Touch) => void) => {
+      for (let i = 0; i < e.changedTouches.length; i++) f(e.changedTouches[i]);
+    };
+    const onStart = (e: TouchEvent) => {
+      if ((e.target as Element).closest?.(".md-zoom")) return;
+      each(e, (t) => gesture.current.press(t.identifier, t.clientX, t.clientY, e.timeStamp));
+    };
+    const onMove = (e: TouchEvent) => {
+      if (!pointers.current.size) return;
+      if (e.cancelable) e.preventDefault();
+      each(e, (t) => gesture.current.move(t.identifier, t.clientX, t.clientY, e.timeStamp));
+    };
+    const onEnd = (e: TouchEvent) => each(e, (t) => gesture.current.release(t.identifier, t.clientX, t.clientY, e.timeStamp, e.type === "touchend"));
+    // Safari's own pinch zoom of the whole page.
+    const noPageZoom = (e: Event) => e.preventDefault();
+    el.addEventListener("touchstart", onStart, { passive: true });
+    el.addEventListener("touchmove", onMove, { passive: false });
+    el.addEventListener("touchend", onEnd);
+    el.addEventListener("touchcancel", onEnd);
+    el.addEventListener("gesturestart", noPageZoom);
+    el.addEventListener("gesturechange", noPageZoom);
+    return () => {
+      el.removeEventListener("touchstart", onStart);
+      el.removeEventListener("touchmove", onMove);
+      el.removeEventListener("touchend", onEnd);
+      el.removeEventListener("touchcancel", onEnd);
+      el.removeEventListener("gesturestart", noPageZoom);
+      el.removeEventListener("gesturechange", noPageZoom);
+    };
+  }, []);
+
+  // A mouse or a pen: pointer events (a finger's pointer events are left to the touch events above).
+  const mouse = (e: React.PointerEvent) => e.pointerType !== "touch";
+  const onPointerDown = (e: React.PointerEvent) => mouse(e) && press(e.pointerId, e.clientX, e.clientY, e.timeStamp);
+  const onPointerMove = (e: React.PointerEvent) => {
+    if (!mouse(e)) return;
+    const el = e.currentTarget as Element;
+    move(e.pointerId, e.clientX, e.clientY, e.timeStamp, () => {
+      // From here on the drag belongs to the map: the browser no longer looks up the shape under the pointer.
+      // (Not before: a click must still reach the tile it lands on.)
+      try {
+        el.setPointerCapture(e.pointerId);
+      } catch {
+        /* the pointer is already gone */
+      }
+    });
+  };
+  const onPointerEnd = (e: React.PointerEvent) => mouse(e) && release(e.pointerId, e.clientX, e.clientY, e.timeStamp, e.type === "pointerup");
 
   const onClick = (e: React.MouseEvent) => {
     if (dragged.current || caught.current) return;
@@ -840,6 +1305,7 @@ export const MapView = React.memo(function MapView(props: MapProps) {
           units: (byHex.get(hex) ?? []).map((u) => ({ side: u.side, takingCover: !!u.takingCover })),
           objective: value !== undefined,
           cover: TERRAIN[terrain].cover,
+          hill: TERRAIN[terrain].hill !== undefined,
           camp: camps.has(hex),
           paths: ([0, 1] as Side[]).filter((side) => state.paths[side].includes(hex)),
         }),
@@ -847,6 +1313,81 @@ export const MapView = React.memo(function MapView(props: MapProps) {
     });
     return { byHex, layouts };
   }, [state.units, state.paths, sc]);
+
+  /**
+   * Glide the map so that hexes lie in the open part of the box (above the panels slid up over it):
+   * "fit" moves only as far as needed; "show" leaves hexes that are in sight where they are, and
+   * brings the others in half a hex clear of the edge, so that the rest of the map moves as little as it can.
+   * Waits two frames, so that a panel opening at the same moment is measured. Returns a cancel.
+   */
+  const slideTo = (hexes: number[], how: "fit" | "show") => {
+    let frame2 = 0;
+    const frame1 = requestAnimationFrame(() => {
+      frame2 = requestAnimationFrame(() => {
+        measureFree();
+        const { w, h } = box.current;
+        const v = view.current;
+        const fit = Math.min(w / W, h / H);
+        const [ox, oy] = [(w - W * fit) / 2, (h - H * fit) / 2];
+        const at = (x: number, y: number) => ({ x: v.x + v.k * (ox + x * fit), y: v.y + v.k * (oy + y * fit) });
+        let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
+        for (const hex of hexes) {
+          const c = hexCenter(sc, hex);
+          const a = at(c.x - S, c.y - S);
+          const b = at(c.x + S, c.y + S);
+          [left, top, right, bottom] = [Math.min(left, a.x), Math.min(top, a.y), Math.max(right, b.x), Math.max(bottom, b.y)];
+        }
+        const open = Math.max(60, Math.min(h, free.current));
+        const PAD_OPEN = 6;
+        // How far to move along one axis to bring [lo, hi] inside [from, to]; centred when it does not fit.
+        const shift = (lo: number, hi: number, from: number, to: number) =>
+          hi - lo > to - from ? (from + to) / 2 - (lo + hi) / 2 : lo < from ? from - lo : hi > to ? to - hi : 0;
+        if (how === "show" && left >= PAD_OPEN && right <= w - PAD_OPEN && top >= PAD_OPEN && bottom <= open - PAD_OPEN) return;
+        const m = how === "show" ? (bottom - top) / 2 : 0;
+        const dx = shift(left - m, right + m, PAD_OPEN, w - PAD_OPEN);
+        const dy = shift(top - m, bottom + m, PAD_OPEN, open - PAD_OPEN);
+        if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+        stopGlide();
+        const from = { ...v };
+        const to = clamp({ k: v.k, x: v.x + dx, y: v.y + dy });
+        if (reduceMotion()) {
+          setView(() => to);
+          return;
+        }
+        const start = performance.now();
+        const step = (now: number) => {
+          const p = Math.min(1, (now - start) / 320);
+          const e = 1 - Math.pow(1 - p, 3);
+          view.current = clamp({ k: from.k, x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e });
+          cancelAnimationFrame(frame.current);
+          place();
+          glide.current = p < 1 ? requestAnimationFrame(step) : 0;
+        };
+        glide.current = requestAnimationFrame(step);
+      });
+    });
+    return () => {
+      cancelAnimationFrame(frame1);
+      cancelAnimationFrame(frame2);
+    };
+  };
+
+  // A card picked: the hex of its unit (the white ring) comes into the open part of the map, if it is out of sight or under a panel.
+  React.useEffect(() => {
+    if (!props.followFocus || focusHex === null || focusHex < 0) return;
+    return slideTo([focusHex], "show");
+    // Only a newly picked unit moves the map; a redraw does not.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusHex]);
+
+  // Hexes to tap that lie under a panel (or off the box) slide into the open part of the map, once per new set.
+  const targetKey = targets.join(",");
+  React.useEffect(() => {
+    if (!targetKey) return;
+    return slideTo(targetKey.split(",").map(Number), "fit");
+    // Only a new set of hexes to tap moves the map; a redraw of the same set does not.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [targetKey]);
 
   const centre = () => ({ x: box.current.w / 2, y: box.current.h / 2 });
   return (

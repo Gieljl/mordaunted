@@ -18,6 +18,8 @@ export interface HexContent {
   objective: boolean;
   /** Cover bonus of the terrain: a shield printed at the bottom (0 if none). */
   cover: number;
+  /** A hill: a second, white shield tucked behind the cover shield (its cover against an attacker on a hill). */
+  hill?: boolean;
   /** A side's camp is here. */
   camp: boolean;
   /** Sides with a path mark here. */
@@ -46,8 +48,16 @@ const PAD = 1.6;
 export const PENNANT_Y = -22.5;
 /** Centre of the cover shield (12 wide, 13.4 high). */
 export const COVER_Y = 28.3;
+/** A hill's two shields, overlapping a little: their centres (left and right of the middle), and their scale. */
+export const HILL_SHIELDS = { x: 4.3, y: 27.6, s: 0.92 };
 const PENNANT_BOX: Box = [-6, PENNANT_Y - 7.5, 6, PENNANT_Y + 7.5];
 const COVER_BOX: Box = [-6.6, COVER_Y - 7.3, 6.6, COVER_Y + 7.3];
+const HILL_BOX: Box = [
+  -HILL_SHIELDS.x - 6.6 * HILL_SHIELDS.s,
+  HILL_SHIELDS.y - 7.3 * HILL_SHIELDS.s,
+  HILL_SHIELDS.x + 6.6 * HILL_SHIELDS.s,
+  HILL_SHIELDS.y + 7.3 * HILL_SHIELDS.s,
+];
 
 /** Unit token at scale 1: a 40-wide counter (its card dots sit inside the rim). */
 const UNIT_BOX: Box = [-20, -20, 20, 20];
@@ -73,11 +83,12 @@ const boxInHex = (b: Box) => inHex(b[0], b[1]) && inHex(b[2], b[1]) && inHex(b[0
 const overlaps = (a: Box, b: Box) => a[0] < b[2] + PAD && b[0] < a[2] + PAD && a[1] < b[3] + PAD && b[1] < a[3] + PAD;
 const place = (b: Box, x: number, y: number, s: number): Box => [x + b[0] * s, y + b[1] * s, x + b[2] * s, y + b[3] * s];
 
-/** The tile's own prints: objective pennant and cover shield. */
-export function printBoxes(objective: boolean, cover: number): Box[] {
+/** The tile's own prints: objective pennant and cover shield (two on a hill). */
+export function printBoxes(objective: boolean, cover: number, hill = false): Box[] {
   const out: Box[] = [];
   if (objective) out.push(PENNANT_BOX);
-  if (cover > 0) out.push(COVER_BOX);
+  if (hill) out.push(HILL_BOX);
+  else if (cover > 0) out.push(COVER_BOX);
   return out;
 }
 
@@ -159,14 +170,14 @@ function unitBlock(content: HexContent, layout: number[][], s: number, cx: numbe
 }
 
 export function layoutHex(content: HexContent): HexLayout {
-  const prints = printBoxes(content.objective, content.cover);
+  const prints = printBoxes(content.objective, content.cover, content.hill);
   const markers: { kind: "camp" | "path"; side?: Side; box: Box; home: { x: number; y: number } }[] = [];
   if (content.camp) markers.push({ kind: "camp", box: CAMP_BOX, home: HOME.camp });
   for (const side of content.paths) markers.push({ kind: "path", side, box: PATH_BOX, home: HOME.path[side] });
 
   const layout = rows(content.units);
   const top = content.objective ? PENNANT_BOX[3] : -R;
-  const bottom = content.cover > 0 ? COVER_BOX[1] : R;
+  const bottom = content.hill ? HILL_BOX[1] : content.cover > 0 ? COVER_BOX[1] : R;
   const mid = (top + bottom) / 2;
   const offsets: [number, number][] = [];
   for (const dy of [0, -3, 3, -6, 6]) for (const dx of [0, -3, 3, -6, 6, -9, 9]) offsets.push([dx, mid + dy]);

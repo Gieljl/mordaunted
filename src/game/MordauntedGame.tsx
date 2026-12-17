@@ -1,4 +1,5 @@
 import * as React from "react";
+import { sideInk, useThemeChoice } from "./theme";
 import "./mordaunted.css";
 import {
   ActionId,
@@ -16,11 +17,17 @@ import {
   START_DECK,
   START_RESERVE,
   STATIC_TOTAL,
-  totalVp,
   CardType,
+  coverLabel,
+  coverOf,
+  isHill,
+  missionText,
+  goalOf,
+  goalsText,
   Scenario,
   DIE,
   SCENARIOS,
+  MAP_GROUPS,
   SIDES,
   Side,
   TERRAIN,
@@ -55,7 +62,8 @@ import { aiAction } from "./engine/ai";
 import { ActChip, ActIcon, CardIcon, DieIcon, FactionMark, Glyph, MordauntedLogo, PennantIcon, AnalyseIcon, ChatIcon, ClockIcon, LogIcon } from "./Glyph";
 import { DefenceSum, DieFaces } from "./Dice";
 import { MapView } from "./MapView";
-import { TUTORIAL, TutorialStep, cardTypeOf, newTutorialGame } from "./tutorial";
+import { TUTORIAL, TUTORIAL_VERSION, cardTypeOf, newTutorialGame } from "./tutorial";
+import { Coach } from "./Coach";
 import { Spotlight } from "./Spotlight";
 import {
   CLOCKS,
@@ -75,6 +83,8 @@ import {
   lastFoeChat,
   linkFromUrl,
   listGames,
+  pushSupport,
+  setBattleQuiet,
   markChatSeen,
   noteView,
   onlineAvailable,
@@ -92,9 +102,10 @@ import {
 } from "./online";
 import { FeedbackForm, FeedbackIcon } from "./Feedback";
 import { ChatPanel, chatName } from "./Chat";
-import { JoinBox, JoinScreen, Lobby, OnlineList, OnlineOptions, PushSwitch, SeatLink, SeatScreen } from "./OnlineScreens";
+import { BackupScreen, BattleLinks, JoinBox, JoinScreen, Lobby, OnlineList, OnlineOptions, OnlineSettings, SeatScreen } from "./OnlineScreens";
 import { BookIcon, ButtonGuide, GearIcon, SettingsPanel, View } from "./Settings";
-import { DiceLesson, RollLesson, Rules } from "./Rulebook";
+import { Rules } from "./Rulebook";
+import { Release, latestReleases, markNewsSeen, newsOnOpening } from "./news";
 import { useAudioUnlock, useBattleMusic, useEndSound, useEventSounds, useRoundCues } from "./battleSound";
 
 type Mode = "ai" | "hotseat" | "online";
@@ -113,8 +124,8 @@ interface Saved {
   start: GameState;
   actions: Action[];
   game: GameState;
-  /** Tutorial progress: current step, and the number of actions when the last waiting step was done. */
-  tutorial?: { step: number; mark: number };
+  /** Tutorial progress: current step, the number of actions when the last waiting step was done, and the script it follows. */
+  tutorial?: { step: number; mark: number; v?: number };
 }
 
 const commit = (prev: Saved, action: Action): Saved => ({
@@ -125,6 +136,21 @@ const commit = (prev: Saved, action: Action): Saved => ({
 
 const STORAGE_KEY = "mordaunted:v1";
 const VIEW_KEY = "mordaunted:view";
+
+/** True on a screen less than 720 CSS px high (a small phone, or a phone browser with its bars showing). */
+function useShortScreen() {
+  const query = "(max-height: 720px)";
+  const [short, setShort] = React.useState(() => typeof window !== "undefined" && !!window.matchMedia?.(query).matches);
+  React.useEffect(() => {
+    const mq = window.matchMedia?.(query);
+    if (!mq) return;
+    const update = () => setShort(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+  return short;
+}
 
 const loadView = (): View => {
   try {
@@ -153,6 +179,8 @@ function loadSaved(): Saved | null {
     if (!raw) return null;
     const saved = JSON.parse(raw) as Saved;
     if (!saved.start || !Array.isArray(saved.actions) || !Array.isArray(saved.game?.events) || !Array.isArray(saved.game?.paths)) return null;
+    // A tutorial begun under another script: its steps no longer fit the battle, which goes on as a plain one.
+    if (saved.tutorial && saved.tutorial.v !== TUTORIAL_VERSION) delete saved.tutorial;
     return saved;
   } catch {
     return null;
@@ -177,7 +205,7 @@ const SHARED_NO_LINK = typeof location !== "undefined" && onlineAvailable && sha
 /** A fresh tutorial battle. */
 function newTutorialSave(): Saved {
   const start = newTutorialGame();
-  return { mode: "ai", start, actions: [], game: start, tutorial: { step: 0, mark: 0 } };
+  return { mode: "ai", start, actions: [], game: start, tutorial: { step: 0, mark: 0, v: TUTORIAL_VERSION } };
 }
 
 /** A tutorial with steps still to go. */
@@ -196,7 +224,8 @@ function opening(): { saved: Saved | null; inSetup: boolean; askTutorial: boolea
   return { saved: newTutorialSave(), inSetup: false, askTutorial: false };
 }
 
-const pct = (x: number) => `${Math.round(x * 100)}%`;
+/** A chance in whole percent; never 100% (nor 0%): a roll is never certain. */
+const pct = (x: number) => `${Math.min(99, Math.max(1, Math.round(x * 100)))}%`;
 
 // ------------------------------------------------------------ small parts
 
@@ -320,11 +349,11 @@ function ForcesTable({ game, viewer, onInfo }: { game: GameState; viewer: Side; 
         const mine = side === viewer;
         return (
           <section key={side}>
-            <h3 style={{ color: SIDES[side].ink }}>
+            <h3 style={{ color: sideInk(side) }}>
               {SIDES[side].name} {mine ? "(you)" : "(enemy)"}
             </h3>
             <p className="md-muted">
-              Controls {p.vp} of {totalVp(sc)} VP (goal {sc.target})
+              Controls {p.vp} VP · {goalOf(sc, side) !== null ? `goal ${goalOf(sc, side)}` : `holds out for ${sc.roundCap} rounds`}
               {mine ? ` · deck ${p.deck.length} · discard ${p.discard.length} · played ${p.played.length}` : ` · ${p.hand.length} in hand`}
             </p>
             <table>
@@ -403,7 +432,8 @@ function AttackRow({ ev, sc }: { ev: Extract<GameEvent, { kind: "attack" }>; sc:
   const label = { miss: "Miss", hit: "Hit: card removed", eliminated: "Hit: unit off the board", cover: "Hit: takes cover" }[ev.result];
   const ground = sc.terrain[ev.to];
   const armour = ARMOR[ev.target];
-  const cover = ground ? TERRAIN[ground].cover : 0;
+  const cover = ground ? coverOf(sc, ev.to, ev.from) : 0;
+  const hillToHill = isHill(ground) && isHill(sc.terrain[ev.from]);
   const dist = distance(sc, ev.from, ev.to);
   // The parts as the engine added them up; should a battle from an older version differ, only the total is shown.
   const parts = !!ground && armour + cover + dist === ev.need;
@@ -412,12 +442,12 @@ function AttackRow({ ev, sc }: { ev: Extract<GameEvent, { kind: "attack" }>; sc:
       <span className="md-banner-act">
         <ActIcon act={ev.suppress ? "suppress" : "shoot"} size={17} />
         <span>
-          <b style={{ color: SIDES[ev.side].ink }}>{SIDES[ev.side].name} {cardDef(ev.unit, ev.side).name}</b>: {actName(ev.unit, ev.suppress ? "suppress" : "shoot", ev.side)} at {cardDef(ev.target, other(ev.side)).name}
+          <b style={{ color: sideInk(ev.side) }}>{SIDES[ev.side].name} {cardDef(ev.unit, ev.side).name}</b>: {actName(ev.unit, ev.suppress ? "suppress" : "shoot", ev.side)} at {cardDef(ev.target, other(ev.side)).name}
         </span>
       </span>
       <span className="md-banner-roll">
         {parts ? (
-          <DefenceSum mini armour={armour} cover={cover} dist={dist} terrain={TERRAIN[ground!].name.toLowerCase()} />
+          <DefenceSum mini armour={armour} cover={cover} dist={dist} terrain={hillToHill ? "hill to hill" : TERRAIN[ground!].name.toLowerCase()} />
         ) : (
           <span className="md-needbox" title={`${ev.need} or more needed, or a 0`}>
             {ev.need}+
@@ -434,14 +464,37 @@ function AttackRow({ ev, sc }: { ev: Extract<GameEvent, { kind: "attack" }>; sc:
   );
 }
 
-function ReinforceDialog({ game, side, title, max, pool, onConfirm, onClose }: { game: GameState; side: Side; title: string; max: number; pool?: CardType[]; onConfirm: (picks: CardType[]) => void; onClose: () => void }) {
-  const [picks, setPicks] = React.useState<CardType[]>([]);
+function ReinforceDialog({
+  game,
+  side,
+  title,
+  max,
+  pool,
+  preset,
+  onConfirm,
+  onClose,
+}: {
+  game: GameState;
+  side: Side;
+  title: string;
+  max: number;
+  pool?: CardType[];
+  /** The tutorial's picks: offered as they are, when they can all be had. */
+  preset?: CardType[];
+  onConfirm: (picks: CardType[]) => void;
+  onClose: () => void;
+}) {
   const p = game.players[side];
-  const types = reinforceable(game, side, pool);
+  const open = reinforceable(game, side, pool);
+  const fixed =
+    preset && preset.length <= max && preset.every((t) => open.includes(t) && preset.filter((x) => x === t).length <= p.reserve[t]) ? preset : null;
+  const [picks, setPicks] = React.useState<CardType[]>(fixed ?? []);
+  const types = fixed ? [...new Set(fixed)] : open;
   const count = (t: CardType) => picks.filter((x) => x === t).length;
   const isOff = (t: CardType) => CARDS[t].role === "unit" && unitOf(game, side, t as UnitId).hex < 0;
   return (
     <Modal title={`${title}: pick up to ${max}`} onClose={onClose} wide>
+      {fixed && <p className="md-why">Tutorial: the coach has picked these cards for you. Press Add.</p>}
       <p className="md-muted">
         Picked cards go to your discard pile and join your deck at the next reshuffle. More cards of a unit means it acts more often and survives more hits. A unit that is off the board returns at your camp (the tent mark).
       </p>
@@ -469,11 +522,11 @@ function ReinforceDialog({ game, side, title, max, pool, onConfirm, onClose }: {
                 )}
               </div>
               <div className="md-stepper">
-                <button onClick={() => setPicks((ps) => { const i = ps.indexOf(type); return ps.filter((_, j) => j !== i); })} disabled={!n} aria-label={`Remove ${def.name}`} title={`One ${def.name} card less`}>
+                <button onClick={() => setPicks((ps) => { const i = ps.indexOf(type); return ps.filter((_, j) => j !== i); })} disabled={!n || !!fixed} aria-label={`Remove ${def.name}`} title={`One ${def.name} card less`}>
                   −
                 </button>
                 <b>{n}</b>
-                <button onClick={() => setPicks((ps) => [...ps, type])} disabled={picks.length >= max || n >= p.reserve[type]} aria-label={`Add ${def.name}`} title={`One ${def.name} card more`}>
+                <button onClick={() => setPicks((ps) => [...ps, type])} disabled={!!fixed || picks.length >= max || n >= p.reserve[type]} aria-label={`Add ${def.name}`} title={`One ${def.name} card more`}>
                   +
                 </button>
               </div>
@@ -490,61 +543,6 @@ function ReinforceDialog({ game, side, title, max, pool, onConfirm, onClose }: {
         </button>
       </div>
     </Modal>
-  );
-}
-
-/** The tutorial coach: one step of explanation at a time. */
-function Coach({
-  step,
-  index,
-  compact,
-  attack,
-  onNext,
-  onSkip,
-  onEnd,
-  onFinish,
-}: {
-  step: TutorialStep;
-  index: number;
-  compact?: boolean;
-  /** The player's latest attack, for the step that goes over its dice. */
-  attack: Extract<GameEvent, { kind: "attack" }> | null;
-  onNext: () => void;
-  onSkip: () => void;
-  onEnd: () => void;
-  onFinish: () => void;
-}) {
-  const waits = !!(step.expect || step.when);
-  const last = index === TUTORIAL.length - 1;
-  return (
-    <section className={compact ? "md-coach md-coach-compact" : step.figure ? "md-coach md-coach-figure" : "md-coach"} aria-live="polite" aria-label="Tutorial">
-      <header>
-        <span className="md-muted">
-          Tutorial · step {index + 1} of {TUTORIAL.length}
-        </span>
-        <button className="md-link" onClick={onEnd}>
-          End tutorial
-        </button>
-      </header>
-      <h3>{step.title}</h3>
-      <p>{step.text}</p>
-      {step.figure === "dice" && <DiceLesson />}
-      {step.figure === "roll" && attack && <RollLesson rolls={attack.rolls} need={attack.need} result={attack.result} />}
-      <div className="md-row">
-        {waits ? (
-          <>
-            <em className="md-muted">{step.expect ? "Do this to continue." : "Wait for it…"}</em>
-            <button className="md-btn" onClick={onSkip}>
-              Skip step
-            </button>
-          </>
-        ) : (
-          <button className="md-btn md-primary" onClick={last ? onFinish : onNext}>
-            {last ? "Finish tutorial" : "Next"}
-          </button>
-        )}
-      </div>
-    </section>
   );
 }
 
@@ -569,17 +567,26 @@ function BattlefieldPicker({ scenario, setScenario }: { scenario: string; setSce
         Battlefield
       </label>
       <select id={id} className="md-select" value={scenario} onChange={(e) => setScenario(e.target.value)}>
-        {SCENARIOS.map((s) => (
-          <option key={s.id} value={s.id}>
-            {s.name}
-          </option>
+        {MAP_GROUPS.map((g) => (
+          <optgroup key={g.status} label={g.label}>
+            {SCENARIOS.filter((s) => s.status === g.status).map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </optgroup>
         ))}
       </select>
+      {sc.status === "beta" && (
+        <p className="md-field-note">
+          <span className="md-beta">Beta</span> {MAP_GROUPS.find((g) => g.status === "beta")!.note}
+        </p>
+      )}
       <div className="md-map-preview" aria-hidden="true">
         <MapView state={preview} scenario={sc} targets={[]} targetKind={null} chosenHex={null} focusHex={null} inspectHex={null} onHexTap={() => undefined} />
       </div>
       <p className="md-field-note">
-        {sc.blurb} <span className="md-muted">Control {sc.target} of {totalVp(sc)} VP to win.</span>
+        {sc.blurb} <span className="md-muted">{missionText(sc)}</span>
       </p>
     </div>
   );
@@ -611,7 +618,7 @@ function Setup({
   online,
   onOpenOnline,
   onForgetOnline,
-  onLink,
+  onOpenLink,
   busy,
   error,
   name,
@@ -634,7 +641,8 @@ function Setup({
   onOpenOnline: (e: OnlineEntry) => void;
   onForgetOnline: (e: OnlineEntry) => void;
   /** An invite (or seat) link pasted on the online tab. */
-  onLink: (code: LinkCode) => void;
+  /** Paste an invite, seat or backup link. */
+  onOpenLink: () => void;
   busy: boolean;
   error: string | null;
   name: string;
@@ -642,7 +650,7 @@ function Setup({
   now: number;
   initialMode: Mode;
 }) {
-  const [scenario, setScenario] = React.useState(SCENARIOS[0].id);
+  const [scenario, setScenario] = React.useState(() => (SCENARIOS.find((s) => s.status === "tested") ?? SCENARIOS[0]).id);
   const [area, setArea] = React.useState<Area>(initialMode === "online" && onlineAvailable ? "online" : "skirmish");
   const [opponent, setOpponent] = React.useState<"ai" | "hotseat">(initialMode === "hotseat" ? "hotseat" : "ai");
   const [clock, setClock] = React.useState<Clock>("realtime");
@@ -738,7 +746,7 @@ function Setup({
                     <b>{skirmish.mode === "hotseat" ? "Skirmish · pass and play" : "Skirmish vs computer"}</b>
                     <span>
                       {currentSc.name} · round {skirmish.round} ·{" "}
-                      <span className="md-vp" style={{ color: SIDES[0].ink }}>{SIDES[0].name} {skirmish.vp[0]}</span> : <span className="md-vp" style={{ color: SIDES[1].ink }}>{skirmish.vp[1]} {SIDES[1].name}</span>
+                      <span className="md-vp" style={{ color: sideInk(0) }}>{SIDES[0].name} {skirmish.vp[0]}</span> : <span className="md-vp" style={{ color: sideInk(1) }}>{skirmish.vp[1]} {SIDES[1].name}</span>
                     </span>
                     <span className="md-list-move">Continue</span>
                   </button>
@@ -794,7 +802,9 @@ function Setup({
               </>
             ) : (
               <>
-                <JoinBox onLink={onLink} />
+                <button className="md-btn md-block" onClick={onOpenLink}>
+                  Have a link? Open it
+                </button>
                 <h3>Create an invite</h3>
                 <OnlineOptions clock={clock} setClock={setClock} side={side} setSide={setSide} name={name} setName={setName} />
                 <BattlefieldPicker scenario={scenario} setScenario={setScenario} />
@@ -842,6 +852,8 @@ function deviceDetails(): Record<string, string> {
 // ------------------------------------------------------------ main screen
 
 export function MordauntedGame({ onExit }: { onExit: () => void }) {
+  // Light or dark, as chosen in Settings: puts the theme on the page.
+  useThemeChoice();
   const [open] = React.useState(opening);
   const [saved, setSaved] = React.useState<Saved | null>(open.saved);
   const [inSetup, setInSetup] = React.useState(open.inSetup || SHARED_NO_LINK);
@@ -861,15 +873,19 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const [inspect, setInspect] = React.useState<number | null>(null);
   const [drawer, setDrawer] = React.useState(false);
   const [menu, setMenu] = React.useState(false);
-  const [dialog, setDialog] = React.useState<null | "rules" | "settings" | "guide" | "tutorial" | "new" | "init" | "resign" | "notify" | "move" | "battles" | "feedback" | { pinned: Side }>(
-    open.askTutorial ? "tutorial" : null,
-  );
+  // What's new since this device last opened the game: shown once, on the start screen.
+  const [news, setNews] = React.useState<Release[]>(() => newsOnOpening(OPENED_FOR_TUTORIAL || open.askTutorial));
+  const [dialog, setDialog] = React.useState<
+    null | "rules" | "settings" | "guide" | "tutorial" | "news" | "new" | "init" | "resign" | "links" | "battles" | "feedback" | "open" | { pinned: Side }
+  >(open.askTutorial ? "tutorial" : news.length ? "news" : null);
+  React.useEffect(() => {
+    if (dialog === "news") markNewsSeen();
+  }, [dialog]);
   // The tutorial link (or shared text without an invite) has done its work: a reload shows the game as it is.
   React.useEffect(() => {
     if (OPENED_FOR_TUTORIAL || SHARED_NO_LINK) clearUrl();
   }, []);
   const [view, setView] = React.useState<View>(loadView);
-  const easy = view === "beginner";
   React.useEffect(() => {
     try {
       localStorage.setItem(VIEW_KEY, view);
@@ -895,6 +911,11 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
 
   // ---- online play: the open battle, its live link and this device's list of battles
   const [net, setNet] = React.useState<{ entry: OnlineEntry; view: MatchView } | null>(null);
+  // On a short screen the tutorial's coach leaves little room for the map and the panels: the tutorial then runs in
+  // the advanced view, with less text, whatever the setting (which comes back when the tutorial ends).
+  const short = useShortScreen();
+  const viewHeld = view === "beginner" && short && !net && !!saved?.tutorial;
+  const easy = view === "beginner" && !viewHeld;
   const [link, setLink] = React.useState<LinkStatus>("connecting");
   const [onlineList, setOnlineList] = React.useState<OnlineEntry[]>(() => sortGames(listGames()));
   const [name, setNameState] = React.useState(playerName);
@@ -905,13 +926,15 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   /** The opponent choice the setup screen opens with ("New online battle" opens it on online). */
   const [startMode, setStartMode] = React.useState<Mode>(SHARED_NO_LINK ? "online" : "ai");
   const [netBusy, setNetBusy] = React.useState(false);
-  const [netError, setNetError] = React.useState<string | null>(SHARED_NO_LINK ? "What you shared holds no Mordaunted invite link. Copy the link from the message and paste it under Join a battle." : null);
+  const [netError, setNetError] = React.useState<string | null>(SHARED_NO_LINK ? "What you shared holds no Mordaunted invite link. Copy the link from the message and paste it under Open a link." : null);
   // The link the page was opened with: an invite, or this player's own seat from another device.
   const [openedLink] = React.useState(linkFromUrl);
   const [invite, setInvite] = React.useState(() => (openedLink?.kind === "join" ? { id: openedLink.id, invite: openedLink.invite } : null));
   const [invitePreview, setInvitePreview] = React.useState<Awaited<ReturnType<typeof api.preview>> | null>(null);
   const [seat, setSeat] = React.useState(() => (openedLink?.kind === "seat" ? openedLink : null));
   const [seatView, setSeatView] = React.useState<MatchView | null>(null);
+  // A backup link: every battle of another device (or of this one before a reinstall).
+  const [backup, setBackup] = React.useState(() => (openedLink?.kind === "backup" ? openedLink.seats : null));
   const [now, setNow] = React.useState(Date.now);
   const errText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
 
@@ -1001,9 +1024,20 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         clearUrl();
         setSeat(null);
         void openOnline(known);
-      } else {
-        setNetError("You already lead the other side of this battle on this device.");
+        return;
       }
+      // Another seat in a battle this device knows: the same side under a newer token, or the opponent's.
+      api.get(seat).then(
+        (view) => {
+          if (view.side !== known.side) return setNetError("You already lead the other side of this battle on this device.");
+          const entry = { ...known, token: seat.token, gone: false };
+          saveGame(entry);
+          clearUrl();
+          setSeat(null);
+          void openOnline(entry);
+        },
+        (e) => setNetError(errText(e)),
+      );
       return;
     }
     setNetError(null);
@@ -1173,12 +1207,22 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     setInSetup(false);
   };
 
-  /** A link pasted on the online tab: an invite to look up, or a seat to carry over. */
+  /** A link pasted in Settings or under Open a link: leave the battle on screen for it. */
+  const openLinkHere = (code: LinkCode) => {
+    setDialog(null);
+    setMenu(false);
+    if (net) leaveOnline();
+    openLink(code);
+  };
+
+  /** A link pasted on the online tab: an invite to look up, a seat to carry over, or a backup. */
   const openLink = (code: LinkCode) => {
     setNetError(null);
     if (code.kind === "join") {
       setInvitePreview(null);
       setInvite({ id: code.id, invite: code.invite });
+    } else if (code.kind === "backup") {
+      setBackup(code.seats);
     } else {
       setSeatView(null);
       setSeat(code);
@@ -1291,7 +1335,12 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     const steps: GameState[] = [];
     let s = session.start;
     for (const action of session.actions) {
-      s = applyAction(s, action);
+      try {
+        s = applyAction(s, action);
+      } catch {
+        // A battle begun under older rules (other armour or cover) can part ways with them: show what still fits.
+        break;
+      }
       if (s.events.length) steps.push(s);
     }
     return steps;
@@ -1306,7 +1355,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     const fresh = saved.actions.slice(tut.mark);
     const did = !!step.expect && fresh.some((a) => step.expect!(a, cardTypeOf(saved.game, a.side, a.cardId)));
     if (did || step.when?.(saved.game)) {
-      setSaved((prev) => (prev?.tutorial ? { ...prev, tutorial: { step: prev.tutorial.step + 1, mark: prev.actions.length } } : prev));
+      setSaved((prev) => (prev?.tutorial ? { ...prev, tutorial: { ...prev.tutorial, step: prev.tutorial.step + 1, mark: prev.actions.length } } : prev));
     }
   }, [saved, inSetup, net]);
 
@@ -1341,12 +1390,55 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       )}
       {dialog === "settings" && (
         <Modal title="Settings" onClose={() => setDialog(null)}>
-          <SettingsPanel view={view} setView={setView} onGuide={() => setDialog("guide")} />
+          <SettingsPanel
+            view={view}
+            setView={setView}
+            held={viewHeld}
+            onGuide={() => setDialog("guide")}
+            onNews={() => {
+              setNews(latestReleases());
+              setDialog("news");
+            }}
+            online={onlineAvailable ? <OnlineSettings name={name} setName={setName} onLink={openLinkHere} /> : undefined}
+          />
+        </Modal>
+      )}
+      {dialog === "open" && (
+        <Modal title="Open a link" onClose={() => setDialog(null)}>
+          <p className="md-muted">An invite, your seat from another device, a link your opponent made to let you back in, or a backup of your battles.</p>
+          <JoinBox title={null} onLink={openLinkHere} />
+          <p className="md-muted md-note">
+            Lost a battle and its link? Ask your opponent to open <i>☰ → Links for this battle</i> and send you the link to your seat. Without a link a battle cannot be found: there are no accounts.
+          </p>
         </Modal>
       )}
       {dialog === "guide" && (
         <Modal title="The buttons" onClose={() => setDialog(null)} wide>
           <ButtonGuide />
+        </Modal>
+      )}
+      {dialog === "news" && (
+        <Modal title="What's new" onClose={() => setDialog(null)}>
+          {news.map((r) => (
+            <section key={r.id} className="md-news">
+              <h3>
+                {r.title} <small>{r.date}</small>
+              </h3>
+              <ul>
+                {r.items.map((item, i) => (
+                  <li key={i}>{item}</li>
+                ))}
+              </ul>
+            </section>
+          ))}
+          <div className="md-row">
+            <button className="md-btn" onClick={() => setDialog("rules")}>
+              Open the rulebook
+            </button>
+            <button className="md-btn md-primary" onClick={() => setDialog(null)}>
+              Got it
+            </button>
+          </div>
         </Modal>
       )}
       {dialog === "tutorial" && (
@@ -1364,6 +1456,27 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       )}
     </>
   );
+
+  if (backup && !net) {
+    return (
+      <div className="md-root">
+        <BackupScreen
+          seats={backup}
+          onDone={() => {
+            clearUrl();
+            setBackup(null);
+            setOnlineList(sortGames(listGames()));
+            setStartMode("online");
+            setInSetup(true);
+          }}
+          onCancel={() => {
+            clearUrl();
+            setBackup(null);
+          }}
+        />
+      </div>
+    );
+  }
 
   if (seat && !net) {
     return (
@@ -1424,7 +1537,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             forgetGame(entry.id);
             setOnlineList(sortGames(listGames()));
           }}
-          onLink={openLink}
+          onOpenLink={() => setDialog("open")}
           busy={netBusy}
           error={netError}
           name={name}
@@ -1496,16 +1609,36 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   // Tutorial: the step may ask for one card and certain actions only.
   const tutIndex = session.tutorial?.step ?? TUTORIAL.length;
   const tutStep = !inReplay && game.phase !== "over" ? TUTORIAL[tutIndex] : undefined;
-  const lockCard = tutStep?.card && hand.some((c) => c.type === tutStep.card) ? tutStep.card : null;
+  // While a step explains (Next), the cards wait; while it asks for an order, only that order can be given.
+  const tutAsks = !!tutStep?.expect;
+  const tutWaits = !!tutStep && !tutStep.expect && !tutStep.when;
+  /** The step's task can be done with this card: in the bid any card bids, in orders it needs an allowed action. */
+  const tutCan = (c: Card) =>
+    game.phase === "bid" || cardOptions(game, viewer, c).some((o) => o.enabled && (!tutStep?.acts || tutStep.acts.includes(o.act)));
+  const lockCard = tutAsks && tutStep!.card && hand.some((c) => c.type === tutStep!.card && tutCan(c)) ? tutStep!.card : null;
+  /** The cards the player may pick now. */
+  const tutAllows = (c: Card) => !tutStep || (tutWaits ? false : !tutAsks ? true : lockCard ? c.type === lockCard : tutCan(c));
+  /** The step asks for an order that cannot be given (the game went another way): the coach lets the player go on. */
+  const tutStuck = tutAsks && myTurn && !hand.some(tutAllows);
   const setTutorial = (step: number, keepMark = true) =>
-    setSaved((prev) => (prev?.tutorial ? { ...prev, tutorial: { step, mark: keepMark ? prev.tutorial.mark : prev.actions.length } } : prev));
-  const options = (selCard ? cardOptions(game, viewer, selCard) : []).map((o) =>
-    tutStep?.acts && selCard?.type === lockCard && o.enabled && !tutStep.acts.includes(o.act)
-      ? { ...o, enabled: false, reason: "Tutorial: try the action the coach suggests first." }
-      : o,
-  );
+    setSaved((prev) => (prev?.tutorial ? { ...prev, tutorial: { ...prev.tutorial, step, mark: keepMark ? prev.tutorial.mark : prev.actions.length } } : prev));
+  const rawOptions = selCard ? cardOptions(game, viewer, selCard) : [];
+  // Where the step names one option (one of several for the same action), only that one.
+  const namedOption = tutAsks && tutStep!.option ? rawOptions.find((x) => x.key === tutStep!.option && x.enabled) : undefined;
+  const options = rawOptions.map((o) => {
+    if (!tutStep || !o.enabled) return o;
+    const wrong =
+      !tutAllows(selCard!) ||
+      (tutAsks && !!tutStep.acts && !tutStep.acts.includes(o.act)) ||
+      (!!namedOption && o.act === namedOption.act && o.key !== namedOption.key);
+    return wrong ? { ...o, enabled: false, reason: "Tutorial: follow the coach's order first." } : o;
+  });
   const pendingAct = pending ? pending.act : null;
   const isAttack = pendingAct === "shoot" || pendingAct === "suppress";
+  /** The hexes the pending order may go to: only those the coach names, while the order can reach one of them. */
+  const tutTo = tutAsks && tutStep!.to ? tutStep!.to(game) : null;
+  const allTargets = pending?.targets ?? [];
+  const pendingTargets = tutTo && allTargets.some((h) => tutTo.includes(h)) ? allTargets.filter((h) => tutTo.includes(h)) : allTargets;
   /** The unit the pending action moves or fires with (a guided unit or the card's own unit). */
   const actor = selCard && pending ? actingUnit(game, viewer, selCard, pending) : selUnit;
 
@@ -1531,7 +1664,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       setInspect(hex === inspect ? null : hex);
       return;
     }
-    if (pending?.targets?.includes(hex)) {
+    if (pending && pendingTargets.includes(hex)) {
       setChosenHex(hex);
       setChosenTarget(targetsAt(hex)[0]?.id ?? null);
       return;
@@ -1575,9 +1708,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           <>
             <span className="md-banner-bid">
               <FactionMark side={0} size={15} />
-              <b style={{ color: SIDES[0].ink }}>{ev.types[0] ? CARDS[ev.types[0]!].initiative : 0}</b>
+              <b style={{ color: sideInk(0) }}>{ev.types[0] ? CARDS[ev.types[0]!].initiative : 0}</b>
               :
-              <b style={{ color: SIDES[1].ink }}>{ev.types[1] ? CARDS[ev.types[1]!].initiative : 0}</b>
+              <b style={{ color: sideInk(1) }}>{ev.types[1] ? CARDS[ev.types[1]!].initiative : 0}</b>
               <FactionMark side={1} size={15} />
             </span>
             <b>
@@ -1598,7 +1731,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         row = (
           <>
             {easy ? "End of round, control: " : "End of round · "}
-            <b style={{ color: SIDES[0].ink }}>{easy ? `${SIDES[0].name} ` : ""}{ev.held[0]}</b> : <b style={{ color: SIDES[1].ink }}>{ev.held[1]}{easy ? ` ${SIDES[1].name}` : ""}</b> VP
+            <b style={{ color: sideInk(0) }}>{easy ? `${SIDES[0].name} ` : ""}{ev.held[0]}</b> : <b style={{ color: sideInk(1) }}>{ev.held[1]}{easy ? ` ${SIDES[1].name}` : ""}</b> VP
           </>
         );
       } else if (ev.kind === "move") {
@@ -1624,24 +1757,24 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       <div className="md-inspect">
         <button className="md-icon" onClick={() => setInspect(null)} aria-label="Close" title="Close">✕</button>
         <b>{terrain.name}</b>
-        {easy ? <span className="md-muted"> {terrain.note}</span> : terrain.cover > 0 && <span className="md-muted"> · cover +{terrain.cover}</span>}
+        {easy ? <span className="md-muted"> {terrain.note}</span> : terrain.cover > 0 && <span className="md-muted"> · cover {coverLabel(terrain)}</span>}
         {value !== undefined &&
           (easy ? (
             <div>
               <PennantIcon value={value} owner={owner} size={16} /> Objective worth {value} VP ·{" "}
               {owner === undefined ? "unclaimed" : <>
-                controlled by the <b style={{ color: SIDES[owner].ink }}>{SIDES[owner].name}</b>
+                controlled by the <b style={{ color: sideInk(owner) }}>{SIDES[owner].name}</b>
               </>}
             </div>
           ) : (
-            <div><PennantIcon value={value} owner={owner} size={16} /> {value} VP · {owner === undefined ? <span className="md-muted">unclaimed</span> : <b style={{ color: SIDES[owner].ink }}>{SIDES[owner].name}</b>}</div>
+            <div><PennantIcon value={value} owner={owner} size={16} /> {value} VP · {owner === undefined ? <span className="md-muted">unclaimed</span> : <b style={{ color: sideInk(owner) }}>{SIDES[owner].name}</b>}</div>
           ))}
         {here.map((unit) => (
           <button key={unit.side + unit.id} className="md-inspect-unit" onClick={() => setInfo({ type: unit.id, side: unit.side })}>
             <span className="md-chip" style={{ background: SIDES[unit.side].color }}>
               <Glyph type={unit.id} side={unit.side} size={18} />
             </span>
-            <b style={{ color: SIDES[unit.side].ink }}>{cardDef(unit.id, unit.side).name}</b>
+            <b style={{ color: sideInk(unit.side) }}>{cardDef(unit.id, unit.side).name}</b>
             <span className="md-muted">
               {" "}
               {easy ? `armour ${ARMOR[unit.id]} · ${strength(shown, unit.side, unit.id)} card(s) left` : <>{strength(shown, unit.side, unit.id)} <CardIcon /></>}
@@ -1664,7 +1797,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         const choices = targetsAt(chosenHex);
         const target = choices.find((u) => u.id === chosenTarget) ?? choices[0];
         const o = attackOdds(game, actor, target, pendingAct as "shoot" | "suppress");
-        const ground = TERRAIN[sc.terrain[target.hex]!].name.toLowerCase();
+        const ground = o.hillToHill ? "hill to hill" : TERRAIN[sc.terrain[target.hex]!].name.toLowerCase();
         const aim = pendingAct === "suppress" ? "drive it into cover" : "hit";
         detail = (
           <>
@@ -1717,7 +1850,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         ) : (
           <>
             {actor.id !== selUnit?.id ? `${cardDef(actor.id, viewer).name} ` : ""}→ <b>{t.name}</b>
-            {t.cover > 0 && <span className="md-muted"> · cover +{t.cover}</span>}
+            {t.cover > 0 && <span className="md-muted"> · cover {coverLabel(t)}</span>}
             {marks > 0 && (
               <span className="md-dread-cost" title={`${marks} new path${marks === 1 ? "" : "s"}: ${dread} Dread from your supply onto your discard pile`}>
                 +{dread} <Glyph type="static" side={viewer} size={14} />
@@ -1745,7 +1878,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       );
     } else if (game.phase === "bid") {
       const bid = myTurn ? (
-        <button className="md-btn md-primary md-block md-bid-btn" data-tut="bid" title="Give up this card as your bid: the higher initiative goes first" onClick={() => dispatch({ t: "bid", side: viewer, cardId: selCard.id })}>
+        <button className="md-btn md-primary md-block md-bid-btn" data-tut="bid" title="Give up this card as your bid: the higher initiative goes first" onClick={() => tutAllows(selCard) && dispatch({ t: "bid", side: viewer, cardId: selCard.id })}>
           {easy ? "Bid this card · initiative" : "Bid"} <span className="md-initbox">{selDef.initiative}</span>
         </button>
       ) : null;
@@ -1867,9 +2000,11 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     if (tutStep.expect) {
       // An order to give: follow it step by step, from the card to its action, its target and Confirm.
       const onCard = !!selCard && (!lockCard || selCard.type === lockCard);
-      if (!myTurn || !onCard) parts = lockCard ? [`.md-hand [data-card="${lockCard}"]`] : [];
+      // No card named: every card that can do it.
+      const able = lockCard ? [lockCard] : [...new Set(hand.filter(tutAllows).map((c) => c.type))];
+      if (!myTurn || !onCard) parts = able.map((type) => `.md-hand [data-card="${type}"]`);
       else if (game.phase === "bid") parts = ui(["bid"]);
-      else if (pending) parts = chosenHex === null ? hexes(pending.targets ?? []) : ui(["confirm"]);
+      else if (pending) parts = chosenHex === null ? hexes(pendingTargets) : ui(["confirm"]);
       else if (tutStep.option && options.some((o) => o.key === tutStep.option && o.enabled)) parts = [`[data-opt="${tutStep.option}"]`];
       else parts = tutStep.acts ? tutStep.acts.map((a) => `[data-act="${a}"]`) : ui(["opts"]);
     } else {
@@ -1883,7 +2018,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       <header className="md-top">
         <button className="md-icon md-menu-btn" onClick={() => setMenu((m) => !m)} aria-label="Menu" aria-expanded={menu} title="Menu" data-tut="menu">☰</button>
         <div className="md-score" aria-label="Victory points" data-tut="score">
-          <b className="md-score-side" style={{ color: SIDES[0].ink }} title={`${SIDES[0].name}: victory points`} data-tut="vp">
+          <b className="md-score-side" style={{ color: sideInk(0) }} title={`${SIDES[0].name}: victory points`} data-tut="vp">
             <FactionMark side={0} size={16} />
             <span className="md-score-name">{SIDES[0].name}</span> {shown.players[0].vp}
             {pinnedTag(0)}
@@ -1898,15 +2033,16 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           >
             <FactionMark side={holder} size={22} />
           </button>
-          <b className="md-score-side" style={{ color: SIDES[1].ink }} title={`${SIDES[1].name}: victory points`} data-tut="vp">
+          <b className="md-score-side" style={{ color: sideInk(1) }} title={`${SIDES[1].name}: victory points`} data-tut="vp">
             {pinnedTag(1)}
             {shown.players[1].vp} <span className="md-score-name">{SIDES[1].name}</span>
             <FactionMark side={1} size={16} />
           </b>
         </div>
-        <span className="md-round" title={`Round ${shown.round}. Control ${sc.target} of ${totalVp(sc)} victory points to win.`} data-tut="round">
+        <span className="md-round" title={`Round ${shown.round}${sc.roundCap !== ROUND_CAP ? ` of ${sc.roundCap}` : ""}. ${sc.targets ? goalsText(sc) : `Goal: control ${sc.target} victory points to win.`}`} data-tut="round">
           R{shown.round}
-          <small><PennantIcon size={11} /> {sc.target}/{totalVp(sc)}</small>
+          {sc.roundCap !== ROUND_CAP ? `/${sc.roundCap}` : ""}
+          <small aria-label={`Goal ${sc.target} victory points`}><PennantIcon size={11} /> {sc.target}</small>
         </span>
         <button className="md-icon md-top-btn" onClick={() => { setMenu(false); setDialog("rules"); }} aria-label="Rulebook" title="Rulebook" data-tut="rulebook">
           <BookIcon size={20} />
@@ -1929,18 +2065,15 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <button onClick={onExit}>← Back to the homepage</button>
             <button onClick={() => setDialog("rules")}>Rulebook</button>
             <button onClick={() => setDialog("settings")}>Settings</button>
-            <button onClick={() => setDialog("guide")}>The buttons explained</button>
             <button onClick={() => setDialog("feedback")}>Send feedback</button>
-            {hasOthers && <button onClick={() => setDialog("battles")}>Your online battles{othersWaiting ? ` (${othersWaiting} waiting)` : ""}</button>}
             {net ? (
               <>
-                <button onClick={leaveOnline}>Back to the menu</button>
-                <button onClick={() => setDialog("notify")}>Notifications</button>
-                <button onClick={() => setDialog("move")}>{isStandalone() ? "Play on another device" : "Play in the app or on another device"}</button>
+                <button onClick={() => setDialog("battles")}>All battles{othersWaiting ? ` (${othersWaiting} waiting)` : ""}</button>
+                <button onClick={() => setDialog("links")}>Links for this battle</button>
                 {net.view.status === "playing" && <button onClick={() => setDialog("resign")}>Yield the field (resign)</button>}
               </>
             ) : (
-              <button onClick={() => setDialog("new")}>New battle</button>
+              <button onClick={() => setDialog("new")}>{saved?.tutorial ? "End the tutorial battle" : "End this battle"}</button>
             )}
           </div>
         )}
@@ -1961,13 +2094,13 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               const short = d - now < (net.view.clock === "realtime" ? 60_000 : 3_600_000);
               return (
                 <span key={side} className={short ? "md-clock-run md-clock-short" : "md-clock-run"} title={side === viewer ? "Time left for your move" : "Time left for the enemy's move"}>
-                  <b style={{ color: SIDES[side].ink }}>{side === viewer ? "You" : net.view.names?.[side] ?? SIDES[side].name}</b> <ClockIcon /> {timeLeft(d, now)}
+                  <b style={{ color: sideInk(side) }}>{side === viewer ? "You" : net.view.names?.[side] ?? SIDES[side].name}</b> <ClockIcon /> {timeLeft(d, now)}
                 </span>
               );
             })}
             <span className="md-muted">
               {net.view.names?.[foe] ? `vs ${net.view.names[foe]} · ` : ""}
-              {CLOCKS[net.view.clock].name} · {link === "live" ? "● live" : link === "connecting" ? "connecting…" : "offline, retrying…"}
+              {CLOCKS[net.view.clock].name} · {link === "live" ? "● live" : link === "connecting" ? "connecting…" : link === "taken" ? "your seat is now on another device" : "offline, retrying…"}
             </span>
           </div>
         )}
@@ -1977,10 +2110,12 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         <MapView
           state={shown}
           scenario={sc}
-          targets={inReplay ? [] : pending?.targets ?? []}
+          targets={inReplay ? [] : pendingTargets}
           targetKind={pending && !inReplay ? (isAttack ? "attack" : "move") : null}
           chosenHex={inReplay ? null : chosenHex}
           focusHex={!inReplay && actor && actor.hex >= 0 ? actor.hex : null}
+          // In the tutorial the coach's spotlight shows the way: the map holds still under it.
+          followFocus={myTurn && !tutStep}
           inspectHex={inspect}
           onHexTap={onHexTap}
         />
@@ -1993,7 +2128,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             </span>
           </div>
         )}
-        {rows.length > 0 && (
+        {/* While the coach points at hexes, the bar of what just happened makes way: it could cover them. */}
+        {rows.length > 0 && !spot?.includes(".md-hex") && (
           <div key={bannerKey} className="md-banner" role="status">
             {rows}
           </div>
@@ -2082,6 +2218,18 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               now={now}
               onSend={async (text) => takeView(await api.chat(net.entry, text))}
               onMute={async (muted) => takeView(await api.mute(net.entry, muted))}
+              notify={
+                pushSupport() === "ok" && Notification.permission === "granted"
+                  ? {
+                      on: !netStored?.quiet,
+                      set: async (on) => {
+                        const view = await setBattleQuiet(net.entry, !on);
+                        setOnlineList(sortGames(listGames()));
+                        if (view) takeView(view);
+                      },
+                    }
+                  : undefined
+              }
               onClose={() => setChatOpen(false)}
             />
           </Slide>
@@ -2095,7 +2243,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             }}
             aria-label={`New message from ${chatName(net!.view, chatToast.side)}: ${chatToast.text}. Open the chat`}
           >
-            <b style={{ color: SIDES[chatToast.side].ink }}>{chatName(net!.view, chatToast.side)}</b> {chatToast.text}
+            <b style={{ color: sideInk(chatToast.side) }}>{chatName(net!.view, chatToast.side)}</b> {chatToast.text}
           </button>
         )}
         <Slide show={inReplay && !logOpen} from="bottom">
@@ -2103,7 +2251,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <p>
               <b>{replayIndex + 1}</b>
               <span className="md-muted">/{replaySteps.length}</span> · R{shown.round} ·{" "}
-              <b style={{ color: SIDES[0].ink }}>{shown.players[0].vp}</b> : <b style={{ color: SIDES[1].ink }}>{shown.players[1].vp}</b>
+              <b style={{ color: sideInk(0) }}>{shown.players[0].vp}</b> : <b style={{ color: sideInk(1) }}>{shown.players[1].vp}</b>
             </p>
             <button className="md-icon" onClick={() => setReplay(0)} aria-label="First step" title="The start of the battle">⏮</button>
             <button className="md-icon" onClick={() => setReplay(Math.max(0, replayIndex - 1))} aria-label="Previous step" title="One step back">◀</button>
@@ -2119,8 +2267,11 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           <Coach
             step={tutStep}
             index={tutIndex}
+            total={TUTORIAL.length}
+            game={game}
             attack={myAttack}
             onNext={() => setTutorial(tutIndex + 1)}
+            stuck={tutStuck}
             onSkip={() => setTutorial(tutIndex + 1, false)}
             onEnd={() => setTutorial(TUTORIAL.length)}
             onFinish={() => {
@@ -2135,7 +2286,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           data-tut="hand"
           style={{ "--deal-delay": `${cues.dealDelay}s` } as React.CSSProperties}
         >
-          <div className="md-hand-label" style={{ color: SIDES[viewer].ink }}>
+          <div className="md-hand-label" style={{ color: sideInk(viewer) }}>
             <b>{SIDES[viewer].name}</b>
             <span title="Cards in your deck">deck {me.deck.length}</span>
             <span title="Cards in your discard pile">discard {me.discard.length}</span>
@@ -2150,9 +2301,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               selected={card.id === sel}
               easy={easy}
               deal={cues.dealt.get(card.id)}
-              dim={!!lockCard && card.type !== lockCard}
+              dim={!tutAllows(card)}
               onClick={() => {
-                if (lockCard && card.type !== lockCard) return;
+                if (!tutAllows(card)) return;
                 clearChoice();
                 setInspect(null);
                 setLogOpen(false);
@@ -2182,6 +2333,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           title={reinforce.spec.name}
           max={reinforce.spec.n ?? 1}
           pool={reinforce.pool}
+          preset={tutAsks && tutStep!.picks && (!tutStep!.card || selCard.type === tutStep!.card) ? tutStep!.picks : undefined}
           onClose={() => setReinforce(null)}
           onConfirm={(picks) => dispatch({ t: "play", side: viewer, cardId: selCard.id, act: "reinforce", picks })}
         />
@@ -2194,7 +2346,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       {dialog !== null && typeof dialog === "object" && (
         <Modal title="Pinned" onClose={() => setDialog(null)}>
           <p>
-            <b style={{ color: SIDES[dialog.pinned].ink }}>{SIDES[dialog.pinned].name}</b> has no {lookName("rifles", dialog.pinned)} on the board.
+            <b style={{ color: sideInk(dialog.pinned) }}>{SIDES[dialog.pinned].name}</b> has no {lookName("rifles", dialog.pinned)} on the board.
           </p>
           <ul className="md-bullets">
             <li>At the end of the round a pinned side loses.</li>
@@ -2209,12 +2361,22 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <span className="md-init-btn md-init-static" style={{ background: SIDES[holder].color }}>
               <FactionMark side={holder} size={22} />
             </span>
-            <b style={{ color: SIDES[holder].ink }}>{holder === viewer && mode === "ai" ? "You hold" : `${SIDES[holder].name} holds`} the initiative.</b>
+            <b style={{ color: sideInk(holder) }}>{holder === viewer && mode === "ai" ? "You hold" : `${SIDES[holder].name} holds`} the initiative.</b>
           </p>
           <ul className="md-bullets">
             <li>Each round both sides bid one card: the highest initiative number gives orders first.</li>
             <li>On a tie, the holder goes first.</li>
             <li>A bid card is discarded; its actions are not used.</li>
+            <li>
+              On {sc.name}{" "}
+              {sc.initiative !== undefined ? (
+                <>
+                  the <b style={{ color: sideInk(sc.initiative) }}>{SIDES[sc.initiative].name}</b> holds it at the start of the battle.
+                </>
+              ) : (
+                <>chance decides who holds it at the start of the battle.</>
+              )}
+            </li>
           </ul>
         </Modal>
       )}
@@ -2236,12 +2398,12 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       )}
       {sharedDialogs}
       {dialog === "new" && (
-        <Modal title="Start a new battle?" onClose={() => setDialog(null)}>
-          <p>The current battle will be lost.</p>
+        <Modal title={saved?.tutorial ? "End the tutorial battle?" : "End this battle?"} onClose={() => setDialog(null)}>
+          <p>The battle stops here and is not kept. You go back to the start screen, where you can begin a new battle or the tutorial.</p>
           <div className="md-row">
             <button className="md-btn" onClick={() => setDialog(null)}>Keep playing</button>
             <button className="md-btn md-primary" onClick={() => { setDialog(null); setSaved(null); localStorage.removeItem(STORAGE_KEY); setInSetup(true); }}>
-              New battle
+              End battle
             </button>
           </div>
         </Modal>
@@ -2292,22 +2454,16 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           </div>
         </Modal>
       )}
-      {dialog === "notify" && net && (
-        <Modal title="Notifications" onClose={() => setDialog(null)}>
-          <p className="md-muted">When the app is closed, a notification tells you that your opponent has moved and when it is your turn.</p>
-          <PushSwitch entry={net.entry} view={net.view} onView={takeView} onMove={() => setDialog("move")} />
-        </Modal>
-      )}
-      {dialog === "move" && net && (
-        <Modal title={isStandalone() ? "Play on another device" : "Play in the app"} onClose={() => setDialog(null)}>
-          <SeatLink entry={net.entry} waiting={net.view.status === "waiting"} />
+      {dialog === "links" && net && (
+        <Modal title="Links for this battle" onClose={() => setDialog(null)}>
+          <BattleLinks entry={net.entry} view={net.view} />
         </Modal>
       )}
       {needHandover && (
         <div className="md-backdrop md-handover">
           <div className="md-modal">
             <div className="md-modal-body">
-              <h2 style={{ color: SIDES[viewer].ink }}>{SIDES[viewer].name}'s turn</h2>
+              <h2 style={{ color: sideInk(viewer) }}>{SIDES[viewer].name}'s turn</h2>
               <p>Pass the device to the player of the {SIDES[viewer].full}. {game.phase === "bid" ? "Time to bid for initiative." : "Time to give orders."}</p>
               <button className="md-btn md-primary md-block" onClick={() => { setHandover(viewer); setSel(null); clearChoice(); }}>
                 I lead the {SIDES[viewer].name}: show my hand
@@ -2319,7 +2475,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       {game.phase === "over" && !overSeen && (
         <Modal title={mode === "ai" || net ? (game.winner === viewer ? "Victory" : "Defeat") : `${SIDES[game.winner!].name} wins`} onClose={() => setOverSeen(true)}>
           <p>
-            Final control: <b style={{ color: SIDES[0].ink }}>{SIDES[0].name} {game.players[0].vp}</b> : <b style={{ color: SIDES[1].ink }}>{game.players[1].vp} {SIDES[1].name}</b> after {game.round} rounds.
+            Final control: <b style={{ color: sideInk(0) }}>{SIDES[0].name} {game.players[0].vp}</b> : <b style={{ color: sideInk(1) }}>{game.players[1].vp} {SIDES[1].name}</b> after {game.round} rounds.
           </p>
           <p className="md-muted">{game.log[game.log.length - 1]?.text}</p>
           <div className="md-row">
