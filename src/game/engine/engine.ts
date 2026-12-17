@@ -21,7 +21,6 @@ import {
   HOLD,
   FALL_BACK,
   RECOVER,
-  RETURN,
   ROUND_CAP,
   SIDES,
   Scenario,
@@ -226,8 +225,17 @@ const unitName = (side: Side, id: UnitId) => `${SIDES[side].name} ${cardDef(id, 
 /** The unit an option acts with: the guided unit or the card's own unit. */
 export function actingUnit(state: GameState, side: Side, card: Card, option: Option): Unit | null {
   if (option.mover) return unitOf(state, side, option.mover);
-  return CARDS[card.type].role === "unit" ? unitOf(state, side, card.type as UnitId) : null;
+  if (CARDS[card.type].role !== "unit") return null;
+  const unit = unitOf(state, side, card.type as UnitId);
+  // A unit off the board acts from its camp: that is where playing one of its actions brings it back.
+  return unit.hex < 0 && returns(option.act) ? atCamp(state, unit) : unit;
 }
+
+/** Playing one of these with a card of a unit that is off the board brings the unit back at its camp. */
+const returns = (act: ActionId) => act !== "hold" && act !== "fallback";
+
+/** The unit as it stands once it is back at its camp, on the board and out of cover. */
+const atCamp = (state: GameState, unit: Unit): Unit => ({ ...unit, hex: spawnHex(state, unit.side), takingCover: false });
 
 /** May units of this side enter the hex? Pathfinders go anywhere, the rest follow their paths. */
 export const onPath = (state: GameState, side: Side, hex: number): boolean => state.paths[side].includes(hex);
@@ -522,13 +530,15 @@ function defeated(state: GameState, side: Side): boolean {
 /** Options of one unit's own actions (used by unit cards and by Push). */
 function unitOptions(state: GameState, side: Side, unit: Unit, specs: ActionSpec[]): Option[] {
   const sc = scenarioOf(state);
-  // Off the board: the card's only order is to bring its unit back at the camp.
+  // Off the board: its card still gives its own orders, carried out from the camp, where the
+  // unit comes back as the order is played. An enemy on the camp keeps it out.
   if (unit.hex < 0) {
-    return [
-      spawnOpen(state, side)
-        ? { key: "return", act: "return", spec: RETURN, enabled: true, needs: "none" }
-        : { key: "return", act: "return", spec: RETURN, enabled: false, needs: "none", reason: "An enemy stands on your camp." },
-    ];
+    if (!spawnOpen(state, side)) {
+      return specs.map((spec) => ({ key: spec.id, act: spec.id, spec, enabled: false, needs: "none", reason: "This unit is off the board, and an enemy stands on your camp." }));
+    }
+    const back = atCamp(state, unit);
+    const there: GameState = { ...state, units: state.units.map((u) => (u.side === side && u.id === unit.id ? back : u)) };
+    return unitOptions(there, side, back, specs);
   }
   if (unit.takingCover) return [{ key: "recover", act: "recover", spec: RECOVER, enabled: true, needs: "none" }];
   return specs.map((spec): Option => {
@@ -708,6 +718,16 @@ export function applyAction(prev: GameState, action: Action): GameState {
   }
 
   p.hand.splice(index, 1);
+  if (CARDS[card.type].role === "unit" && returns(action.act)) {
+    const unit = unitOf(state, action.side, card.type as UnitId);
+    if (unit.hex < 0) {
+      unit.hex = spawnHex(state, action.side);
+      unit.takingCover = false;
+      const text = `${unitName(action.side, unit.id)} returns to the camp.`;
+      log(state, action.side, text);
+      emit(state, { kind: "other", side: action.side, text });
+    }
+  }
   resolve(state, action, card, option);
   // A card that falls back goes to the reserve, not to the played pile.
   if (action.act !== "fallback") p.played.push(card);
@@ -785,13 +805,6 @@ function resolve(state: GameState, action: Extract<Action, { t: "play" }>, card:
         }
       }
       note(`${SIDES[side].name}: ${def.name} falls back to the reserve${gone ? " and leaves the board" : ""}.`);
-      return;
-    }
-    case "return": {
-      const back = unit!;
-      back.hex = spawnHex(state, side);
-      back.takingCover = false;
-      note(`${who} returns to the camp.`);
       return;
     }
     case "recover":

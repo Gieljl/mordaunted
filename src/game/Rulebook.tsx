@@ -19,7 +19,6 @@ import {
   HOLD,
   KIND_NAME,
   RECOVER,
-  RETURN,
   ROUND_CAP,
   SCENARIOS,
   SIDES,
@@ -153,7 +152,6 @@ const ANY_CARD: { act: ActIconKind; name: string; text: string }[] = [
   { act: "hold", name: HOLD.name, text: "Play a card without effect, to be rid of it." },
   { act: "fallback", name: FALL_BACK.name, text: `${FALL_BACK.text} Not for Dread.` },
   { act: "recover", name: RECOVER.name, text: "A unit that took cover must spend its next card on this instead of an action. Then it can act again." },
-  { act: "return", name: RETURN.name, text: "A unit card whose unit is off the board: spend it to bring the unit back at your camp. The card is played as usual, not lost." },
 ];
 
 /** Every card and its actions, with pictures: the overview at the top of the rules. */
@@ -732,7 +730,7 @@ export function Rules() {
       <ChanceTable />
       <h4>What a hit takes</h4>
       <p>
-        A hit removes one of the target's cards for good: from its owner's hand if one is there, otherwise from the discard pile, otherwise from the deck. Cards played this round are safe: they only reach the discard pile at the end of the round. If no card can be taken, the unit leaves the board, but the cards it still has stay yours: once one of them is back in your hand, play it to <b>Return</b> and the unit comes back at its camp. Only when all its cards are lost must a {bothAct("captain", "reinforce")} action bring one in from the reserve first. The dots along the bottom of a token's rim show how many cards it has, cards played this round included: a unit whose only card is already on the table shows a dot, yet leaves the board when hit. {bothAct("heavyA", "suppress")} takes no card: a hit drives the target into cover.
+        A hit removes one of the target's cards for good: from its owner's hand if one is there, otherwise from the discard pile, otherwise from the deck. Cards played this round are safe: they only reach the discard pile at the end of the round. If no card can be taken, the unit leaves the board, but the cards it still has stay yours: once one of them is back in your hand, play it for one of its actions: the unit comes back at its camp and carries out that action from there (Discard and Fall Back do not bring it back). Only when all its cards are lost must a {bothAct("captain", "reinforce")} action bring one in from the reserve first. The dots along the bottom of a token's rim show how many cards it has, cards played this round included: a unit whose only card is already on the table shows a dot, yet leaves the board when hit. {bothAct("heavyA", "suppress")} takes no card: a hit drives the target into cover.
       </p>
       <h3 id="rb-hills">Hill cover bonus</h3>
       <p>
@@ -743,7 +741,7 @@ export function Rules() {
       <h3 id="rb-fallback">Fall Back</h3>
       <p>Instead of an action, any card except Dread can <b>Fall Back</b>: return it to your reserve. It leaves your deck until a {bothAct("captain", "reinforce")} action brings it in again, so your deck gets thinner and your other cards come round more often. A unit card that falls back also weakens that unit; if it was the unit's last card, the token leaves the board and returns at your camp when reinforced. Take care with cards that reinforce (the {look("major")}, the {look("captain")} and the {look("adjutant")}s): once they fall back, you may have no card left that can bring them in again.</p>
       <h3 id="rb-camp">Camp</h3>
-      <p>Each side has a camp (the tent mark) at its edge of the map. A unit that is off the board returns there when you play one of its cards (Return) or reinforce it, as long as no enemy stands on the camp. You lose when you have no units on the board and none can return.</p>
+      <p>Each side has a camp (the tent mark) at its edge of the map. A unit that is off the board returns there when you play one of its cards for an action, or reinforce it, as long as no enemy stands on the camp. You lose when you have no units on the board and none can return.</p>
       <h3 id="rb-dread">Taking cover and Dread</h3>
       <p>A unit hit by {bothAct("heavyA", "suppress")} takes cover: it must spend its next card to regroup. Each side has {STATIC_TOTAL} Dread cards: {START_DECK.static} in the starting deck and {START_RESERVE.static} in the supply. Dread has no unit and no actions: it clogs your deck when your own scouts mark new paths, or when enemy scouts sow it ({bothAct("pathA", "conceal")}). You can only bid it (initiative 1) or discard it, or remove it from your hand with your scouts' {bothAct("pathA", "fix")}: it then leaves the game for good.</p>
       <h3 id="rb-terrain">Terrain</h3>

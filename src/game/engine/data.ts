@@ -72,7 +72,6 @@ export type ActionId =
   | "guide"
   | "push"
   | "recover"
-  | "return"
   | "hold"
   | "fallback";
 
@@ -373,13 +372,6 @@ export const RECOVER: ActionSpec = {
   id: "recover",
   name: "Regroup",
   text: "This unit is taking cover. Spend the card to get it moving again.",
-};
-
-/** The order of a unit card whose unit is off the board: the unit comes back at the camp. */
-export const RETURN: ActionSpec = {
-  id: "return",
-  name: "Return",
-  text: "This unit is off the board. Spend the card to bring it back at your camp.",
 };
 
 /** Card counts per type: a starting deck, or a reserve. */

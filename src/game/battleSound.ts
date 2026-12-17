@@ -100,7 +100,6 @@ const OTHER: Partial<Record<string, Sfx>> = {
   hold: "tap",
   fallback: "flip",
   recover: "tap",
-  return: "march",
 };
 
 /** The sound of each new event: cards turned over, marching feet, dice, blows and horn calls. */

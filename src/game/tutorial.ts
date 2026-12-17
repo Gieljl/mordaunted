@@ -262,7 +262,7 @@ export const TUTORIAL: TutorialStep[] = [
     title: "Casualties",
     hexes: town,
     figure: "casualty",
-    text: `A unit's cards are its strength: a dot on its token for each. A hit takes one for good: from the hand if there is one, else the discard pile, else the deck. Cards played this round are safe. A unit hit with no card to lose leaves the map; if it still has a safe card, playing that card later brings it back at its camp {camp}. The ${foe("pathA")} {foe:pathA} in Bree have no dots left: they can only come back through Reinforce.`,
+    text: `A unit's cards are its strength: a dot on its token for each. A hit takes one for good: from the hand if there is one, else the discard pile, else the deck. Cards played this round are safe. A unit hit with no card to lose leaves the map; if it still has a safe card, playing that card later for an action brings it back at its camp {camp}, and it acts from there. The ${foe("pathA")} {foe:pathA} in Bree have no dots left: they can only come back through Reinforce.`,
   },
   {
     title: act("pathB", "conceal"),

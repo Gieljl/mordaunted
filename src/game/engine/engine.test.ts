@@ -123,14 +123,13 @@ describe("mordaunted engine", () => {
     s.active = 0;
     s.players[0].hand = [{ id: 7001, type: "captain" }];
     // Its own card could bring it back too; here the Lord reinforces it from the reserve.
-    expect(cardOptions(s, 0, { id: 1, type: "pathA" }).map((o) => o.act)).toEqual(["return", "hold", "fallback"]);
     const next = applyAction(s, { t: "play", side: 0, cardId: 7001, act: "reinforce", picks: ["pathA"] });
     expect(unitOf(next, 0, "pathA").hex).toBe(sc.spawn);
     expect(unitOf(next, 0, "pathA").hex).toBe(spawnHex(next, 0));
     expect(spawnHex(next, 1)).toBe(mirrorHex(sc, sc.spawn));
   });
 
-  it("playing a card of a unit off the board brings it back at the camp", () => {
+  it("a unit off the board comes back at the camp when one of its card's actions is played", () => {
     const s = newGame("crossroads", 9);
     const sc = getScenario("crossroads");
     unitOf(s, 0, "riflesA").hex = -1;
@@ -138,24 +137,36 @@ describe("mordaunted engine", () => {
     s.phase = "play";
     s.active = 0;
     s.players[0].hand = [{ id: 7201, type: "riflesA" }, { id: 7202, type: "static" }];
+    // No separate order: the card keeps its own actions, worked out from the camp.
     const options = cardOptions(s, 0, { id: 7201, type: "riflesA" });
-    expect(options.map((o) => o.act)).toEqual(["return", "hold", "fallback"]);
-    expect(options[0].enabled).toBe(true);
-    const next = applyAction(s, { t: "play", side: 0, cardId: 7201, act: "return" });
-    expect(unitOf(next, 0, "riflesA").hex).toBe(sc.spawn);
+    expect(options.map((o) => o.act)).toEqual([...cardDef("riflesA", 0).actions.map((a) => a.id), "hold", "fallback"]);
+    const move = options.find((o) => o.act === "move" && o.enabled)!;
+    expect(move.targets).toEqual(reachable(s, { ...unitOf(s, 0, "riflesA"), hex: sc.spawn, takingCover: false }, move.spec.n ?? 1));
+    expect(unitOf(s, 0, "riflesA").hex).toBe(-1);
+    const to = move.targets![0];
+    const next = applyAction(s, { t: "play", side: 0, cardId: 7201, act: "move", hex: to });
+    expect(unitOf(next, 0, "riflesA").hex).toBe(to);
     expect(unitOf(next, 0, "riflesA").takingCover).toBe(false);
-    // The card was played like any other: it is not lost, and the unit keeps its strength.
+    expect(next.events[0]).toMatchObject({ kind: "other", text: "Alliance Spearmen A returns to the camp." });
     expect(next.players[0].played.some((c) => c.id === 7201)).toBe(true);
-    expect(next.events.some((e) => e.kind === "other" && e.act === "return")).toBe(true);
   });
 
-  it("a unit cannot return while an enemy stands on the camp", () => {
+  it("discarding the card of a unit off the board does not bring it back", () => {
+    const s = newGame("crossroads", 9);
+    unitOf(s, 0, "riflesA").hex = -1;
+    s.phase = "play";
+    s.active = 0;
+    s.players[0].hand = [{ id: 7301, type: "riflesA" }, { id: 7302, type: "static" }];
+    const next = applyAction(s, { t: "play", side: 0, cardId: 7301, act: "hold" });
+    expect(unitOf(next, 0, "riflesA").hex).toBe(-1);
+  });
+
+  it("a unit cannot come back while an enemy stands on the camp", () => {
     const s = newGame("crossroads", 9);
     unitOf(s, 0, "riflesA").hex = -1;
     unitOf(s, 1, "riflesA").hex = spawnHex(s, 0);
-    const [ret] = cardOptions(s, 0, { id: 1, type: "riflesA" });
-    expect(ret.act).toBe("return");
-    expect(ret.enabled).toBe(false);
+    const options = cardOptions(s, 0, { id: 1, type: "riflesA" });
+    expect(options.filter((o) => o.act !== "hold" && o.act !== "fallback").every((o) => !o.enabled)).toBe(true);
   });
 
   it("a unit whose cards are all lost comes back only through Reinforce", () => {

@@ -469,13 +469,6 @@ const ACT_ICON: Record<ActIconKind, React.ReactNode> = {
       <path d="M6 8H1.4M3.4 6l-2 2 2 2" />
     </>
   ),
-  // A tent and an arrow into it: the unit comes back at the camp.
-  return: (
-    <>
-      <path d="M8.6 14L11.8 8.2L15 14Z" />
-      <path d="M1 4.6h4.4a3.4 3.4 0 0 1 3.4 3.4v1.2M7 7.6l1.8 1.8 1.8-1.8" />
-    </>
-  ),
   // The dashed ring of a unit in cover, and a tick: on its feet again.
   recover: (
     <>
