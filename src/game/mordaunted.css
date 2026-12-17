@@ -2730,6 +2730,24 @@ a.md-btn {
 .md-fig-dot {
   fill: var(--faded);
 }
+/* a hit, in the coach's picture of casualties: a red arrow; and the spot of a unit gone from the map */
+.md-fig-hit {
+  fill: none;
+  stroke: var(--rubric);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.md-fig-label.md-fig-hitlabel {
+  fill: var(--rubric);
+  font-style: italic;
+}
+.md-fig-gone {
+  fill: none;
+  stroke: var(--faded);
+  stroke-width: 1.4;
+  stroke-dasharray: 4 4;
+}
 .md-fig-ruler {
   fill: none;
   stroke: var(--rubric);

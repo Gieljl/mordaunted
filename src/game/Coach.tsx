@@ -174,6 +174,41 @@ function TokenParts() {
   );
 }
 
+/**
+ * What hits do to a unit: a token with one card, a hit, the same token with
+ * no card left, another hit, and the token gone from the map.
+ */
+function Casualties() {
+  const xs = [36, 150, 264];
+  const y = 34;
+  const k = 1.15;
+  const hit = (from: number, to: number) => (
+    <g key={from}>
+      <path d={`M${from} ${y}H${to}M${to - 6} ${y - 5}L${to} ${y}L${to - 6} ${y + 5}`} className="md-fig-hit" />
+      <text x={(from + to) / 2} y={y - 9} textAnchor="middle" className="md-fig-label md-fig-hitlabel">
+        hit
+      </text>
+    </g>
+  );
+  return (
+    <svg viewBox="0 0 300 86" width="300" height="86" className="md-coach-token" role="img" aria-label="A token with one dot, one card. A hit: no dot, no card left. Another hit: the unit leaves the map.">
+      {[1, 0].map((cards, i) => (
+        <g key={cards} transform={`translate(${xs[i]} ${y}) scale(${k})`}>
+          <TokenArt side={1} id="pathA" cards={cards} />
+        </g>
+      ))}
+      <circle cx={xs[2]} cy={y} r={22 * k} className="md-fig-gone" />
+      {hit(xs[0] + 34, xs[1] - 34)}
+      {hit(xs[1] + 34, xs[2] - 34)}
+      {["1 card", "no card left", "off the map"].map((t, i) => (
+        <text key={t} x={xs[i]} y={80} textAnchor="middle" className="md-fig-label">
+          {t}
+        </text>
+      ))}
+    </svg>
+  );
+}
+
 /** A hill tile, close up on its two shields. */
 function HillTile() {
   return (
@@ -257,6 +292,12 @@ function Figure({ step, game, attack }: { step: TutorialStep; game: GameState; a
               <span className="md-ico">{whiteShield(TERRAIN.ridge.hill)}</span> attacked from a hill
             </span>
           </span>
+        </div>
+      );
+    case "casualty":
+      return (
+        <div className="md-coach-fig">
+          <Casualties />
         </div>
       );
     case "attack":

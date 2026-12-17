@@ -2,7 +2,7 @@
 // given when it is asked, the computer does what the coach says it did, and
 // every icon in the coach's words exists.
 
-import { Action, GameState, applyAction, cardOptions, reinforceable, unitOf, unitsAt } from "./engine/engine";
+import { Action, GameState, applyAction, cardOptions, reinforceable, strength, unitOf, unitsAt } from "./engine/engine";
 import { aiAction } from "./engine/ai";
 import { CARDS } from "./engine/data";
 import { COACH_ICONS, coachParts } from "./Coach";
@@ -106,6 +106,16 @@ describe("the tutorial", () => {
       expect(unitOf(g, 1, "pathA").hex, title).toBe(at(title).step.to!(g)[0]);
     }
     expect(at("Your dice").game.log.some((e) => e.side === 0 && /Strike at .* hits/.test(e.text))).toBe(true);
+    // Casualties: the scouts in Bree lost their only card, and stand there with no dots; their Taskmaster brings them a new one.
+    const hurt = at("Casualties").game;
+    expect([unitOf(hurt, 1, "pathA").hex, strength(hurt, 1, "pathA")]).toEqual([at("Casualties").step.hexes!(hurt)[0], 0]);
+    expect(strength(at("Strike again").game, 1, "pathA")).toBe(1);
+    expect(at("Strike again").game.log.some((e) => e.side === 1 && /Taskmaster A: Summon\. Warg Riders A/.test(e.text))).toBe(true);
+    // Your losses: the infantry in Bree down to four cards, the scouts there to none.
+    const losses = at("Your losses").game;
+    expect([strength(losses, 0, "riflesA"), strength(losses, 0, "pathA")]).toEqual([4, 0]);
+    expect([unitOf(losses, 0, "riflesA").hex, unitOf(losses, 0, "pathA").hex]).toEqual([bree, bree]);
+    expect(losses.log.filter((e) => e.round === 3 && e.side === 1 && /, hits:/.test(e.text))).toHaveLength(2);
     // Round 3: the infantry in Bree raise the banner.
     expect(at("Raise your banner").game.players[0].vp).toBe(6);
     expect(at(TUTORIAL[TUTORIAL.findIndex((s) => s.title === "Raise your banner") + 1].title).game.players[0].vp).toBe(7);

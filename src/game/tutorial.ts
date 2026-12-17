@@ -39,9 +39,9 @@ export type TutorialSpot =
  * Pictures in the coach box, for what is too small to point at on the map:
  * the two sides' tokens, the pennants, a token and its parts, path marks, the
  * camp, a hill tile and its two shields, how an attack adds up, and the dice
- * of the player's own attack.
+ * of the player's own attack, and what hits do to a unit.
  */
-export type CoachFigure = "sides" | "banners" | "token" | "path" | "camp" | "hill" | "attack" | "roll";
+export type CoachFigure = "sides" | "banners" | "token" | "path" | "camp" | "hill" | "attack" | "roll" | "casualty";
 
 export interface TutorialStep {
   title: string;
@@ -73,7 +73,7 @@ export interface TutorialStep {
 
 export const TUTORIAL_SCENARIO = "walledtown";
 /** Raised whenever the script changes: a tutorial saved under another script goes on as a plain battle. */
-export const TUTORIAL_VERSION = 2;
+export const TUTORIAL_VERSION = 3;
 const bree = getScenario(TUTORIAL_SCENARIO);
 const cell = (col: number, row: number) => row * bree.cols + col;
 /** The town hex the Rangers ride into, and the village on the way there. */
@@ -256,7 +256,13 @@ export const TUTORIAL: TutorialStep[] = [
   {
     title: "Your dice",
     figure: "roll",
-    text: `Red dice hit. One hit is enough: the target loses a card for good. A unit with no card left to lose leaves the map.`,
+    text: `Red dice hit. One is enough: however many dice hit, the target loses one card.`,
+  },
+  {
+    title: "Casualties",
+    hexes: town,
+    figure: "casualty",
+    text: `A unit's cards are its strength: a dot on its token for each. A hit takes one for good: from the hand if there is one, else the discard pile, else the deck. Cards played this round are safe. The ${foe("pathA")} {foe:pathA} in Bree have no dots left: a unit hit with no card to lose leaves the map, until it is reinforced at its camp {camp}.`,
   },
   {
     title: act("pathB", "conceal"),
@@ -297,7 +303,7 @@ export const TUTORIAL: TutorialStep[] = [
     card: "riflesB",
     acts: ["shoot"],
     to: town,
-    text: `${n("riflesB")}: {act:shoot} ${act("riflesB", "shoot")} again at the ${foe("pathA")} in Bree. Each attack that hits takes a card: with none left to lose, they leave the map.`,
+    text: `Their ${foe("adjutantA")} brought the ${foe("pathA")} a new card: one dot again. ${n("riflesB")}: {act:shoot} ${act("riflesB", "shoot")} again at them in Bree, to take it.`,
     expect: played("shoot", "riflesB"),
   },
   {
@@ -305,6 +311,11 @@ export const TUTORIAL: TutorialStep[] = [
     spot: ["prompt"],
     text: `The ${SIDES[1].name} strikes back. If they take Bree with their ${lookName("rifles", 1)} {foe:riflesA}, its pennant turns red and the points go with it.`,
     when: round(4),
+  },
+  {
+    title: "Your losses",
+    hexes: town,
+    text: `Two of their attacks hit. Your ${n("riflesA")} {unit:riflesA} lost a card, four dots left; your ${n("pathA")} {unit:pathA} lost their only one. One more hit and the ${kind("pathfinder")} leave the map. The more cards a unit has, the more hits it can take: reinforce the units in harm's way.`,
   },
   {
     title: "Dread",
