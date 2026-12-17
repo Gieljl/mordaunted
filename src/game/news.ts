@@ -19,6 +19,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-17b",
+    title: "Five new battlefields",
+    date: "17 December 2026",
+    items: [
+      "Five new battlefields in beta: Helmsdeep, Minas Tirith, Moria, Rivendell and Númenor. Tell us how they play with Send feedback.",
+      "On Minas Tirith and Moria the Alliance must take 2 victory points within 15 rounds, or the Shadow holds out and wins.",
+    ],
+  },
+  {
     id: "2026-12-17",
     title: "One deck for every battlefield",
     date: "17 December 2026",
