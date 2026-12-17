@@ -2,6 +2,7 @@
 // Rows use odd-r pointy-top hexes. Spaces are absent cells; water is a fordable
 // stream, not an obstacle. All coordinates are zero-based [column, row].
 type Cell = [column: number, row: number];
+type Side = 0 | 1;
 
 export interface BattlefieldDefinition {
   id: string;
@@ -12,6 +13,13 @@ export interface BattlefieldDefinition {
   companies: [Cell, Cell];
   spawn: Cell;
   target: number;
+  /** Who holds the initiative at the start: the Shadow (1), as on The Battle for Bree. */
+  initiative: Side;
+  /** Asymmetric goals per side; null: that side cannot win on points (see Scenario.targets). */
+  targets?: [number | null, number | null];
+  /** The last round, and who wins when it ends with no winner (see Scenario.roundCap and capWinner). */
+  roundCap?: number;
+  capWinner?: Side;
 }
 
 export const EXTRA_BATTLEFIELDS: BattlefieldDefinition[] = [
@@ -33,11 +41,12 @@ export const EXTRA_BATTLEFIELDS: BattlefieldDefinition[] = [
     companies: [[2, 5], [4, 5]],
     spawn: [3, 6],
     target: 4,
+    initiative: 1,
   },
   {
     id: "minastirith",
     name: "Minas Tirith – The White City",
-    blurb: "Contest the Citadel and the gates among the stonework of the White City. The surrounding Pelennor approaches give way to a broad fortified centre.",
+    blurb: "The Shadow lays siege to the White City. The Alliance must break out and take back the gates and courts before the siege closes; the Shadow only has to hold its ground, or pin the defenders.",
     map: [
       "  ...  ",
       " r...r ",
@@ -51,12 +60,17 @@ export const EXTRA_BATTLEFIELDS: BattlefieldDefinition[] = [
     objectives: [[3, 3, 2], [1, 3, 1], [5, 3, 1], [3, 2, 1], [3, 4, 1]],
     companies: [[2, 5], [4, 5]],
     spawn: [3, 6],
-    target: 4,
+    target: 2,
+    initiative: 1,
+    // The Alliance needs 2 victory points within 15 rounds; the Shadow wins by holding out (or pinning).
+    targets: [2, null],
+    roundCap: 15,
+    capWinner: 1,
   },
   {
     id: "moria",
     name: "Moria – The Mines of Khazad-dûm",
-    blurb: "Cross the narrow central bridge or fight through the flanking galleries. Missing hexes represent chasms between the stone halls.",
+    blurb: "The Alliance must force a way through the Mines, by the bridge, the galleries or the stone doors, before the Shadow closes them; the Shadow only has to hold the halls, or pin the Alliance. Missing hexes are chasms between the stone halls.",
     map: [
       "  uuu  ",
       " u.u.u ",
@@ -70,7 +84,12 @@ export const EXTRA_BATTLEFIELDS: BattlefieldDefinition[] = [
     objectives: [[3, 3, 2], [1, 3, 1], [5, 3, 1], [3, 1, 1], [3, 5, 1]],
     companies: [[1, 5], [5, 5]],
     spawn: [3, 6],
-    target: 4,
+    target: 2,
+    initiative: 1,
+    // The Alliance needs 2 victory points within 15 rounds; the Shadow wins by holding out (or pinning).
+    targets: [2, null],
+    roundCap: 15,
+    capWinner: 1,
   },
   {
     id: "rivendell",
@@ -90,6 +109,7 @@ export const EXTRA_BATTLEFIELDS: BattlefieldDefinition[] = [
     companies: [[2, 5], [4, 5]],
     spawn: [3, 6],
     target: 4,
+    initiative: 1,
   },
   {
     id: "numenor",
@@ -109,5 +129,6 @@ export const EXTRA_BATTLEFIELDS: BattlefieldDefinition[] = [
     companies: [[2, 5], [4, 5]],
     spawn: [3, 6],
     target: 4,
+    initiative: 1,
   },
 ];

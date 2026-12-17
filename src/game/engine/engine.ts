@@ -8,6 +8,8 @@
 
 import {
   CardCounts,
+  goalOf,
+  goalsText,
   ActionId,
   ActionSpec,
   ARMOR,
@@ -380,7 +382,7 @@ export function newGame(scenarioId: string, seed: number, options: SetupOptions 
   log(
     state,
     null,
-    `${sc.name}: control ${sc.target} victory points to win.` +
+    (sc.targets ? `${sc.name}: ${goalsText(sc)}` : `${sc.name}: control ${sc.target} victory points to win.`) +
       (start ? ` Each side starts with ${start} VP.` : "") +
       (sc.initiative !== undefined ? ` ${SIDES[sc.initiative].name} holds the initiative.` : ""),
   );
@@ -715,10 +717,11 @@ export function applyAction(prev: GameState, action: Action): GameState {
   if (action.act !== "fallback") p.played.push(card);
 
   // Reaching the goal ends the battle at once, without finishing the round.
-  const target = scenarioOf(state).target;
+  const sc = scenarioOf(state);
   for (const side of [0, 1] as Side[]) {
     const vp = state.players[side].vp;
-    if (vp >= target) return finish(state, side, `${SIDES[side].name} controls ${vp} victory points, the goal.`);
+    const target = goalOf(sc, side);
+    if (target !== null && vp >= target) return finish(state, side, `${SIDES[side].name} controls ${vp} victory points, the goal.`);
   }
   for (const side of [0, 1] as Side[]) {
     if (defeated(state, side)) return finish(state, other(side), `${SIDES[side].name} has no units left.`);
@@ -980,8 +983,10 @@ function endRound(state: GameState) {
       return;
     }
   }
-  if (state.round >= ROUND_CAP) {
-    finish(state, leader, `Round limit reached. ${SIDES[leader].name} leads.`);
+  const sc = scenarioOf(state);
+  if (state.round >= sc.roundCap) {
+    if (sc.capWinner !== undefined) finish(state, sc.capWinner, `Round limit reached. ${SIDES[sc.capWinner].name} held out.`);
+    else finish(state, leader, `Round limit reached. ${SIDES[leader].name} leads.`);
     return;
   }
   state.round += 1;

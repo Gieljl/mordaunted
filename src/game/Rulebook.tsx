@@ -22,6 +22,7 @@ import {
   ROUND_CAP,
   SCENARIOS,
   SIDES,
+  goalsText,
   SQUADS,
   SQUAD_COLOR_NAMES,
   START_DECK,
@@ -568,7 +569,7 @@ function Battlefields() {
             </header>
             <ul className="md-field-facts">
               <li>
-                <b>Goal:</b> control {sc.target} victory points ({totalVp(sc)} on the map).
+                <b>Goal:</b> {goalsText(sc) ?? `control ${sc.target} victory points`} ({totalVp(sc)} on the map).
               </li>
               <li>
                 <b>Starting banners:</b>{" "}
@@ -690,7 +691,15 @@ export function Rules() {
       <p>
         On some battlefields each side starts with its banners already raised on the objectives at its own edge{withBanners.length ? ` (${withBanners.map((sc) => `${sc.name}: ${startVp(sc)} victory points each`).join("; ")})` : ""}. They count as your victory points from the first round, and they are held like any other: the enemy takes them by capturing them with its infantry, and the points go with them.
       </p>
-      <p>Goals: {SCENARIOS.map((sc) => `on ${sc.name} control ${sc.target} victory points${startVp(sc) ? ` (each side starts with ${startVp(sc)})` : ""}`).join("; ")}.</p>
+      <p>
+        Goals:{" "}
+        {SCENARIOS.map((sc) =>
+          sc.targets
+            ? `on ${sc.name} ${[0, 1].flatMap((side) => (sc.targets![side] !== null ? [`the ${SIDES[side].name} must control ${sc.targets![side]} victory points within ${sc.roundCap} rounds`] : [])).join(" and ")}${sc.capWinner !== undefined ? `, or the ${SIDES[sc.capWinner].name} wins` : ""}`
+            : `on ${sc.name} control ${sc.target} victory points${startVp(sc) ? ` (each side starts with ${startVp(sc)})` : ""}`,
+        ).join("; ")}
+        .
+      </p>
       <h3 id="rb-end">End of the battle</h3>
       <p>The battle ends in one of two ways:</p>
       <ul>
@@ -698,8 +707,14 @@ export function Rules() {
         <li><b>Pinning the enemy.</b> If your opponent has no infantry ({look("rifles")}) on the board at the end of a round, you have pinned the enemy and you win. Infantry knocked off the board can still return at the camp through Reinforce before the round ends. If both sides are pinned, the side with the most victory points wins; on a tie, the holder of the initiative.</li>
       </ul>
       <p>Should neither happen, the battle stops after round {ROUND_CAP} and the side controlling the most victory points wins.</p>
+      {SCENARIOS.some((sc) => sc.targets) && (
+        <p>
+          Some battlefields give the two sides different goals:{" "}
+          {SCENARIOS.filter((sc) => sc.targets).map((sc) => sc.name).join(", ")}. There one side has a goal in victory points and a number of rounds to reach it; if it has not by the end of the last round, the other side holds out and wins. Pinning still wins for either side.
+        </p>
+      )}
       <h3 id="rb-fields">Battlefields</h3>
-      <p>Every battlefield sets its own mission: the goal in victory points, the banners each side starts with, who holds the initiative at the start, and the forces each side starts with. Both sides always get the same, mirrored.</p>
+      <p>Every battlefield sets its own mission: the goal in victory points, the banners each side starts with, who holds the initiative at the start, and the forces each side starts with. Both sides get the same forces, mirrored; on some battlefields their goals differ.</p>
       <Battlefields />
       <h4>Starting forces</h4>
       <StartingForces />

@@ -22,6 +22,8 @@ import {
   coverOf,
   isHill,
   missionText,
+  goalOf,
+  goalsText,
   Scenario,
   DIE,
   SCENARIOS,
@@ -348,7 +350,7 @@ function ForcesTable({ game, viewer, onInfo }: { game: GameState; viewer: Side; 
               {SIDES[side].name} {mine ? "(you)" : "(enemy)"}
             </h3>
             <p className="md-muted">
-              Controls {p.vp} VP · goal {sc.target}
+              Controls {p.vp} VP · {goalOf(sc, side) !== null ? `goal ${goalOf(sc, side)}` : `holds out for ${sc.roundCap} rounds`}
               {mine ? ` · deck ${p.deck.length} · discard ${p.discard.length} · played ${p.played.length}` : ` · ${p.hand.length} in hand`}
             </p>
             <table>
@@ -2063,8 +2065,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <FactionMark side={1} size={16} />
           </b>
         </div>
-        <span className="md-round" title={`Round ${shown.round}. Goal: control ${sc.target} victory points to win.`} data-tut="round">
+        <span className="md-round" title={`Round ${shown.round}${sc.roundCap !== ROUND_CAP ? ` of ${sc.roundCap}` : ""}. ${sc.targets ? goalsText(sc) : `Goal: control ${sc.target} victory points to win.`}`} data-tut="round">
           R{shown.round}
+          {sc.roundCap !== ROUND_CAP ? `/${sc.roundCap}` : ""}
           <small aria-label={`Goal ${sc.target} victory points`}><PennantIcon size={11} /> {sc.target}</small>
         </span>
         <button className="md-icon md-top-btn" onClick={() => { setMenu(false); setDialog("rules"); }} aria-label="Rulebook" title="Rulebook" data-tut="rulebook">
