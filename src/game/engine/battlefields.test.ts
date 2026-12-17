@@ -58,7 +58,7 @@ describe("extra battlefields", () => {
       }
     });
   }
-  it("deal the deck and reserve of The Battle for Bree", () => {
+  it("deal the standard deck and reserve, as The Battle for Bree does", () => {
     const bree = getScenario("walledtown");
     for (const def of EXTRA_BATTLEFIELDS) {
       const sc = getScenario(def.id);
