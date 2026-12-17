@@ -134,6 +134,8 @@ export interface GameState {
   events: Array<GameEvent & { n: number }>;
   eventCount: number;
   log: LogEntry[];
+  /** The tutorial only: per side, card types to put on top at the side's first reshuffle, in draw order. */
+  restack?: [CardType[], CardType[]];
 }
 
 export type Action =
@@ -298,6 +300,8 @@ function relocate(state: GameState, unit: Unit, to: number): [number, number] {
 export interface SetupOptions {
   /** Per side, card types to put on top of the deck, in draw order (used by the tutorial). */
   stacks?: [CardType[], CardType[]];
+  /** Per side, card types to put on top when the discard pile is first shuffled into a new deck (used by the tutorial). */
+  restacks?: [CardType[], CardType[]];
   /** Who holds the initiative token at the start (otherwise the battlefield's choice, or chance). */
   initiative?: Side;
 }
@@ -335,6 +339,7 @@ export function newGame(scenarioId: string, seed: number, options: SetupOptions 
     events: [],
     eventCount: 0,
     log: [],
+    ...(options.restacks ? { restack: [[...options.restacks[0]], [...options.restacks[1]]] as [CardType[], CardType[]] } : {}),
   };
   for (const side of [0, 1] as Side[]) {
     const deck: Card[] = [];
@@ -403,6 +408,10 @@ function draw(state: GameState, side: Side, n: number): number {
       if (p.discard.length === 0) break;
       p.deck = shuffle(state, p.discard);
       p.discard = [];
+      if (state.restack?.[side].length) {
+        stackDeck(p.deck, state.restack[side]);
+        state.restack[side] = [];
+      }
     }
     p.hand.push(p.deck.pop()!);
     drawn++;

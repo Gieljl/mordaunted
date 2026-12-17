@@ -122,7 +122,7 @@ const squadUnit = (kind: Exclude<UnitKind, "marksman">, squad: Squad): CardDef =
         blurb: `Infantry of company ${squad}. The only unit that can capture objectives.`,
         actions: [
           { id: "move", name: "Advance", n: 1, text: "Move 1 hex along your paths." },
-          { id: "shoot", name: "Attack", dice: 2, text: "Attack any enemy unit with 2 d10." },
+          { id: "shoot", name: "Attack", dice: 1, text: "Attack any enemy unit with 1 d10." },
           { id: "capture", name: "Capture", text: "Raise your banner on the objective this company stands on." },
         ],
       };

@@ -90,10 +90,10 @@ describe("the tutorial", () => {
     const came = at("They came on").game;
     const bree = TUTORIAL.find((s) => s.title === "Into Bree")!.to!(came)[0];
     expect(unitOf(came, 1, "pathA").hex).toBe(bree);
-    // Their last order: the infantry attack yours from afar, and miss.
-    const shot = came.events.find((e) => e.kind === "attack");
-    expect(shot?.kind === "attack" && [shot.side, shot.unit, shot.target, shot.result]).toEqual([1, "riflesA", "riflesA", "miss"]);
-    expect(at("They came on").step.hexes!(came)).toEqual(expect.arrayContaining([shot!.kind === "attack" ? shot!.from : -1, unitOf(came, 0, "riflesA").hex]));
+    // Their last order: the infantry advance; no attack yet.
+    expect(came.log.filter((e) => e.round === 1 && e.side === 1).at(-1)?.text).toMatch(/Orc Warband A moves/);
+    expect(came.log.some((e) => e.round === 1 && e.side === 1 && /, hits:|misses/.test(e.text))).toBe(false);
+    expect(at("They came on").step.hexes!(came)).toContain(unitOf(came, 1, "riflesA").hex);
     // Round 2: the Herald wins the bid, and the King's picks arrive (the archers at the camp).
     expect(at("Call the Banners").game.active).toBe(0);
     expect(unitOf(at("Your camp").game, 0, "heavyA").hex).toBe(at("Your camp").step.hexes!(at("Your camp").game)[0]);

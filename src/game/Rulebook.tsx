@@ -257,7 +257,7 @@ function AttackGuide() {
   const cover = TERRAIN.woods.cover;
   const dist = 2;
   const need = armour + cover + dist;
-  const rolls = [3, 8];
+  const rolls = [8];
   return (
     <figure className="md-fig md-attack">
       <svg viewBox={`0 0 ${(12 + 3 * hw).toFixed(1)} 108`} className="md-fig-svg" role="img" aria-label={`${attacker} attack ${target}, two hexes away in the woods.`}>
@@ -303,7 +303,7 @@ function AttackGuide() {
             <b className="md-step-title">Roll</b>
             <DieFaces need={need} />
             <p>
-              Roll the action's dice: {lookName("rifles", 0)} roll 2. A die hits when it rolls the defence or higher, here {need} or 9. A 0 always hits, whatever the defence: even far away, every die has a 1 in 10 chance.
+              Roll the action's dice: {lookName("rifles", 0)} roll 1. A die hits when it rolls the defence or higher, here {need} or 9. A 0 always hits, whatever the defence: even far away, every die has a 1 in 10 chance.
             </p>
           </div>
         </li>

@@ -83,13 +83,16 @@ const hill = TERRAIN.ridge;
 
 /** The tutorial battle: a fixed seed, stacked decks, so that the lesson plays out as written. */
 export const newTutorialGame = (): GameState =>
-  newGame(TUTORIAL_SCENARIO, 60141301, {
+  newGame(TUTORIAL_SCENARIO, 60141795, {
     stacks: [
       // You. Round 1: a Dread to bid, then scouts, infantry and their herald. Round 2: a herald to bid, the king, infantry, scouts.
       ["static", "pathA", "riflesA", "adjutantA", "adjutantB", "major", "riflesB", "pathB"],
       // The computer. Round 1: a Dread to bid (a tie: the Shadow keeps the initiative) and orders that bring up its troops.
       ["major", "adjutantA", "adjutantB", "static", "riflesA", "pathA", "pathB", "static"],
     ],
+    // You, when your discard pile is first shuffled into a new deck (round 3): infantry to raise the banner,
+    // their herald, the infantry to strike again; then two Dread and scouts for round 4.
+    restacks: [["riflesA", "adjutantA", "riflesB", "static", "static", "pathB"], []],
   });
 
 /** The type of a card the player owns, wherever it is now. */
@@ -172,7 +175,7 @@ export const TUTORIAL: TutorialStep[] = [
   {
     title: "They came on",
     hexes: (g) => [...new Set([...enemyMoved(g), ...theirAttack(g)])],
-    text: `Their ${foe("pathA")} rode into Bree and ${lookName("heavy", 1)} joined them at their camp. Last, their ${foe("riflesA")} {act:shoot} attacked your ${n("riflesA")} from afar, the red dotted line, and missed: attacks come in round 2. Now it is your turn: play your cards one at a time, one action each.`,
+    text: `Their ${foe("pathA")} rode into Bree and ${lookName("heavy", 1)} joined them at their camp. Last, their ${foe("riflesA")} {act:move} advanced. Attacks come in round 2. Now it is your turn: play your cards one at a time, one action each.`,
   },
   {
     title: "Paths",
@@ -250,7 +253,7 @@ export const TUTORIAL: TutorialStep[] = [
     card: "riflesB",
     acts: ["shoot"],
     to: town,
-    text: `${n("riflesB")}: {act:shoot} ${act("riflesB", "shoot")} {dice:2} at the ${foe("pathA")} in Bree. The panel shows your chance before you confirm.`,
+    text: `${n("riflesB")}: {act:shoot} ${act("riflesB", "shoot")} {dice:1} at the ${foe("pathA")} in Bree. The panel shows your chance before you confirm.`,
     expect: played("shoot", "riflesB"),
   },
   {

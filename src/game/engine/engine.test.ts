@@ -377,7 +377,7 @@ describe("mordaunted engine", () => {
     shooter.hex = neighbors(sc, target.hex).find(open)!;
     const odds = attackOdds(s, shooter, target, "shoot");
     expect(odds.need).toBe(4 + 0 + 1); // armour 4, no cover, adjacent = 1
-    expect(odds.chance).toBeCloseTo(1 - 0.4 * 0.4); // 0,5,6,7,8,9 hit: 60% per die, 2 dice
+    expect(odds.chance).toBeCloseTo(0.6); // 0,5,6,7,8,9 hit: 60%, infantry roll 1 die
     expect(isHit(0, 99)).toBe(true);
     expect(isHit(5, 6)).toBe(false);
     expect(isHit(6, 6)).toBe(true);
