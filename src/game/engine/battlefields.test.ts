@@ -1,5 +1,5 @@
 import { EXTRA_BATTLEFIELDS } from "./battlefields";
-import { getScenario, mirrorHex, neighbors, SCENARIOS, START_DECK, TERRAIN, totalVp, UNIT_IDS } from "./data";
+import { getScenario, mirrorHex, neighbors, SCENARIOS, TERRAIN, totalVp, UNIT_IDS } from "./data";
 import { newGame, spawnHex } from "./engine";
 
 describe("extra battlefields", () => {
@@ -42,7 +42,7 @@ describe("extra battlefields", () => {
         expect(seen.size).toBe(sc.terrain.filter(t => t !== null).length);
         for (const id of UNIT_IDS) {
           const u = state.units.find(u => u.id === id && u.side === side)!;
-          if ((START_DECK[id] ?? 0) === 0) expect(u.hex).toBe(-1);
+          if ((sc.deck[id] ?? 0) === 0) expect(u.hex).toBe(-1);
           else {
             expect(isPassable(u.hex)).toBe(true);
             expect(sc.objectives[u.hex]).toBeUndefined();
@@ -58,4 +58,12 @@ describe("extra battlefields", () => {
       }
     });
   }
+  it("deal the deck and reserve of The Battle for Bree", () => {
+    const bree = getScenario("walledtown");
+    for (const def of EXTRA_BATTLEFIELDS) {
+      const sc = getScenario(def.id);
+      expect(sc.deck).toEqual(bree.deck);
+      expect(sc.reserve).toEqual(bree.reserve);
+    }
+  });
 });

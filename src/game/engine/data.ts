@@ -738,7 +738,10 @@ export const SCENARIOS: Scenario[] = [
       [[1, 2, 34.6, -19], [2, 2, -14, -31], [2, 1, 4, -2]],
     ],
   }),
-  ...EXTRA_BATTLEFIELDS.map(({ companies, ...def }) => makeScenario({ ...def, starts: squadStarts(...companies) })),
+  // The new battlefields deal the deck and reserve of The Battle for Bree.
+  ...EXTRA_BATTLEFIELDS.map(({ companies, ...def }) =>
+    makeScenario({ ...def, deck: TOWN_DECK, reserve: TOWN_RESERVE, starts: squadStarts(...companies, TOWN_DECK) }),
+  ),
 ];
 
 /** All victory points on the map: the pennant values of every objective added up. */
