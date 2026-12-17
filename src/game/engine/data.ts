@@ -192,7 +192,7 @@ export const CARDS: Record<CardType, CardDef> = {
     blurb: "Command card. Only one in the deck. No token on the map.",
     actions: [
       { id: "reinforce", name: "Reinforce", n: 1, text: "Add 1 card of your choice from your reserve to your discard pile." },
-      { id: "guide", name: "Guide", n: 1, text: "Move any one of your units (not taking cover) 1 hex." },
+      { id: "guide", name: "Guide", n: 1, text: "Move any one of your units (not taking cover) 1 hex, onto a hex on your paths or under your banner. Scouts and the hero too; a scout moved this way marks no new paths." },
     ],
   },
   adjutantA: adjutant("A"),
@@ -422,8 +422,6 @@ export const DIE = 10;
 /** Base defence of each unit kind. */
 export const ARMOR_BY_KIND: Record<UnitKind, number> = { rifles: 4, pathfinder: 5, heavy: 4, marksman: 6 };
 export const ARMOR = Object.fromEntries(UNIT_IDS.map((id) => [id, ARMOR_BY_KIND[kindOf(id)]])) as Record<UnitId, number>;
-/** After this round the side controlling the most victory points wins. */
-export const ROUND_CAP = 25;
 
 // ---------------------------------------------------------------- terrain
 
@@ -519,8 +517,8 @@ export interface Scenario {
    * see capWinner, or by pinning). Use goalOf to read a side's goal.
    */
   targets?: [number | null, number | null];
-  /** The last round of the battle (usually ROUND_CAP). */
-  roundCap: number;
+  /** The battlefield's last round, if it has one (there is no round limit otherwise). */
+  roundCap?: number;
   /** Who wins when the last round ends without a winner (when not set: who controls the most victory points). */
   capWinner?: Side;
   /** Each side's starting deck on this battlefield. */
@@ -610,7 +608,7 @@ function makeScenario(def: {
     spawn: cell(def.spawn),
     target: def.target,
     targets: def.targets,
-    roundCap: def.roundCap ?? ROUND_CAP,
+    roundCap: def.roundCap,
     capWinner: def.capWinner,
     deck: def.deck ?? START_DECK,
     reserve: def.reserve ?? START_RESERVE,

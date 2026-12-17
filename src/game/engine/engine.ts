@@ -21,7 +21,6 @@ import {
   HOLD,
   FALL_BACK,
   RECOVER,
-  ROUND_CAP,
   SIDES,
   Scenario,
   Side,
@@ -499,28 +498,21 @@ export function spawnHex(state: GameState, side: Side): number {
   return side === 0 ? sc.spawn : mirrorHex(sc, sc.spawn);
 }
 
-/** A unit can return at the spawn hex if no enemy holds it. */
-export function spawnOpen(state: GameState, side: Side): boolean {
-  return unitsAt(state, spawnHex(state, side)).every((u) => u.side === side);
-}
-
 /** Reserve card types the side may currently bring in (optionally only from `pool`). */
 export function reinforceable(state: GameState, side: Side, pool?: CardType[]): CardType[] {
   const p = state.players[side];
   return CARD_TYPES.filter((type) => {
     if (type === "static" || p.reserve[type] <= 0) return false;
     if (pool && !pool.includes(type)) return false;
-    // A unit that is off the board comes back at the spawn hex, so that must be free.
-    if (CARDS[type].role === "unit" && unitOf(state, side, type as UnitId).hex < 0) return spawnOpen(state, side);
+    // A unit that is off the board comes back at the camp, even with enemies standing on it.
     return true;
   });
 }
 
 /**
  * Pinned: the side has no infantry (the only units that can capture) on the
- * board. Checked at the end of each round: a pinned side
- * loses, and when both are pinned the most victory points win (the initiative
- * breaks a tie).
+ * board. Checked after every order: a pinned side loses at once, and when both
+ * are pinned the most victory points win (the initiative breaks a tie).
  */
 export function isPinned(state: GameState, side: Side): boolean {
   return !liveUnits(state, side).some((u) => kindOf(u.id) === "rifles");
@@ -533,18 +525,15 @@ export function isPinned(state: GameState, side: Side): boolean {
 function defeated(state: GameState, side: Side): boolean {
   if (liveUnits(state, side).length > 0) return false;
   const p = state.players[side];
-  return !UNIT_IDS.some((id) => p.reserve[id] > 0 || strength(state, side, id) > 0) || !spawnOpen(state, side);
+  return !UNIT_IDS.some((id) => p.reserve[id] > 0 || strength(state, side, id) > 0);
 }
 
 /** Options of one unit's own actions (used by unit cards and by Push). */
 function unitOptions(state: GameState, side: Side, unit: Unit, specs: ActionSpec[]): Option[] {
   const sc = scenarioOf(state);
   // Off the board: its card still gives its own orders, carried out from the camp, where the
-  // unit comes back as the order is played. An enemy on the camp keeps it out.
+  // unit comes back as the order is played (enemies on the camp do not keep it out).
   if (unit.hex < 0) {
-    if (!spawnOpen(state, side)) {
-      return specs.map((spec) => ({ key: spec.id, act: spec.id, spec, enabled: false, needs: "none", reason: "This unit is off the board, and an enemy stands on your camp." }));
-    }
     const back = atCamp(state, unit);
     const there: GameState = { ...state, units: state.units.map((u) => (u.side === side && u.id === unit.id ? back : u)) };
     return unitOptions(there, side, back, specs);
@@ -649,13 +638,16 @@ export function cardOptions(state: GameState, side: Side, card: Card): Option[] 
           break;
         }
         for (const u of movable) {
-          const targets = reachable(state, u, spec.n ?? 1);
+          // Led or driven, every unit keeps to tiles your side has scouted (your paths) or controls, scouts and the hero too.
+          const targets = neighbors(scenarioOf(state), u.hex).filter(
+            (h) => TERRAIN[scenarioOf(state).terrain[h]!].passable && (onPath(state, side, h) || state.flags[h] === side),
+          );
           const who = cardDef(u.id, side).name;
-          const guided: ActionSpec = { ...spec, name: `${spec.name} ${who}`, text: `Move ${who} up to 1 hex.` };
+          const guided: ActionSpec = { ...spec, name: `${spec.name} ${who}`, text: `Move ${who} 1 hex, onto your paths or a hex under your banner. It marks no new paths.` };
           options.push(
             targets.length
               ? { key: `guide-${u.id}`, act: "guide", mover: u.id, spec: guided, enabled: true, needs: "hex", targets }
-              : { key: `guide-${u.id}`, act: "guide", mover: u.id, spec: guided, enabled: false, needs: "hex", reason: "No free hex on your paths next to it." },
+              : { key: `guide-${u.id}`, act: "guide", mover: u.id, spec: guided, enabled: false, needs: "hex", reason: "No hex next to it on your paths or under your banner." },
           );
         }
         break;
@@ -748,11 +740,39 @@ export function applyAction(prev: GameState, action: Action): GameState {
     const target = goalOf(sc, side);
     if (target !== null && vp >= target) return finish(state, side, `${SIDES[side].name} controls ${vp} victory points, the goal.`);
   }
+  if (pinnedEnd(state)) return state;
   for (const side of [0, 1] as Side[]) {
     if (defeated(state, side)) return finish(state, other(side), `${SIDES[side].name} has no units left.`);
   }
   advance(state);
   return state;
+}
+
+/**
+ * Pinning ends the battle at once: a side with no infantry on the board loses,
+ * whoever's order it was. Both pinned: the most victory points win, and on a
+ * tie the holder of the initiative. Returns true when the battle is over.
+ */
+function pinnedEnd(state: GameState): boolean {
+  const pin = [isPinned(state, 0), isPinned(state, 1)];
+  if (pin[0] && pin[1]) {
+    const [a, b] = [state.players[0].vp, state.players[1].vp];
+    const leader: Side = a === b ? state.initiative : a > b ? 0 : 1;
+    finish(
+      state,
+      leader,
+      `Both sides are pinned: no infantry on the board. ` +
+        (a === b ? `Equal victory points: the initiative decides.` : `${SIDES[leader].name} controls the most victory points.`),
+    );
+    return true;
+  }
+  for (const side of [0, 1] as Side[]) {
+    if (pin[side]) {
+      finish(state, other(side), `${SIDES[side].name} is pinned: no ${lookName("rifles", side)} left on the board.`);
+      return true;
+    }
+  }
+  return false;
 }
 
 function resolveBids(state: GameState) {
@@ -762,9 +782,10 @@ function resolveBids(state: GameState) {
   const before = state.initiative;
   if (a !== b) state.initiative = a > b ? 0 : 1;
   state.bidIds = [];
+  // Bid cards go straight to the discard pile: not safe like played cards, so a hit can take one.
   for (const side of [0, 1] as Side[]) {
     if (state.bids[side]) {
-      state.players[side].played.push(state.bids[side]!);
+      state.players[side].discard.push(state.bids[side]!);
       state.bidIds.push(state.bids[side]!.id);
     }
   }
@@ -803,17 +824,8 @@ function resolve(state: GameState, action: Extract<Action, { t: "play" }>, card:
       return;
     case "fallback": {
       p.reserve[card.type] += 1;
-      // A unit whose last card falls back leaves the board, until a card of it is played or reinforced.
-      let gone = false;
-      if (def.role === "unit") {
-        const u = unitOf(state, side, card.type as UnitId);
-        if (u.hex >= 0 && strength(state, side, u.id) === 0) {
-          u.hex = -1;
-          u.takingCover = false;
-          gone = true;
-        }
-      }
-      note(`${SIDES[side].name}: ${def.name} falls back to the reserve${gone ? " and leaves the board" : ""}.`);
+      // A unit whose last card falls back stays on the board with no cards: it leaves only when hit.
+      note(`${SIDES[side].name}: ${def.name} falls back to the reserve.`);
       return;
     }
     case "recover":
@@ -823,7 +835,10 @@ function resolve(state: GameState, action: Extract<Action, { t: "play" }>, card:
     case "move":
     case "guide": {
       const from = unit!.hex;
-      const [marks, dread] = relocate(state, unit!, action.hex!);
+      let [marks, dread] = [0, 0];
+      // A guided unit only goes where your side has been: it marks no new paths.
+      if (action.act === "guide") unit!.hex = action.hex!;
+      else [marks, dread] = relocate(state, unit!, action.hex!);
       log(state, side, action.act === "guide" ? `${who}: ${spec.name}, 1 hex.` : `${who} moves.`);
       emit(state, { kind: "move", side, unit: unit!.id, from, to: unit!.hex });
       if (marks) {
@@ -951,7 +966,7 @@ function casualty(state: GameState, target: Unit): boolean {
       return false;
     }
   }
-  // No card to remove: the unit leaves the board. Its safe cards (played this round, or a bid)
+  // No card to remove: the unit leaves the board. Its safe cards (played this round)
   // stay its own: playing one of them later brings it back at the camp, as Reinforce does.
   target.hex = -1;
   target.takingCover = false;
@@ -981,7 +996,7 @@ function updateVp(state: GameState) {
 }
 
 function endRound(state: GameState) {
-  // Cards played this round (bids included) reach the discard pile only now.
+  // Cards played this round reach the discard pile only now (bids went there at once).
   for (const p of state.players) {
     p.discard.push(...p.played);
     p.played = [];
@@ -991,26 +1006,10 @@ function endRound(state: GameState) {
   const [a, b] = [state.players[0].vp, state.players[1].vp];
   log(state, null, `End of round ${state.round}: ${SIDES[0].name} controls ${a} VP, ${SIDES[1].name} ${b} VP.`);
   emit(state, { kind: "score", held: [a, b] });
-  const leader: Side = a === b ? state.initiative : a > b ? 0 : 1;
-  // Pinning the enemy: a side with no infantry on the board cannot hold its ground.
-  const pin = [isPinned(state, 0), isPinned(state, 1)];
-  if (pin[0] && pin[1]) {
-    finish(
-      state,
-      leader,
-      `Both sides are pinned: no infantry on the board. ` +
-        (a === b ? `Equal victory points: the initiative decides.` : `${SIDES[leader].name} controls the most victory points.`),
-    );
-    return;
-  }
-  for (const side of [0, 1] as Side[]) {
-    if (pin[side]) {
-      finish(state, other(side), `${SIDES[side].name} is pinned: no ${lookName("rifles", side)} left on the board.`);
-      return;
-    }
-  }
+  // No round limit, except on a battlefield that sets its own last round.
   const sc = scenarioOf(state);
-  if (state.round >= sc.roundCap) {
+  if (sc.roundCap !== undefined && state.round >= sc.roundCap) {
+    const leader: Side = a === b ? state.initiative : a > b ? 0 : 1;
     if (sc.capWinner !== undefined) finish(state, sc.capWinner, `Round limit reached. ${SIDES[sc.capWinner].name} held out.`);
     else finish(state, leader, `Round limit reached. ${SIDES[leader].name} leads.`);
     return;

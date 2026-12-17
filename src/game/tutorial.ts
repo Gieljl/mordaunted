@@ -83,7 +83,7 @@ const hill = TERRAIN.ridge;
 
 /** The tutorial battle: a fixed seed, stacked decks, so that the lesson plays out as written. */
 export const newTutorialGame = (): GameState =>
-  newGame(TUTORIAL_SCENARIO, 60141795, {
+  newGame(TUTORIAL_SCENARIO, 60143274, {
     stacks: [
       // You. Round 1: a Dread to bid, then scouts, infantry and their herald. Round 2: a herald to bid, the king, infantry, scouts.
       ["static", "pathA", "riflesA", "adjutantA", "adjutantB", "major", "riflesB", "pathB"],
@@ -265,7 +265,7 @@ export const TUTORIAL: TutorialStep[] = [
     title: "Casualties",
     hexes: town,
     figure: "casualty",
-    text: `A unit's cards are its strength: a dot on its token for each. A hit takes one for good: from the hand if there is one, else the discard pile, else the deck. Cards played this round are safe. A unit hit with no card to lose leaves the map; if it still has a safe card, playing that card later for an action brings it back at its camp {camp}, and it acts from there. The ${foe("pathA")} {foe:pathA} in Bree have no dots left: they can only come back through Reinforce.`,
+    text: `A unit's cards are its strength: a dot on its token for each. A hit takes one for good: from the hand if there is one, else the discard pile, else the deck. Cards played this round for an action are safe, but a bid card goes straight to the discard pile. A unit hit with no card to lose leaves the map; if it still has a safe card, playing that card later for an action brings it back at its camp {camp}, and it acts from there. The ${foe("pathA")} {foe:pathA} in Bree have no dots left: they can only come back through Reinforce.`,
   },
   {
     title: act("pathB", "conceal"),
@@ -334,7 +334,7 @@ export const TUTORIAL: TutorialStep[] = [
   },
   {
     title: "Cover and falling back",
-    text: `${kind("heavy")} can {act:suppress} ${act("heavyA", "suppress")} {dice:4}: a hit drives the target into cover, and its next card must {act:recover} ${RECOVER.name}. And any card but Dread can {act:fallback} ${FALL_BACK.name} to your reserve: a thinner deck brings your best cards round more often.`,
+    text: `${kind("heavy")} can {act:suppress} ${act("heavyA", "suppress")} {dice:4}: a hit drives the target into cover, and its next card must {act:recover} ${RECOVER.name}. And any card but Dread can {act:fallback} ${FALL_BACK.name} to your reserve: a thinner deck brings your best cards round more often. A unit whose last card falls back stays on the map with no dots, until a hit takes it off.`,
   },
   {
     title: "The buttons",
@@ -344,6 +344,6 @@ export const TUTORIAL: TutorialStep[] = [
   {
     title: "You are ready",
     spot: ["vp"],
-    text: `Play on and win: control {vp:${bree.target}}, or leave the ${SIDES[1].name} without ${lookName("rifles", 1)} {foe:riflesA} on the map at the end of a round: then it is pinned and loses. Tap a card's i to read all its actions.`,
+    text: `Play on and win: control {vp:${bree.target}}, or leave the ${SIDES[1].name} without ${lookName("rifles", 1)} {foe:riflesA} on the map: then it is pinned and loses at once. Tap a card's i to read all its actions.`,
   },
 ];

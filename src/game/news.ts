@@ -19,6 +19,19 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-17e",
+    title: "Rules tightened",
+    date: "17 December 2026",
+    items: [
+      "Pinned at once: a side with no infantry left on the board loses straight away, in the middle of a round too. Both pinned: the most victory points win, on a tie the initiative.",
+      "No round limit any more; only Minas Tirith and Moria keep their 15 rounds.",
+      "Bid cards go straight to the discard pile, so a hit that round can take the card you bid.",
+      "Lead and Drive move a unit only onto your paths or a hex under your banner, scouts and the hero too, and a scout moved this way marks no new paths.",
+      "A unit whose last card falls back stays on the board with no cards, until a hit takes it off.",
+      "Enemies on your camp no longer keep your units from coming back there.",
+    ],
+  },
+  {
     id: "2026-12-17d",
     title: "Infantry roll 1 die",
     date: "17 December 2026",

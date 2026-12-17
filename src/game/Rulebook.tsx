@@ -19,7 +19,6 @@ import {
   HOLD,
   KIND_NAME,
   RECOVER,
-  ROUND_CAP,
   SCENARIOS,
   SIDES,
   goalsText,
@@ -148,7 +147,7 @@ function ActionCard({ row }: { row: CardRow }) {
 
 /** What any card can do instead of its own actions. */
 const ANY_CARD: { act: ActIconKind; name: string; text: string }[] = [
-  { act: "bid", name: "Bid", text: "At the start of each round, give up one card face down. The higher initiative gives orders first. A bid card is discarded without its actions." },
+  { act: "bid", name: "Bid", text: "At the start of each round, give up one card face down. The higher initiative gives orders first. A bid card goes straight to your discard pile without its actions: a hit that round can take it." },
   { act: "hold", name: HOLD.name, text: "Play a card without effect, to be rid of it." },
   { act: "fallback", name: FALL_BACK.name, text: `${FALL_BACK.text} Not for Dread.` },
   { act: "recover", name: RECOVER.name, text: "A unit that took cover must spend its next card on this instead of an action. Then it can act again." },
@@ -327,13 +326,17 @@ function AttackGuide() {
 
 /** The chance that an attack hits, by the number needed and the dice rolled. */
 function ChanceTable() {
-  const dice = [1, 2, 3, 4];
-  const who: Record<number, string> = {
-    1: KIND_NAME.pathfinder.toLowerCase(),
-    2: `${KIND_NAME.rifles.toLowerCase()}, ${KIND_NAME.heavy.toLowerCase()}`,
-    3: KIND_NAME.marksman.toLowerCase(),
-    4: bothAct("heavyA", "suppress"),
-  };
+  // Who rolls how many dice, read from the cards: an attack under the unit's kind, Suppress under its own name.
+  const who: Record<number, string[]> = {};
+  for (const kind of Object.keys(KIND_NAME) as (keyof typeof KIND_NAME)[]) {
+    const card = Object.values(CARDS).find((c) => c.role === "unit" && c.kind === kind);
+    for (const spec of card?.actions ?? []) {
+      if (!spec.dice) continue;
+      const label = spec.id === "suppress" ? bothAct(card!.type, "suppress") : KIND_NAME[kind].toLowerCase();
+      if (!(who[spec.dice] ?? []).includes(label)) who[spec.dice] = [...(who[spec.dice] ?? []), label];
+    }
+  }
+  const dice = Object.keys(who).map(Number).sort((a, b) => a - b);
   // From the lowest defence there is (the lowest armour, in the open, in the same hex) up to 10+, where only a 0 hits.
   const needs = Array.from({ length: DIE - Math.min(...Object.values(ARMOR_BY_KIND)) + 1 }, (_, i) => DIE - i).reverse();
   // Armour by unit kind, lowest first: "archers 3, infantry 4, scouts and hero 6".
@@ -359,7 +362,7 @@ function ChanceTable() {
                 <span>
                   {d} {d === 1 ? "die" : "dice"}
                 </span>
-                <small>{who[d]}</small>
+                <small>{who[d].join(", ")}</small>
               </th>
             ))}
           </tr>
@@ -649,7 +652,7 @@ export function Rules() {
             <b>Orders.</b> Play your other cards one at a time: march, attack, open paths with your scouts, call up the reserves.
           </li>
           <li>
-            <b>Win.</b> Capture objectives with your infantry, the enemy's banners too. Control the battlefield's goal in victory points and you win at once; an enemy with no infantry on the board at the end of a round is pinned and loses.
+            <b>Win.</b> Capture objectives with your infantry, the enemy's banners too. Control the battlefield's goal in victory points and you win at once; an enemy with no infantry left on the board is pinned and loses at once.
           </li>
         </ol>
       </section>
@@ -665,7 +668,7 @@ export function Rules() {
       </p>
       <h3 id="rb-round">Each round</h3>
       <ol>
-        <li><b>Bid.</b> Both players draw 4 cards and secretly bid one. The higher initiative number goes first and takes the initiative (the button in the middle of the top bar, in the holder's colour). On a tie, the holder keeps it and goes first. Bid cards are discarded. Who holds the token at the start depends on the battlefield: {fixedInit.length ? <>{fixedInit.map((sc) => `on ${sc.name} the ${SIDES[sc.initiative!].name}`).join(", ")}; on the others chance decides</> : "chance decides"}.</li>
+        <li><b>Bid.</b> Both players draw 4 cards and secretly bid one. The higher initiative number goes first and takes the initiative (the button in the middle of the top bar, in the holder's colour). On a tie, the holder keeps it and goes first. Bid cards go straight to the discard pile: unlike cards played for an action they are not safe, so a hit that round can take a bid card. Who holds the token at the start depends on the battlefield: {fixedInit.length ? <>{fixedInit.map((sc) => `on ${sc.name} the ${SIDES[sc.initiative!].name}`).join(", ")}; on the others chance decides</> : "chance decides"}.</li>
         <li><b>Orders.</b> The leader plays all remaining cards one at a time, choosing one action per card (or discarding it, or letting it fall back). Then the other player does the same.</li>
       </ol>
       <h3 id="rb-cards">Cards and actions</h3>
@@ -701,12 +704,12 @@ export function Rules() {
         .
       </p>
       <h3 id="rb-end">End of the battle</h3>
-      <p>The battle ends in one of two ways:</p>
+      <p>The battle ends in one of two ways, at once, in the middle of a round if need be:</p>
       <ul>
         <li><b>The goal.</b> Your victory points are the values of the objectives you control right now (the numbers on their pennants), the banners you started with included. As soon as you control the goal or more, you win at once, without completing the round.</li>
-        <li><b>Pinning the enemy.</b> If your opponent has no infantry ({look("rifles")}) on the board at the end of a round, you have pinned the enemy and you win. Infantry knocked off the board can still return at the camp before the round ends: by playing one of its cards, or through Reinforce. If both sides are pinned, the side with the most victory points wins; on a tie, the holder of the initiative.</li>
+        <li><b>Pinning the enemy.</b> If your opponent has no infantry ({look("rifles")}) on the board, you have pinned the enemy and you win at once, whoever's turn it is: lose your own last infantry in your own turn and the battle is over too. If both sides are pinned but neither has won, the side with the most victory points wins; on a tie, the holder of the initiative.</li>
       </ul>
-      <p>Should neither happen, the battle stops after round {ROUND_CAP} and the side controlling the most victory points wins.</p>
+      <p>There is no round limit: the battle goes on until one of the two happens. Only a battlefield with goals of its own can set a last round (see below).</p>
       {SCENARIOS.some((sc) => sc.targets) && (
         <p>
           Some battlefields give the two sides different goals:{" "}
@@ -720,6 +723,7 @@ export function Rules() {
       <StartingForces />
       <h3 id="rb-paths">Paths</h3>
       <p>Scouts ({look("pathfinder")}) move freely. Infantry and archers may only enter hexes on your paths, marked in your colour with boot prints for the {SIDES[0].name} and a jagged spearhead for the {SIDES[1].name}. The hero ({look("marksman")}) does not need a path either, but does not make one. You start with paths on your start hexes and your camp, and on the hexes the battlefield gives you: on most, every hex next to them{SCENARIOS.filter((sc) => sc.pathsNote).map((sc) => `; on ${sc.name} ${sc.pathsNote}`).join("")}. Every hex your scouts enter (their route included) joins them for good. For each new path marker your scouts place, take 1 Dread from your own supply and put it on your discard pile; if the supply runs short, take as many as are left.</p>
+      <p>A unit moved by the {look("captain")}'s {bothAct("captain", "guide")} follows other rules: whatever its kind, scouts and the hero included, it may only move onto a hex on your paths or one under your banner, and a scout moved this way marks no new paths and draws no Dread.</p>
       <h3 id="rb-attacks">Attacks</h3>
       <p>
         An attack rolls ten-sided dice (d10, numbered 0 to 9): the action says how many, from 1 for scouts to 4 for the archers' {bothAct("heavyA", "suppress")}. Any enemy unit on the map can be attacked: there is no range limit, and other units never block an attack. But every hex of distance makes a hit harder.
@@ -730,7 +734,7 @@ export function Rules() {
       <ChanceTable />
       <h4>What a hit takes</h4>
       <p>
-        A hit removes one of the target's cards for good: from its owner's hand if one is there, otherwise from the discard pile, otherwise from the deck. Cards played this round are safe: they only reach the discard pile at the end of the round. If no card can be taken, the unit leaves the board, but the cards it still has stay yours: once one of them is back in your hand, play it for one of its actions: the unit comes back at its camp and carries out that action from there (Discard and Fall Back do not bring it back). Only when all its cards are lost must a {bothAct("captain", "reinforce")} action bring one in from the reserve first. The dots along the bottom of a token's rim show how many cards it has, cards played this round included: a unit whose only card is already on the table shows a dot, yet leaves the board when hit. {bothAct("heavyA", "suppress")} takes no card: a hit drives the target into cover.
+        A hit removes one of the target's cards for good: from its owner's hand if one is there, otherwise from the discard pile, otherwise from the deck. Cards played this round for an action are safe: they only reach the discard pile at the end of the round. Bid cards are not: they go to the discard pile at once, so a hit can take the card you just bid. If no card can be taken, the unit leaves the board, but the cards it still has stay yours: once one of them is back in your hand, play it for one of its actions: the unit comes back at its camp and carries out that action from there (Discard and Fall Back do not bring it back). Only when all its cards are lost must a {bothAct("captain", "reinforce")} action bring one in from the reserve first. The dots along the bottom of a token's rim show how many cards it has, cards played this round included: a unit whose only card is already on the table shows a dot, yet leaves the board when hit. {bothAct("heavyA", "suppress")} takes no card: a hit drives the target into cover.
       </p>
       <h3 id="rb-hills">Hill cover bonus</h3>
       <p>
@@ -739,9 +743,9 @@ export function Rules() {
       <HillGuide />
       <p>The action panel adds this up for you: before you confirm an attack between two hills it shows the cover as "hill to hill".</p>
       <h3 id="rb-fallback">Fall Back</h3>
-      <p>Instead of an action, any card except Dread can <b>Fall Back</b>: return it to your reserve. It leaves your deck until a {bothAct("captain", "reinforce")} action brings it in again, so your deck gets thinner and your other cards come round more often. A unit card that falls back also weakens that unit; if it was the unit's last card, the token leaves the board and returns at your camp when reinforced. Take care with cards that reinforce (the {look("major")}, the {look("captain")} and the {look("adjutant")}s): once they fall back, you may have no card left that can bring them in again.</p>
+      <p>Instead of an action, any card except Dread can <b>Fall Back</b>: return it to your reserve. It leaves your deck until a {bothAct("captain", "reinforce")} action brings it in again, so your deck gets thinner and your other cards come round more often. A unit card that falls back also weakens that unit; if it was the unit's last card, the token stays on the board with no cards. It can no longer act, and the first hit on it takes it off the board. Take care with cards that reinforce (the {look("major")}, the {look("captain")} and the {look("adjutant")}s): once they fall back, you may have no card left that can bring them in again.</p>
       <h3 id="rb-camp">Camp</h3>
-      <p>Each side has a camp (the tent mark) at its edge of the map. A unit that is off the board returns there when you play one of its cards for an action, or reinforce it, as long as no enemy stands on the camp. You lose when you have no units on the board and none can return.</p>
+      <p>Each side has a camp (the tent mark) at its edge of the map. A unit that is off the board returns there when you play one of its cards for an action, or reinforce it, even when enemy units stand on the camp. You lose when you have no units on the board and none can return.</p>
       <h3 id="rb-dread">Taking cover and Dread</h3>
       <p>A unit hit by {bothAct("heavyA", "suppress")} takes cover: it must spend its next card to regroup. Each side has {STATIC_TOTAL} Dread cards: {START_DECK.static} in the starting deck and {START_RESERVE.static} in the supply. Dread has no unit and no actions: it clogs your deck when your own scouts mark new paths, or when enemy scouts sow it ({bothAct("pathA", "conceal")}). You can only bid it (initiative 1) or discard it, or remove it from your hand with your scouts' {bothAct("pathA", "fix")}: it then leaves the game for good.</p>
       <h3 id="rb-terrain">Terrain</h3>

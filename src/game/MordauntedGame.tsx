@@ -13,7 +13,6 @@ import {
   actName,
   cardDef,
   lookName,
-  ROUND_CAP,
   START_DECK,
   START_RESERVE,
   STATIC_TOTAL,
@@ -2059,9 +2058,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <FactionMark side={1} size={16} />
           </b>
         </div>
-        <span className="md-round" title={`Round ${shown.round}${sc.roundCap !== ROUND_CAP ? ` of ${sc.roundCap}` : ""}. ${sc.targets ? goalsText(sc) : `Goal: control ${sc.target} victory points to win.`}`} data-tut="round">
+        <span className="md-round" title={`Round ${shown.round}${sc.roundCap !== undefined ? ` of ${sc.roundCap}` : ""}. ${sc.targets ? goalsText(sc) : `Goal: control ${sc.target} victory points to win.`}`} data-tut="round">
           R{shown.round}
-          {sc.roundCap !== ROUND_CAP ? `/${sc.roundCap}` : ""}
+          {sc.roundCap !== undefined ? `/${sc.roundCap}` : ""}
           <small aria-label={`Goal ${sc.target} victory points`}><PennantIcon size={11} /> {sc.target}</small>
         </span>
         <button className="md-icon md-top-btn" onClick={() => { setMenu(false); setDialog("rules"); }} aria-label="Rulebook" title="Rulebook" data-tut="rulebook">

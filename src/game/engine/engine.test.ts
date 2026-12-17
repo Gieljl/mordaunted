@@ -38,6 +38,8 @@ describe("mordaunted hex grid", () => {
   });
 });
 
+const TERRAIN_OK = (sc: ReturnType<typeof getScenario>, h: number) => TERRAIN[sc.terrain[h]!].passable;
+
 describe("mordaunted engine", () => {
   it("deals four cards and waits for both bids", () => {
     let s = newGame("crossroads", 1);
@@ -104,15 +106,45 @@ describe("mordaunted engine", () => {
     expect(unitOf(state, 1, "riflesA").hex).toBe(-1);
   });
 
-  it("cards played this round are safe from hits and reach the discard pile at round end", () => {
+  it("bid cards go straight to the discard pile; cards played for an action reach it at round end", () => {
     let s = newGame("crossroads", 8);
-    s = applyAction(s, { t: "bid", side: 0, cardId: s.players[0].hand[0].id });
-    s = applyAction(s, { t: "bid", side: 1, cardId: s.players[1].hand[0].id });
-    expect(s.players[0].played).toHaveLength(1);
-    expect(s.players[1].played).toHaveLength(1);
+    const bids = [s.players[0].hand[0], s.players[1].hand[0]];
+    s = applyAction(s, { t: "bid", side: 0, cardId: bids[0].id });
+    s = applyAction(s, { t: "bid", side: 1, cardId: bids[1].id });
+    for (const side of [0, 1] as const) {
+      expect(s.players[side].played).toHaveLength(0);
+      expect(s.players[side].discard.map((c) => c.id)).toContain(bids[side].id);
+    }
     while (s.round === 1 && s.phase === "play") s = applyAction(s, aiAction(s, s.active)!);
     expect(s.players[0].played).toHaveLength(0);
     expect(s.players[1].played).toHaveLength(0);
+  });
+
+  it("a hit can take the card you just bid: it lies on the discard pile", () => {
+    let s = newGame("crossroads", 8);
+    const p = s.players[0];
+    // Your only Spearmen A card is the one you bid.
+    for (const pile of [p.deck, p.discard, p.hand]) pile.splice(0, pile.length, ...pile.filter((c) => c.type !== "riflesA"));
+    p.hand.push({ id: 7400, type: "riflesA" });
+    s = applyAction(s, { t: "bid", side: 0, cardId: 7400 });
+    s = applyAction(s, { t: "bid", side: 1, cardId: s.players[1].hand[0].id });
+    expect(strength(s, 0, "riflesA")).toBe(1);
+    // A sure hit: the defence needs a 0 or anything from 1 up.
+    s.phase = "play";
+    s.active = 1;
+    const target = unitOf(s, 0, "riflesA");
+    const archer = unitOf(s, 1, "heavyA");
+    archer.hex = target.hex;
+    s.players[1].hand = [{ id: 7401, type: "heavyA" }, ...s.players[1].hand];
+    for (let seed = 0; seed < 50; seed++) {
+      const t = applyAction({ ...s, seed }, { t: "play", side: 1, cardId: 7401, act: "shoot", target: "riflesA" });
+      if (t.events.some((e) => e.kind === "attack" && e.result !== "miss")) {
+        expect(strength(t, 0, "riflesA")).toBe(0);
+        expect(t.players[0].discard.some((c) => c.id === 7400)).toBe(false);
+        return;
+      }
+    }
+    throw new Error("no hit in 50 tries");
   });
 
   it("a unit off the board returns at the spawn hex when reinforced", () => {
@@ -161,12 +193,13 @@ describe("mordaunted engine", () => {
     expect(unitOf(next, 0, "riflesA").hex).toBe(-1);
   });
 
-  it("a unit cannot come back while an enemy stands on the camp", () => {
+  it("a unit comes back at its camp even while an enemy stands on it", () => {
     const s = newGame("crossroads", 9);
-    unitOf(s, 0, "riflesA").hex = -1;
+    unitOf(s, 0, "pathA").hex = -1;
     unitOf(s, 1, "riflesA").hex = spawnHex(s, 0);
-    const options = cardOptions(s, 0, { id: 1, type: "riflesA" });
-    expect(options.filter((o) => o.act !== "hold" && o.act !== "fallback").every((o) => !o.enabled)).toBe(true);
+    const options = cardOptions(s, 0, { id: 1, type: "pathA" });
+    expect(options.find((o) => o.act === "move")!.enabled).toBe(true);
+    expect(reinforceable(s, 0)).toContain("pathA");
   });
 
   it("a unit whose cards are all lost comes back only through Reinforce", () => {
@@ -217,7 +250,7 @@ describe("mordaunted engine", () => {
     expect(acts).toEqual(["recover", "hold", "fallback"]);
   });
 
-  it("Fall Back sends a card to the reserve, and a unit with no cards left leaves the board", () => {
+  it("Fall Back sends a card to the reserve; a unit with no cards left stays on the board", () => {
     const s = newGame("crossroads", 11);
     s.phase = "play";
     s.active = 0;
@@ -233,9 +266,42 @@ describe("mordaunted engine", () => {
     expect(t.players[0].played.some((c) => c.id === 7101)).toBe(false);
     expect(strength(t, 0, "riflesA")).toBe(1);
     expect(unitOf(t, 0, "riflesA").hex).toBeGreaterThanOrEqual(0);
+    const hex = unitOf(t, 0, "riflesA").hex;
     t = applyAction(t, { t: "play", side: 0, cardId: 7102, act: "fallback" });
     expect(strength(t, 0, "riflesA")).toBe(0);
-    expect(unitOf(t, 0, "riflesA").hex).toBe(-1);
+    // It stays where it stood, with no cards; the first hit takes it off the board.
+    expect(unitOf(t, 0, "riflesA").hex).toBe(hex);
+  });
+
+  it("Lead and Drive move a unit only onto your paths or a hex under your banner, and mark no paths", () => {
+    const s = newGame("crossroads", 12);
+    s.phase = "play";
+    s.active = 0;
+    const sc = getScenario("crossroads");
+    const scout = unitOf(s, 0, "pathA");
+    const options = cardOptions(s, 0, { id: 7500, type: "captain" }).filter((o) => o.act === "guide");
+    const lead = options.find((o) => o.mover === "pathA")!;
+    for (const h of lead.targets ?? []) expect(s.paths[0].includes(h) || s.flags[h] === 0).toBe(true);
+    // The scout's own move reaches further: off the paths too.
+    const own = cardOptions(s, 0, { id: 7501, type: "pathA" }).find((o) => o.act === "move")!;
+    expect(own.targets!.some((h) => !s.paths[0].includes(h))).toBe(true);
+    // A hex under your banner off your paths is allowed: stand the scout at the edge of your paths.
+    scout.hex = s.paths[0].find((h) => neighbors(sc, h).some((n) => TERRAIN_OK(sc, n) && !s.paths[0].includes(n)))!;
+    const off = neighbors(sc, scout.hex).find((h) => TERRAIN_OK(sc, h) && !s.paths[0].includes(h));
+    expect(cardOptions(s, 0, { id: 7500, type: "captain" }).find((o) => o.act === "guide" && o.mover === "pathA")!.targets ?? []).not.toContain(off);
+    expect(off).toBeDefined();
+    {
+      s.flags[off!] = 0;
+      const again = cardOptions(s, 0, { id: 7500, type: "captain" }).find((o) => o.act === "guide" && o.mover === "pathA")!;
+      expect(again.targets).toContain(off!);
+      s.players[0].hand = [{ id: 7500, type: "captain" }];
+      const before = s.paths[0].length;
+      const dread = s.players[0].reserve.static;
+      const t = applyAction(s, { t: "play", side: 0, cardId: 7500, act: "guide", mover: "pathA", hex: off! });
+      expect(unitOf(t, 0, "pathA").hex).toBe(off!);
+      expect(t.paths[0].length).toBe(before);
+      expect(t.players[0].reserve.static).toBe(dread);
+    }
   });
 
   it("Dread cannot fall back", () => {
@@ -542,7 +608,7 @@ describe("mordaunted scouting cost and pinning", () => {
     expect(t.paths[0].length).toBe(s.paths[0].length + marks);
   });
 
-  it("a side with no infantry on the board at the end of a round is pinned and loses", () => {
+  it("a side with no infantry on the board is pinned and loses", () => {
     const s = lastOrder(newGame("riverline", 33));
     for (const id of ["riflesA", "riflesB"] as const) unitOf(s, 1, id).hex = -1;
     expect(isPinned(s, 1)).toBe(true);
@@ -550,6 +616,37 @@ describe("mordaunted scouting cost and pinning", () => {
     const t = applyAction(s, { t: "play", side: 0, cardId: 7800, act: "hold" });
     expect(t.phase).toBe("over");
     expect(t.winner).toBe(0);
+  });
+
+  it("pinning ends the battle at once, in the middle of a round", () => {
+    const s = lastOrder(newGame("riverline", 35));
+    s.turnsDone = 0;
+    s.players[0].hand = [{ id: 7800, type: "static" }, { id: 7801, type: "static" }];
+    s.players[1].hand = [{ id: 7802, type: "static" }];
+    for (const id of ["riflesA", "riflesB"] as const) unitOf(s, 1, id).hex = -1;
+    const t = applyAction(s, { t: "play", side: 0, cardId: 7800, act: "hold" });
+    expect(t.phase).toBe("over");
+    expect(t.winner).toBe(0);
+    expect(t.round).toBe(s.round);
+  });
+
+  it("both sides pinned: the most victory points win, on a tie the initiative", () => {
+    const s = lastOrder(newGame("riverline", 36));
+    for (const side of [0, 1] as const) for (const id of ["riflesA", "riflesB"] as const) unitOf(s, side, id).hex = -1;
+    s.initiative = 1;
+    expect(applyAction(s, { t: "play", side: 0, cardId: 7800, act: "hold" }).winner).toBe(1);
+    s.players[0].vp = 1;
+    const sc = getScenario("riverline");
+    s.flags[Number(Object.keys(sc.objectives)[0])] = 0;
+    expect(applyAction(s, { t: "play", side: 0, cardId: 7800, act: "hold" }).winner).toBe(0);
+  });
+
+  it("there is no round limit on a battlefield without one", () => {
+    const s = lastOrder(newGame("riverline", 37));
+    s.round = 40;
+    const t = applyAction(s, { t: "play", side: 0, cardId: 7800, act: "hold" });
+    expect(t.phase).not.toBe("over");
+    expect(t.round).toBe(41);
   });
 
   it("reaching the goal beats being pinned", () => {
