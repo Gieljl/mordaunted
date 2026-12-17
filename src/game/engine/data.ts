@@ -2,6 +2,8 @@
 // terrain, scenarios and hex-grid maths. Everything here is plain data so the
 // same module can be shared by the browser and (later) an online game server.
 
+import { EXTRA_BATTLEFIELDS } from "./battlefields";
+
 export type Side = 0 | 1;
 export const other = (s: Side): Side => (s === 0 ? 1 : 0);
 
@@ -519,6 +521,16 @@ export interface Scenario {
   spawn: number;
   /** The goal: control this many victory points and you win at once. */
   target: number;
+  /**
+   * Asymmetric goals: the victory points each side needs, in place of
+   * target; null: that side cannot win on points (it wins by holding out,
+   * see capWinner, or by pinning). Use goalOf to read a side's goal.
+   */
+  targets?: [number | null, number | null];
+  /** The last round of the battle (usually ROUND_CAP). */
+  roundCap: number;
+  /** Who wins when the last round ends without a winner (when not set: who controls the most victory points). */
+  capWinner?: Side;
   /** Each side's starting deck on this battlefield. */
   deck: CardCounts;
   /** Each side's reserve on this battlefield, with the Dread supply. */
@@ -570,6 +582,9 @@ function makeScenario(def: {
   starts: Partial<Record<UnitId, Cell>>;
   spawn: [col: number, row: number];
   target: number;
+  targets?: [number | null, number | null];
+  roundCap?: number;
+  capWinner?: Side;
   deck?: CardCounts;
   reserve?: CardCounts;
   initiative?: Side;
@@ -602,6 +617,9 @@ function makeScenario(def: {
     starts,
     spawn: cell(def.spawn),
     target: def.target,
+    targets: def.targets,
+    roundCap: def.roundCap ?? ROUND_CAP,
+    capWinner: def.capWinner,
     deck: def.deck ?? START_DECK,
     reserve: def.reserve ?? START_RESERVE,
     initiative: def.initiative,
@@ -713,6 +731,7 @@ export const SCENARIOS: Scenario[] = [
       [[1, 2, 34.6, -19], [2, 2, -14, -31], [2, 1, 4, -2]],
     ],
   }),
+  ...EXTRA_BATTLEFIELDS.map(({ companies, ...def }) => makeScenario({ ...def, starts: squadStarts(...companies) })),
 ];
 
 /** All victory points on the map: the pennant values of every objective added up. */
@@ -787,12 +806,37 @@ export function coverOf(sc: Scenario, hex: number, from?: number): number {
 /** A terrain's cover as printed on its shields: "+1", or "+3/+1" for a hill. */
 export const coverLabel = (t: TerrainDef) => (t.hill !== undefined ? `+${t.cover}/+${t.hill}` : `+${t.cover}`);
 
+/** The victory points a side needs to win on this battlefield; null: it cannot win on points. */
+export const goalOf = (sc: Scenario, side: Side): number | null => (sc.targets ? sc.targets[side] : sc.target);
+
+/**
+ * An asymmetric battlefield's goals in a sentence, e.g. "The Alliance wins by
+ * controlling 2 victory points within 15 rounds; if it has not by then, the
+ * Shadow holds out and wins." Null on a battlefield where both sides share the goal.
+ */
+export function goalsText(sc: Scenario): string | null {
+  if (!sc.targets) return null;
+  const parts: string[] = [];
+  for (const side of [0, 1] as Side[]) {
+    const goal = sc.targets[side];
+    if (goal !== null) parts.push(`The ${SIDES[side].name} wins by controlling ${goal} victory points within ${sc.roundCap} rounds`);
+  }
+  const holder = sc.capWinner;
+  return (
+    parts.join(", and ") +
+    (holder !== undefined
+      ? `; if ${parts.length === 1 ? "it has not" : "neither has"} by then, the ${SIDES[holder].name} holds out and wins. Pinning the enemy, so that it has no infantry left on the board, still wins for either side.`
+      : ".")
+  );
+}
+
 /** The battlefield's mission in a sentence: the goal, the points each side starts with, and who holds the initiative. */
 export function missionText(sc: Scenario): string {
   const start = startVp(sc);
+  const goals = goalsText(sc);
   return (
-    `Control ${sc.target} victory points to win` +
-    (start ? `; each side starts with ${start} on its own banners.` : ".") +
+    (goals ?? `Control ${sc.target} victory points to win`) +
+    (start ? `${goals ? " Each" : "; each"} side starts with ${start} on its own banners.` : goals ? "" : ".") +
     (sc.initiative !== undefined ? ` The ${SIDES[sc.initiative].name} holds the initiative at the start.` : "")
   );
 }
