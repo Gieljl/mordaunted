@@ -1,0 +1,180 @@
+// Every order the computer could give now, each with a quick first guess of
+// its worth (the prior). The prior only decides which orders are looked at
+// closely; the plan itself is judged by evaluate().
+
+import { CARDS, CardType, Side, TERRAIN, UnitId, distance, kindOf, other } from "../engine/data";
+import {
+  Action,
+  Card,
+  GameState,
+  actingUnit,
+  attackOdds,
+  cardOptions,
+  liveUnits,
+  newPaths,
+  onPath,
+  reinforceable,
+  scenarioOf,
+  scoutCost,
+  strength,
+  unitOf,
+} from "../engine/engine";
+
+export type PlayAction = Extract<Action, { t: "play" }>;
+
+export interface Cand {
+  action: PlayAction;
+  /** Quick guess of the order's worth, to sort and prune with. */
+  prior: number;
+  /** Orders with the same key have the same effect (two cards of one type). */
+  key: string;
+  /** An attack: its chance to hit, for the planner's chance node. */
+  chance?: number;
+  dice?: number;
+}
+
+/** Ways to spend a Reinforce: classic (balanced), infantry first, or firepower first. */
+type PickStyle = "classic" | "infantry" | "fire";
+
+function reinforcePicks(state: GameState, side: Side, n: number, style: PickStyle, pool?: CardType[]): CardType[] {
+  const reserve = { ...state.players[side].reserve };
+  const picks: CardType[] = [];
+  const extra: Partial<Record<CardType, number>> = {};
+  const isOff = (t: CardType) => CARDS[t].role === "unit" && unitOf(state, side, t as UnitId).hex < 0;
+  for (let i = 0; i < n; i++) {
+    const choices = reinforceable(state, side, pool).filter((t) => reserve[t] > 0);
+    if (!choices.length) break;
+    const kind = (t: CardType) => (CARDS[t].role === "unit" ? kindOf(t as UnitId) : null);
+    const have = (t: CardType) => strength(state, side, t) + (extra[t] ?? 0);
+    const weight = (t: CardType) => {
+      const off = isOff(t) && !extra[t] ? 4 : 0;
+      const k = kind(t);
+      if (style === "infantry") return have(t) - off - (k === "rifles" ? 10 : 0);
+      if (style === "fire") return have(t) - off - (k === "heavy" || k === "marksman" ? 10 : 0);
+      return have(t) - off - (k === "rifles" ? 1.5 : k === "heavy" ? 0.5 : 0);
+    };
+    choices.sort((a, b) => weight(a) - weight(b));
+    picks.push(choices[0]);
+    reserve[choices[0]] -= 1;
+    extra[choices[0]] = (extra[choices[0]] ?? 0) + 1;
+  }
+  return picks;
+}
+
+const keyOf = (a: PlayAction, type: CardType) =>
+  `${type}|${a.act}|${a.hex ?? ""}|${a.target ?? ""}|${a.back ?? ""}|${a.mover ?? ""}|${a.picks?.join(",") ?? ""}`;
+
+/** All orders the side can give with the cards in its hand, without duplicates. */
+export function candidates(state: GameState, side: Side): Cand[] {
+  const out = new Map<string, Cand>();
+  for (const card of state.players[side].hand) {
+    for (const c of cardCandidates(state, side, card)) {
+      const known = out.get(c.key);
+      if (!known || known.prior < c.prior) out.set(c.key, c);
+    }
+  }
+  return [...out.values()];
+}
+
+/** The orders one card offers. */
+export function cardCandidates(state: GameState, side: Side, card: Card): Cand[] {
+  const sc = scenarioOf(state);
+  const foes = liveUnits(state, other(side));
+  const out: Cand[] = [];
+  const add = (action: PlayAction, prior: number, extra: Partial<Cand> = {}) =>
+    out.push({ action, prior, key: keyOf(action, card.type), ...extra });
+  const wanted = Object.keys(sc.objectives)
+    .map(Number)
+    .filter((h) => state.flags[h] !== side);
+  const nearest = (hex: number, targets: number[]) => (targets.length ? Math.min(...targets.map((t) => distance(sc, hex, t))) : 0);
+
+  for (const option of cardOptions(state, side, card)) {
+    if (!option.enabled) continue;
+    const unit = actingUnit(state, side, card, option);
+    const base = { t: "play" as const, side, cardId: card.id, act: option.act, back: option.back, mover: option.mover };
+    switch (option.act) {
+      case "hold":
+        add({ ...base }, card.type === "static" ? 0 : -6);
+        break;
+      case "fallback":
+        add({ ...base }, -8);
+        break;
+      case "recover":
+        add({ ...base }, 15);
+        break;
+      case "rally":
+        add({ ...base }, 40);
+        break;
+      case "fix":
+        add({ ...base }, 30);
+        break;
+      case "conceal":
+        add({ ...base }, 9);
+        break;
+      case "push":
+        add({ ...base }, kindOf(option.back as UnitId) === "rifles" ? 22 : 16);
+        break;
+      case "reinforce": {
+        const seen = new Set<string>();
+        for (const style of ["classic", "infantry", "fire"] as PickStyle[]) {
+          const picks = reinforcePicks(state, side, option.spec.n ?? 1, style, option.pool);
+          const id = picks.join(",");
+          if (!picks.length || seen.has(id)) continue;
+          seen.add(id);
+          add({ ...base, picks }, (13 + state.round * 0.5) * (1 + 0.3 * (picks.length - 1)) - (style === "classic" ? 0 : 1));
+        }
+        break;
+      }
+      case "capture": {
+        const value = sc.objectives[unit!.hex];
+        const steal = state.flags[unit!.hex] !== undefined;
+        add({ ...base }, 60 + 15 * value + (steal ? 15 * value : 0));
+        break;
+      }
+      case "shoot":
+      case "suppress":
+        for (const id of option.units!) {
+          const target = unitOf(state, other(side), id);
+          const odds = attackOdds(state, unit!, target, option.act);
+          const left = strength(state, target.side, target.id);
+          const lastInfantry =
+            kindOf(target.id) === "rifles" && left <= 1 && foes.filter((f) => kindOf(f.id) === "rifles").length === 1;
+          const value =
+            option.act === "suppress"
+              ? 12 + (kindOf(target.id) === "rifles" ? 6 : 0)
+              : 26 + (left <= 1 ? 22 : 0) + (kindOf(target.id) === "rifles" ? 8 : 0) + (lastInfantry ? 40 : 0);
+          add({ ...base, target: id }, odds.chance * value, { chance: odds.chance, dice: odds.dice });
+        }
+        break;
+      case "move":
+      case "guide":
+        for (const hex of option.targets!) {
+          const cover = TERRAIN[sc.terrain[hex]!].cover - TERRAIN[sc.terrain[unit!.hex]!].cover;
+          let score: number;
+          if (kindOf(unit!.id) === "rifles") {
+            const free = wanted.filter(
+              (h) => !liveUnits(state, side).some((u) => u !== unit && u.hex === h && kindOf(u.id) === "rifles"),
+            );
+            const open = free.filter((h) => onPath(state, side, h));
+            const goals = open.length ? open : free.length ? free : wanted;
+            score = 12 * (nearest(unit!.hex, goals) - nearest(hex, goals)) + cover;
+            if (hex in sc.objectives && state.flags[hex] !== side) score += 10;
+          } else {
+            const kind = kindOf(unit!.id);
+            const ideal = kind === "marksman" ? 4 : kind === "heavy" ? 3 : 2;
+            const foeHexes = foes.map((f) => f.hex);
+            score =
+              4 * (Math.abs(nearest(unit!.hex, foeHexes) - ideal) - Math.abs(nearest(hex, foeHexes) - ideal)) + 2 * cover;
+            if (kind === "pathfinder" && option.act === "move") {
+              const unscouted = wanted.filter((h) => !onPath(state, side, h));
+              score += 10 * (nearest(unit!.hex, unscouted) - nearest(hex, unscouted)) + (onPath(state, side, hex) ? 0 : 4);
+              score -= 3 * scoutCost(state, side, newPaths(state, side, unit!.hex, hex).length);
+            }
+          }
+          add({ ...base, hex }, score - (option.act === "guide" ? 1 : 0));
+        }
+        break;
+    }
+  }
+  return out;
+}

@@ -58,6 +58,9 @@ import {
   unitOf,
 } from "./engine/engine";
 import { aiAction } from "./engine/ai";
+import { think } from "./ai/think";
+import { playingTime, playingTimeText } from "./playTime";
+import { CopyRecord, battleRecord } from "./BattleRecord";
 import { ActChip, ActIcon, CardIcon, DieIcon, FactionMark, Glyph, MordauntedLogo, PennantIcon, AnalyseIcon, ChatIcon, ClockIcon, LogIcon } from "./Glyph";
 import { DefenceSum, DieFaces } from "./Dice";
 import { MapView } from "./MapView";
@@ -125,13 +128,23 @@ interface Saved {
   game: GameState;
   /** Tutorial progress: current step, the number of actions when the last waiting step was done, and the script it follows. */
   tutorial?: { step: number; mark: number; v?: number };
+  /** When the battle began and when each action was given (ms): the playing time, kept on this device only. */
+  startedAt?: number;
+  times?: number[];
+  /** The computer opponent that played. */
+  ai?: string;
 }
 
 const commit = (prev: Saved, action: Action): Saved => ({
   ...prev,
   game: applyAction(prev.game, action),
   actions: [...prev.actions, action],
+  // Times are kept only while they match the actions one to one (not for battles saved before they were kept).
+  times: prev.times && prev.times.length === prev.actions.length ? [...prev.times, Date.now()] : prev.times,
 });
+
+/** The computer opponent of a battle against the computer (the tutorial keeps the one its script was written for). */
+const AI_NAME = "standard";
 
 const STORAGE_KEY = "mordaunted:v1";
 const VIEW_KEY = "mordaunted:view";
@@ -204,7 +217,7 @@ const SHARED_NO_LINK = typeof location !== "undefined" && onlineAvailable && sha
 /** A fresh tutorial battle. */
 function newTutorialSave(): Saved {
   const start = newTutorialGame();
-  return { mode: "ai", start, actions: [], game: start, tutorial: { step: 0, mark: 0, v: TUTORIAL_VERSION } };
+  return { mode: "ai", start, actions: [], game: start, tutorial: { step: 0, mark: 0, v: TUTORIAL_VERSION }, startedAt: Date.now(), times: [], ai: "classic" };
 }
 
 /** A tutorial with steps still to go. */
@@ -1304,6 +1317,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const session: Saved | null = net ? { mode: "online", start: net.view.game, actions: [], game: net.view.game } : saved;
   const game = session?.game ?? null;
   const mode = session?.mode ?? "ai";
+  // How long a finished battle was played on this device (none online, nor for battles saved before times were kept).
+  const playMs = !net && saved && game?.phase === "over" ? playingTime(saved) : null;
 
   // The bar of what just happened (by the events it shows) that made way for the tutorial coach: it does not come back.
   const bannerGone = React.useRef<GameState["events"] | null>(null);
@@ -1317,24 +1332,43 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   }, [events]);
 
   // Computer opponent: bids at once (hidden), then plays one order at a time
-  // with a pause so the player can follow what happens.
+  // with a pause so the player can follow what happens. The tutorial keeps the
+  // opponent its script was written for; any other battle gets the computer
+  // that knows the goal, thinking in a worker during the pause and seeing only
+  // its own side's view.
+  const tutorialBattle = !!saved?.tutorial;
   React.useEffect(() => {
     if (!game || mode !== "ai" || inSetup || replay !== null || game.phase === "over") return;
-    const step = () =>
-      setSaved((prev) => {
-        if (!prev) return prev;
-        const action = aiAction(prev.game, 1);
-        return action ? commit(prev, action) : prev;
-      });
-    if (game.phase === "bid" && !game.bidReady[1]) {
-      step();
-      return;
-    }
-    if (game.phase === "play" && game.active === 1) {
+    const bid = game.phase === "bid" && !game.bidReady[1];
+    if (!bid && !(game.phase === "play" && game.active === 1)) return;
+    if (tutorialBattle) {
+      const step = () =>
+        setSaved((prev) => {
+          if (!prev) return prev;
+          const action = aiAction(prev.game, 1);
+          return action ? commit(prev, action) : prev;
+        });
+      if (bid) {
+        step();
+        return;
+      }
       const timer = window.setTimeout(step, 1500);
       return () => window.clearTimeout(timer);
     }
-  }, [game, mode, inSetup, replay]);
+    let live = true;
+    let timer = 0;
+    const asked = Date.now();
+    void think(game, 1).then((action) => {
+      if (!live || !action) return;
+      const play = () => setSaved((prev) => (prev && prev.game === game ? commit(prev, action) : prev));
+      if (bid) play();
+      else timer = window.setTimeout(play, Math.max(0, 1500 - (Date.now() - asked)));
+    });
+    return () => {
+      live = false;
+      window.clearTimeout(timer);
+    };
+  }, [game, mode, inSetup, replay, tutorialBattle]);
 
   // Analysis: the engine is deterministic, so every earlier position can be
   // rebuilt from the start state and the list of actions. Online the server
@@ -1586,7 +1620,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             }
             setNet(null);
             const start = newGame(scenario, (Math.random() * 2 ** 31) | 0);
-            setSaved({ mode: m, start, actions: [], game: start });
+            setSaved({ mode: m, start, actions: [], game: start, startedAt: Date.now(), times: [], ...(m === "ai" ? { ai: AI_NAME } : {}) });
             setReplay(null);
             setHandover(0);
             setOverSeen(false);
@@ -2493,7 +2527,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       {game.phase === "over" && !overSeen && (
         <Modal title={mode === "ai" || net ? (game.winner === viewer ? "Victory" : "Defeat") : `${SIDES[game.winner!].name} wins`} onClose={() => setOverSeen(true)}>
           <p>
-            Final control: <b style={{ color: sideInk(0) }}>{SIDES[0].name} {game.players[0].vp}</b> : <b style={{ color: sideInk(1) }}>{game.players[1].vp} {SIDES[1].name}</b> after {game.round} rounds.
+            Final control: <b style={{ color: sideInk(0) }}>{SIDES[0].name} {game.players[0].vp}</b> : <b style={{ color: sideInk(1) }}>{game.players[1].vp} {SIDES[1].name}</b> after {game.round} rounds
+            {playMs !== null ? ` and ${playingTimeText(playMs)}` : ""}.
           </p>
           <p className="md-muted">{game.log[game.log.length - 1]?.text}</p>
           <div className="md-row">
@@ -2508,6 +2543,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               </button>
             )}
           </div>
+          {!net && saved && !saved.tutorial && <CopyRecord record={() => battleRecord(saved)} />}
         </Modal>
       )}
     </div>
