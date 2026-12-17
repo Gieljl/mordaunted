@@ -220,9 +220,14 @@ describe("mordaunted engine", () => {
     expect(CARDS.static.initiative).toBe(1);
     const s = newGame("crossroads", 11);
     expect(CARDS.adjutantC.initiative).toBe(7);
-    for (const type of ["major", "captain", "adjutantA", "adjutantB", "adjutantC"] as const) {
+    for (const type of ["major", "adjutantA", "adjutantB"] as const) {
       expect(strength(s, 0, type)).toBe(1);
       expect(s.players[0].reserve[type]).toBe(0);
+    }
+    // The Marshal and Lieutenant C wait in the reserve.
+    for (const type of ["captain", "adjutantC"] as const) {
+      expect(strength(s, 0, type)).toBe(0);
+      expect(s.players[0].reserve[type]).toBe(1);
     }
   });
 
@@ -332,6 +337,8 @@ describe("mordaunted engine", () => {
     expect(s.players[0].hand.map((c) => c.type).sort()).toEqual(["adjutantA", "captain", "pathA", "riflesA"]);
     expect(Math.max(...s.players[1].hand.map((c) => CARDS[c.type].initiative))).toBeLessThan(CARDS.captain.initiative);
     expect(s.players[0].deck.slice(-4).map((c) => c.type).sort()).toEqual(["major", "pathB", "riflesB", "static"]);
+    // The lesson keeps the old deck, with the Marshal and Lieutenant C in it.
+    expect(s.players[0].deck.length + s.players[0].hand.length).toBe(11);
   });
 
   it("starts with the new deck and only Rifles and Pathfinders on the map", () => {
@@ -339,11 +346,11 @@ describe("mordaunted engine", () => {
     const p = s.players[0];
     const deck = [...p.deck, ...p.hand];
     const count = (t: string) => deck.filter((c) => c.type === t).length;
-    expect(deck).toHaveLength(11);
+    expect(deck).toHaveLength(9);
     expect(count("static")).toBe(2);
-    for (const t of ["major", "captain", "adjutantA", "adjutantC", "riflesA", "pathB"]) expect(count(t)).toBe(1);
-    expect(count("riflesC") + count("pathC") + count("heavyA") + count("marksman")).toBe(0);
-    expect(p.reserve).toMatchObject({ riflesA: 4, riflesC: 5, pathA: 3, pathC: 4, heavyA: 3, marksman: 3, major: 0, static: 8 });
+    for (const t of ["major", "adjutantA", "adjutantB", "riflesA", "pathB"]) expect(count(t)).toBe(1);
+    expect(count("captain") + count("adjutantC") + count("riflesC") + count("pathC") + count("heavyA") + count("marksman")).toBe(0);
+    expect(p.reserve).toMatchObject({ captain: 1, adjutantC: 1, riflesA: 4, riflesC: 5, pathA: 2, pathC: 3, heavyA: 3, marksman: 3, major: 0, static: 8 });
     for (const side of [0, 1] as Side[]) {
       for (const u of s.units.filter((u) => u.side === side)) {
         // only squads A and B start on the map
@@ -585,7 +592,7 @@ describe("mordaunted faction themes", () => {
   });
 
   it("names cards after the faction in options and logs", () => {
-    let s = newGame("crossroads", 5, { initiative: 0, stacks: [["riflesA", "pathA", "captain", "adjutantA"], ["riflesA", "pathA", "static", "static"]] });
+    let s = newGame("crossroads", 5, { initiative: 0, stacks: [["riflesA", "pathA", "major", "adjutantA"], ["riflesA", "pathA", "static", "static"]] });
     expect(cardOptions(s, 0, s.players[0].hand[0]).map((o) => o.spec.name)).toContain("March");
     expect(cardOptions(s, 1, s.players[1].hand[0]).map((o) => o.spec.name)).toContain("Hack");
     s = applyAction(s, { t: "bid", side: 0, cardId: s.players[0].hand[2].id });

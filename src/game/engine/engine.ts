@@ -7,6 +7,7 @@
 // send each player only viewFor(state, side).
 
 import {
+  CardCounts,
   ActionId,
   ActionSpec,
   ARMOR,
@@ -289,6 +290,9 @@ export interface SetupOptions {
   stacks?: [CardType[], CardType[]];
   /** Who holds the initiative token at the start (otherwise the battlefield's choice, or chance). */
   initiative?: Side;
+  /** Each side's starting deck and reserve, in place of the battlefield's (used by the tutorial). */
+  deck?: CardCounts;
+  reserve?: CardCounts;
 }
 
 /** Move cards of the given types to the top of the deck so they are drawn in that order. */
@@ -328,7 +332,7 @@ export function newGame(scenarioId: string, seed: number, options: SetupOptions 
   for (const side of [0, 1] as Side[]) {
     const deck: Card[] = [];
     for (const type of CARD_TYPES) {
-      for (let i = 0; i < (sc.deck[type] ?? 0); i++) deck.push({ id: state.nextCardId++, type });
+      for (let i = 0; i < ((options.deck ?? sc.deck)[type] ?? 0); i++) deck.push({ id: state.nextCardId++, type });
     }
     shuffle(state, deck);
     if (options.stacks) stackDeck(deck, options.stacks[side]);
@@ -337,7 +341,7 @@ export function newGame(scenarioId: string, seed: number, options: SetupOptions 
       hand: [],
       discard: [],
       played: [],
-      reserve: { ...zeroCounts(), ...sc.reserve },
+      reserve: { ...zeroCounts(), ...(options.reserve ?? sc.reserve) },
       lost: zeroCounts(),
       vp: 0,
     };

@@ -376,17 +376,16 @@ export const RECOVER: ActionSpec = {
 export type CardCounts = Partial<Record<CardType, number>>;
 
 /**
- * The standard starting deck per side: the command cards, 1 infantry and 1
- * scouts card for companies A and B, and 2 Dread. Company C, the archers and
- * the hero start with no cards: they begin off the board and join through
- * Reinforce. A battlefield can deal its own deck instead (Scenario.deck).
+ * The standard starting deck per side: the Lord, Lieutenants A and B, 1
+ * infantry and 1 scouts card for companies A and B, and 2 Dread. The Marshal
+ * and Lieutenant C wait in the reserve. Company C, the archers and the hero
+ * start with no cards: they begin off the board and join through Reinforce.
+ * A battlefield can deal its own deck instead (Scenario.deck).
  */
 export const START_DECK: CardCounts = {
   major: 1,
-  captain: 1,
   adjutantA: 1,
   adjutantB: 1,
-  adjutantC: 1,
   riflesA: 1,
   riflesB: 1,
   pathA: 1,
@@ -396,23 +395,32 @@ export const START_DECK: CardCounts = {
 
 /**
  * The standard reinforcements per side, plus the Dread supply: 10 Dread in
- * all, 2 of them already in the starting deck. Here the command cards have
- * no reserve; a battlefield with its own reserve (Scenario.reserve) can hold
- * some back, to be brought in by Reinforce like any other card.
+ * all, 2 of them already in the starting deck. The Marshal and Lieutenant C
+ * are called in by Reinforce like any other card.
  */
 export const START_RESERVE: CardCounts = {
+  captain: 1,
+  adjutantC: 1,
   riflesA: 4,
   riflesB: 4,
   riflesC: 5,
-  pathA: 3,
-  pathB: 3,
-  pathC: 4,
+  pathA: 2,
+  pathB: 2,
+  pathC: 3,
   heavyA: 3,
   heavyB: 3,
   heavyC: 3,
   marksman: 3,
   static: 8,
 };
+
+/**
+ * The tutorial's deck: the standard deck from before 17 December 2026, with
+ * the Marshal and Lieutenant C already in it, as the lesson is written for it.
+ */
+export const TUTORIAL_DECK: CardCounts = { ...START_DECK, captain: 1, adjutantC: 1 };
+/** The tutorial's reserve, from before 17 December 2026. */
+export const TUTORIAL_RESERVE: CardCounts = { ...START_RESERVE, captain: 0, adjutantC: 0, pathA: 3, pathB: 3, pathC: 4 };
 
 export const HAND_SIZE = 4;
 /** Attacks roll ten-sided dice numbered 0 to 9. A 0 always hits. */
@@ -603,35 +611,6 @@ function makeScenario(def: {
   };
 }
 
-/** The starting deck of The Battle for Bree: no Marshal and no Lieutenant C yet. */
-const TOWN_DECK: CardCounts = {
-  major: 1,
-  adjutantA: 1,
-  adjutantB: 1,
-  riflesA: 1,
-  riflesB: 1,
-  pathA: 1,
-  pathB: 1,
-  static: 2,
-};
-
-/** The reserve of The Battle for Bree: the Marshal and Lieutenant C wait here, and fewer scouts. */
-const TOWN_RESERVE: CardCounts = {
-  captain: 1,
-  adjutantC: 1,
-  riflesA: 4,
-  riflesB: 4,
-  riflesC: 5,
-  pathA: 2,
-  pathB: 2,
-  pathC: 3,
-  heavyA: 3,
-  heavyB: 3,
-  heavyC: 3,
-  marksman: 3,
-  static: 8,
-};
-
 export const SCENARIOS: Scenario[] = [
   makeScenario({
     id: "crossroads",
@@ -711,11 +690,9 @@ export const SCENARIOS: Scenario[] = [
       [2, 4],
     ],
     // Both companies start together in the corner forest.
-    starts: squadStarts([0, 4], [0, 4], TOWN_DECK),
+    starts: squadStarts([0, 4], [0, 4]),
     spawn: [1, 4],
     target: 10,
-    deck: TOWN_DECK,
-    reserve: TOWN_RESERVE,
     initiative: 1,
     // Paths along the own edge and one hex towards the town.
     paths: [

@@ -4,7 +4,7 @@
 // waits for "Next", for a specific action of the player, or for the game to
 // reach a certain point (for example the enemy finishing its turn).
 
-import { ActionId, CardType, SCENARIOS, SIDES, Side, TERRAIN, actName, cardDef, getScenario, lookName, startVp } from "./engine/data";
+import { ActionId, CardType, SCENARIOS, SIDES, Side, TERRAIN, TUTORIAL_DECK, TUTORIAL_RESERVE, actName, cardDef, getScenario, lookName, startVp } from "./engine/data";
 import { Action, Card, GameState, newGame, spawnHex } from "./engine/engine";
 
 /** Buttons and panels the coach can point at: the `data-tut` names in the battle screen. */
@@ -53,6 +53,9 @@ const hill = TERRAIN.ridge;
 export const newTutorialGame = (): GameState =>
   newGame(TUTORIAL_SCENARIO, 20261214, {
     initiative: 0,
+    // The lesson bids the Marshal in round 1: it keeps the old deck, with the Marshal in it.
+    deck: TUTORIAL_DECK,
+    reserve: TUTORIAL_RESERVE,
     stacks: [
       // You: round 1, then round 2.
       ["captain", "pathA", "riflesA", "adjutantA", "static", "major", "riflesB", "pathB"],
