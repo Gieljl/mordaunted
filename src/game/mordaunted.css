@@ -3269,3 +3269,16 @@ a.md-btn {
     padding: 12px 12px 14px;
   }
 }
+
+/* a battlefield that is new and still being balanced */
+.md-beta {
+  display: inline-block;
+  padding: 0 6px;
+  margin-right: 4px;
+  border: 1px solid var(--rubric);
+  color: var(--rubric);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  vertical-align: 1px;
+}

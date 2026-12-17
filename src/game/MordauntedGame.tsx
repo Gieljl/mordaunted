@@ -22,9 +22,12 @@ import {
   coverOf,
   isHill,
   missionText,
+  goalOf,
+  goalsText,
   Scenario,
   DIE,
   SCENARIOS,
+  MAP_GROUPS,
   SIDES,
   Side,
   TERRAIN,
@@ -350,7 +353,7 @@ function ForcesTable({ game, viewer, onInfo }: { game: GameState; viewer: Side; 
               {SIDES[side].name} {mine ? "(you)" : "(enemy)"}
             </h3>
             <p className="md-muted">
-              Controls {p.vp} VP · goal {sc.target}
+              Controls {p.vp} VP · {goalOf(sc, side) !== null ? `goal ${goalOf(sc, side)}` : `holds out for ${sc.roundCap} rounds`}
               {mine ? ` · deck ${p.deck.length} · discard ${p.discard.length} · played ${p.played.length}` : ` · ${p.hand.length} in hand`}
             </p>
             <table>
@@ -564,12 +567,21 @@ function BattlefieldPicker({ scenario, setScenario }: { scenario: string; setSce
         Battlefield
       </label>
       <select id={id} className="md-select" value={scenario} onChange={(e) => setScenario(e.target.value)}>
-        {SCENARIOS.map((s) => (
-          <option key={s.id} value={s.id}>
-            {s.name}
-          </option>
+        {MAP_GROUPS.map((g) => (
+          <optgroup key={g.status} label={g.label}>
+            {SCENARIOS.filter((s) => s.status === g.status).map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </optgroup>
         ))}
       </select>
+      {sc.status === "beta" && (
+        <p className="md-field-note">
+          <span className="md-beta">Beta</span> {MAP_GROUPS.find((g) => g.status === "beta")!.note}
+        </p>
+      )}
       <div className="md-map-preview" aria-hidden="true">
         <MapView state={preview} scenario={sc} targets={[]} targetKind={null} chosenHex={null} focusHex={null} inspectHex={null} onHexTap={() => undefined} />
       </div>
@@ -638,7 +650,7 @@ function Setup({
   now: number;
   initialMode: Mode;
 }) {
-  const [scenario, setScenario] = React.useState(SCENARIOS[0].id);
+  const [scenario, setScenario] = React.useState(() => (SCENARIOS.find((s) => s.status === "tested") ?? SCENARIOS[0]).id);
   const [area, setArea] = React.useState<Area>(initialMode === "online" && onlineAvailable ? "online" : "skirmish");
   const [opponent, setOpponent] = React.useState<"ai" | "hotseat">(initialMode === "hotseat" ? "hotseat" : "ai");
   const [clock, setClock] = React.useState<Clock>("realtime");
@@ -2025,8 +2037,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <FactionMark side={1} size={16} />
           </b>
         </div>
-        <span className="md-round" title={`Round ${shown.round}. Goal: control ${sc.target} victory points to win.`} data-tut="round">
+        <span className="md-round" title={`Round ${shown.round}${sc.roundCap !== ROUND_CAP ? ` of ${sc.roundCap}` : ""}. ${sc.targets ? goalsText(sc) : `Goal: control ${sc.target} victory points to win.`}`} data-tut="round">
           R{shown.round}
+          {sc.roundCap !== ROUND_CAP ? `/${sc.roundCap}` : ""}
           <small aria-label={`Goal ${sc.target} victory points`}><PennantIcon size={11} /> {sc.target}</small>
         </span>
         <button className="md-icon md-top-btn" onClick={() => { setMenu(false); setDialog("rules"); }} aria-label="Rulebook" title="Rulebook" data-tut="rulebook">
@@ -2099,6 +2112,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           targetKind={pending && !inReplay ? (isAttack ? "attack" : "move") : null}
           chosenHex={inReplay ? null : chosenHex}
           focusHex={!inReplay && actor && actor.hex >= 0 ? actor.hex : null}
+          // In the tutorial the coach's spotlight shows the way: the map holds still under it.
+          followFocus={myTurn && !tutStep}
           inspectHex={inspect}
           onHexTap={onHexTap}
         />

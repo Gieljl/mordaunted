@@ -19,13 +19,37 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
-    id: "2026-12-17",
+    id: "2026-12-17c",
     title: "A new tutorial",
     date: "17 December 2026",
     items: [
       "The tutorial is new: four rounds of The Battle for Bree that teach the main rules of the rulebook, from bidding for the initiative to banners, hill cover, attacks and Dread. Try it from the start screen: Play the tutorial again.",
       "The coach points at tiles with a hex outline now, shows pictures of what it explains, and uses the game's own icons: the shield for armour, the banner for victory points, the die for a roll.",
     ],
+  },
+  {
+    id: "2026-12-17b",
+    title: "Five new battlefields",
+    date: "17 December 2026",
+    items: [
+      "Five new battlefields in beta: Helmsdeep, Minas Tirith, Moria, Rivendell and Númenor. Tell us how they play with Send feedback.",
+      "On Minas Tirith and Moria the Alliance must take 2 victory points within 15 rounds, or the Shadow holds out and wins.",
+    ],
+  },
+  {
+    id: "2026-12-17",
+    title: "One deck for every battlefield",
+    date: "17 December 2026",
+    items: [
+      "Every battlefield now deals the deck of The Battle for Bree: you start with 9 cards, and the Marshal and Herald C wait in your reserve until you call them in. Battles are shorter and end with a winner more often. Battles already under way keep the cards they were dealt.",
+    ],
+  },
+  {
+    // Replaces 2026-12-16c, which gave wrong numbers: a new id, so it shows again to those who saw that one.
+    id: "2026-12-16d",
+    title: "New armour",
+    date: "16 December 2026",
+    items: ["New armour: infantry 4, archers 4, scouts 5, the hero 6. Battles already under way use the new numbers too."],
   },
   {
     id: "2026-12-16b",

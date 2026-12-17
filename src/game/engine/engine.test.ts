@@ -205,7 +205,7 @@ describe("mordaunted engine", () => {
     }
     console.log("wins", wins, "avg rounds", rounds / (15 * SCENARIOS.length));
     expect(Object.keys(CARDS)).toHaveLength(16);
-  });
+  }, 30_000); // An AI battle on every battlefield: more maps take longer.
 
   it("has the new command cards and initiatives", () => {
     expect(CARDS.major.initiative).toBe(9);
@@ -219,9 +219,14 @@ describe("mordaunted engine", () => {
     expect(CARDS.static.initiative).toBe(1);
     const s = newGame("crossroads", 11);
     expect(CARDS.adjutantC.initiative).toBe(7);
-    for (const type of ["major", "captain", "adjutantA", "adjutantB", "adjutantC"] as const) {
+    for (const type of ["major", "adjutantA", "adjutantB"] as const) {
       expect(strength(s, 0, type)).toBe(1);
       expect(s.players[0].reserve[type]).toBe(0);
+    }
+    // The Marshal and Lieutenant C wait in the reserve.
+    for (const type of ["captain", "adjutantC"] as const) {
+      expect(strength(s, 0, type)).toBe(0);
+      expect(s.players[0].reserve[type]).toBe(1);
     }
   });
 
@@ -331,11 +336,11 @@ describe("mordaunted engine", () => {
     const p = s.players[0];
     const deck = [...p.deck, ...p.hand];
     const count = (t: string) => deck.filter((c) => c.type === t).length;
-    expect(deck).toHaveLength(11);
+    expect(deck).toHaveLength(9);
     expect(count("static")).toBe(2);
-    for (const t of ["major", "captain", "adjutantA", "adjutantC", "riflesA", "pathB"]) expect(count(t)).toBe(1);
-    expect(count("riflesC") + count("pathC") + count("heavyA") + count("marksman")).toBe(0);
-    expect(p.reserve).toMatchObject({ riflesA: 4, riflesC: 5, pathA: 3, pathC: 4, heavyA: 3, marksman: 3, major: 0, static: 8 });
+    for (const t of ["major", "adjutantA", "adjutantB", "riflesA", "pathB"]) expect(count(t)).toBe(1);
+    expect(count("captain") + count("adjutantC") + count("riflesC") + count("pathC") + count("heavyA") + count("marksman")).toBe(0);
+    expect(p.reserve).toMatchObject({ captain: 1, adjutantC: 1, riflesA: 4, riflesC: 5, pathA: 2, pathC: 3, heavyA: 3, marksman: 3, major: 0, static: 8 });
     for (const side of [0, 1] as Side[]) {
       for (const u of s.units.filter((u) => u.side === side)) {
         // only squads A and B start on the map
@@ -547,8 +552,8 @@ describe("mordaunted faction themes", () => {
     }
   });
 
-  it("armour: infantry 4, scouts 6, archers 3, hero 6", () => {
-    expect(ARMOR_BY_KIND).toEqual({ rifles: 4, pathfinder: 6, heavy: 3, marksman: 6 });
+  it("armour: infantry 4, scouts 5, archers 4, hero 6", () => {
+    expect(ARMOR_BY_KIND).toEqual({ rifles: 4, pathfinder: 5, heavy: 4, marksman: 6 });
   });
 
   it("hills give cover 3, but only 1 against an attacker on a hill", () => {
@@ -569,15 +574,15 @@ describe("mordaunted faction themes", () => {
     const shooter = unitOf(s, 0, "riflesA");
     target.hex = hills[0];
     shooter.hex = flat;
-    expect(attackOdds(s, shooter, target, "shoot")).toMatchObject({ cover: 3, hillToHill: false, need: 4 + 3 + distance(sc, flat, hills[0]) });
+    expect(attackOdds(s, shooter, target, "shoot")).toMatchObject({ cover: 3, hillToHill: false, need: ARMOR_BY_KIND.rifles + 3 + distance(sc, flat, hills[0]) });
     shooter.hex = hills[1];
-    expect(attackOdds(s, shooter, target, "shoot")).toMatchObject({ cover: 1, hillToHill: true, need: 4 + 1 + distance(sc, hills[1], hills[0]) });
+    expect(attackOdds(s, shooter, target, "shoot")).toMatchObject({ cover: 1, hillToHill: true, need: ARMOR_BY_KIND.rifles + 1 + distance(sc, hills[1], hills[0]) });
     shooter.hex = hills[0];
-    expect(attackOdds(s, shooter, target, "shoot")).toMatchObject({ cover: 1, need: 4 + 1 + 0 });
+    expect(attackOdds(s, shooter, target, "shoot")).toMatchObject({ cover: 1, need: ARMOR_BY_KIND.rifles + 1 + 0 });
   });
 
   it("names cards after the faction in options and logs", () => {
-    let s = newGame("crossroads", 5, { initiative: 0, stacks: [["riflesA", "pathA", "captain", "adjutantA"], ["riflesA", "pathA", "static", "static"]] });
+    let s = newGame("crossroads", 5, { initiative: 0, stacks: [["riflesA", "pathA", "major", "adjutantA"], ["riflesA", "pathA", "static", "static"]] });
     expect(cardOptions(s, 0, s.players[0].hand[0]).map((o) => o.spec.name)).toContain("March");
     expect(cardOptions(s, 1, s.players[1].hand[0]).map((o) => o.spec.name)).toContain("Hack");
     s = applyAction(s, { t: "bid", side: 0, cardId: s.players[0].hand[2].id });

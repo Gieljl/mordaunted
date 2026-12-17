@@ -22,6 +22,7 @@ import {
   ROUND_CAP,
   SCENARIOS,
   SIDES,
+  goalsText,
   SQUADS,
   SQUAD_COLOR_NAMES,
   START_DECK,
@@ -48,11 +49,6 @@ const fixedInit = SCENARIOS.filter((sc) => sc.initiative !== undefined);
 /** Battlefields where both sides start with banners up. */
 const withBanners = SCENARIOS.filter((sc) => startVp(sc) > 0);
 /** Battlefields whose reserve holds command cards, and which. */
-const reserveCommands = SCENARIOS.map((sc) => ({
-  sc,
-  types: CARD_TYPES.filter((t) => CARDS[t].role === "command" && (sc.reserve[t] ?? 0) > 0),
-})).filter((x) => x.types.length);
-
 /** The cover bonuses in words: "+1 for woods, village, ...; +2 for ruins; +3 for dense forest and hills". */
 function coverList(): string {
   const by = new Map<number, string[]>();
@@ -573,7 +569,7 @@ function Battlefields() {
             </header>
             <ul className="md-field-facts">
               <li>
-                <b>Goal:</b> control {sc.target} victory points ({totalVp(sc)} on the map).
+                <b>Goal:</b> {goalsText(sc) ?? `control ${sc.target} victory points`} ({totalVp(sc)} on the map).
               </li>
               <li>
                 <b>Starting banners:</b>{" "}
@@ -680,11 +676,10 @@ export function Rules() {
       <h3 id="rb-host">Your host</h3>
       <p>Your host has three companies, A, B and C, each with {KIND_NAME.rifles.toLowerCase()}, {KIND_NAME.pathfinder.toLowerCase()} and {KIND_NAME.heavy.toLowerCase()}, plus one {KIND_NAME.marksman.toLowerCase()}. Only infantry can capture objectives.</p>
       <p>
-        Each battlefield deals its own starting forces: which cards start in your deck, which wait in your reserve to be called in, and where your units stand (see Battlefields). Usually your starting deck holds the command cards, 1 infantry and 1 scouts card for companies A and B, and {START_DECK.static} Dread. Units with a card in your starting deck start on the map; company C, the archers and the hero join at your camp (the tent mark) when you reinforce them ({look("adjutant")} C brings in company C).
+        Each battlefield deals your starting forces: which cards start in your deck, which wait in your reserve to be called in, and where your units stand (see Battlefields). Your starting deck holds the {look("major")}, the {look("adjutant")}s A and B, 1 infantry and 1 scouts card for companies A and B, and {START_DECK.static} Dread. Units with a card in your starting deck start on the map; company C, the archers and the hero join at your camp (the tent mark) when you reinforce them ({look("adjutant")} C brings in company C).
       </p>
       <p>
-        A reserve can hold command cards too
-        {reserveCommands.length ? `: ${reserveCommands.map(({ sc, types }) => `on ${sc.name} the ${types.map((t) => both(cardDef(t, 0).name, cardDef(t, 1).name)).join(" and the ")} wait there`).join("; ")}` : ""}. The {look("major")} and the {look("captain")} call them in like any other card; a {look("adjutant")} only brings in units of its own company.
+        The {look("captain")} and {look("adjutant")} C wait in your reserve. The {look("major")} calls them in like any other card, and so does the {look("captain")} once it is in your deck; a {look("adjutant")} only brings in units of its own company.
       </p>
       <TokenGuide />
       <p>
@@ -696,7 +691,15 @@ export function Rules() {
       <p>
         On some battlefields each side starts with its banners already raised on the objectives at its own edge{withBanners.length ? ` (${withBanners.map((sc) => `${sc.name}: ${startVp(sc)} victory points each`).join("; ")})` : ""}. They count as your victory points from the first round, and they are held like any other: the enemy takes them by capturing them with its infantry, and the points go with them.
       </p>
-      <p>Goals: {SCENARIOS.map((sc) => `on ${sc.name} control ${sc.target} victory points${startVp(sc) ? ` (each side starts with ${startVp(sc)})` : ""}`).join("; ")}.</p>
+      <p>
+        Goals:{" "}
+        {SCENARIOS.map((sc) =>
+          sc.targets
+            ? `on ${sc.name} ${[0, 1].flatMap((side) => (sc.targets![side] !== null ? [`the ${SIDES[side].name} must control ${sc.targets![side]} victory points within ${sc.roundCap} rounds`] : [])).join(" and ")}${sc.capWinner !== undefined ? `, or the ${SIDES[sc.capWinner].name} wins` : ""}`
+            : `on ${sc.name} control ${sc.target} victory points${startVp(sc) ? ` (each side starts with ${startVp(sc)})` : ""}`,
+        ).join("; ")}
+        .
+      </p>
       <h3 id="rb-end">End of the battle</h3>
       <p>The battle ends in one of two ways:</p>
       <ul>
@@ -704,8 +707,14 @@ export function Rules() {
         <li><b>Pinning the enemy.</b> If your opponent has no infantry ({look("rifles")}) on the board at the end of a round, you have pinned the enemy and you win. Infantry knocked off the board can still return at the camp through Reinforce before the round ends. If both sides are pinned, the side with the most victory points wins; on a tie, the holder of the initiative.</li>
       </ul>
       <p>Should neither happen, the battle stops after round {ROUND_CAP} and the side controlling the most victory points wins.</p>
+      {SCENARIOS.some((sc) => sc.targets) && (
+        <p>
+          Some battlefields give the two sides different goals:{" "}
+          {SCENARIOS.filter((sc) => sc.targets).map((sc) => sc.name).join(", ")}. There one side has a goal in victory points and a number of rounds to reach it; if it has not by the end of the last round, the other side holds out and wins. Pinning still wins for either side.
+        </p>
+      )}
       <h3 id="rb-fields">Battlefields</h3>
-      <p>Every battlefield sets its own mission: the goal in victory points, the banners each side starts with, who holds the initiative at the start, and the forces each side starts with. Both sides always get the same, mirrored.</p>
+      <p>Every battlefield sets its own mission: the goal in victory points, the banners each side starts with, who holds the initiative at the start, and the forces each side starts with. Both sides get the same forces, mirrored; on some battlefields their goals differ.</p>
       <Battlefields />
       <h4>Starting forces</h4>
       <StartingForces />

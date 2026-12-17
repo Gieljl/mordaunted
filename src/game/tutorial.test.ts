@@ -8,10 +8,15 @@ import { CARDS } from "./engine/data";
 import { COACH_ICONS, coachParts } from "./Coach";
 import { TUTORIAL, TutorialStep, newTutorialGame } from "./tutorial";
 
-/** The order the coach leads the player to: its card, action and hex, as the battle screen allows them. */
+/**
+ * The order the coach leads the player to: its card, action and hex. Strict:
+ * the card the coach names must be in the hand and the order must reach the
+ * hexes it names, or the lesson no longer plays out as written.
+ */
 function orderFor(g: GameState, step: TutorialStep): Action | null {
   const hand = g.players[0].hand;
-  const cards = step.card && hand.some((c) => c.type === step.card) ? hand.filter((c) => c.type === step.card) : hand;
+  if (step.card && !hand.some((c) => c.type === step.card)) return null;
+  const cards = step.card ? hand.filter((c) => c.type === step.card) : hand;
   if (g.phase === "bid") {
     const a: Action = { t: "bid", side: 0, cardId: cards[0].id };
     return step.expect!(a, cards[0].type) ? a : null;
@@ -24,8 +29,11 @@ function orderFor(g: GameState, step: TutorialStep): Action | null {
       let a: Action = base;
       if (o.needs === "hex") {
         const to = step.to?.(g);
-        const hexes = to && o.targets!.some((h) => to.includes(h)) ? o.targets!.filter((h) => to.includes(h)) : o.targets!;
-        a = o.units ? { ...base, target: unitsAt(g, hexes[0]).find((u) => u.side === 1 && o.units!.includes(u.id))!.id } : { ...base, hex: hexes[0] };
+        const hexes = to ? o.targets!.filter((h) => to.includes(h)) : o.targets!;
+        if (!hexes.length) continue;
+        const target = o.units && unitsAt(g, hexes[0]).find((u) => u.side === 1 && o.units!.includes(u.id));
+        if (o.units && !target) continue;
+        a = target ? { ...base, target: target.id } : { ...base, hex: hexes[0] };
       } else if (o.needs === "picks") {
         a = { ...base, picks: step.picks ?? [reinforceable(g, 0, o.pool)[0]] };
       }
@@ -88,6 +96,12 @@ describe("the tutorial", () => {
     // The attack figure adds up an attack on a unit that is really there.
     const aim = at("How an attack works").step.aim!;
     expect(unitsAt(at("How an attack works").game, aim.at(at("How an attack works").game)).some((u) => u.side === 1)).toBe(true);
+    // Both strikes go at the Shadow's scouts in Bree, as the coach says, and the first one hits.
+    for (const title of ["Strike", "Strike again"]) {
+      const g = at(title).game;
+      expect(unitOf(g, 1, "pathA").hex, title).toBe(at(title).step.to!(g)[0]);
+    }
+    expect(at("Your dice").game.log.some((e) => e.side === 0 && /Strike at .* hits/.test(e.text))).toBe(true);
     // Round 3: the infantry in Bree raise the banner.
     expect(at("Raise your banner").game.players[0].vp).toBe(6);
     expect(at(TUTORIAL[TUTORIAL.findIndex((s) => s.title === "Raise your banner") + 1].title).game.players[0].vp).toBe(7);

@@ -2,6 +2,8 @@
 // terrain, scenarios and hex-grid maths. Everything here is plain data so the
 // same module can be shared by the browser and (later) an online game server.
 
+import { EXTRA_BATTLEFIELDS } from "./battlefields";
+
 export type Side = 0 | 1;
 export const other = (s: Side): Side => (s === 0 ? 1 : 0);
 
@@ -376,17 +378,16 @@ export const RECOVER: ActionSpec = {
 export type CardCounts = Partial<Record<CardType, number>>;
 
 /**
- * The standard starting deck per side: the command cards, 1 infantry and 1
- * scouts card for companies A and B, and 2 Dread. Company C, the archers and
- * the hero start with no cards: they begin off the board and join through
- * Reinforce. A battlefield can deal its own deck instead (Scenario.deck).
+ * The standard starting deck per side: the Lord, Lieutenants A and B, 1
+ * infantry and 1 scouts card for companies A and B, and 2 Dread. The Marshal
+ * and Lieutenant C wait in the reserve. Company C, the archers and the hero
+ * start with no cards: they begin off the board and join through Reinforce.
+ * A battlefield can deal its own deck instead (Scenario.deck).
  */
 export const START_DECK: CardCounts = {
   major: 1,
-  captain: 1,
   adjutantA: 1,
   adjutantB: 1,
-  adjutantC: 1,
   riflesA: 1,
   riflesB: 1,
   pathA: 1,
@@ -396,17 +397,18 @@ export const START_DECK: CardCounts = {
 
 /**
  * The standard reinforcements per side, plus the Dread supply: 10 Dread in
- * all, 2 of them already in the starting deck. Here the command cards have
- * no reserve; a battlefield with its own reserve (Scenario.reserve) can hold
- * some back, to be brought in by Reinforce like any other card.
+ * all, 2 of them already in the starting deck. The Marshal and Lieutenant C
+ * are called in by Reinforce like any other card.
  */
 export const START_RESERVE: CardCounts = {
+  captain: 1,
+  adjutantC: 1,
   riflesA: 4,
   riflesB: 4,
   riflesC: 5,
-  pathA: 3,
-  pathB: 3,
-  pathC: 4,
+  pathA: 2,
+  pathB: 2,
+  pathC: 3,
   heavyA: 3,
   heavyB: 3,
   heavyC: 3,
@@ -418,7 +420,7 @@ export const HAND_SIZE = 4;
 /** Attacks roll ten-sided dice numbered 0 to 9. A 0 always hits. */
 export const DIE = 10;
 /** Base defence of each unit kind. */
-export const ARMOR_BY_KIND: Record<UnitKind, number> = { rifles: 4, pathfinder: 6, heavy: 3, marksman: 6 };
+export const ARMOR_BY_KIND: Record<UnitKind, number> = { rifles: 4, pathfinder: 5, heavy: 4, marksman: 6 };
 export const ARMOR = Object.fromEntries(UNIT_IDS.map((id) => [id, ARMOR_BY_KIND[kindOf(id)]])) as Record<UnitId, number>;
 /** After this round the side controlling the most victory points wins. */
 export const ROUND_CAP = 25;
@@ -485,10 +487,15 @@ const TERRAIN_CHARS: Record<string, Terrain> = {
   t: "town",
 };
 
+/** How far a battlefield is along: played and balanced, or new and still being tested. */
+export type MapStatus = "tested" | "beta";
+
 export interface Scenario {
   id: string;
   name: string;
   blurb: string;
+  /** "tested": balanced through play; "beta": new or not yet balanced. */
+  status: MapStatus;
   cols: number;
   rows: number;
   /** One entry per grid cell; null where the map has no hex. */
@@ -506,6 +513,16 @@ export interface Scenario {
   spawn: number;
   /** The goal: control this many victory points and you win at once. */
   target: number;
+  /**
+   * Asymmetric goals: the victory points each side needs, in place of
+   * target; null: that side cannot win on points (it wins by holding out,
+   * see capWinner, or by pinning). Use goalOf to read a side's goal.
+   */
+  targets?: [number | null, number | null];
+  /** The last round of the battle (usually ROUND_CAP). */
+  roundCap: number;
+  /** Who wins when the last round ends without a winner (when not set: who controls the most victory points). */
+  capWinner?: Side;
   /** Each side's starting deck on this battlefield. */
   deck: CardCounts;
   /** Each side's reserve on this battlefield, with the Dread supply. */
@@ -549,12 +566,17 @@ function makeScenario(def: {
   id: string;
   name: string;
   blurb: string;
+  /** Balanced and tested; battlefields are in beta until they are. */
+  status?: MapStatus;
   map: string[];
   objectives: Array<[col: number, row: number, value: number]>;
   held?: Cell[];
   starts: Partial<Record<UnitId, Cell>>;
   spawn: [col: number, row: number];
   target: number;
+  targets?: [number | null, number | null];
+  roundCap?: number;
+  capWinner?: Side;
   deck?: CardCounts;
   reserve?: CardCounts;
   initiative?: Side;
@@ -576,6 +598,7 @@ function makeScenario(def: {
   }
   return {
     id: def.id,
+    status: def.status ?? "beta",
     name: def.name,
     blurb: def.blurb,
     cols,
@@ -586,6 +609,9 @@ function makeScenario(def: {
     starts,
     spawn: cell(def.spawn),
     target: def.target,
+    targets: def.targets,
+    roundCap: def.roundCap ?? ROUND_CAP,
+    capWinner: def.capWinner,
     deck: def.deck ?? START_DECK,
     reserve: def.reserve ?? START_RESERVE,
     initiative: def.initiative,
@@ -594,35 +620,6 @@ function makeScenario(def: {
     roads: (def.roads ?? []).map((road) => road.map(([c, r, dx, dy]) => at(c, r, dx, dy))),
   };
 }
-
-/** The starting deck of The Battle for Bree: no Marshal and no Lieutenant C yet. */
-const TOWN_DECK: CardCounts = {
-  major: 1,
-  adjutantA: 1,
-  adjutantB: 1,
-  riflesA: 1,
-  riflesB: 1,
-  pathA: 1,
-  pathB: 1,
-  static: 2,
-};
-
-/** The reserve of The Battle for Bree: the Marshal and Lieutenant C wait here, and fewer scouts. */
-const TOWN_RESERVE: CardCounts = {
-  captain: 1,
-  adjutantC: 1,
-  riflesA: 4,
-  riflesB: 4,
-  riflesC: 5,
-  pathA: 2,
-  pathB: 2,
-  pathC: 3,
-  heavyA: 3,
-  heavyB: 3,
-  heavyC: 3,
-  marksman: 3,
-  static: 8,
-};
 
 export const SCENARIOS: Scenario[] = [
   makeScenario({
@@ -673,6 +670,7 @@ export const SCENARIOS: Scenario[] = [
   }),
   makeScenario({
     id: "walledtown",
+    status: "tested",
     name: "The Battle for Bree",
     blurb: "Two hosts dug in at the forest edges, the town of Bree between them behind its wooden palisade. Each side has its own banners to keep and a town to take.",
     map: [
@@ -702,11 +700,9 @@ export const SCENARIOS: Scenario[] = [
       [2, 4],
     ],
     // Both companies start together in the corner forest.
-    starts: squadStarts([0, 4], [0, 4], TOWN_DECK),
+    starts: squadStarts([0, 4], [0, 4]),
     spawn: [1, 4],
     target: 10,
-    deck: TOWN_DECK,
-    reserve: TOWN_RESERVE,
     initiative: 1,
     // Paths along the own edge and one hex towards the town.
     paths: [
@@ -727,6 +723,7 @@ export const SCENARIOS: Scenario[] = [
       [[1, 2, 34.6, -19], [2, 2, -14, -31], [2, 1, 4, -2]],
     ],
   }),
+  ...EXTRA_BATTLEFIELDS.map(({ companies, ...def }) => makeScenario({ ...def, starts: squadStarts(...companies) })),
 ];
 
 /** All victory points on the map: the pennant values of every objective added up. */
@@ -739,6 +736,12 @@ export const startVp = (sc: Scenario) => sc.held.reduce((sum, hex) => sum + sc.o
 export const staticTotal = (sc: Scenario) => (sc.deck.static ?? 0) + (sc.reserve.static ?? 0);
 /** Dread cards per side in all with the standard deck and reserve. */
 export const STATIC_TOTAL = (START_DECK.static ?? 0) + (START_RESERVE.static ?? 0);
+
+/** The battlefields by status, tested first: for pickers that group them. */
+export const MAP_GROUPS: { status: MapStatus; label: string; note: string }[] = [
+  { status: "tested", label: "Balanced and tested", note: "" },
+  { status: "beta", label: "Beta: new battlefields", note: "This battlefield is new and still being balanced. Tell us how it plays with Send feedback." },
+];
 
 export const getScenario = (id: string): Scenario => SCENARIOS.find((s) => s.id === id) ?? SCENARIOS[0];
 
@@ -795,12 +798,37 @@ export function coverOf(sc: Scenario, hex: number, from?: number): number {
 /** A terrain's cover as printed on its shields: "+1", or "+3/+1" for a hill. */
 export const coverLabel = (t: TerrainDef) => (t.hill !== undefined ? `+${t.cover}/+${t.hill}` : `+${t.cover}`);
 
+/** The victory points a side needs to win on this battlefield; null: it cannot win on points. */
+export const goalOf = (sc: Scenario, side: Side): number | null => (sc.targets ? sc.targets[side] : sc.target);
+
+/**
+ * An asymmetric battlefield's goals in a sentence, e.g. "The Alliance wins by
+ * controlling 2 victory points within 15 rounds; if it has not by then, the
+ * Shadow holds out and wins." Null on a battlefield where both sides share the goal.
+ */
+export function goalsText(sc: Scenario): string | null {
+  if (!sc.targets) return null;
+  const parts: string[] = [];
+  for (const side of [0, 1] as Side[]) {
+    const goal = sc.targets[side];
+    if (goal !== null) parts.push(`The ${SIDES[side].name} wins by controlling ${goal} victory points within ${sc.roundCap} rounds`);
+  }
+  const holder = sc.capWinner;
+  return (
+    parts.join(", and ") +
+    (holder !== undefined
+      ? `; if ${parts.length === 1 ? "it has not" : "neither has"} by then, the ${SIDES[holder].name} holds out and wins. Pinning the enemy, so that it has no infantry left on the board, still wins for either side.`
+      : ".")
+  );
+}
+
 /** The battlefield's mission in a sentence: the goal, the points each side starts with, and who holds the initiative. */
 export function missionText(sc: Scenario): string {
   const start = startVp(sc);
+  const goals = goalsText(sc);
   return (
-    `Control ${sc.target} victory points to win` +
-    (start ? `; each side starts with ${start} on its own banners.` : ".") +
+    (goals ?? `Control ${sc.target} victory points to win`) +
+    (start ? `${goals ? " Each" : "; each"} side starts with ${start} on its own banners.` : goals ? "" : ".") +
     (sc.initiative !== undefined ? ` The ${SIDES[sc.initiative].name} holds the initiative at the start.` : "")
   );
 }

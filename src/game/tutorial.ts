@@ -18,7 +18,7 @@
 // in Coach.tsx, e.g. {vp:10} a pennant with 10, {armour:4} a token's shield,
 // {dice:2} two dice, {act:move} an action's icon.
 
-import { ActionId, CardType, FALL_BACK, RECOVER, SIDES, Side, TERRAIN, UnitId, actName, cardDef, getScenario, lookName, mirrorHex } from "./engine/data";
+import { ARMOR, ActionId, CardType, FALL_BACK, RECOVER, SIDES, Side, TERRAIN, UnitId, actName, cardDef, getScenario, lookName, mirrorHex } from "./engine/data";
 import { Action, Card, GameState, newGame, spawnHex } from "./engine/engine";
 
 /** Buttons and panels the coach can point at: the `data-tut` names in the battle screen. */
@@ -83,7 +83,7 @@ const hill = TERRAIN.ridge;
 
 /** The tutorial battle: a fixed seed, stacked decks, so that the lesson plays out as written. */
 export const newTutorialGame = (): GameState =>
-  newGame(TUTORIAL_SCENARIO, 20585896, {
+  newGame(TUTORIAL_SCENARIO, 60141301, {
     stacks: [
       // You. Round 1: a Dread to bid, then scouts, infantry and their herald. Round 2: a herald to bid, the king, infantry, scouts.
       ["static", "pathA", "riflesA", "adjutantA", "adjutantB", "major", "riflesB", "pathB"],
@@ -148,7 +148,7 @@ export const TUTORIAL: TutorialStep[] = [
     title: "Your host",
     hexes: myUnits,
     figure: "token",
-    text: `Companies A and B wait in the forest: ${kind("rifles")} {unit:riflesA} and ${kind("pathfinder")} {unit:pathA}. A token shows its company, its armour {armour:4} (the higher, the harder to hit) and a dot for each of its cards. More troops wait in your reserve.`,
+    text: `Companies A and B wait in the forest: ${kind("rifles")} {unit:riflesA} and ${kind("pathfinder")} {unit:pathA}. A token shows its company, its armour {armour:${ARMOR.riflesA}} (the higher, the harder to hit) and a dot for each of its cards. More troops wait in your reserve.`,
   },
   {
     title: "Your hand",
@@ -295,7 +295,7 @@ export const TUTORIAL: TutorialStep[] = [
     card: "riflesB",
     acts: ["shoot"],
     to: town,
-    text: `${n("riflesB")}: {act:shoot} ${act("riflesB", "shoot")} again at the ${foe("pathA")} in Bree. Every hit takes a card: with none left to lose, they leave the map.`,
+    text: `${n("riflesB")}: {act:shoot} ${act("riflesB", "shoot")} again at the ${foe("pathA")} in Bree. Each attack that hits takes a card: with none left to lose, they leave the map.`,
     expect: played("shoot", "riflesB"),
   },
   {
