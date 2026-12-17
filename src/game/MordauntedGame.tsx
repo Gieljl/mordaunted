@@ -1601,7 +1601,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const live = session.game;
   const inReplay = replaying;
   const replayIndex = inReplay ? Math.min(replay!, replaySteps.length - 1) : 0;
-  const shown = inReplay ? replaySteps[replayIndex] : live;
+  // While a new round waits for the last one to play out, what ended it stays on screen.
+  const held = !inReplay && cues.ending && !live.events.length ? cues.ending : null;
+  const shown = inReplay ? replaySteps[replayIndex] : held ? { ...live, events: held } : live;
   const sc = getScenario(game.scenarioId);
   /** Other online battles waiting for my move. */
   const othersWaiting = onlineList.filter((e) => e.myMove && !e.gone && e.id !== net?.entry.id).length;

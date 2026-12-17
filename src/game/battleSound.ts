@@ -114,23 +114,52 @@ export function useEventSounds(events: Array<GameEvent & { n: number }>, live: b
     }
     const fresh = events.filter((e) => e.n > last.current);
     last.current = Math.max(last.current, top);
-    let at = 0;
-    for (const ev of fresh) {
-      if (ev.kind === "attack") {
-        playSfx("dice", at);
-        const result: Sfx = ev.result === "miss" ? "miss" : ev.result === "eliminated" ? "eliminated" : ev.result === "cover" ? "cover" : "hit";
-        // The dice on screen tumble for 0.9 seconds before they show their faces.
-        playSfx(result, at + 0.9);
-        at += 1.4;
-        continue;
-      }
-      const sfx: Sfx | undefined =
-        ev.kind === "bid" ? "flip" : ev.kind === "move" ? "march" : ev.kind === "capture" ? "capture" : ev.kind === "other" && ev.act ? OTHER[ev.act] : undefined;
-      if (!sfx) continue;
-      playSfx(sfx, at);
-      at += LENGTH[sfx] ?? 0.3;
-    }
+    for (const [sfx, at] of timeline(fresh).sounds) playSfx(sfx, at);
   }, [events, live]);
+}
+
+/** The dice on screen tumble this long before they show their faces. */
+const DICE_ROLL = 0.9;
+/** Time to read what the dice did before the next thing claims the eye. */
+const READ_ROLL = 1.8;
+/** Time to read the end of a round on the banner before the next round opens. */
+const READ_SCORE = 1.1;
+
+/**
+ * The sounds of a batch of events, one after the other, and when everything
+ * they show (the dice rolling, their result) has played out, in seconds.
+ */
+function timeline(events: GameEvent[]): { sounds: [Sfx, number][]; done: number } {
+  const sounds: [Sfx, number][] = [];
+  let at = 0;
+  let done = 0;
+  for (const ev of events) {
+    if (ev.kind === "attack") {
+      sounds.push(["dice", at]);
+      const result: Sfx = ev.result === "miss" ? "miss" : ev.result === "eliminated" ? "eliminated" : ev.result === "cover" ? "cover" : "hit";
+      sounds.push([result, at + DICE_ROLL]);
+      done = Math.max(done, at + DICE_ROLL + READ_ROLL);
+      at += 1.4;
+      continue;
+    }
+    const sfx: Sfx | undefined =
+      ev.kind === "bid" ? "flip" : ev.kind === "move" ? "march" : ev.kind === "capture" ? "capture" : ev.kind === "other" && ev.act ? OTHER[ev.act] : undefined;
+    if (!sfx) continue;
+    sounds.push([sfx, at]);
+    at += LENGTH[sfx] ?? 0.3;
+  }
+  return { sounds, done: Math.max(done, at) };
+}
+
+/**
+ * How long a new round waits after the action that ended the last one: until
+ * that action has played out (dice rolled and read, moves and captures heard)
+ * and the end of the round could be read.
+ */
+function roundWait(events: GameEvent[]): number {
+  const end = events.findIndex((e) => e.kind === "score");
+  if (end < 0) return 0;
+  return timeline(events.slice(0, end)).done + READ_SCORE;
 }
 
 export interface RoundBanner {
@@ -151,7 +180,7 @@ export interface RoundBanner {
  */
 export function useRoundCues(game: GameState | null, viewer: Side, key: string, justStarted: boolean, live: boolean) {
   const seen = React.useRef<{ key: string; ids: Set<number>; deck: number; round: number } | null>(null);
-  const dealt = React.useRef<{ batch: number; order: Map<number, number>; delayed: boolean; banner: RoundBanner | null }>({ batch: 0, order: new Map(), delayed: false, banner: null });
+  const dealt = React.useRef<{ batch: number; order: Map<number, number>; delayed: boolean; banner: RoundBanner | null; wait: number; ending: GameState["events"] }>({ batch: 0, order: new Map(), delayed: false, banner: null, wait: 0, ending: [] });
   if (game && live) {
     const p = game.players[viewer];
     const ids = p.hand.map((c) => c.id);
@@ -165,6 +194,8 @@ export function useRoundCues(game: GameState | null, viewer: Side, key: string, 
         order: opening ? new Map(ids.map((id, i) => [id, i])) : new Map(),
         delayed: opening,
         banner: opening ? { n: dealt.current.batch + 1, round: 1, reshuffled: false, first: true } : null,
+        wait: 0,
+        ending: [],
       };
     } else {
       const fresh = ids.filter((id) => !prev.ids.has(id));
@@ -175,39 +206,65 @@ export function useRoundCues(game: GameState | null, viewer: Side, key: string, 
           order: new Map(fresh.map((id, i) => [id, i])),
           delayed: newRound,
           banner: newRound ? { n: dealt.current.batch + 1, round: game.round, reshuffled: prev.deck < Math.min(fresh.length, HAND_SIZE), first: false } : null,
+          // The action that ended the round plays out first: its dice, its result, the end of the round.
+          wait: newRound ? roundWait(game.events) : 0,
+          // What ended the round stays on screen meanwhile, even once the next round's bids clear it.
+          ending: newRound ? game.events : [],
         };
       }
     }
     seen.current = { key, ids: new Set(ids), deck: p.deck.length, round: game.round };
   }
-  const { batch, order, delayed, banner } = dealt.current;
+  const { batch, order, delayed, banner, wait, ending } = dealt.current;
 
   const [shown, setShown] = React.useState<RoundBanner | null>(null);
+  /** The batch whose round banner is still waiting for the last round to play out. */
+  const [holding, setHolding] = React.useState(0);
   const played = React.useRef(0);
+  const pending = React.useRef(0);
   React.useEffect(() => {
     if (!batch || played.current === batch) return;
     const first = played.current === 0 && !banner;
     played.current = batch;
     if (first || !order.size) return;
-    let at = 0;
+    let at = wait;
     if (banner) {
-      setShown(banner);
-      playSfx("round");
-      at = 0.55;
+      playSfx("round", at);
+      at += 0.55;
       if (banner.reshuffled) {
         playSfx("shuffle", at);
         at += 0.6;
       }
     }
     for (let i = 0; i < order.size; i++) playSfx("deal", at + i * 0.1);
-  }, [batch, banner, order]);
+    window.clearTimeout(pending.current);
+    setHolding(0);
+    if (!banner) return;
+    if (!wait) {
+      setShown(banner);
+      return;
+    }
+    // The banner waits too, until the last round has played out; a newer batch takes its place.
+    setHolding(batch);
+    pending.current = window.setTimeout(() => {
+      setHolding(0);
+      setShown(banner);
+    }, wait * 1000);
+  }, [batch, banner, order, wait]);
+  React.useEffect(() => () => window.clearTimeout(pending.current), []);
   React.useEffect(() => {
     if (!shown) return;
     const t = window.setTimeout(() => setShown(null), 2600);
     return () => window.clearTimeout(t);
   }, [shown]);
 
-  return { dealt: order, dealDelay: delayed ? 0.55 + (banner?.reshuffled ? 0.6 : 0) : 0, banner: shown };
+  return {
+    dealt: order,
+    dealDelay: delayed ? wait + 0.55 + (banner?.reshuffled ? 0.6 : 0) : 0,
+    banner: shown,
+    /** The events that ended the last round, while the next round waits for them to play out. */
+    ending: holding && holding === batch && ending.length ? ending : null,
+  };
 }
 
 /** A fanfare at the end of the battle, once. */
