@@ -211,6 +211,8 @@ function newTutorialSave(): Saved {
 /** A tutorial with steps still to go. */
 /** How long the coach waits, once the enemy's turn is over, before it goes on: its last order stays in view that long. */
 const TUTORIAL_LINGER = 2500;
+/** How long four cards take to fly into the hand once they start: one after the other, 0.1 s apart, 0.48 s each. */
+const DEALT = 0.8;
 const inTutorial = (s: Saved | null) => !!s?.tutorial && s.tutorial.step < TUTORIAL.length && s.game.phase !== "over";
 
 /**
@@ -1355,23 +1357,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     return steps;
   }, [replay, session, net, netHistory]);
 
-  // Tutorial: move on once the player did what the step asks, or the game got there.
-  React.useEffect(() => {
-    const tut = saved?.tutorial;
-    if (!saved || !tut || inSetup || net) return;
-    const step = TUTORIAL[tut.step];
-    if (!step || !(step.expect || step.when)) return;
-    const fresh = saved.actions.slice(tut.mark);
-    const did = !!step.expect && fresh.some((a) => step.expect!(a, cardTypeOf(saved.game, a.side, a.cardId)));
-    const next = () => setSaved((prev) => (prev?.tutorial ? { ...prev, tutorial: { ...prev.tutorial, step: prev.tutorial.step + 1, mark: prev.actions.length } } : prev));
-    if (did) next();
-    else if (step.when?.(saved.game)) {
-      // The enemy is done: a moment to see its last order (the dice of an attack) before the coach goes on.
-      const timer = window.setTimeout(next, TUTORIAL_LINGER);
-      return () => window.clearTimeout(timer);
-    }
-  }, [saved, inSetup, net]);
-
   // ---- sound and round cues (hooks: before any early return)
   useAudioUnlock();
   const replaying = replay !== null && replaySteps.length > 0;
@@ -1392,6 +1377,24 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const justStarted = net ? net.view.version === 0 : !!session && session.actions.length === 0;
   const cues = useRoundCues(battleOn ? game : null, viewer, cueKey, justStarted, liveCues);
   useEndSound(game?.phase === "over", !game || game.winner === null ? null : mode === "hotseat" ? true : game.winner === viewer, liveCues);
+
+  // Tutorial: move on once the player did what the step asks, or the game got there.
+  React.useEffect(() => {
+    const tut = saved?.tutorial;
+    if (!saved || !tut || inSetup || net) return;
+    const step = TUTORIAL[tut.step];
+    if (!step || !(step.expect || step.when)) return;
+    const fresh = saved.actions.slice(tut.mark);
+    const did = !!step.expect && fresh.some((a) => step.expect!(a, cardTypeOf(saved.game, a.side, a.cardId)));
+    const next = () => setSaved((prev) => (prev?.tutorial ? { ...prev, tutorial: { ...prev.tutorial, step: prev.tutorial.step + 1, mark: prev.actions.length } } : prev));
+    if (did) next();
+    else if (step.when?.(saved.game)) {
+      // The enemy is done: a moment to see its last order (the dice of an attack) before the coach goes on;
+      // at a new round, until the round has played out and the new cards are in the hand.
+      const timer = window.setTimeout(next, Math.max(TUTORIAL_LINGER, (cues.dealDelay + DEALT) * 1000));
+      return () => window.clearTimeout(timer);
+    }
+  }, [saved, inSetup, net, cues.dealDelay]);
 
   /** The rulebook and the settings, on the start screen as in a battle. */
   const sharedDialogs = (
