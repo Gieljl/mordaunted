@@ -19,6 +19,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-17",
+    title: "A new tutorial",
+    date: "17 December 2026",
+    items: [
+      "The tutorial is new: four rounds of The Battle for Bree that teach the main rules of the rulebook, from bidding for the initiative to banners, hill cover, attacks and Dread. Try it from the start screen: Play the tutorial again.",
+      "The coach points at tiles with a hex outline now, shows pictures of what it explains, and uses the game's own icons: the shield for armour, the banner for victory points, the die for a roll.",
+    ],
+  },
+  {
     id: "2026-12-16b",
     title: "Dark mode",
     date: "16 December 2026",

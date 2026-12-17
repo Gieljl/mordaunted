@@ -59,7 +59,8 @@ import { aiAction } from "./engine/ai";
 import { ActChip, ActIcon, CardIcon, DieIcon, FactionMark, Glyph, MordauntedLogo, PennantIcon, AnalyseIcon, ChatIcon, ClockIcon, LogIcon } from "./Glyph";
 import { DefenceSum, DieFaces } from "./Dice";
 import { MapView } from "./MapView";
-import { TUTORIAL, TutorialStep, cardTypeOf, newTutorialGame } from "./tutorial";
+import { TUTORIAL, TUTORIAL_VERSION, cardTypeOf, newTutorialGame } from "./tutorial";
+import { Coach } from "./Coach";
 import { Spotlight } from "./Spotlight";
 import {
   CLOCKS,
@@ -100,7 +101,7 @@ import { FeedbackForm, FeedbackIcon } from "./Feedback";
 import { ChatPanel, chatName } from "./Chat";
 import { BackupScreen, BattleLinks, JoinBox, JoinScreen, Lobby, OnlineList, OnlineOptions, OnlineSettings, SeatScreen } from "./OnlineScreens";
 import { BookIcon, ButtonGuide, GearIcon, SettingsPanel, View } from "./Settings";
-import { DiceLesson, RollLesson, Rules } from "./Rulebook";
+import { Rules } from "./Rulebook";
 import { Release, latestReleases, markNewsSeen, newsOnOpening } from "./news";
 import { useAudioUnlock, useBattleMusic, useEndSound, useEventSounds, useRoundCues } from "./battleSound";
 
@@ -120,8 +121,8 @@ interface Saved {
   start: GameState;
   actions: Action[];
   game: GameState;
-  /** Tutorial progress: current step, and the number of actions when the last waiting step was done. */
-  tutorial?: { step: number; mark: number };
+  /** Tutorial progress: current step, the number of actions when the last waiting step was done, and the script it follows. */
+  tutorial?: { step: number; mark: number; v?: number };
 }
 
 const commit = (prev: Saved, action: Action): Saved => ({
@@ -175,6 +176,8 @@ function loadSaved(): Saved | null {
     if (!raw) return null;
     const saved = JSON.parse(raw) as Saved;
     if (!saved.start || !Array.isArray(saved.actions) || !Array.isArray(saved.game?.events) || !Array.isArray(saved.game?.paths)) return null;
+    // A tutorial begun under another script: its steps no longer fit the battle, which goes on as a plain one.
+    if (saved.tutorial && saved.tutorial.v !== TUTORIAL_VERSION) delete saved.tutorial;
     return saved;
   } catch {
     return null;
@@ -199,7 +202,7 @@ const SHARED_NO_LINK = typeof location !== "undefined" && onlineAvailable && sha
 /** A fresh tutorial battle. */
 function newTutorialSave(): Saved {
   const start = newTutorialGame();
-  return { mode: "ai", start, actions: [], game: start, tutorial: { step: 0, mark: 0 } };
+  return { mode: "ai", start, actions: [], game: start, tutorial: { step: 0, mark: 0, v: TUTORIAL_VERSION } };
 }
 
 /** A tutorial with steps still to go. */
@@ -458,14 +461,37 @@ function AttackRow({ ev, sc }: { ev: Extract<GameEvent, { kind: "attack" }>; sc:
   );
 }
 
-function ReinforceDialog({ game, side, title, max, pool, onConfirm, onClose }: { game: GameState; side: Side; title: string; max: number; pool?: CardType[]; onConfirm: (picks: CardType[]) => void; onClose: () => void }) {
-  const [picks, setPicks] = React.useState<CardType[]>([]);
+function ReinforceDialog({
+  game,
+  side,
+  title,
+  max,
+  pool,
+  preset,
+  onConfirm,
+  onClose,
+}: {
+  game: GameState;
+  side: Side;
+  title: string;
+  max: number;
+  pool?: CardType[];
+  /** The tutorial's picks: offered as they are, when they can all be had. */
+  preset?: CardType[];
+  onConfirm: (picks: CardType[]) => void;
+  onClose: () => void;
+}) {
   const p = game.players[side];
-  const types = reinforceable(game, side, pool);
+  const open = reinforceable(game, side, pool);
+  const fixed =
+    preset && preset.length <= max && preset.every((t) => open.includes(t) && preset.filter((x) => x === t).length <= p.reserve[t]) ? preset : null;
+  const [picks, setPicks] = React.useState<CardType[]>(fixed ?? []);
+  const types = fixed ? [...new Set(fixed)] : open;
   const count = (t: CardType) => picks.filter((x) => x === t).length;
   const isOff = (t: CardType) => CARDS[t].role === "unit" && unitOf(game, side, t as UnitId).hex < 0;
   return (
     <Modal title={`${title}: pick up to ${max}`} onClose={onClose} wide>
+      {fixed && <p className="md-why">Tutorial: the coach has picked these cards for you. Press Add.</p>}
       <p className="md-muted">
         Picked cards go to your discard pile and join your deck at the next reshuffle. More cards of a unit means it acts more often and survives more hits. A unit that is off the board returns at your camp (the tent mark).
       </p>
@@ -493,11 +519,11 @@ function ReinforceDialog({ game, side, title, max, pool, onConfirm, onClose }: {
                 )}
               </div>
               <div className="md-stepper">
-                <button onClick={() => setPicks((ps) => { const i = ps.indexOf(type); return ps.filter((_, j) => j !== i); })} disabled={!n} aria-label={`Remove ${def.name}`} title={`One ${def.name} card less`}>
+                <button onClick={() => setPicks((ps) => { const i = ps.indexOf(type); return ps.filter((_, j) => j !== i); })} disabled={!n || !!fixed} aria-label={`Remove ${def.name}`} title={`One ${def.name} card less`}>
                   −
                 </button>
                 <b>{n}</b>
-                <button onClick={() => setPicks((ps) => [...ps, type])} disabled={picks.length >= max || n >= p.reserve[type]} aria-label={`Add ${def.name}`} title={`One ${def.name} card more`}>
+                <button onClick={() => setPicks((ps) => [...ps, type])} disabled={!!fixed || picks.length >= max || n >= p.reserve[type]} aria-label={`Add ${def.name}`} title={`One ${def.name} card more`}>
                   +
                 </button>
               </div>
@@ -514,66 +540,6 @@ function ReinforceDialog({ game, side, title, max, pool, onConfirm, onClose }: {
         </button>
       </div>
     </Modal>
-  );
-}
-
-/** The tutorial coach: one step of explanation at a time. */
-function Coach({
-  step,
-  index,
-  compact,
-  attack,
-  stuck,
-  onNext,
-  onSkip,
-  onEnd,
-  onFinish,
-}: {
-  step: TutorialStep;
-  index: number;
-  compact?: boolean;
-  /** The player's latest attack, for the step that goes over its dice. */
-  attack: Extract<GameEvent, { kind: "attack" }> | null;
-  /** The order the step asks for cannot be given now: the player may go on without it. */
-  stuck?: boolean;
-  onNext: () => void;
-  onSkip: () => void;
-  onEnd: () => void;
-  onFinish: () => void;
-}) {
-  const waits = !!(step.expect || step.when);
-  const last = index === TUTORIAL.length - 1;
-  return (
-    <section className={compact ? "md-coach md-coach-compact" : step.figure ? "md-coach md-coach-figure" : "md-coach"} aria-live="polite" aria-label="Tutorial">
-      <header>
-        <span className="md-muted">
-          Tutorial · step {index + 1} of {TUTORIAL.length}
-        </span>
-        <button className="md-link" onClick={onEnd}>
-          End tutorial
-        </button>
-      </header>
-      <h3>{step.title}</h3>
-      <p>{step.text}</p>
-      {step.figure === "dice" && <DiceLesson />}
-      {step.figure === "roll" && attack && <RollLesson rolls={attack.rolls} need={attack.need} result={attack.result} />}
-      <div className="md-row">
-        {waits && stuck ? (
-          <>
-            <em className="md-muted">The battle went another way: this cannot be done now.</em>
-            <button className="md-btn md-primary" onClick={onSkip}>
-              Next
-            </button>
-          </>
-        ) : waits ? (
-          <em className="md-muted">{step.expect ? "Do this to continue." : "Wait for it…"}</em>
-        ) : (
-          <button className="md-btn md-primary" onClick={last ? onFinish : onNext}>
-            {last ? "Finish tutorial" : "Next"}
-          </button>
-        )}
-      </div>
-    </section>
   );
 }
 
@@ -1377,7 +1343,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     const fresh = saved.actions.slice(tut.mark);
     const did = !!step.expect && fresh.some((a) => step.expect!(a, cardTypeOf(saved.game, a.side, a.cardId)));
     if (did || step.when?.(saved.game)) {
-      setSaved((prev) => (prev?.tutorial ? { ...prev, tutorial: { step: prev.tutorial.step + 1, mark: prev.actions.length } } : prev));
+      setSaved((prev) => (prev?.tutorial ? { ...prev, tutorial: { ...prev.tutorial, step: prev.tutorial.step + 1, mark: prev.actions.length } } : prev));
     }
   }, [saved, inSetup, net]);
 
@@ -1641,7 +1607,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   /** The step asks for an order that cannot be given (the game went another way): the coach lets the player go on. */
   const tutStuck = tutAsks && myTurn && !hand.some(tutAllows);
   const setTutorial = (step: number, keepMark = true) =>
-    setSaved((prev) => (prev?.tutorial ? { ...prev, tutorial: { step, mark: keepMark ? prev.tutorial.mark : prev.actions.length } } : prev));
+    setSaved((prev) => (prev?.tutorial ? { ...prev, tutorial: { ...prev.tutorial, step, mark: keepMark ? prev.tutorial.mark : prev.actions.length } } : prev));
   const rawOptions = selCard ? cardOptions(game, viewer, selCard) : [];
   // Where the step names one option (one of several for the same action), only that one.
   const namedOption = tutAsks && tutStep!.option ? rawOptions.find((x) => x.key === tutStep!.option && x.enabled) : undefined;
@@ -1655,6 +1621,10 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   });
   const pendingAct = pending ? pending.act : null;
   const isAttack = pendingAct === "shoot" || pendingAct === "suppress";
+  /** The hexes the pending order may go to: only those the coach names, while the order can reach one of them. */
+  const tutTo = tutAsks && tutStep!.to ? tutStep!.to(game) : null;
+  const allTargets = pending?.targets ?? [];
+  const pendingTargets = tutTo && allTargets.some((h) => tutTo.includes(h)) ? allTargets.filter((h) => tutTo.includes(h)) : allTargets;
   /** The unit the pending action moves or fires with (a guided unit or the card's own unit). */
   const actor = selCard && pending ? actingUnit(game, viewer, selCard, pending) : selUnit;
 
@@ -1680,7 +1650,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       setInspect(hex === inspect ? null : hex);
       return;
     }
-    if (pending?.targets?.includes(hex)) {
+    if (pending && pendingTargets.includes(hex)) {
       setChosenHex(hex);
       setChosenTarget(targetsAt(hex)[0]?.id ?? null);
       return;
@@ -2016,9 +1986,11 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     if (tutStep.expect) {
       // An order to give: follow it step by step, from the card to its action, its target and Confirm.
       const onCard = !!selCard && (!lockCard || selCard.type === lockCard);
-      if (!myTurn || !onCard) parts = lockCard ? [`.md-hand [data-card="${lockCard}"]`] : [];
+      // No card named: every card that can do it.
+      const able = lockCard ? [lockCard] : [...new Set(hand.filter(tutAllows).map((c) => c.type))];
+      if (!myTurn || !onCard) parts = able.map((type) => `.md-hand [data-card="${type}"]`);
       else if (game.phase === "bid") parts = ui(["bid"]);
-      else if (pending) parts = chosenHex === null ? hexes(pending.targets ?? []) : ui(["confirm"]);
+      else if (pending) parts = chosenHex === null ? hexes(pendingTargets) : ui(["confirm"]);
       else if (tutStep.option && options.some((o) => o.key === tutStep.option && o.enabled)) parts = [`[data-opt="${tutStep.option}"]`];
       else parts = tutStep.acts ? tutStep.acts.map((a) => `[data-act="${a}"]`) : ui(["opts"]);
     } else {
@@ -2123,7 +2095,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         <MapView
           state={shown}
           scenario={sc}
-          targets={inReplay ? [] : pending?.targets ?? []}
+          targets={inReplay ? [] : pendingTargets}
           targetKind={pending && !inReplay ? (isAttack ? "attack" : "move") : null}
           chosenHex={inReplay ? null : chosenHex}
           focusHex={!inReplay && actor && actor.hex >= 0 ? actor.hex : null}
@@ -2139,7 +2111,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             </span>
           </div>
         )}
-        {rows.length > 0 && (
+        {/* While the coach points at hexes, the bar of what just happened makes way: it could cover them. */}
+        {rows.length > 0 && !spot?.includes(".md-hex") && (
           <div key={bannerKey} className="md-banner" role="status">
             {rows}
           </div>
@@ -2277,6 +2250,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           <Coach
             step={tutStep}
             index={tutIndex}
+            total={TUTORIAL.length}
+            game={game}
             attack={myAttack}
             onNext={() => setTutorial(tutIndex + 1)}
             stuck={tutStuck}
@@ -2341,6 +2316,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           title={reinforce.spec.name}
           max={reinforce.spec.n ?? 1}
           pool={reinforce.pool}
+          preset={tutAsks && tutStep!.picks && (!tutStep!.card || selCard.type === tutStep!.card) ? tutStep!.picks : undefined}
           onClose={() => setReinforce(null)}
           onConfirm={(picks) => dispatch({ t: "play", side: viewer, cardId: selCard.id, act: "reinforce", picks })}
         />

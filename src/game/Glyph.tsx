@@ -509,6 +509,17 @@ export function PathMark({ x, y, side, title, scale = 1 }: { x: number; y: numbe
   );
 }
 
+/** Camp: a tent on a parchment disc, where the side's reinforced units return to the board. */
+export function CampMark({ side }: { side: Side }) {
+  return (
+    <>
+      <circle r="9" fill={VELLUM} stroke={SIDES[side].color} strokeWidth="1.2" />
+      <path d="M-5.6 4.4L0 -5.2L5.6 4.4Z" fill={SIDES[side].ink} strokeLinejoin="round" />
+      <path d="M-1.4 4.4L0 1.2L1.4 4.4Z" fill={VELLUM} />
+    </>
+  );
+}
+
 /**
  * The Mordaunted crest: a shield split between the Alliance (left, blue) and
  * the Shadow (right, red), two brown peaks that form an M, and a parchment

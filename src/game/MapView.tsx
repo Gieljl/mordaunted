@@ -1,7 +1,7 @@
 import * as React from "react";
 import { ARMOR, CARDS, SIDES, SQUAD_COLORS, Scenario, Side, TERRAIN, Terrain, UnitId, cardDef, colOf, mirrorHex, neighbors, rowOf } from "./engine/data";
 import { GameState, Unit, strength } from "./engine/engine";
-import { GlyphShape, PathMark, VELLUM } from "./Glyph";
+import { CampMark, GlyphShape, PathMark, VELLUM } from "./Glyph";
 import { COVER_Y, HILL_SHIELDS, HexLayout, PENNANT_Y, layoutHex } from "./hexLayout";
 
 const S = 40;
@@ -888,10 +888,7 @@ const Markers = React.memo(function Markers({ sc, layouts, paths }: { sc: Scenar
             {l.camp && campSide !== undefined && (
               <g transform={`translate(${(x + l.camp.x).toFixed(1)} ${(y + l.camp.y).toFixed(1)}) scale(${(0.8 * l.camp.s).toFixed(2)})`}>
                 <title>{`${SIDES[campSide].name} camp: reinforced units return here`}</title>
-                <circle r="9" fill={VELLUM} stroke={SIDES[campSide].color} strokeWidth="1.2" />
-                {/* A tent: the camp where reinforced units return. */}
-                <path d="M-5.6 4.4L0 -5.2L5.6 4.4Z" fill={SIDES[campSide].ink} strokeLinejoin="round" />
-                <path d="M-1.4 4.4L0 1.2L1.4 4.4Z" fill={VELLUM} />
+                <CampMark side={campSide} />
               </g>
             )}
             {here.map((side, i) => (

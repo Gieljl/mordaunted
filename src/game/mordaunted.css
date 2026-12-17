@@ -1657,6 +1657,116 @@
   overflow: hidden;
 }
 
+/* the coach's words and its picture: the picture beside the words where there is room, below them on a phone */
+.md-coach-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 20px;
+}
+.md-coach-body > p {
+  flex: 1 1 300px;
+}
+.md-coach-fig {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin: 0 0 8px;
+}
+.md-coach-body > .md-lesson {
+  flex: 0 1 auto;
+}
+.md-fig-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13.5px;
+  font-style: italic;
+}
+.md-fig-lines {
+  display: grid;
+  gap: 8px;
+  font-size: 13.5px;
+  font-style: italic;
+}
+.md-coach-token {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.md-coach-token .md-fig-label {
+  font-size: 12.5px;
+}
+.md-coach-compact .md-coach-fig {
+  display: none;
+}
+/* icons in the coach's words: small versions of the shapes on the map and in the action panel */
+.md-ico {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 1px;
+  line-height: 1;
+  vertical-align: -0.3em;
+}
+.md-ico .md-shieldbox {
+  width: 18px;
+  height: 21px;
+  margin: 0;
+  padding-bottom: 3px;
+  font-size: 11.5px;
+}
+.md-ico .md-hexbox {
+  width: 18px;
+  height: 20px;
+  font-size: 11.5px;
+}
+.md-ico .md-needbox {
+  width: 28px;
+  height: 22px;
+  font-size: 11.5px;
+}
+.md-ico .md-initbox {
+  min-width: 19px;
+  height: 19px;
+  padding: 0 3px;
+  font-size: 12.5px;
+}
+.md-ico .md-die {
+  width: 20px;
+  height: 23px;
+  padding-bottom: 2px;
+  font-size: 11px;
+  animation: none;
+}
+.md-ico .md-actchip {
+  padding: 1px 5px;
+  font-size: 12px;
+  background: var(--tan);
+}
+.md-ico-glyph {
+  display: inline-flex;
+}
+.md-ico-lead {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--paper);
+  border-radius: 50%;
+  color: #fff;
+}
+.md-whiteshield path {
+  fill: #f6efd9;
+  stroke: #2b1f12;
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}
+.md-whiteshield text {
+  font: 700 11.5px var(--book);
+  fill: #2b1f12;
+}
+
 /* ---------- narrow screens */
 @media (max-width: 520px) {
   .md-steps li:not(.md-step-on) {
@@ -3065,8 +3175,24 @@ a.md-btn {
   border-radius: 8px;
   box-shadow: 0 0 0 2px var(--vellum);
 }
-.md-spot-round {
-  border-radius: 50%;
+/* a hex of the map: outlined just inside the tile, a pale edge outside the outline */
+.md-spot-hex,
+.md-spot-halo {
+  fill: none;
+  stroke-linejoin: round;
+}
+.md-spot-hex {
+  stroke: var(--rubric);
+  stroke-width: 3;
+}
+.md-spot-halo {
+  stroke: var(--vellum);
+  stroke-width: 2;
+}
+.md-spot-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: md-spot-pulse 1.5s ease-out infinite;
 }
 .md-spot-ring::after {
   content: "";
@@ -3087,7 +3213,8 @@ a.md-btn {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .md-spot-ring::after {
+  .md-spot-ring::after,
+  .md-spot-pulse {
     animation: none;
     opacity: 0;
   }
