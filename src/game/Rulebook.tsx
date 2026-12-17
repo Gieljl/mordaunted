@@ -48,11 +48,6 @@ const fixedInit = SCENARIOS.filter((sc) => sc.initiative !== undefined);
 /** Battlefields where both sides start with banners up. */
 const withBanners = SCENARIOS.filter((sc) => startVp(sc) > 0);
 /** Battlefields whose reserve holds command cards, and which. */
-const reserveCommands = SCENARIOS.map((sc) => ({
-  sc,
-  types: CARD_TYPES.filter((t) => CARDS[t].role === "command" && (sc.reserve[t] ?? 0) > 0),
-})).filter((x) => x.types.length);
-
 /** The cover bonuses in words: "+1 for woods, village, ...; +2 for ruins; +3 for dense forest and hills". */
 function coverList(): string {
   const by = new Map<number, string[]>();
@@ -680,11 +675,10 @@ export function Rules() {
       <h3 id="rb-host">Your host</h3>
       <p>Your host has three companies, A, B and C, each with {KIND_NAME.rifles.toLowerCase()}, {KIND_NAME.pathfinder.toLowerCase()} and {KIND_NAME.heavy.toLowerCase()}, plus one {KIND_NAME.marksman.toLowerCase()}. Only infantry can capture objectives.</p>
       <p>
-        Each battlefield deals its own starting forces: which cards start in your deck, which wait in your reserve to be called in, and where your units stand (see Battlefields). Usually your starting deck holds the command cards, 1 infantry and 1 scouts card for companies A and B, and {START_DECK.static} Dread. Units with a card in your starting deck start on the map; company C, the archers and the hero join at your camp (the tent mark) when you reinforce them ({look("adjutant")} C brings in company C).
+        Each battlefield deals your starting forces: which cards start in your deck, which wait in your reserve to be called in, and where your units stand (see Battlefields). Your starting deck holds the {look("major")}, the {look("adjutant")}s A and B, 1 infantry and 1 scouts card for companies A and B, and {START_DECK.static} Dread. Units with a card in your starting deck start on the map; company C, the archers and the hero join at your camp (the tent mark) when you reinforce them ({look("adjutant")} C brings in company C).
       </p>
       <p>
-        A reserve can hold command cards too
-        {reserveCommands.length ? `: ${reserveCommands.map(({ sc, types }) => `on ${sc.name} the ${types.map((t) => both(cardDef(t, 0).name, cardDef(t, 1).name)).join(" and the ")} wait there`).join("; ")}` : ""}. The {look("major")} and the {look("captain")} call them in like any other card; a {look("adjutant")} only brings in units of its own company.
+        The {look("captain")} and {look("adjutant")} C wait in your reserve. The {look("major")} calls them in like any other card, and so does the {look("captain")} once it is in your deck; a {look("adjutant")} only brings in units of its own company.
       </p>
       <TokenGuide />
       <p>

@@ -19,6 +19,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-17",
+    title: "One deck for every battlefield",
+    date: "17 December 2026",
+    items: [
+      "Every battlefield now deals the deck of The Battle for Bree: you start with 9 cards, and the Marshal and Herald C wait in your reserve until you call them in. Battles are shorter and end with a winner more often. Battles already under way keep the cards they were dealt.",
+    ],
+  },
+  {
     // Replaces 2026-12-16c, which gave wrong numbers: a new id, so it shows again to those who saw that one.
     id: "2026-12-16d",
     title: "New armour",
