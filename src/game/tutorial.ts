@@ -122,6 +122,8 @@ const enemyMoved = (g: GameState) => {
   const home = mirrorHex(bree, bree.starts.riflesA);
   return [...new Set(g.units.filter((u) => u.side === 1 && u.hex >= 0 && u.hex !== home).map((u) => u.hex))];
 };
+/** The enemy's attack in its last order: where it came from and where it went, the ends of the red dotted line. */
+const theirAttack = (g: GameState) => g.events.flatMap((e) => (e.kind === "attack" && e.side === 1 ? [e.from, e.to] : []));
 const hills = () => bree.terrain.flatMap((t, hex) => (t === "ridge" ? [hex] : []));
 const camp = (g: GameState) => [spawnHex(g, 0)];
 const town = () => [TOWN];
@@ -169,8 +171,8 @@ export const TUTORIAL: TutorialStep[] = [
   },
   {
     title: "They came on",
-    hexes: enemyMoved,
-    text: `Their ${foe("pathA")} rode into Bree, and ${lookName("heavy", 1)} joined them at their camp. Now it is your turn: play your cards one at a time, one action each.`,
+    hexes: (g) => [...new Set([...enemyMoved(g), ...theirAttack(g)])],
+    text: `Their ${foe("pathA")} rode into Bree and ${lookName("heavy", 1)} joined them at their camp. Last, their ${foe("riflesA")} {act:shoot} attacked your ${n("riflesA")} from afar, the red dotted line, and missed: attacks come in round 2. Now it is your turn: play your cards one at a time, one action each.`,
   },
   {
     title: "Paths",

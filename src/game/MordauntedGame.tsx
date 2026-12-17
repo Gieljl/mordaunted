@@ -209,6 +209,8 @@ function newTutorialSave(): Saved {
 }
 
 /** A tutorial with steps still to go. */
+/** How long the coach waits, once the enemy's turn is over, before it goes on: its last order stays in view that long. */
+const TUTORIAL_LINGER = 2500;
 const inTutorial = (s: Saved | null) => !!s?.tutorial && s.tutorial.step < TUTORIAL.length && s.game.phase !== "over";
 
 /**
@@ -412,16 +414,20 @@ const LogList = React.memo(function LogList({ game }: { game: GameState }) {
   );
 });
 
+/** Attacks whose dice have tumbled already: shown again, they show how they fell at once. */
+const ROLLED = new WeakSet<object>();
+
 /**
  * One attack, drawn as in the rulebook: the defence (armour + cover + distance =
  * the number each die needs), then the d10s tumble for a moment and show which hit.
  */
 function AttackRow({ ev, sc }: { ev: Extract<GameEvent, { kind: "attack" }>; sc: Scenario }) {
   const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  const [rolling, setRolling] = React.useState(!reduce);
+  const [rolling, setRolling] = React.useState(!reduce && !ROLLED.has(ev));
   const [faces, setFaces] = React.useState(() => ev.rolls.map(() => Math.floor(Math.random() * DIE)));
   React.useEffect(() => {
     if (!rolling) return;
+    ROLLED.add(ev);
     const spin = window.setInterval(() => setFaces(ev.rolls.map(() => Math.floor(Math.random() * DIE))), 80);
     const stop = window.setTimeout(() => setRolling(false), 900);
     return () => {
@@ -1298,6 +1304,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const game = session?.game ?? null;
   const mode = session?.mode ?? "ai";
 
+  // The bar of what just happened (by the events it shows) that made way for the tutorial coach: it does not come back.
+  const bannerGone = React.useRef<GameState["events"] | null>(null);
+
   // The player's latest attack: the tutorial goes over its dice once the banner has faded.
   const [myAttack, setMyAttack] = React.useState<Extract<GameEvent, { kind: "attack" }> | null>(null);
   const events = game?.events;
@@ -1354,8 +1363,12 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     if (!step || !(step.expect || step.when)) return;
     const fresh = saved.actions.slice(tut.mark);
     const did = !!step.expect && fresh.some((a) => step.expect!(a, cardTypeOf(saved.game, a.side, a.cardId)));
-    if (did || step.when?.(saved.game)) {
-      setSaved((prev) => (prev?.tutorial ? { ...prev, tutorial: { ...prev.tutorial, step: prev.tutorial.step + 1, mark: prev.actions.length } } : prev));
+    const next = () => setSaved((prev) => (prev?.tutorial ? { ...prev, tutorial: { ...prev.tutorial, step: prev.tutorial.step + 1, mark: prev.actions.length } } : prev));
+    if (did) next();
+    else if (step.when?.(saved.game)) {
+      // The enemy is done: a moment to see its last order (the dice of an attack) before the coach goes on.
+      const timer = window.setTimeout(next, TUTORIAL_LINGER);
+      return () => window.clearTimeout(timer);
     }
   }, [saved, inSetup, net]);
 
@@ -2010,6 +2023,10 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     }
     return parts.length ? parts.join(", ") : null;
   })();
+  // While the coach points at hexes, the bar of what just happened makes way: it could cover them. Nor does it
+  // come back after: shown again later, it would look as if it happened then.
+  if (rows.length > 0 && spot?.includes(".md-hex")) bannerGone.current = shown.events;
+  const barAway = !!spot?.includes(".md-hex") || bannerGone.current === shown.events;
 
   return (
     <div className="md-root md-game">
@@ -2126,8 +2143,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             </span>
           </div>
         )}
-        {/* While the coach points at hexes, the bar of what just happened makes way: it could cover them. */}
-        {rows.length > 0 && !spot?.includes(".md-hex") && (
+        {rows.length > 0 && !barAway && (
           <div key={bannerKey} className="md-banner" role="status">
             {rows}
           </div>
