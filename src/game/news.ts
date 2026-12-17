@@ -19,6 +19,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-18",
+    title: "A new computer opponent",
+    date: "18 December 2026",
+    items: [
+      "The computer opponent is new. It knows the goal: it goes for the objectives, weighs how many rounds a capture will take and the odds of every attack, and keeps its deck lean. It sees only what you would see in its place. The tutorial keeps the old one.",
+      "The end of a battle shows how long you played.",
+    ],
+  },
+  {
     id: "2026-12-17e",
     title: "Rules tightened",
     date: "17 December 2026",
