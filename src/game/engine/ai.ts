@@ -77,6 +77,10 @@ function scoreCard(state: GameState, side: Side, card: Card): Scored[] {
       case "recover":
         out.push({ action: { ...base, act: option.act }, score: 15 });
         break;
+      case "return":
+        // A unit back on the board is worth more than most single orders, infantry most of all.
+        out.push({ action: { ...base, act: "return" }, score: kindOf(unit!.id) === "rifles" ? 45 : 30 });
+        break;
       case "rally":
         out.push({ action: { ...base, act: "rally" }, score: 100 });
         break;

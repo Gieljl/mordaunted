@@ -19,6 +19,7 @@ import {
   HOLD,
   KIND_NAME,
   RECOVER,
+  RETURN,
   ROUND_CAP,
   SCENARIOS,
   SIDES,
@@ -152,6 +153,7 @@ const ANY_CARD: { act: ActIconKind; name: string; text: string }[] = [
   { act: "hold", name: HOLD.name, text: "Play a card without effect, to be rid of it." },
   { act: "fallback", name: FALL_BACK.name, text: `${FALL_BACK.text} Not for Dread.` },
   { act: "recover", name: RECOVER.name, text: "A unit that took cover must spend its next card on this instead of an action. Then it can act again." },
+  { act: "return", name: RETURN.name, text: "A unit card whose unit is off the board: spend it to bring the unit back at your camp. The card is played as usual, not lost." },
 ];
 
 /** Every card and its actions, with pictures: the overview at the top of the rules. */
@@ -704,7 +706,7 @@ export function Rules() {
       <p>The battle ends in one of two ways:</p>
       <ul>
         <li><b>The goal.</b> Your victory points are the values of the objectives you control right now (the numbers on their pennants), the banners you started with included. As soon as you control the goal or more, you win at once, without completing the round.</li>
-        <li><b>Pinning the enemy.</b> If your opponent has no infantry ({look("rifles")}) on the board at the end of a round, you have pinned the enemy and you win. Infantry knocked off the board can still return at the camp through Reinforce before the round ends. If both sides are pinned, the side with the most victory points wins; on a tie, the holder of the initiative.</li>
+        <li><b>Pinning the enemy.</b> If your opponent has no infantry ({look("rifles")}) on the board at the end of a round, you have pinned the enemy and you win. Infantry knocked off the board can still return at the camp before the round ends: by playing one of its cards, or through Reinforce. If both sides are pinned, the side with the most victory points wins; on a tie, the holder of the initiative.</li>
       </ul>
       <p>Should neither happen, the battle stops after round {ROUND_CAP} and the side controlling the most victory points wins.</p>
       {SCENARIOS.some((sc) => sc.targets) && (
@@ -730,7 +732,7 @@ export function Rules() {
       <ChanceTable />
       <h4>What a hit takes</h4>
       <p>
-        A hit removes one of the target's cards for good: from its owner's hand if one is there, otherwise from the discard pile, otherwise from the deck. Cards played this round are safe: they only reach the discard pile at the end of the round. If no card can be taken, the unit leaves the board; it returns at its camp when it is reinforced. The dots along the bottom of a token's rim show how many cards it has. {bothAct("heavyA", "suppress")} takes no card: a hit drives the target into cover.
+        A hit removes one of the target's cards for good: from its owner's hand if one is there, otherwise from the discard pile, otherwise from the deck. Cards played this round are safe: they only reach the discard pile at the end of the round. If no card can be taken, the unit leaves the board, but the cards it still has stay yours: once one of them is back in your hand, play it to <b>Return</b> and the unit comes back at its camp. Only when all its cards are lost must a {bothAct("captain", "reinforce")} action bring one in from the reserve first. The dots along the bottom of a token's rim show how many cards it has, cards played this round included: a unit whose only card is already on the table shows a dot, yet leaves the board when hit. {bothAct("heavyA", "suppress")} takes no card: a hit drives the target into cover.
       </p>
       <h3 id="rb-hills">Hill cover bonus</h3>
       <p>
@@ -741,7 +743,7 @@ export function Rules() {
       <h3 id="rb-fallback">Fall Back</h3>
       <p>Instead of an action, any card except Dread can <b>Fall Back</b>: return it to your reserve. It leaves your deck until a {bothAct("captain", "reinforce")} action brings it in again, so your deck gets thinner and your other cards come round more often. A unit card that falls back also weakens that unit; if it was the unit's last card, the token leaves the board and returns at your camp when reinforced. Take care with cards that reinforce (the {look("major")}, the {look("captain")} and the {look("adjutant")}s): once they fall back, you may have no card left that can bring them in again.</p>
       <h3 id="rb-camp">Camp</h3>
-      <p>Each side has a camp (the tent mark) at its edge of the map. When you reinforce a unit that is off the board, it returns there (as long as no enemy stands on it). You lose when you have no units on the board and none can return.</p>
+      <p>Each side has a camp (the tent mark) at its edge of the map. A unit that is off the board returns there when you play one of its cards (Return) or reinforce it, as long as no enemy stands on the camp. You lose when you have no units on the board and none can return.</p>
       <h3 id="rb-dread">Taking cover and Dread</h3>
       <p>A unit hit by {bothAct("heavyA", "suppress")} takes cover: it must spend its next card to regroup. Each side has {STATIC_TOTAL} Dread cards: {START_DECK.static} in the starting deck and {START_RESERVE.static} in the supply. Dread has no unit and no actions: it clogs your deck when your own scouts mark new paths, or when enemy scouts sow it ({bothAct("pathA", "conceal")}). You can only bid it (initiative 1) or discard it, or remove it from your hand with your scouts' {bothAct("pathA", "fix")}: it then leaves the game for good.</p>
       <h3 id="rb-terrain">Terrain</h3>

@@ -383,7 +383,7 @@ function ForcesTable({ game, viewer, onInfo }: { game: GameState; viewer: Side; 
                       </td>
                       <td>
                         {inPlay}
-                        {off && <span className="md-off-tag" title="Off the board: reinforce to return at the camp">off</span>}
+                        {off && <span className="md-off-tag" title="Off the board: play one of its cards, or reinforce it, to return at the camp">off</span>}
                       </td>
                       <td className={p.reserve[type] > 0 ? "md-reserve" : undefined}>
                         {p.reserve[type]}

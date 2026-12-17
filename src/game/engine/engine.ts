@@ -21,6 +21,7 @@ import {
   HOLD,
   FALL_BACK,
   RECOVER,
+  RETURN,
   ROUND_CAP,
   SIDES,
   Scenario,
@@ -349,7 +350,7 @@ export function newGame(scenarioId: string, seed: number, options: SetupOptions 
     };
     for (const id of UNIT_IDS) {
       const start = sc.starts[id];
-      // -1: the unit starts off the board and joins at the spawn hex through Reinforce.
+      // -1: the unit starts off the board and joins at the spawn hex (through Reinforce, or by playing its card).
       const hex = start < 0 ? -1 : mine(start);
       state.units.push({ id, side, hex, takingCover: false });
       if (hex >= 0) add(hex);
@@ -508,26 +509,25 @@ export function isPinned(state: GameState, side: Side): boolean {
   return !liveUnits(state, side).some((u) => kindOf(u.id) === "rifles");
 }
 
-/** A side is beaten when it has no units on the board and none can come back. */
+/**
+ * A side is beaten when it has no units on the board and none can come back:
+ * not by playing a card it still has, nor through Reinforce from the reserve.
+ */
 function defeated(state: GameState, side: Side): boolean {
   if (liveUnits(state, side).length > 0) return false;
   const p = state.players[side];
-  return !UNIT_IDS.some((id) => p.reserve[id] > 0) || !spawnOpen(state, side);
+  return !UNIT_IDS.some((id) => p.reserve[id] > 0 || strength(state, side, id) > 0) || !spawnOpen(state, side);
 }
 
 /** Options of one unit's own actions (used by unit cards and by Push). */
 function unitOptions(state: GameState, side: Side, unit: Unit, specs: ActionSpec[]): Option[] {
   const sc = scenarioOf(state);
+  // Off the board: the card's only order is to bring its unit back at the camp.
   if (unit.hex < 0) {
     return [
-      {
-        key: specs[0].id,
-        act: specs[0].id,
-        spec: specs[0],
-        enabled: false,
-        reason: "This unit is off the board. Reinforce it to bring it back at your camp.",
-        needs: "none",
-      },
+      spawnOpen(state, side)
+        ? { key: "return", act: "return", spec: RETURN, enabled: true, needs: "none" }
+        : { key: "return", act: "return", spec: RETURN, enabled: false, needs: "none", reason: "An enemy stands on your camp." },
     ];
   }
   if (unit.takingCover) return [{ key: "recover", act: "recover", spec: RECOVER, enabled: true, needs: "none" }];
@@ -774,7 +774,7 @@ function resolve(state: GameState, action: Extract<Action, { t: "play" }>, card:
       return;
     case "fallback": {
       p.reserve[card.type] += 1;
-      // A unit whose last card falls back leaves the board, until it is reinforced.
+      // A unit whose last card falls back leaves the board, until a card of it is played or reinforced.
       let gone = false;
       if (def.role === "unit") {
         const u = unitOf(state, side, card.type as UnitId);
@@ -785,6 +785,13 @@ function resolve(state: GameState, action: Extract<Action, { t: "play" }>, card:
         }
       }
       note(`${SIDES[side].name}: ${def.name} falls back to the reserve${gone ? " and leaves the board" : ""}.`);
+      return;
+    }
+    case "return": {
+      const back = unit!;
+      back.hex = spawnHex(state, side);
+      back.takingCover = false;
+      note(`${who} returns to the camp.`);
       return;
     }
     case "recover":
@@ -922,7 +929,8 @@ function casualty(state: GameState, target: Unit): boolean {
       return false;
     }
   }
-  // No card to remove: the unit leaves the board until it is reinforced.
+  // No card to remove: the unit leaves the board. Its safe cards (played this round, or a bid)
+  // stay its own: playing one of them later brings it back at the camp, as Reinforce does.
   target.hex = -1;
   target.takingCover = false;
   return true;
