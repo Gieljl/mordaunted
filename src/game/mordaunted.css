@@ -3325,3 +3325,17 @@ a.md-btn {
   text-transform: uppercase;
   vertical-align: 1px;
 }
+
+/* rulebook appendix: each battlefield with its map at the start */
+.md-rules .md-rules-map {
+  margin: 8px 0 6px;
+}
+.md-rules .md-actcard-name .md-beta {
+  margin: 0 0 0 8px;
+  vertical-align: 2px;
+}
+.md-rules a[href^="#rb-"] {
+  color: var(--rubric);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
