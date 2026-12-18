@@ -169,6 +169,9 @@ function storedLevel(): Level {
   }
 }
 
+/** TEMP: which proposal for the bid phase to show (?bidui=a|b). */
+const BID_UI: "a" | "b" = typeof location !== "undefined" && new URLSearchParams(location.search).get("bidui") === "b" ? "b" : "a";
+
 const STORAGE_KEY = "mordaunted:v1";
 const VIEW_KEY = "mordaunted:view";
 
@@ -1706,6 +1709,11 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const me = game.players[viewer];
   const foe = other(viewer);
   const myTurn = (game.phase === "bid" ? !game.bidReady[viewer] : game.phase === "play" && game.active === viewer) && !(net && netBusy);
+  /** The bid on screen: both sides choose a card at the same time. */
+  const bidding = game.phase === "bid" && !inReplay;
+  /** The opponent: their name online, else their army. */
+  const foeName = net?.view.names?.[foe] ?? SIDES[foe].name;
+  const foeCall = net?.view.names?.[foe] ?? `the ${SIDES[foe].name}`;
   const hand = me.hand;
   const selCard = hand.find((c) => c.id === sel) ?? null;
   const selDef = selCard ? cardDef(selCard.type, viewer) : null;
@@ -1812,7 +1820,12 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   if (inReplay) prompt = easy ? `Analyse: step ${replayIndex + 1} of ${replaySteps.length} · round ${shown.round}` : `Analyse · round ${shown.round}`;
   else if (game.phase === "over") prompt = easy ? `${SIDES[game.winner!].name} wins the battle.` : `${SIDES[game.winner!].name} wins`;
   else if (net && netBusy) prompt = easy ? "Sending your orders…" : "Sending…";
-  else if (game.phase === "bid") prompt = myTurn ? (easy ? "Pick one card to bid for initiative" : "Bid a card") : easy ? "Waiting for the enemy bid…" : "Enemy is bidding…";
+  else if (game.phase === "bid")
+    prompt = myTurn
+      ? BID_UI === "a"
+        ? easy ? "Both armies bid at once: pick a card for initiative" : "Bid a card · both bid at once"
+        : easy ? "Pick a card to bid for initiative" : "Bid for initiative"
+      : easy ? `Your bid is in. Waiting for ${foeCall}'s bid` : `Waiting for ${foeCall}'s bid`;
   else if (!myTurn) prompt = easy ? `${SIDES[game.active].name} is giving orders…` : `${SIDES[game.active].name} gives orders…`;
   else if (pending && chosenHex === null)
     prompt = dash
@@ -2234,10 +2247,39 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           ))}
         </ol>
         <p aria-live="polite">{prompt}</p>
+        {BID_UI === "a" && bidding && !net && !needHandover && (
+          <div className="md-clock md-bidders" role="status">
+            {([viewer, foe] as Side[]).map((side) => (
+              <span key={side} className={`md-clock-run md-bidder${game.bidReady[side] ? " md-bidder-in" : ""}`}>
+                <b style={{ color: sideInk(side) }}>{side === viewer ? "You" : foeName}</b> {game.bidReady[side] ? "✓ bid in" : "choosing…"}
+              </span>
+            ))}
+          </div>
+        )}
         {net && net.view.status === "playing" && (
           <div className="md-clock" role="timer">
             {([viewer, foe] as Side[]).map((side) => {
               const d = net.view.deadlines[side];
+              if (BID_UI === "a" && bidding) {
+                const short = d !== null && d - now < (net.view.clock === "realtime" ? 60_000 : 3_600_000);
+                return (
+                  <span key={side} className={`md-clock-run md-bidder${game.bidReady[side] ? " md-bidder-in" : ""}${short ? " md-clock-short" : ""}`}>
+                    <b style={{ color: sideInk(side) }}>{side === viewer ? "You" : foeName}</b>{" "}
+                    {game.bidReady[side] ? (
+                      "✓ bid in"
+                    ) : (
+                      <>
+                        {d !== null && (
+                          <>
+                            <ClockIcon /> {timeLeft(d, now)}{" "}
+                          </>
+                        )}
+                        choosing…
+                      </>
+                    )}
+                  </span>
+                );
+              }
               if (d === null) return null;
               const short = d - now < (net.view.clock === "realtime" ? 60_000 : 3_600_000);
               return (
@@ -2280,6 +2322,33 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         {rows.length > 0 && !barAway && (
           <div key={bannerKey} className="md-banner" role="status">
             {rows}
+          </div>
+        )}
+        {BID_UI === "b" && bidding && !needHandover && !tutStep && (
+          <div className="md-bidtable" role="status">
+            <div className="md-bidtable-head">
+              <b>Bid for initiative</b>
+              <span>Round {game.round}</span>
+            </div>
+            <div className="md-bidtable-slots">
+              {([viewer, foe] as Side[]).map((side, i) => {
+                const done = game.bidReady[side];
+                const mine = side === viewer ? game.bids[viewer] : null;
+                return (
+                  <React.Fragment key={side}>
+                    {i === 1 && <span className="md-bidtable-vs">vs</span>}
+                    <div className={`md-bidslot${done ? " md-bidslot-in" : ""}`} style={{ "--side": SIDES[side].color } as React.CSSProperties}>
+                      <div className="md-bidslot-card">
+                        {!done ? "?" : mine ? <span className="md-initbox">{CARDS[mine.type].initiative}</span> : <FactionMark side={side} size={24} />}
+                      </div>
+                      <b style={{ color: sideInk(side) }}>{side === viewer ? "You" : foeName}</b>
+                      <small>{done ? "✓ bid placed" : "choosing…"}</small>
+                    </div>
+                  </React.Fragment>
+                );
+              })}
+            </div>
+            <p>Both armies bid at the same time. The bids are revealed together.</p>
           </div>
         )}
         {inspectBox}
