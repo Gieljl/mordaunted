@@ -444,6 +444,10 @@ export function notice(m: Match, side: Side, before: GameState): { title: string
   // The log keeps its last 200 lines, so compare the last line rather than the length.
   const last = s.log[s.log.length - 1];
   const changed = JSON.stringify(last) !== JSON.stringify(before.log[before.log.length - 1]);
+  // A bid leaves no line in the log. Both sides bid at once: the first bid in does not make it the other's turn.
+  if (!changed && s.phase === "bid" && mustAct(s, side)) {
+    return { title: `${foe} has bid`, body: "Your bid is still open. Both bids are revealed together." };
+  }
   const fresh = changed && last ? last.text : `${foe} has placed a bid.`;
   if (mustAct(s, side) && !mustAct(before, side)) {
     const vs = namesOf(m)[other(side)];

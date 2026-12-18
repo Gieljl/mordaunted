@@ -126,7 +126,8 @@ describe("online match", () => {
     const m = started();
     const before = m.state;
     act(m, 0, aiAction(m.state, 0)!, T0 + 1);
-    expect(notice(m, 1, before)).toMatchObject({ title: expect.stringContaining("moved"), body: expect.stringContaining("bid") });
+    // The first bid in: the other side was bidding all along, so this is no "your turn".
+    expect(notice(m, 1, before)).toEqual({ title: "Alliance has bid", body: "Your bid is still open. Both bids are revealed together." });
     const before2 = m.state;
     act(m, 1, aiAction(m.state, 1)!, T0 + 2);
     const leader = m.state.active;
@@ -158,7 +159,7 @@ describe("online match", () => {
     const side: Side = m.state.bidReady[0] ? 1 : 0;
     act(m, 0, aiAction(m.state, 0)!, T0 + 1);
     expect(side).toBe(0);
-    expect(notice(m, 1, before).title).toBe("Bram (Alliance) moved");
+    expect(notice(m, 1, before).title).toBe("Bram (Alliance) has bid");
     resign(m, 0, T0 + 2);
     expect(notice(m, 1, m.state)).toMatchObject({ title: "Victory vs Bram!", body: "Bram (Alliance) yielded the field." });
   });
