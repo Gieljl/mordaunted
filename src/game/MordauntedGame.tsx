@@ -66,7 +66,7 @@ import { playingTime, playingTimeText } from "./playTime";
 import { CopyRecord, battleRecord } from "./BattleRecord";
 import { ActChip, ActIcon, CardIcon, DieIcon, FactionMark, Glyph, MordauntedLogo, PennantIcon, AnalyseIcon, ChatIcon, ClockIcon, LogIcon } from "./Glyph";
 import { DefenceSum, DieFaces } from "./Dice";
-import { MapView, hexCenter } from "./MapView";
+import { MapView } from "./MapView";
 import { TUTORIAL, TUTORIAL_VERSION, cardTypeOf, newTutorialGame } from "./tutorial";
 import { Coach } from "./Coach";
 import { Spotlight } from "./Spotlight";
@@ -1969,29 +1969,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         // Only the scouts' own Dash marks paths: a guided unit marks none.
         const marks = dash ? newPaths(game, actor, chosenHex, via).length : 0;
         const dread = scoutCost(game, viewer, marks);
-        const ways = dash ? waypoints(game, actor, chosenHex) : [];
         const viaName = via !== undefined ? TERRAIN[sc.terrain[via]!].name : null;
-        /** One way round, by its ground; where both ways have the same ground, by where it lies on the map too. */
-        const wayName = (w: number) => {
-          const name = TERRAIN[sc.terrain[w]!].name;
-          const otherWay = ways.find((o) => o !== w);
-          if (otherWay === undefined || sc.terrain[otherWay] !== sc.terrain[w]) return name;
-          const [a, b] = [hexCenter(sc, w), hexCenter(sc, otherWay)];
-          return `${name} (${Math.abs(a.x - b.x) > Math.abs(a.y - b.y) ? (a.x < b.x ? "left" : "right") : a.y < b.y ? "upper" : "lower"})`;
-        };
-        // Two hexes lead there: the player picks the one to go through (tapping it first on the map does the same).
-        const wayPick = ways.length > 1 && (
-          <span className="md-unit-pick" role="group" aria-label="The way they go">
-            {ways.map((w) => {
-              const known = game.paths[viewer].includes(w);
-              return (
-                <button key={w} aria-pressed={w === via} onClick={() => setChosenVia(w)} title={known ? "Through a hex on your paths: no new path there" : "Through a new hex: it becomes a path, for 1 Dread"}>
-                  via {wayName(w)} · {known ? "your path" : <>new path <Glyph type="static" side={viewer} size={13} /></>}
-                </button>
-              );
-            })}
-          </span>
-        );
         const goOn = dashGoesOn && <span className="md-muted"> {easy ? "Tap a lit hex next to it to go one hex further." : "Or tap a second hex."}</span>;
         detail = easy ? (
           <span>
@@ -2006,7 +1984,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               </>
             )}
             {goOn}
-            {wayPick}
           </span>
         ) : (
           <>
@@ -2019,7 +1996,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               </span>
             )}
             {goOn}
-            {wayPick}
           </>
         );
       }

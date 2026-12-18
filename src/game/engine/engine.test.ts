@@ -623,6 +623,11 @@ describe("mordaunted scouting cost and pinning", () => {
     const t = applyAction(s, { t: "play", side: 0, cardId: 7800, act: "move", hex: dest });
     expect(t.players[0].reserve.static).toBe(supply - 1);
     expect(t.paths[0]).not.toContain(ways[0]);
+    // Chosen on purpose, a hex that is already a path does not count twice: no second marker, no Dread for it.
+    const own = applyAction(s, { t: "play", side: 0, cardId: 7800, act: "move", hex: dest, via: ways[1] });
+    expect(own.players[0].reserve.static).toBe(supply - 1);
+    expect(own.paths[0].filter((h) => h === ways[1])).toHaveLength(1);
+    expect(own.paths[0]).toHaveLength(s.paths[0].length + 1);
   });
 
   it("refuses a way that does not lie between the scouts and where they go", () => {

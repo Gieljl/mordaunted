@@ -25,7 +25,7 @@ export const RELEASES: Release[] = [
     items: [
       "A scouts' Dash of 2 hexes goes the way you choose: tap the hex they pass through, then the hex they stop on. The map shows the way, numbered, and the panel what it costs before you confirm.",
       "Only the hexes the scouts enter become paths. Before, a Dash also marked the other hex between the two, and cost a Dread for it.",
-      "Where two hexes lead on, the panel offers both: through your own path it costs a Dread less, through new ground it opens more of the map.",
+      "A hex that is already your path costs no Dread again: where two hexes lead on, going through your own path costs a Dread less, through new ground opens more of the map.",
     ],
   },
   {
