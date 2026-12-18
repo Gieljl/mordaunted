@@ -7,7 +7,7 @@
 import { Side, kindOf, UnitId } from "../engine/data";
 import { Action, GameState, applyAction, newGame } from "../engine/engine";
 import { aiAction as classicAction } from "../engine/ai";
-import { AiConfig, STANDARD, computerAction } from "./index";
+import { AiConfig, LEVELS, Level, STANDARD, computerAction } from "./index";
 import { PERSONAS, Persona, personaAction } from "./persona";
 import { makeRng, Rng } from "./rng";
 
@@ -43,20 +43,35 @@ export const person = (p: Persona): Player => ({
 
 export const PLAYERS: Record<string, Player> = {
   classic,
-  standard: computer(STANDARD),
+  ...Object.fromEntries(Object.values(LEVELS).map((cfg) => [cfg.name, computer(cfg)])),
   ...Object.fromEntries(PERSONAS.map((p) => [p.name, person(p)])),
 };
 
 /**
- * A variant of the standard computer for experiments, from JSON: weights to
- * change and search settings, e.g. {"w":{"press":25},"skip":["suppress"]}.
+ * A variant of a computer level (the Commander unless "level" says another)
+ * for experiments, from JSON: weights, search and handicap to change, e.g.
+ * {"w":{"press":25},"skip":["suppress"]} or {"level":"veteran","temperature":14}.
  */
 export function variant(name: string, json: string): Player {
-  const v = JSON.parse(json) as { w?: Partial<AiConfig["weights"]>; width?: number[]; worlds?: number; skip?: string[] };
+  const v = JSON.parse(json) as {
+    level?: Level;
+    w?: Partial<AiConfig["weights"]>;
+    width?: number[];
+    worlds?: number;
+    skip?: string[];
+    temperature?: number;
+    blind?: number;
+    looseBid?: number;
+  };
+  const base = v.level ? LEVELS[v.level] : STANDARD;
   return computer({
+    ...base,
     name,
-    weights: { ...STANDARD.weights, ...v.w },
-    search: { ...STANDARD.search, ...(v.width ? { width: v.width } : {}), ...(v.worlds ? { worlds: v.worlds } : {}), ...(v.skip ? { skip: v.skip } : {}) },
+    weights: { ...base.weights, ...v.w },
+    search: { ...base.search, ...(v.width ? { width: v.width } : {}), ...(v.worlds ? { worlds: v.worlds } : {}), ...(v.skip ? { skip: v.skip } : {}) },
+    ...(v.temperature !== undefined ? { temperature: v.temperature } : {}),
+    ...(v.blind !== undefined ? { blind: v.blind } : {}),
+    ...(v.looseBid !== undefined ? { looseBid: v.looseBid } : {}),
   });
 }
 

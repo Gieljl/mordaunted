@@ -59,6 +59,7 @@ import {
 } from "./engine/engine";
 import { aiAction } from "./engine/ai";
 import { think } from "./ai/think";
+import { DEFAULT_LEVEL, Level, isLevel } from "./ai/index";
 import { playingTime, playingTimeText } from "./playTime";
 import { CopyRecord, battleRecord } from "./BattleRecord";
 import { ActChip, ActIcon, CardIcon, DieIcon, FactionMark, Glyph, MordauntedLogo, PennantIcon, AnalyseIcon, ChatIcon, ClockIcon, LogIcon } from "./Glyph";
@@ -112,12 +113,13 @@ import { useAudioUnlock, useBattleMusic, useEndSound, useEventSounds, useRoundCu
 
 type Mode = "ai" | "hotseat" | "online";
 
-/** What starting a battle asks for; clock and side only matter online. */
+/** What starting a battle asks for; clock and side only matter online, the level only against the computer. */
 interface StartChoice {
   scenario: string;
   mode: Mode;
   clock: Clock;
   side: Side | "random";
+  level: Level;
 }
 
 interface Saved {
@@ -143,8 +145,26 @@ const commit = (prev: Saved, action: Action): Saved => ({
   times: prev.times && prev.times.length === prev.actions.length ? [...prev.times, Date.now()] : prev.times,
 });
 
-/** The computer opponent of a battle against the computer (the tutorial keeps the one its script was written for). */
-const AI_NAME = "standard";
+/** The levels of the computer opponent, easiest first, as the player picks them. */
+const LEVEL_ORDER: Level[] = ["recruit", "veteran", "commander"];
+const LEVEL_INFO: Record<Level, { name: string; note: string }> = {
+  recruit: { name: "Recruit", note: "It looks only a short way ahead, often picks a lesser order and grows rash as the battle goes on: for your first battles." },
+  veteran: { name: "Veteran", note: "A fair fight: it knows the goal and plays well, but not without mistakes." },
+  commander: { name: "Commander", note: "Full strength: it plans each turn to the end and always gives the best order it sees." },
+};
+/** The level a battle against the computer is played at: the one it was started at (older battles: the default). */
+const levelOf = (saved: { ai?: string } | null | undefined): Level => (isLevel(saved?.ai) ? saved.ai : DEFAULT_LEVEL);
+
+const LEVEL_KEY = "mordaunted:level";
+/** The level last picked on this device, for the next battle. */
+function storedLevel(): Level {
+  try {
+    const level = localStorage.getItem(LEVEL_KEY);
+    return isLevel(level) ? level : DEFAULT_LEVEL;
+  } catch {
+    return DEFAULT_LEVEL;
+  }
+}
 
 const STORAGE_KEY = "mordaunted:v1";
 const VIEW_KEY = "mordaunted:view";
@@ -569,6 +589,8 @@ function ReinforceDialog({
 /** What the "in progress" card says about the battle saved on this device. */
 interface SavedSummary {
   mode: Mode;
+  /** Against the computer: its level. */
+  level: Level;
   tutorial: boolean;
   scenarioId: string;
   round: number;
@@ -673,6 +695,7 @@ function Setup({
   const [scenario, setScenario] = React.useState(() => (SCENARIOS.find((s) => s.status === "tested") ?? SCENARIOS[0]).id);
   const [area, setArea] = React.useState<Area>(initialMode === "online" && onlineAvailable ? "online" : "skirmish");
   const [opponent, setOpponent] = React.useState<"ai" | "hotseat">(initialMode === "hotseat" ? "hotseat" : "ai");
+  const [level, setLevel] = React.useState<Level>(storedLevel);
   const [clock, setClock] = React.useState<Clock>("realtime");
   const [side, setSide] = React.useState<Side | "random">("random");
   const newGameRef = React.useRef<HTMLElement>(null);
@@ -763,7 +786,7 @@ function Setup({
               <ul className="md-online-list">
                 <li>
                   <button className="md-choice md-choice-on" onClick={onResume}>
-                    <b>{skirmish.mode === "hotseat" ? "Skirmish · pass and play" : "Skirmish vs computer"}</b>
+                    <b>{skirmish.mode === "hotseat" ? "Skirmish · pass and play" : `Skirmish vs computer · ${LEVEL_INFO[skirmish.level].name}`}</b>
                     <span>
                       {currentSc.name} · round {skirmish.round} ·{" "}
                       <span className="md-vp" style={{ color: sideInk(0) }}>{SIDES[0].name} {skirmish.vp[0]}</span> : <span className="md-vp" style={{ color: sideInk(1) }}>{skirmish.vp[1]} {SIDES[1].name}</span>
@@ -814,8 +837,21 @@ function Setup({
                     ? `You command the ${SIDES[0].full} against the ${SIDES[1].full}, played by the computer.`
                     : `Two players share this device: one leads the ${SIDES[0].name}, the other the ${SIDES[1].name}.`}
                 </p>
+                {opponent === "ai" && (
+                  <>
+                    <h3>Difficulty</h3>
+                    <div className="md-seg" role="group" aria-label="Difficulty">
+                      {LEVEL_ORDER.map((l) => (
+                        <button key={l} aria-pressed={level === l} className={level === l ? "md-seg-on" : undefined} onClick={() => setLevel(l)}>
+                          {LEVEL_INFO[l].name}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="md-muted md-note">{LEVEL_INFO[level].note}</p>
+                  </>
+                )}
                 <BattlefieldPicker scenario={scenario} setScenario={setScenario} />
-                <button className="md-btn md-primary md-block" onClick={() => onStart({ scenario, mode: opponent, clock, side })}>
+                <button className="md-btn md-primary md-block" onClick={() => onStart({ scenario, mode: opponent, clock, side, level })}>
                   Start skirmish
                 </button>
                 {current && <p className="md-muted md-note">This replaces your {current.tutorial ? "tutorial" : "skirmish"} in progress.</p>}
@@ -829,7 +865,7 @@ function Setup({
                 <OnlineOptions clock={clock} setClock={setClock} side={side} setSide={setSide} name={name} setName={setName} />
                 <BattlefieldPicker scenario={scenario} setScenario={setScenario} />
                 {error && <p className="md-error">{error}</p>}
-                <button className="md-btn md-primary md-block" disabled={busy} onClick={() => onStart({ scenario, mode: "online", clock, side })}>
+                <button className="md-btn md-primary md-block" disabled={busy} onClick={() => onStart({ scenario, mode: "online", clock, side, level })}>
                   {busy ? "Creating…" : "Create invite"}
                 </button>
               </>
@@ -1337,6 +1373,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   // that knows the goal, thinking in a worker during the pause and seeing only
   // its own side's view.
   const tutorialBattle = !!saved?.tutorial;
+  const aiLevel = levelOf(saved);
   React.useEffect(() => {
     if (!game || mode !== "ai" || inSetup || replay !== null || game.phase === "over") return;
     const bid = game.phase === "bid" && !game.bidReady[1];
@@ -1358,7 +1395,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     let live = true;
     let timer = 0;
     const asked = Date.now();
-    void think(game, 1).then((action) => {
+    void think(game, 1, aiLevel).then((action) => {
       if (!live || !action) return;
       const play = () => setSaved((prev) => (prev && prev.game === game ? commit(prev, action) : prev));
       if (bid) play();
@@ -1368,7 +1405,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       live = false;
       window.clearTimeout(timer);
     };
-  }, [game, mode, inSetup, replay, tutorialBattle]);
+  }, [game, mode, inSetup, replay, tutorialBattle, aiLevel]);
 
   // Analysis: the engine is deterministic, so every earlier position can be
   // rebuilt from the start state and the list of actions. Online the server
@@ -1597,6 +1634,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             saved && saved.game.phase !== "over"
               ? {
                   mode: saved.mode,
+                  level: levelOf(saved),
                   tutorial: !!saved.tutorial && saved.tutorial.step < TUTORIAL.length,
                   scenarioId: saved.game.scenarioId,
                   round: saved.game.round,
@@ -1613,14 +1651,21 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           onSettings={() => setDialog("settings")}
           tutorialDone={tutorialDone}
           onTutorial={offerTutorial}
-          onStart={({ scenario, mode: m, clock, side }) => {
+          onStart={({ scenario, mode: m, clock, side, level }) => {
             if (m === "online") {
-              void createOnline({ scenario, mode: m, clock, side });
+              void createOnline({ scenario, mode: m, clock, side, level });
               return;
             }
             setNet(null);
             const start = newGame(scenario, (Math.random() * 2 ** 31) | 0);
-            setSaved({ mode: m, start, actions: [], game: start, startedAt: Date.now(), times: [], ...(m === "ai" ? { ai: AI_NAME } : {}) });
+            if (m === "ai") {
+              try {
+                localStorage.setItem(LEVEL_KEY, level);
+              } catch {
+                /* not remembered: the next battle offers the default again */
+              }
+            }
+            setSaved({ mode: m, start, actions: [], game: start, startedAt: Date.now(), times: [], ...(m === "ai" ? { ai: level } : {}) });
             setReplay(null);
             setHandover(0);
             setOverSeen(false);

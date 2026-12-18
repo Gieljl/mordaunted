@@ -1,5 +1,5 @@
 // Runs the arena only when asked, so the normal test run stays fast:
-//   ARENA="standard:classic:walledtown:40,regular:standard:walledtown:40" npx vitest run src/game/ai/arena.test.ts
+//   ARENA="commander:classic:walledtown:40,regular:veteran:walledtown:40" npx vitest run src/game/ai/arena.test.ts
 // Each entry is first:second:battlefield:games. The report goes to ARENA_OUT
 // (default: arena-report.md in the system's temp folder).
 
@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PLAYERS, REPORT_HEADER, match, orderMix, reportRow, variant } from "./arena";
 
-// ARENA_VARIANT='{"w":{"press":25}}' adds a player "variant" with those changes.
+// ARENA_VARIANT='{"w":{"press":25}}' adds a player "variant" with those changes; ARENA_SEED picks other battles.
 if (process.env.ARENA_VARIANT) PLAYERS.variant = variant("variant", process.env.ARENA_VARIANT);
 
 const spec = process.env.ARENA;
@@ -21,7 +21,7 @@ describe.skipIf(!spec)("arena", () => {
     for (const entry of spec!.split(",")) {
       const [a, b, map = "walledtown", games = "40"] = entry.trim().split(":");
       if (!PLAYERS[a] || !PLAYERS[b]) throw new Error(`Unknown player in ${entry}: ${Object.keys(PLAYERS).join(", ")}`);
-      const r = match(map, PLAYERS[a], PLAYERS[b], Number(games));
+      const r = match(map, PLAYERS[a], PLAYERS[b], Number(games), Number(process.env.ARENA_SEED ?? 1));
       appendFileSync(out, `${reportRow(r)}\n`);
       mixes.push(orderMix(r));
     }

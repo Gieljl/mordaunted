@@ -1,7 +1,7 @@
 import { Side } from "../engine/data";
 import { Action, GameState, applyAction, newGame, unitOf } from "../engine/engine";
 import { chooseBid } from "./bid";
-import { STANDARD, computerAction } from "./index";
+import { LEVELS, STANDARD, computerAction } from "./index";
 import { WEIGHTS, evaluate } from "./evaluate";
 import { makeRng } from "./rng";
 
@@ -68,6 +68,37 @@ describe("the computer that knows the goal", () => {
       expect(bid.t).toBe("bid");
       expect(s.players[side].hand.map((c) => c.id)).toContain(bid.t === "bid" ? bid.cardId : -1);
     }
+  });
+
+  it("gives a legal bid and order at every level", () => {
+    for (const cfg of Object.values(LEVELS)) {
+      let s = newGame("walledtown", 17);
+      for (let i = 0; i < 12 && s.phase !== "over"; i++) {
+        const side: Side = s.phase === "bid" ? (s.bidReady[0] ? 1 : 0) : s.active;
+        const a = computerAction(s, side, cfg, i + 1);
+        expect(a).not.toBeNull();
+        s = applyAction(s, a!);
+      }
+      expect(s.round).toBeGreaterThan(1);
+    }
+  });
+
+  it("takes a winning capture at once at every level", () => {
+    const s = breeTurn(3, [["static", "riflesA", "major"], ["static", "static", "static"]]);
+    s.flags[8] = 0;
+    s.flags[9] = 0;
+    s.players[0].vp = 8;
+    unitOf(s, 0, "riflesA").hex = 10;
+    for (const cfg of Object.values(LEVELS))
+      for (let seed = 100; seed < 110; seed++) expect(play(computerAction(s, 0, cfg, seed))?.act).toBe("capture");
+  });
+
+  it("chooses loosely below the Commander", () => {
+    const s = breeTurn(19, [["riflesA", "pathA", "adjutantA"], ["riflesB", "pathB", "major"]]);
+    const orders = (level: keyof typeof LEVELS) =>
+      new Set(Array.from({ length: 20 }, (_, i) => JSON.stringify(computerAction(s, 0, LEVELS[level], 200 + i)))).size;
+    expect(orders("recruit")).toBeGreaterThan(1);
+    expect(orders("veteran")).toBeGreaterThan(1);
   });
 
   it("sees a won battle as better than anything else, and an earlier win as better still", () => {

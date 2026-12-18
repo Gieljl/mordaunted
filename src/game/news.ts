@@ -24,6 +24,7 @@ export const RELEASES: Release[] = [
     date: "18 December 2026",
     items: [
       "The computer opponent is new. It knows the goal: it goes for the objectives, weighs how many rounds a capture will take and the odds of every attack, and keeps its deck lean. It sees only what you would see in its place. The tutorial keeps the old one.",
+      "Choose its level when you start a skirmish: Recruit for your first battles, Veteran for a fair fight, Commander at full strength.",
       "The end of a battle shows how long you played.",
     ],
   },
