@@ -191,7 +191,7 @@ export const TUTORIAL: TutorialStep[] = [
     acts: ["move"],
     to: town,
     via: () => [LANE],
-    text: `Tap ${n("pathA")} and choose {act:move} ${act("pathA", "move")} {hexes:2}. You pick each hex they enter: tap the village next to them, then Bree beyond it, and press Confirm. Only those hexes become paths; where two hexes lead on, the one you tap first is the way they go. Each new path costs a Dread {dread} on your discard pile: it clogs your hand later.`,
+    text: `Tap ${n("pathA")} and choose {act:move} ${act("pathA", "move")} {hexes:2}. You pick each hex they enter: tap the village next to them, then Bree beyond it, and press Confirm. Only those hexes become paths; where two hexes lead on, the one you tap first is the way they go. Each new path costs a Dread {dread} on your discard pile: it clogs your hand later. A hex that is already your path costs nothing.`,
     expect: (a, type) => played("move", "pathA")(a, type) && a.t === "play" && a.via === LANE,
   },
   {
