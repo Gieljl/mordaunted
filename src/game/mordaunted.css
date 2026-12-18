@@ -493,6 +493,31 @@
   stroke: #fff !important;
   stroke-width: 5 !important;
 }
+/* The way a move goes: the hex it passes through, the line and the numbered steps. */
+.md-hl-via {
+  stroke: #fff !important;
+  stroke-width: 3 !important;
+  stroke-dasharray: 4 4;
+}
+.md-route-line {
+  fill: none;
+  stroke: #fff;
+  stroke-opacity: 0.9;
+  stroke-width: 3;
+  stroke-dasharray: 2 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 1.5px #241a10);
+}
+.md-route-step circle {
+  fill: #0b6b5e;
+  stroke: #fff;
+  stroke-width: 1.6;
+}
+.md-route-step text {
+  font: 800 9.5px system-ui, sans-serif;
+  fill: #fff;
+}
 .md-token {
   transition: transform 0.45s ease;
 }

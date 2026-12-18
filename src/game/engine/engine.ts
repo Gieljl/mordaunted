@@ -88,7 +88,8 @@ export type GameEvent =
       suppress: boolean;
       result: "miss" | "hit" | "eliminated" | "cover";
     }
-  | { kind: "move"; side: Side; unit: UnitId; from: number; to: number }
+  /** `via`: the hex a move of 2 passed through on its way. */
+  | { kind: "move"; side: Side; unit: UnitId; from: number; to: number; via?: number }
   | { kind: "capture"; side: Side; unit: UnitId; to: number }
   /** Anything else; `act` says which action it was, when it came from a card. */
   | { kind: "other"; side: Side; text: string; act?: ActionId }
@@ -150,6 +151,12 @@ export type Action =
       mover?: UnitId;
       /** Destination of a move. */
       hex?: number;
+      /**
+       * A move of 2 hexes (the scouts' Dash): the hex it passes through on the
+       * way, the first of the two its player taps. Left out, the move goes the
+       * way that opens the fewest new paths.
+       */
+      via?: number;
       /** Enemy unit an attack is aimed at. */
       target?: UnitId;
       picks?: CardType[];
@@ -242,25 +249,38 @@ const atCamp = (state: GameState, unit: Unit): Unit => ({ ...unit, hex: spawnHex
 export const onPath = (state: GameState, side: Side, hex: number): boolean => state.paths[side].includes(hex);
 
 /**
- * The hexes that become new paths when a Pathfinder moves from `from` to
- * `to`: every hex it enters (its route included) that is not a path yet.
+ * The hexes a move can pass through on its way to a hex 2 away: those next to
+ * both the unit's hex and `to` that the unit may enter (one or two of them).
+ * Empty when `to` is not 2 hexes away. Enemies do not block the way.
  */
-export function newPaths(state: GameState, side: Side, from: number, to: number): number[] {
+export function waypoints(state: GameState, unit: Unit, to: number): number[] {
   const sc = scenarioOf(state);
-  const route = [to];
-  if (distance(sc, from, to) === 2) {
-    // The hexes it can pass through on the way (one or two of them).
-    for (const n of neighbors(sc, from)) {
-      if (
-        distance(sc, n, to) === 1 &&
-        TERRAIN[sc.terrain[n]!].passable &&
-        !unitsAt(state, n).some((u) => u.side !== side)
-      ) {
-        route.push(n);
-      }
-    }
-  }
-  return [...new Set(route)].filter((hex) => !state.paths[side].includes(hex));
+  if (distance(sc, unit.hex, to) !== 2) return [];
+  const free = movesFreely(unit.id);
+  return neighbors(sc, unit.hex).filter(
+    (n) => distance(sc, n, to) === 1 && TERRAIN[sc.terrain[n]!].passable && (free || onPath(state, unit.side, n)),
+  );
+}
+
+/**
+ * The hexes a move enters, in order: [to], or [via, to] for a move of 2. The
+ * player chooses the hex it passes through (`via`); without one, the way that
+ * opens the fewest new paths (the first such hex on a tie).
+ */
+export function routeOf(state: GameState, unit: Unit, to: number, via?: number): number[] {
+  const ways = waypoints(state, unit, to);
+  if (!ways.length) return [to];
+  if (via !== undefined && ways.includes(via)) return [via, to];
+  return [ways.find((h) => onPath(state, unit.side, h)) ?? ways[0], to];
+}
+
+/**
+ * The hexes that become new paths when a Pathfinder moves to `to` (through
+ * `via`, on a move of 2): every hex it enters on its route that is not a path
+ * yet. Only those it enters: not the other way around.
+ */
+export function newPaths(state: GameState, unit: Unit, to: number, via?: number): number[] {
+  return routeOf(state, unit, to, via).filter((hex) => !state.paths[unit.side].includes(hex));
 }
 
 /**
@@ -269,12 +289,12 @@ export function newPaths(state: GameState, side: Side, from: number, to: number)
  */
 export const scoutCost = (state: GameState, side: Side, marks: number) => Math.min(marks, state.players[side].reserve.static);
 
-/** Mark the hexes a Pathfinder entered and pay 1 Dread per new marker. Returns [markers, Dread taken]. */
-function scout(state: GameState, side: Side, from: number, to: number): [number, number] {
-  const fresh = newPaths(state, side, from, to);
-  state.paths[side].push(...fresh);
+/** Mark the hexes a Pathfinder enters on its route and pay 1 Dread per new marker. Returns [markers, Dread taken]. */
+function scout(state: GameState, unit: Unit, to: number, via?: number): [number, number] {
+  const fresh = newPaths(state, unit, to, via);
+  state.paths[unit.side].push(...fresh);
   let dread = 0;
-  for (let i = 0; i < fresh.length; i++) if (addStatic(state, side)) dread += 1;
+  for (let i = 0; i < fresh.length; i++) if (addStatic(state, unit.side)) dread += 1;
   return [fresh.length, dread];
 }
 
@@ -287,9 +307,9 @@ function addStatic(state: GameState, side: Side): boolean {
   return true;
 }
 
-/** Put a unit on a new hex; a Pathfinder scouts its route. Returns [new path markers, Dread taken]. */
-function relocate(state: GameState, unit: Unit, to: number): [number, number] {
-  const cost: [number, number] = kindOf(unit.id) === "pathfinder" ? scout(state, unit.side, unit.hex, to) : [0, 0];
+/** Put a unit on a new hex, through `via` on a move of 2; a Pathfinder scouts its route. Returns [new path markers, Dread taken]. */
+function relocate(state: GameState, unit: Unit, to: number, via?: number): [number, number] {
+  const cost: [number, number] = kindOf(unit.id) === "pathfinder" ? scout(state, unit, to, via) : [0, 0];
   unit.hex = to;
   return cost;
 }
@@ -717,6 +737,11 @@ export function applyAction(prev: GameState, action: Action): GameState {
   } else if (option.needs === "hex" && !option.targets!.includes(action.hex ?? -1)) {
     throw new Error("Invalid destination.");
   }
+  if (action.via !== undefined) {
+    // Only a move of 2 has a hex on the way, and it must lie between the two.
+    const mover = option.act === "move" ? actingUnit(state, action.side, card, option) : null;
+    if (!mover || !waypoints(state, mover, action.hex!).includes(action.via)) throw new Error("Invalid route.");
+  }
 
   p.hand.splice(index, 1);
   if (CARDS[card.type].role === "unit" && returns(action.act)) {
@@ -836,11 +861,13 @@ function resolve(state: GameState, action: Extract<Action, { t: "play" }>, card:
     case "guide": {
       const from = unit!.hex;
       let [marks, dread] = [0, 0];
+      // A move of 2 goes through the hex its player chose (or the way that opens the fewest new paths).
+      const route = action.act === "move" ? routeOf(state, unit!, action.hex!, action.via) : [action.hex!];
       // A guided unit only goes where your side has been: it marks no new paths.
       if (action.act === "guide") unit!.hex = action.hex!;
-      else [marks, dread] = relocate(state, unit!, action.hex!);
+      else [marks, dread] = relocate(state, unit!, action.hex!, route.length > 1 ? route[0] : undefined);
       log(state, side, action.act === "guide" ? `${who}: ${spec.name}, 1 hex.` : `${who} moves.`);
-      emit(state, { kind: "move", side, unit: unit!.id, from, to: unit!.hex });
+      emit(state, { kind: "move", side, unit: unit!.id, from, to: unit!.hex, ...(route.length > 1 ? { via: route[0] } : {}) });
       if (marks) {
         const name = unitName(side, unit!.id);
         note(`${name}: +${marks} path${marks === 1 ? "" : "s"}, ` + (dread ? `+${dread} Dread on the discard pile.` : `no Dread left in the supply.`));

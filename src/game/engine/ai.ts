@@ -17,6 +17,7 @@ import {
   scoutCost,
   strength,
   unitOf,
+  waypoints,
 } from "./engine";
 
 interface Scored {
@@ -123,6 +124,7 @@ function scoreCard(state: GameState, side: Side, card: Card): Scored[] {
       case "move":
         for (const hex of option.targets!) {
           const cover = TERRAIN[sc.terrain[hex]!].cover - TERRAIN[sc.terrain[unit!.hex]!].cover;
+          const scouting = kindOf(unit!.id) === "pathfinder";
           let score: number;
           if (kindOf(unit!.id) === "rifles") {
             // Head for objectives the Pathfinder has already opened up.
@@ -141,18 +143,23 @@ function scoreCard(state: GameState, side: Side, card: Card): Scored[] {
             score =
               4 * (Math.abs(nearest(unit!.hex, foeHexes) - ideal) - Math.abs(nearest(hex, foeHexes) - ideal)) +
               2 * cover;
-            if (kind === "pathfinder") {
+            if (scouting) {
               // Scouting: open new hexes, above all towards objectives not yet on a path.
               const unscouted = wanted.filter((h) => !onPath(state, side, h));
               score += 10 * (nearest(unit!.hex, unscouted) - nearest(hex, unscouted)) + (onPath(state, side, hex) ? 0 : 4);
-              // Every new path marker costs a Dread card: scout with purpose.
-              score -= 3 * scoutCost(state, side, newPaths(state, side, unit!.hex, hex).length);
             }
           }
           // Break ties the same way for both sides (maps mirror top to bottom):
           // prefer moving forward, then the same column choice.
           const forward = side === 0 ? -rowOf(sc, hex) : rowOf(sc, hex);
-          out.push({ action: { ...base, act: option.act, hex }, score: score + 0.01 * forward + 0.001 * colOf(sc, hex) });
+          score += 0.01 * forward + 0.001 * colOf(sc, hex);
+          // A Dash of 2 goes one way or the other round: each way is an order of its own.
+          const ways = option.act === "move" && scouting ? waypoints(state, unit!, hex) : [];
+          for (const via of ways.length ? ways : [undefined]) {
+            // Every new path marker costs a Dread card: scout with purpose.
+            const cost = scouting ? 3 * scoutCost(state, side, newPaths(state, unit!, hex, via).length) : 0;
+            out.push({ action: { ...base, act: option.act, hex, ...(via === undefined ? {} : { via }) }, score: score - cost });
+          }
         }
         break;
     }

@@ -751,6 +751,11 @@ export interface MapProps {
   targets: number[];
   targetKind: "move" | "attack" | null;
   chosenHex: number | null;
+  /**
+   * The way the pending move goes, from the unit's hex through every hex it
+   * enters (the scouts' Dash of 2: the hex on the way, then the one it ends on).
+   */
+  route?: number[];
   /** Hex of the unit whose card is selected. */
   focusHex: number | null;
   /** Bring the focus hex into view when it changes and lies out of sight or under a panel (on the player's own turn). */
@@ -872,6 +877,41 @@ const Highlights = React.memo(function Highlights({
   );
 });
 
+/**
+ * The way the pending move goes: a line from the unit through each hex it
+ * enters, numbered in order just inside each hex (clear of the tokens), and
+ * a ring on the hex it passes through.
+ */
+const Route = React.memo(function Route({ sc, route, part }: { sc: Scenario; route: number[]; part: "line" | "marks" }) {
+  const pts = route.map((hex) => hexCenter(sc, hex));
+  if (part === "line")
+    return (
+      <g pointerEvents="none">
+        {route.slice(1, -1).map((hex) => {
+          const { x, y } = hexCenter(sc, hex);
+          return <polygon key={hex} points={hexPoints(x, y, S - 3)} className="md-hl md-hl-via" />;
+        })}
+        <polyline points={pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")} className="md-route-line" />
+      </g>
+    );
+  return (
+    <g pointerEvents="none">
+      {pts.slice(1).map((p, i) => {
+        // On the line, a little inside the hex it enters.
+        const from = pts[i];
+        const x = from.x + (p.x - from.x) * 0.62;
+        const y = from.y + (p.y - from.y) * 0.62;
+        return (
+          <g key={i} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`} className="md-route-step">
+            <circle r="7.5" />
+            <text textAnchor="middle" dy="3.4">{i + 1}</text>
+          </g>
+        );
+      })}
+    </g>
+  );
+});
+
 /** Camps and path marks, each in a free spot of its tile. */
 const Markers = React.memo(function Markers({ sc, layouts, paths }: { sc: Scenario; layouts: Map<number, HexLayout>; paths: GameState["paths"] }) {
   const spawns: Array<[number, Side]> = [
@@ -910,16 +950,25 @@ const Markers = React.memo(function Markers({ sc, layouts, paths }: { sc: Scenar
   );
 });
 
-/** The last move or attack, as a line from where it came from to where it went. */
+/** The last move or attack, as a line from where it came from to where it went (a Dash of 2 through the hex on its way). */
 const Trail = React.memo(function Trail({ sc, events }: { sc: Scenario; events: GameState["events"] }) {
   const ev = events.find((e) => e.kind === "move" || e.kind === "attack");
   if (!ev || (ev.kind !== "move" && ev.kind !== "attack")) return null;
-  const a = hexCenter(sc, ev.from);
-  const b = hexCenter(sc, ev.to);
+  const way = [ev.from, ...(ev.kind === "move" && ev.via !== undefined ? [ev.via] : []), ev.to].map((hex) => hexCenter(sc, hex));
+  const b = way[way.length - 1];
   const colour = ev.kind === "attack" ? "#c21f1f" : SIDES[ev.side].dark;
   return (
     <g key={ev.n} pointerEvents="none">
-      <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={colour} strokeOpacity="0.75" strokeWidth="4" strokeDasharray={ev.kind === "attack" ? "3 7" : undefined} strokeLinecap="round" />
+      <polyline
+        points={way.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")}
+        fill="none"
+        stroke={colour}
+        strokeOpacity="0.75"
+        strokeWidth="4"
+        strokeDasharray={ev.kind === "attack" ? "3 7" : undefined}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
       <circle cx={b.x} cy={b.y} r="6" fill={colour} fillOpacity="0.75" />
     </g>
   );
@@ -952,13 +1001,14 @@ const sameMap = (a: MapProps, b: MapProps) =>
   a.scenario === b.scenario &&
   a.targetKind === b.targetKind &&
   a.chosenHex === b.chosenHex &&
+  (a.route ?? []).join(",") === (b.route ?? []).join(",") &&
   a.focusHex === b.focusHex &&
   a.followFocus === b.followFocus &&
   a.inspectHex === b.inspectHex &&
   (a.targets === b.targets || (a.targets.length === b.targets.length && a.targets.every((h, i) => h === b.targets[i])));
 
 export const MapView = React.memo(function MapView(props: MapProps) {
-  const { state, scenario: sc, targetKind, chosenHex, focusHex, inspectHex } = props;
+  const { state, scenario: sc, targetKind, chosenHex, route, focusHex, inspectHex } = props;
   const targets = props.targets.length ? props.targets : NO_TARGETS;
   const W = HEX_W * (sc.cols + 0.5) + PAD * 2;
   const H = 1.5 * S * (sc.rows - 1) + 2 * S + PAD * 2;
@@ -1408,9 +1458,11 @@ export const MapView = React.memo(function MapView(props: MapProps) {
         <Board sc={sc} />
         <Pennants sc={sc} flags={state.flags} />
         <Highlights sc={sc} targets={targets} targetKind={targetKind} focusHex={focusHex} inspectHex={inspectHex} chosenHex={chosenHex} />
+        {route && route.length > 1 && <Route sc={sc} route={route} part="line" />}
         <Markers sc={sc} layouts={layouts} paths={state.paths} />
         <Trail sc={sc} events={state.events} />
         <Tokens state={state} sc={sc} layouts={layouts} byHex={byHex} />
+        {route && route.length > 1 && <Route sc={sc} route={route} part="marks" />}
       </svg>
       <div className="md-zoom" data-tut="zoom">
         <button onClick={() => (stopGlide(), zoomAt(centre().x, centre().y, 1.4))} aria-label="Zoom in" title="Zoom in">+</button>

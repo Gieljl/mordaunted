@@ -59,6 +59,8 @@ export interface TutorialStep {
   option?: string;
   /** The hexes the order goes to: only these can be tapped, while the order can reach one of them. */
   to?: (game: GameState) => number[];
+  /** A Dash of 2 hexes, tapped hex by hex: the hex to go through, tapped first (then a hex of `to`). */
+  via?: (game: GameState) => number[];
   /** Reinforce: the cards the coach picks; the dialog offers just these. */
   picks?: CardType[];
   /** The step is done once the player makes a matching action. */
@@ -188,8 +190,9 @@ export const TUTORIAL: TutorialStep[] = [
     card: "pathA",
     acts: ["move"],
     to: town,
-    text: `Tap ${n("pathA")}, choose {act:move} ${act("pathA", "move")} {hexes:2}, tap the lit hex in Bree and press Confirm. Each new path costs a Dread {dread} on your discard pile: it clogs your hand later.`,
-    expect: played("move", "pathA"),
+    via: () => [LANE],
+    text: `Tap ${n("pathA")} and choose {act:move} ${act("pathA", "move")} {hexes:2}. You pick each hex they enter: tap the village next to them, then Bree beyond it, and press Confirm. Only those hexes become paths; where two hexes lead on, the one you tap first is the way they go. Each new path costs a Dread {dread} on your discard pile: it clogs your hand later.`,
+    expect: (a, type) => played("move", "pathA")(a, type) && a.t === "play" && a.via === LANE,
   },
   {
     title: act("riflesA", "move"),

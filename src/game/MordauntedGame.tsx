@@ -52,10 +52,12 @@ import {
   newGame,
   newPaths,
   reinforceable,
+  routeOf,
   scoutCost,
   strength,
   unitsAt,
   unitOf,
+  waypoints,
 } from "./engine/engine";
 import { aiAction } from "./engine/ai";
 import { think } from "./ai/think";
@@ -64,7 +66,7 @@ import { playingTime, playingTimeText } from "./playTime";
 import { CopyRecord, battleRecord } from "./BattleRecord";
 import { ActChip, ActIcon, CardIcon, DieIcon, FactionMark, Glyph, MordauntedLogo, PennantIcon, AnalyseIcon, ChatIcon, ClockIcon, LogIcon } from "./Glyph";
 import { DefenceSum, DieFaces } from "./Dice";
-import { MapView } from "./MapView";
+import { MapView, hexCenter } from "./MapView";
 import { TUTORIAL, TUTORIAL_VERSION, cardTypeOf, newTutorialGame } from "./tutorial";
 import { Coach } from "./Coach";
 import { Spotlight } from "./Spotlight";
@@ -925,6 +927,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const [sel, setSel] = React.useState<number | null>(null);
   const [pending, setPending] = React.useState<Option | null>(null);
   const [chosenHex, setChosenHex] = React.useState<number | null>(null);
+  /** The scouts' Dash of 2: the hex they pass through on the way to the chosen one. */
+  const [chosenVia, setChosenVia] = React.useState<number | null>(null);
   const [reinforce, setReinforce] = React.useState<Option | null>(null);
   const [inspect, setInspect] = React.useState<number | null>(null);
   const [drawer, setDrawer] = React.useState(false);
@@ -1022,6 +1026,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         setSel(null);
         setPending(null);
         setChosenHex(null);
+        setChosenVia(null);
         setChosenTarget(null);
         setReinforce(null);
         setReplay(null);
@@ -1296,6 +1301,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const clearChoice = () => {
     setPending(null);
     setChosenHex(null);
+    setChosenVia(null);
     setChosenTarget(null);
     setReinforce(null);
     setWhy(null);
@@ -1729,12 +1735,23 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   });
   const pendingAct = pending ? pending.act : null;
   const isAttack = pendingAct === "shoot" || pendingAct === "suppress";
-  /** The hexes the pending order may go to: only those the coach names, while the order can reach one of them. */
-  const tutTo = tutAsks && tutStep!.to ? tutStep!.to(game) : null;
-  const allTargets = pending?.targets ?? [];
-  const pendingTargets = tutTo && allTargets.some((h) => tutTo.includes(h)) ? allTargets.filter((h) => tutTo.includes(h)) : allTargets;
   /** The unit the pending action moves or fires with (a guided unit or the card's own unit). */
   const actor = selCard && pending ? actingUnit(game, viewer, selCard, pending) : selUnit;
+  /** The scouts' Dash: up to 2 hexes, and the player taps each hex they enter, the one on the way first. */
+  const dash = pendingAct === "move" && !!actor && actor.hex >= 0 && kindOf(actor.id) === "pathfinder";
+  /** The hexes the chosen move enters, in order: the chosen hex, or for a Dash of 2 the hex on the way and the chosen one. */
+  const route = dash && chosenHex !== null ? routeOf(game, actor!, chosenHex, chosenVia ?? undefined) : null;
+  const via = route && route.length > 1 ? route[0] : undefined;
+  /** The hexes the pending order may go to: only those the coach names, while the order can reach one of them. */
+  const tutTo = tutAsks && tutStep!.to ? tutStep!.to(game) : null;
+  /** A Dash the coach leads hex by hex: the hex to tap first, on the way. */
+  const tutVia = tutAsks && dash && tutStep!.via ? tutStep!.via(game) : null;
+  const allTargets = pending?.targets ?? [];
+  const firstDone = !tutVia || (!!route && tutVia.includes(route[0]));
+  const coachHexes = tutVia && !firstDone ? tutVia : tutTo;
+  const pendingTargets = coachHexes && allTargets.some((h) => coachHexes.includes(h)) ? allTargets.filter((h) => coachHexes.includes(h)) : allTargets;
+  /** The order can be given as chosen: a hex is chosen that it may go to (in the tutorial: where the coach leads it). */
+  const canConfirm = chosenHex !== null && pendingTargets.includes(chosenHex);
 
   const pickOption = (o: Option) => {
     if (!selCard) return;
@@ -1745,6 +1762,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     if (o.needs === "hex") {
       setPending(o);
       setChosenHex(null);
+      setChosenVia(null);
       setInspect(null);
     } else if (o.needs === "picks") setReinforce(o);
     else dispatch({ t: "play", side: viewer, cardId: selCard.id, act: o.act, back: o.back, mover: o.mover });
@@ -1759,6 +1777,12 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       return;
     }
     if (pending && pendingTargets.includes(hex)) {
+      if (dash) {
+        // A Dash of 2 goes on from the hex tapped first (or keeps the way it had), else the way that opens the fewest new paths.
+        const ways = waypoints(game, actor!, hex);
+        const first = chosenHex !== null && ways.includes(chosenHex) ? chosenHex : via;
+        setChosenVia(!ways.length ? null : first !== undefined && ways.includes(first) ? first : routeOf(game, actor!, hex)[0]);
+      }
       setChosenHex(hex);
       setChosenTarget(targetsAt(hex)[0]?.id ?? null);
       return;
@@ -1768,14 +1792,16 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   };
 
   const confirmHex = () => {
-    if (!selCard || !pending || chosenHex === null) return;
+    if (!selCard || !pending || chosenHex === null || !canConfirm) return;
     const base = { t: "play" as const, side: viewer, cardId: selCard.id, act: pending.act, mover: pending.mover };
     if (pending.units) {
       if (chosenTarget) dispatch({ ...base, target: chosenTarget });
     } else {
-      dispatch({ ...base, hex: chosenHex });
+      dispatch({ ...base, hex: chosenHex, ...(via === undefined ? {} : { via }) });
     }
   };
+  /** A Dash stopped after its first hex can still go one hex further. */
+  const dashGoesOn = dash && chosenHex !== null && via === undefined && pendingTargets.some((h) => waypoints(game, actor!, h).includes(chosenHex));
 
   // ---- prompt: one clear instruction per moment
   let prompt: string;
@@ -1784,7 +1810,12 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   else if (net && netBusy) prompt = easy ? "Sending your orders…" : "Sending…";
   else if (game.phase === "bid") prompt = myTurn ? (easy ? "Pick one card to bid for initiative" : "Bid a card") : easy ? "Waiting for the enemy bid…" : "Enemy is bidding…";
   else if (!myTurn) prompt = easy ? `${SIDES[game.active].name} is giving orders…` : `${SIDES[game.active].name} gives orders…`;
-  else if (pending && chosenHex === null) prompt = easy ? `${pending.spec.name}: tap a highlighted hex` : `${pending.spec.name}: tap a hex`;
+  else if (pending && chosenHex === null)
+    prompt = dash
+      ? easy ? `${pending.spec.name}: tap the first hex, then the second` : `${pending.spec.name}: tap a hex`
+      : easy ? `${pending.spec.name}: tap a highlighted hex` : `${pending.spec.name}: tap a hex`;
+  else if (pending && !canConfirm) prompt = easy ? `${pending.spec.name}: now tap the second hex` : `${pending.spec.name}: second hex`;
+  else if (pending && dashGoesOn) prompt = easy ? `${pending.spec.name}: tap a second hex, or confirm` : `${pending.spec.name}: second hex or confirm`;
   else if (pending) prompt = easy ? `${pending.spec.name}: confirm or pick another hex` : `${pending.spec.name}: confirm`;
   else if (selCard) prompt = easy ? `Choose an action for ${selDef!.name}` : "Choose an action";
   else prompt = easy ? `Your orders: play a card (${hand.length} left)` : `Play a card · ${hand.length} left`;
@@ -1886,7 +1917,15 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   if (selCard && selDef) {
     let body: React.ReactNode;
     if (pending) {
-      let detail: React.ReactNode = <span className="md-muted">{easy ? (isAttack ? "Tap a highlighted hex with an enemy unit." : "Tap a highlighted hex on the map.") : "Tap a highlighted hex."}</span>;
+      let detail: React.ReactNode = (
+        <span className="md-muted">
+          {dash
+            ? easy
+              ? "Tap each hex they enter: one next to them, then, to go 2 hexes, one next to that. Only the hexes they enter become paths."
+              : "Tap a hex, then a second."
+            : easy ? (isAttack ? "Tap a highlighted hex with an enemy unit." : "Tap a highlighted hex on the map.") : "Tap a highlighted hex."}
+        </span>
+      );
       if (chosenHex !== null && isAttack && actor) {
         const choices = targetsAt(chosenHex);
         const target = choices.find((u) => u.id === chosenTarget) ?? choices[0];
@@ -1927,12 +1966,38 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         );
       } else if (chosenHex !== null && actor) {
         const t = TERRAIN[sc.terrain[chosenHex]!];
-        const marks = kindOf(actor.id) === "pathfinder" ? newPaths(game, viewer, actor.hex, chosenHex).length : 0;
+        // Only the scouts' own Dash marks paths: a guided unit marks none.
+        const marks = dash ? newPaths(game, actor, chosenHex, via).length : 0;
         const dread = scoutCost(game, viewer, marks);
+        const ways = dash ? waypoints(game, actor, chosenHex) : [];
+        const viaName = via !== undefined ? TERRAIN[sc.terrain[via]!].name : null;
+        /** One way round, by its ground; where both ways have the same ground, by where it lies on the map too. */
+        const wayName = (w: number) => {
+          const name = TERRAIN[sc.terrain[w]!].name;
+          const otherWay = ways.find((o) => o !== w);
+          if (otherWay === undefined || sc.terrain[otherWay] !== sc.terrain[w]) return name;
+          const [a, b] = [hexCenter(sc, w), hexCenter(sc, otherWay)];
+          return `${name} (${Math.abs(a.x - b.x) > Math.abs(a.y - b.y) ? (a.x < b.x ? "left" : "right") : a.y < b.y ? "upper" : "lower"})`;
+        };
+        // Two hexes lead there: the player picks the one to go through (tapping it first on the map does the same).
+        const wayPick = ways.length > 1 && (
+          <span className="md-unit-pick" role="group" aria-label="The way they go">
+            {ways.map((w) => {
+              const known = game.paths[viewer].includes(w);
+              return (
+                <button key={w} aria-pressed={w === via} onClick={() => setChosenVia(w)} title={known ? "Through a hex on your paths: no new path there" : "Through a new hex: it becomes a path, for 1 Dread"}>
+                  via {wayName(w)} · {known ? "your path" : <>new path <Glyph type="static" side={viewer} size={13} /></>}
+                </button>
+              );
+            })}
+          </span>
+        );
+        const goOn = dashGoesOn && <span className="md-muted"> {easy ? "Tap a lit hex next to it to go one hex further." : "Or tap a second hex."}</span>;
         detail = easy ? (
           <span>
             Move {actor.id !== selUnit?.id ? `${cardDef(actor.id, viewer).name} ` : ""}
-            {distance(sc, actor.hex, chosenHex)} hex to <b>{t.name}</b> <span className="md-muted">({t.note})</span>
+            {distance(sc, actor.hex, chosenHex) === 1 ? "1 hex" : `${distance(sc, actor.hex, chosenHex)} hexes`} to <b>{t.name}</b> <span className="md-muted">({t.note})</span>
+            {viaName && <> by way of <b>{viaName}</b>.</>}
             {marks > 0 && (
               <>
                 {" "}
@@ -1940,16 +2005,21 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
                 {dread ? `${dread} Dread from your supply goes onto your discard pile.` : "your Dread supply is empty, so it costs nothing."}
               </>
             )}
+            {goOn}
+            {wayPick}
           </span>
         ) : (
           <>
-            {actor.id !== selUnit?.id ? `${cardDef(actor.id, viewer).name} ` : ""}→ <b>{t.name}</b>
+            {actor.id !== selUnit?.id ? `${cardDef(actor.id, viewer).name} ` : ""}
+            {viaName && <span className="md-muted">→ {viaName} </span>}→ <b>{t.name}</b>
             {t.cover > 0 && <span className="md-muted"> · cover {coverLabel(t)}</span>}
             {marks > 0 && (
               <span className="md-dread-cost" title={`${marks} new path${marks === 1 ? "" : "s"}: ${dread} Dread from your supply onto your discard pile`}>
                 +{dread} <Glyph type="static" side={viewer} size={14} />
               </span>
             )}
+            {goOn}
+            {wayPick}
           </>
         );
       }
@@ -1964,7 +2034,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           </p>
           <div className="md-row">
             <button className="md-btn" onClick={clearChoice} title="Choose another action">Back</button>
-            <button className="md-btn md-primary" disabled={chosenHex === null} onClick={confirmHex} data-tut="confirm" title="Carry out the order">
+            <button className="md-btn md-primary" disabled={!canConfirm} onClick={confirmHex} data-tut="confirm" title="Carry out the order">
               Confirm
             </button>
           </div>
@@ -2098,7 +2168,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       const able = lockCard ? [lockCard] : [...new Set(hand.filter(tutAllows).map((c) => c.type))];
       if (!myTurn || !onCard) parts = able.map((type) => `.md-hand [data-card="${type}"]`);
       else if (game.phase === "bid") parts = ui(["bid"]);
-      else if (pending) parts = chosenHex === null ? hexes(pendingTargets) : ui(["confirm"]);
+      else if (pending) parts = canConfirm ? ui(["confirm"]) : hexes(pendingTargets);
       else if (tutStep.option && options.some((o) => o.key === tutStep.option && o.enabled)) parts = [`[data-opt="${tutStep.option}"]`];
       else parts = tutStep.acts ? tutStep.acts.map((a) => `[data-act="${a}"]`) : ui(["opts"]);
     } else {
@@ -2211,6 +2281,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           targets={inReplay ? [] : pendingTargets}
           targetKind={pending && !inReplay ? (isAttack ? "attack" : "move") : null}
           chosenHex={inReplay ? null : chosenHex}
+          route={!inReplay && route ? [actor!.hex, ...route] : undefined}
           focusHex={!inReplay && actor && actor.hex >= 0 ? actor.hex : null}
           // In the tutorial the coach's spotlight shows the way: the map holds still under it.
           followFocus={myTurn && !tutStep}

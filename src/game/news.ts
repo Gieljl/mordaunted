@@ -19,6 +19,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-18b",
+    title: "Scouts: you choose the way",
+    date: "18 December 2026",
+    items: [
+      "A scouts' Dash of 2 hexes goes the way you choose: tap the hex they pass through, then the hex they stop on. The map shows the way, numbered, and the panel what it costs before you confirm.",
+      "Only the hexes the scouts enter become paths. Before, a Dash also marked the other hex between the two, and cost a Dread for it.",
+      "Where two hexes lead on, the panel offers both: through your own path it costs a Dread less, through new ground it opens more of the map.",
+    ],
+  },
+  {
     id: "2026-12-18",
     title: "A new computer opponent",
     date: "18 December 2026",

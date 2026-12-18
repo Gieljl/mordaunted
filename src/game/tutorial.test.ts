@@ -2,7 +2,7 @@
 // given when it is asked, the computer does what the coach says it did, and
 // every icon in the coach's words exists.
 
-import { Action, GameState, applyAction, cardOptions, reinforceable, strength, unitOf, unitsAt } from "./engine/engine";
+import { Action, GameState, actingUnit, applyAction, cardOptions, reinforceable, strength, unitOf, unitsAt, waypoints } from "./engine/engine";
 import { aiAction } from "./engine/ai";
 import { CARDS } from "./engine/data";
 import { COACH_ICONS, coachParts } from "./Coach";
@@ -33,7 +33,10 @@ function orderFor(g: GameState, step: TutorialStep): Action | null {
         if (!hexes.length) continue;
         const target = o.units && unitsAt(g, hexes[0]).find((u) => u.side === 1 && o.units!.includes(u.id));
         if (o.units && !target) continue;
-        a = target ? { ...base, target: target.id } : { ...base, hex: hexes[0] };
+        // A Dash the coach leads hex by hex goes through the hex it names: the first one tapped.
+        const via = step.via?.(g).find((h) => waypoints(g, actingUnit(g, 0, c, o)!, hexes[0]).includes(h));
+        if (step.via && via === undefined) continue;
+        a = target ? { ...base, target: target.id } : { ...base, hex: hexes[0], ...(via === undefined ? {} : { via }) };
       } else if (o.needs === "picks") {
         a = { ...base, picks: step.picks ?? [reinforceable(g, 0, o.pool)[0]] };
       }
@@ -123,6 +126,16 @@ describe("the tutorial", () => {
     const dread = at("Dread").game.players[0].hand;
     expect(dread.filter((c) => c.type === "static")).toHaveLength(2);
     expect(dread.some((c) => CARDS[c.type].kind === "pathfinder")).toBe(true);
+  });
+
+  it("leads the scouts' Dash hex by hex: through the village into Bree, both new paths", () => {
+    const step = TUTORIAL.find((s) => s.via)!;
+    const before = at(step.title).game;
+    const after = run[run.indexOf(at(step.title)) + 1].game;
+    const [lane, town] = [step.via!(before)[0], step.to!(before)[0]];
+    expect(before.paths[0]).not.toContain(lane);
+    expect(after.paths[0]).toEqual(expect.arrayContaining([lane, town]));
+    expect(after.players[0].reserve.static).toBe(before.players[0].reserve.static - 2);
   });
 
   it("points at something on every step that names hexes", () => {

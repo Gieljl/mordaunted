@@ -7,6 +7,7 @@ import {
   Action,
   Card,
   GameState,
+  Unit,
   actingUnit,
   attackOdds,
   cardOptions,
@@ -18,6 +19,7 @@ import {
   scoutCost,
   strength,
   unitOf,
+  waypoints,
 } from "../engine/engine";
 
 export type PlayAction = Extract<Action, { t: "play" }>;
@@ -62,7 +64,24 @@ function reinforcePicks(state: GameState, side: Side, n: number, style: PickStyl
 }
 
 const keyOf = (a: PlayAction, type: CardType) =>
-  `${type}|${a.act}|${a.hex ?? ""}|${a.target ?? ""}|${a.back ?? ""}|${a.mover ?? ""}|${a.picks?.join(",") ?? ""}`;
+  `${type}|${a.act}|${a.hex ?? ""}|${a.target ?? ""}|${a.back ?? ""}|${a.mover ?? ""}|${a.picks?.join(",") ?? ""}|${a.via ?? ""}`;
+
+/**
+ * The ways the scouts' Dash can go to `hex`: on a move of 2 each hex on the
+ * way that opens other paths (two ways that open the same are one order), on
+ * a move of 1 the move itself (undefined).
+ */
+function scoutWays(state: GameState, unit: Unit, hex: number): Array<number | undefined> {
+  const ways = waypoints(state, unit, hex);
+  if (!ways.length) return [undefined];
+  const seen = new Set<string>();
+  return ways.filter((via) => {
+    const opens = newPaths(state, unit, hex, via).join(",");
+    if (seen.has(opens)) return false;
+    seen.add(opens);
+    return true;
+  });
+}
 
 /** All orders the side can give with the cards in its hand, without duplicates. */
 export function candidates(state: GameState, side: Side): Cand[] {
@@ -150,6 +169,7 @@ export function cardCandidates(state: GameState, side: Side, card: Card): Cand[]
       case "guide":
         for (const hex of option.targets!) {
           const cover = TERRAIN[sc.terrain[hex]!].cover - TERRAIN[sc.terrain[unit!.hex]!].cover;
+          const scouting = kindOf(unit!.id) === "pathfinder" && option.act === "move";
           let score: number;
           if (kindOf(unit!.id) === "rifles") {
             const free = wanted.filter(
@@ -165,13 +185,16 @@ export function cardCandidates(state: GameState, side: Side, card: Card): Cand[]
             const foeHexes = foes.map((f) => f.hex);
             score =
               4 * (Math.abs(nearest(unit!.hex, foeHexes) - ideal) - Math.abs(nearest(hex, foeHexes) - ideal)) + 2 * cover;
-            if (kind === "pathfinder" && option.act === "move") {
+            if (scouting) {
               const unscouted = wanted.filter((h) => !onPath(state, side, h));
               score += 10 * (nearest(unit!.hex, unscouted) - nearest(hex, unscouted)) + (onPath(state, side, hex) ? 0 : 4);
-              score -= 3 * scoutCost(state, side, newPaths(state, side, unit!.hex, hex).length);
             }
           }
-          add({ ...base, hex }, score - (option.act === "guide" ? 1 : 0));
+          // A Dash of 2 goes one way or the other round: each way that opens other paths is an order of its own.
+          for (const via of scouting ? scoutWays(state, unit!, hex) : [undefined]) {
+            const cost = scouting ? 3 * scoutCost(state, side, newPaths(state, unit!, hex, via).length) : 0;
+            add({ ...base, hex, ...(via === undefined ? {} : { via }) }, score - cost - (option.act === "guide" ? 1 : 0));
+          }
         }
         break;
     }

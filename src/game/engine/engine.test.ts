@@ -1,6 +1,6 @@
 import { ARMOR_BY_KIND, CARDS, CARD_TYPES, SCENARIOS, Side, TERRAIN, cardDef, coverOf, distance, getScenario, mirrorHex, neighbors, startVp } from "./data";
 import { aiAction } from "./ai";
-import { GameState, applyAction, attackOdds, cardOptions, isHit, isPinned, newGame, newPaths, reachable, reinforceable, spawnHex, strength, unitOf, viewFor } from "./engine";
+import { GameState, applyAction, attackOdds, cardOptions, isHit, isPinned, newGame, newPaths, reachable, reinforceable, routeOf, spawnHex, strength, unitOf, viewFor, waypoints } from "./engine";
 
 const play = (state: GameState, maxSteps = 5000) => {
   let steps = 0;
@@ -359,7 +359,7 @@ describe("mordaunted engine", () => {
     s.phase = "play";
     s.active = 0;
     s.players[0].hand = [{ id: 7100, type: "pathA" }, { id: 7101, type: "static" }];
-    const marks = newPaths(s, 0, pf.hex, dest).length;
+    const marks = newPaths(s, pf, dest).length;
     const next = applyAction(s, { t: "play", side: 0, cardId: 7100, act: "move", hex: dest });
     expect(next.paths[0]).toContain(dest);
     // the route counts too: some hex between start and destination is now a path
@@ -577,8 +577,8 @@ describe("mordaunted scouting cost and pinning", () => {
     s.players[1].hand = [{ id: 7801, type: "static" }];
     const pf = unitOf(s, 0, "pathA");
     const move = cardOptions(s, 0, s.players[0].hand[0]).find((o) => o.act === "move")!;
-    const hex = move.targets!.find((h) => newPaths(s, 0, pf.hex, h).length === 2) ?? move.targets!.find((h) => newPaths(s, 0, pf.hex, h).length > 0)!;
-    const marks = newPaths(s, 0, pf.hex, hex).length;
+    const hex = move.targets!.find((h) => newPaths(s, pf, h).length === 2) ?? move.targets!.find((h) => newPaths(s, pf, h).length > 0)!;
+    const marks = newPaths(s, pf, hex).length;
     expect(marks).toBeGreaterThan(0);
     const before = { supply: s.players[0].reserve.static, foe: s.players[1].reserve.static, discard: s.players[0].discard.length };
     const t = applyAction(s, { t: "play", side: 0, cardId: 7800, act: "move", hex });
@@ -587,7 +587,58 @@ describe("mordaunted scouting cost and pinning", () => {
     expect(t.players[0].discard.length).toBe(before.discard + marks);
     expect(t.players[1].reserve.static).toBe(before.foe);
     // Moving onto a hex that is already a path costs nothing.
-    expect(newPaths(t, 0, unitOf(t, 0, "pathA").hex, hex)).toEqual([]);
+    expect(newPaths(t, unitOf(t, 0, "pathA"), hex)).toEqual([]);
+  });
+
+  it("on a Dash of 2 its player chooses the hex on the way: only the hexes it enters become paths", () => {
+    const s = lastOrder(newGame("crossroads", 31), "pathA");
+    s.turnsDone = 0;
+    s.players[1].hand = [{ id: 7801, type: "static" }];
+    const sc = getScenario("crossroads");
+    const pf = unitOf(s, 0, "pathA");
+    // Only the scouts' own hex is a path: every hex around them is new ground.
+    s.paths[0] = [pf.hex];
+    const move = cardOptions(s, 0, s.players[0].hand[0]).find((o) => o.act === "move")!;
+    const dest = move.targets!.find((h) => waypoints(s, pf, h).length === 2)!;
+    expect(dest).toBeDefined();
+    const ways = waypoints(s, pf, dest);
+    for (const w of ways) expect([distance(sc, pf.hex, w), distance(sc, w, dest)]).toEqual([1, 1]);
+    const supply = s.players[0].reserve.static;
+    for (const [i, via] of ways.entries()) {
+      const t = applyAction(s, { t: "play", side: 0, cardId: 7800, act: "move", hex: dest, via });
+      expect(unitOf(t, 0, "pathA").hex).toBe(dest);
+      expect(t.paths[0]).toContain(via);
+      expect(t.paths[0]).toContain(dest);
+      // The other way is not taken, so it opens no path and costs no Dread.
+      expect(t.paths[0]).not.toContain(ways[1 - i]);
+      expect(t.players[0].reserve.static).toBe(supply - 2);
+      // The move shows its route.
+      expect(t.events.find((e) => e.kind === "move")).toMatchObject({ from: pf.hex, to: dest, via });
+    }
+    // A way that is already a path costs only the destination; without a chosen way the move takes that one.
+    s.paths[0].push(ways[1]);
+    expect(newPaths(s, pf, dest, ways[1])).toEqual([dest]);
+    expect(newPaths(s, pf, dest, ways[0])).toEqual([ways[0], dest]);
+    expect(routeOf(s, pf, dest)).toEqual([ways[1], dest]);
+    const t = applyAction(s, { t: "play", side: 0, cardId: 7800, act: "move", hex: dest });
+    expect(t.players[0].reserve.static).toBe(supply - 1);
+    expect(t.paths[0]).not.toContain(ways[0]);
+  });
+
+  it("refuses a way that does not lie between the scouts and where they go", () => {
+    const s = lastOrder(newGame("crossroads", 31), "pathA");
+    s.turnsDone = 0;
+    s.players[1].hand = [{ id: 7801, type: "static" }];
+    const sc = getScenario("crossroads");
+    const pf = unitOf(s, 0, "pathA");
+    const move = cardOptions(s, 0, s.players[0].hand[0]).find((o) => o.act === "move")!;
+    const far = move.targets!.find((h) => distance(sc, pf.hex, h) === 2)!;
+    const near = move.targets!.find((h) => distance(sc, pf.hex, h) === 1)!;
+    const off = neighbors(sc, pf.hex).find((h) => distance(sc, h, far) > 1)!;
+    expect(() => applyAction(s, { t: "play", side: 0, cardId: 7800, act: "move", hex: far, via: off })).toThrow("Invalid route.");
+    // A move of 1 has no hex on the way.
+    expect(() => applyAction(s, { t: "play", side: 0, cardId: 7800, act: "move", hex: near, via: near })).toThrow("Invalid route.");
+    expect(() => applyAction(s, { t: "play", side: 0, cardId: 7800, act: "conceal", via: near })).toThrow("Invalid route.");
   });
 
   it("takes only what is left when the Dread supply runs short", () => {
@@ -596,7 +647,7 @@ describe("mordaunted scouting cost and pinning", () => {
     s.players[1].hand = [{ id: 7801, type: "static" }];
     const pf = unitOf(s, 0, "pathA");
     const move = cardOptions(s, 0, s.players[0].hand[0]).find((o) => o.act === "move")!;
-    const fresh = (h: number) => newPaths(s, 0, pf.hex, h).length;
+    const fresh = (h: number) => newPaths(s, pf, h).length;
     const hex = move.targets!.reduce((a, b) => (fresh(b) > fresh(a) ? b : a));
     const marks = fresh(hex);
     expect(marks).toBeGreaterThan(0);
