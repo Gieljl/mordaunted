@@ -1,4 +1,4 @@
-import { OnlineEntry, linkFromUrl, parseLink, seatUrl } from "./online";
+import { OnlineEntry, badgeCount, badgeGames, linkFromUrl, parseLink, seatUrl, syncBadge } from "./online";
 
 const ID = "aB3_x-9KqLmN";
 const KEY = "Zx8_yW-7vU6tS5rQ";
@@ -72,5 +72,35 @@ describe("links the page opens with", () => {
     const entry: OnlineEntry = { id: ID, token: TOKEN, side: 0, scenarioId: "x", clock: "async", invite: KEY, createdAt: 0 };
     expect(parseLink(seatUrl(entry))).toEqual({ kind: "seat", id: ID, token: TOKEN });
     expect(parseLink(seatUrl(entry, true))).toEqual({ kind: "seat", id: ID, token: TOKEN, invite: KEY });
+  });
+});
+
+describe("the badge on the app icon", () => {
+  const entry = (id: string, more: Partial<OnlineEntry>): OnlineEntry => ({ id, token: TOKEN, side: 0, scenarioId: "walledtown", clock: "async", createdAt: 0, ...more });
+
+  it("counts the battles waiting for my move or with an unread chat line, each once", () => {
+    const games = badgeGames([
+      entry("a", { myMove: true }),
+      entry("b", { myMove: false, foeChat: 3, chatSeen: 1 }),
+      entry("c", { myMove: true, foeChat: 2, chatSeen: 0 }),
+      entry("d", { myMove: false, foeChat: 2, chatSeen: 2 }),
+      // Muted chat and battles that are gone do not count.
+      entry("e", { myMove: false, foeChat: 5, muted: true }),
+      entry("f", { myMove: true, gone: true }),
+    ]);
+    expect(games).toEqual({ turn: ["a", "c"], chat: ["b", "c"] });
+    expect(badgeCount(games)).toBe(3);
+    expect(badgeCount(badgeGames([]))).toBe(0);
+  });
+
+  it("sets and clears the badge where the device has one", async () => {
+    const calls: Array<number | "clear"> = [];
+    Object.assign(navigator, {
+      setAppBadge: async (n: number) => void calls.push(n),
+      clearAppBadge: async () => void calls.push("clear"),
+    });
+    await syncBadge([entry("a", { myMove: true }), entry("b", { myMove: true })]);
+    await syncBadge([entry("a", { myMove: false })]);
+    expect(calls).toEqual([2, "clear"]);
   });
 });

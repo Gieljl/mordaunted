@@ -19,6 +19,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-18c",
+    title: "A number on the app icon",
+    date: "18 December 2026",
+    items: [
+      "The app icon shows how many online battles wait for you: for your move, or with a chat line you have not read. It goes down as you play.",
+      "On iPhone and iPad it needs the app on your Home Screen with notifications allowed, and Badges on under Settings → Notifications → Mordaunted.",
+    ],
+  },
+  {
     id: "2026-12-18b",
     title: "Scouts: you choose the way",
     date: "18 December 2026",

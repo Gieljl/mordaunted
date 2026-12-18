@@ -135,6 +135,8 @@ function storeGames(list: OnlineEntry[]) {
   } catch {
     /* storage unavailable */
   }
+  // Every change to the battles can change the badge on the app icon.
+  void syncBadge(list);
 }
 
 export function saveGame(entry: OnlineEntry) {
@@ -223,6 +225,45 @@ export function markChatSeen(gameId: string, id: number) {
   const entry = list.find((e) => e.id === gameId);
   if (!entry || (entry.chatSeen ?? 0) >= id) return;
   storeGames(list.map((e) => (e.id === gameId ? { ...e, chatSeen: id } : e)));
+}
+
+/**
+ * The battles the badge on the app icon counts: those waiting for this
+ * player's move, and those with an unread chat line (a battle counts once).
+ */
+export function badgeGames(list: OnlineEntry[]): { turn: string[]; chat: string[] } {
+  const live = list.filter((e) => !e.gone);
+  return { turn: live.filter((e) => e.myMove).map((e) => e.id), chat: live.filter(unreadChat).map((e) => e.id) };
+}
+
+export const badgeCount = (games: { turn: string[]; chat: string[] }) => new Set([...games.turn, ...games.chat]).size;
+
+/** Where the app and the service worker keep the battles the badge counts: Cache Storage, as the worker has no localStorage. */
+const BADGE_CACHE = "mordaunted-badge";
+const badgeKey = () => new URL(`${import.meta.env.BASE_URL}__badge`, location.origin).href;
+
+type Badging = { setAppBadge?: (n?: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
+
+/**
+ * Show on the app icon how many battles wait for this player (iPhone and
+ * iPad: the app on the Home Screen, with notifications allowed). The list is
+ * stored for the service worker too, which counts on from it when a
+ * notification comes in while the app is closed.
+ */
+export async function syncBadge(list: OnlineEntry[] = listGames()): Promise<void> {
+  const games = badgeGames(list);
+  try {
+    if (typeof caches !== "undefined") await (await caches.open(BADGE_CACHE)).put(badgeKey(), new Response(JSON.stringify(games)));
+  } catch {
+    /* no storage: the worker counts from nothing */
+  }
+  const n = badgeCount(games);
+  const nav = navigator as unknown as Badging;
+  try {
+    await (n ? nav.setAppBadge?.(n) : nav.clearAppBadge?.());
+  } catch {
+    /* notifications not allowed, or no badges on this device */
+  }
 }
 
 export const mustMove = (view: MatchView, side: Side = view.side) => {

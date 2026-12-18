@@ -100,6 +100,12 @@ export interface PushMessage {
   url: string;
   /** Notifications with the same tag replace each other. */
   tag: string;
+  /** The battle it is about: the app icon's badge counts the battles waiting for the player. */
+  game?: string;
+  /** After this news it is the player's move in that battle (or not). */
+  turn?: boolean;
+  /** A chat line from the opponent. */
+  chat?: boolean;
 }
 
 /**

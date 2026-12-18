@@ -56,7 +56,7 @@ import {
   timeouts,
   viewOf,
 } from "./match";
-import { Vapid, sendPush } from "./webpush";
+import { PushMessage, Vapid, sendPush } from "./webpush";
 import { FEEDBACK_PER_HOUR, FeedbackInput, feedbackIssue } from "./feedback";
 
 export interface Env {
@@ -240,13 +240,25 @@ export class GameRoom extends DurableObject<Env> {
     return this.ctx.getWebSockets(String(side)).some((ws) => (ws.deserializeAttachment() as SocketInfo | null)?.visible);
   }
 
-  /** Tell `side` what happened, by push, unless they are watching already. */
-  private async notify(m: Match, side: Side, text: { title: string; body: string }, tag = `mordaunted-${m.id}`) {
+  /**
+   * Tell `side` what happened, by push, unless they are watching already. A
+   * chat line has its own notification, so it does not replace "your turn".
+   * Each says whether the battle now waits for the player's move: the app
+   * icon's badge counts those battles.
+   */
+  private async notify(m: Match, side: Side, text: { title: string; body: string }, chat = false) {
     const vapid = this.vapid;
     if (!vapid || !m.push[side].length || this.watching(side)) return;
     const { title, body } = text;
     const base = this.env.PLAY_URL || "/";
-    const msg = { title, body, url: `${base}${base.includes("?") ? "&" : "?"}game=${m.id}`, tag };
+    const msg: PushMessage = {
+      title,
+      body,
+      url: `${base}${base.includes("?") ? "&" : "?"}game=${m.id}`,
+      tag: chat ? `mordaunted-chat-${m.id}` : `mordaunted-${m.id}`,
+      game: m.id,
+      ...(chat ? { chat: true } : { turn: summaryOf(m, side).myMove }),
+    };
     let gone = false;
     await Promise.all(
       m.push[side].map(async (sub) => {
@@ -368,8 +380,7 @@ export class GameRoom extends DurableObject<Env> {
         await this.save(m);
         this.broadcast(m);
         const note = chatNotice(m, msg);
-        // Chat has its own notification, so it does not replace "your turn".
-        if (note) this.ctx.waitUntil(this.notify(m, side === 0 ? 1 : 0, note, `mordaunted-chat-${m.id}`));
+        if (note) this.ctx.waitUntil(this.notify(m, side === 0 ? 1 : 0, note, true));
         return json(viewOf(m, side));
       }
       if (parts[0] === "mute" && req.method === "POST") {

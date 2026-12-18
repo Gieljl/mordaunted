@@ -96,6 +96,7 @@ import {
   playerName,
   refreshGames,
   registerWorker,
+  syncBadge,
   reusePush,
   saveGame,
   setPlayerName,
@@ -1048,8 +1049,11 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   };
 
   // The service worker shows notifications; register it early so a tap on one can find the app.
+  // The badge on the app icon starts from the battles as stored (each refresh of them updates it).
   React.useEffect(() => {
-    if (onlineAvailable) registerWorker()?.catch(() => undefined);
+    if (!onlineAvailable) return;
+    registerWorker()?.catch(() => undefined);
+    void syncBadge();
   }, []);
 
   // Opened from a notification (?game=…): go straight to that battle.
