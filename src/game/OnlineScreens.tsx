@@ -269,7 +269,7 @@ export function PushSwitch({
             }
           }}
         >
-          🔔 {busy ? "Turning on…" : "Notify me when my opponent moves"}
+          🔔 {busy ? "Turning on…" : "Notify me when it is my move"}
         </button>
       )}
       {error && <p className="md-error">{error}</p>}

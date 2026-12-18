@@ -431,29 +431,27 @@ export function dropPush(m: Match, endpoint: string): void {
   for (const side of [0, 1] as Side[]) m.push[side] = m.push[side].filter((p) => p.endpoint !== endpoint);
 }
 
-/** The notification for `side` after the opponent did something, from before → after. */
-export function notice(m: Match, side: Side, before: GameState): { title: string; body: string } {
+/**
+ * The notification for `side` after the opponent did something, from before → after, or null when there is
+ * nothing to tell. A player gives all of a round's orders one card at a time, so most actions are not worth a
+ * notification: only the one that makes it this side's move (a bid, or its orders) is, and the end of the battle.
+ */
+export function notice(m: Match, side: Side, before: GameState): { title: string; body: string } | null {
   const s = m.state;
   const foe = callOf(m, other(side));
+  const vs = namesOf(m)[other(side)];
   if (m.result) {
     const won = m.result.winner === side;
     const how = m.result.by === "timeout" ? (won ? `${foe} ran out of time.` : "Your time ran out.") : m.result.by === "resign" ? (won ? `${foe} yielded the field.` : "") : "";
-    const vs = namesOf(m)[other(side)];
     return { title: `${won ? "Victory" : "Defeat"}${vs ? ` vs ${vs}` : ""}${won ? "!" : ""}`, body: how || s.log[s.log.length - 1]?.text || "The battle is over." };
   }
+  // Still the opponent's move, or still this side's own (the opponent's bid while this side's is open too).
+  if (!mustAct(s, side) || mustAct(before, side)) return null;
   // The log keeps its last 200 lines, so compare the last line rather than the length.
   const last = s.log[s.log.length - 1];
   const changed = JSON.stringify(last) !== JSON.stringify(before.log[before.log.length - 1]);
-  // A bid leaves no line in the log. Both sides bid at once: the first bid in does not make it the other's turn.
-  if (!changed && s.phase === "bid" && mustAct(s, side)) {
-    return { title: `${foe} has bid`, body: "Your bid is still open. Both bids are revealed together." };
-  }
-  const fresh = changed && last ? last.text : `${foe} has placed a bid.`;
-  if (mustAct(s, side) && !mustAct(before, side)) {
-    const vs = namesOf(m)[other(side)];
-    return { title: `${s.phase === "bid" ? "Your bid" : "Your turn"}${vs ? ` vs ${vs}` : ""}`, body: fresh };
-  }
-  return { title: `${foe} moved`, body: fresh };
+  const fallback = s.phase === "bid" ? "Place your bid." : "Give your orders.";
+  return { title: `${s.phase === "bid" ? "Your bid" : "Your turn"}${vs ? ` vs ${vs}` : ""}`, body: changed && last ? last.text : fallback };
 }
 
 // ------------------------------------------------------------------ chat

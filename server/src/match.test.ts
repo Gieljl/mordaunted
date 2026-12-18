@@ -97,7 +97,7 @@ describe("online match", () => {
     expect(m.state.phase).toBe("over");
     expect(m.result).toMatchObject({ winner: 0, by: "timeout" });
     expect(m.deadlines).toEqual([null, null]);
-    expect(notice(m, 0, m.state).title).toBe("Victory!");
+    expect(notice(m, 0, m.state)?.title).toBe("Victory!");
     expect(() => act(m, 1, aiAction(m.state, 1) ?? ({} as never), T0)).toThrow(MatchError);
   });
 
@@ -126,12 +126,46 @@ describe("online match", () => {
     const m = started();
     const before = m.state;
     act(m, 0, aiAction(m.state, 0)!, T0 + 1);
-    // The first bid in: the other side was bidding all along, so this is no "your turn".
-    expect(notice(m, 1, before)).toEqual({ title: "Alliance has bid", body: "Your bid is still open. Both bids are revealed together." });
+    // The first bid in: the other side was bidding all along, so this is no "your turn" and no notification.
+    expect(notice(m, 1, before)).toBeNull();
     const before2 = m.state;
     act(m, 1, aiAction(m.state, 1)!, T0 + 2);
     const leader = m.state.active;
-    if (leader === 0) expect(notice(m, 0, before2).title).toBe("Your turn");
+    if (leader === 0) expect(notice(m, 0, before2)?.title).toBe("Your turn");
+    else expect(notice(m, 0, before2)).toBeNull();
+  });
+
+  it("notifies only when it becomes the player's move, not for every order", () => {
+    const m = started("async");
+    let now = T0;
+    const sent: string[] = [];
+    // Per side: notified since its own last move.
+    const pending = [false, false];
+    let quiet = 0;
+    for (let i = 0; i < 5000 && !m.result; i++) {
+      const before = m.state;
+      const actor = step(m, (now += 1000));
+      pending[actor] = false;
+      const to: Side = actor === 0 ? 1 : 0;
+      const note = notice(m, to, before);
+      if (!note) {
+        quiet++;
+        continue;
+      }
+      sent.push(note.title);
+      // At most one notification per move: never a second one before the player has moved.
+      if (!m.result) expect(pending[to]).toBe(false);
+      pending[to] = true;
+      // Each notification is about this player's move, or the end of the battle.
+      if (!m.result) {
+        expect(mustAct(m.state, to)).toBe(true);
+        expect(mustAct(before, to)).toBe(false);
+      }
+    }
+    expect(m.result?.by).toBe("victory");
+    for (const title of sent) expect(title).toMatch(/^(Your turn|Your bid|Victory|Defeat)/);
+    // Orders in the middle of the opponent's turn, and the first of two bids, stay quiet.
+    expect(quiet).toBeGreaterThan(sent.length);
   });
 
   it("keeps valid push subscriptions only", () => {
@@ -159,7 +193,7 @@ describe("online match", () => {
     const side: Side = m.state.bidReady[0] ? 1 : 0;
     act(m, 0, aiAction(m.state, 0)!, T0 + 1);
     expect(side).toBe(0);
-    expect(notice(m, 1, before).title).toBe("Bram (Alliance) has bid");
+    expect(notice(m, 1, before)).toBeNull();
     resign(m, 0, T0 + 2);
     expect(notice(m, 1, m.state)).toMatchObject({ title: "Victory vs Bram!", body: "Bram (Alliance) yielded the field." });
   });

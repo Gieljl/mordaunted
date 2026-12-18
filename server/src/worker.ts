@@ -275,12 +275,22 @@ export class GameRoom extends DurableObject<Env> {
     if (gone) await this.save(m);
   }
 
-  /** Save, update both players and notify whoever did not cause the change. */
+  /**
+   * Save, update both players and notify whoever did not cause the change: only when it is now their move or
+   * the battle is over (see notice), unless the change brings its own text.
+   */
   private async changed(m: Match, before: Match["state"], actor: Side | null, text?: { title: string; body: string }) {
     await this.save(m);
     this.broadcast(m);
     const targets = ([0, 1] as Side[]).filter((s) => s !== actor && m.tokens[s]);
-    this.ctx.waitUntil(Promise.all(targets.map((s) => this.notify(m, s, text ?? notice(m, s, before)))));
+    this.ctx.waitUntil(
+      Promise.all(
+        targets.map((s) => {
+          const note = text ?? notice(m, s, before);
+          return note ? this.notify(m, s, note) : undefined;
+        }),
+      ),
+    );
   }
 
   async fetch(req: Request): Promise<Response> {

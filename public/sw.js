@@ -1,5 +1,5 @@
-// Mordaunted service worker: shows a notification when the opponent of an
-// online battle has moved while the app is closed, keeps the badge on the
+// Mordaunted service worker: shows a notification when it is the player's
+// move in an online battle while the app is closed, keeps the badge on the
 // app icon (the battles waiting for the player), and opens that battle when
 // the notification is tapped.
 
@@ -32,7 +32,7 @@ self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
 self.addEventListener("push", (event) => {
-  let msg = { title: "Mordaunted", body: "Your opponent has moved.", url: self.registration.scope + "play/", tag: "mordaunted" };
+  let msg = { title: "Mordaunted", body: "It is your move.", url: self.registration.scope + "play/", tag: "mordaunted" };
   try {
     msg = { ...msg, ...event.data.json() };
   } catch {
