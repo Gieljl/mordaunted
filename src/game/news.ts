@@ -19,6 +19,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-19c",
+    title: "Amon Sûl: no last round",
+    date: "19 December 2026",
+    items: [
+      "Amon Sûl – Weathertop has no round limit any more. The Shadow wins by taking one of the fort's three hexes; the Alliance wins only by pinning the Shadow, so that it has no infantry left on the board.",
+    ],
+  },
+  {
     id: "2026-12-19b",
     title: "Siege engines",
     date: "19 December 2026",
