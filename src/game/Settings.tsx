@@ -5,6 +5,7 @@
 import * as React from "react";
 import { ThemeChoice, setThemeChoice, useThemeChoice } from "./theme";
 import { SIDES } from "./engine/data";
+import { HISTORY_SHOWN } from "./news";
 import { AnalyseIcon, ChatIcon, FactionMark, LogIcon, PennantIcon } from "./Glyph";
 import { playSfx, setSoundSettings, unlockAudio, useSoundSettings } from "./audio";
 
@@ -166,7 +167,7 @@ export function SettingsPanel({
       {onNews && (
         <section>
           <h3>What's new</h3>
-          <p className="md-muted">The latest new battlefields, rules and features.</p>
+          <p className="md-muted">The last {HISTORY_SHOWN} updates: new battlefields, rules and features.</p>
           <button className="md-btn" onClick={onNews}>
             Show what's new
           </button>

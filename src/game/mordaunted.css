@@ -2025,10 +2025,50 @@
 }
 .md-news ul {
   margin: 0;
-  padding-left: 20px;
+  padding: 0;
+  list-style: none;
+}
+/* each line: its label in a column of its own, then the text */
+.md-news li {
+  display: grid;
+  grid-template-columns: 4.8em 1fr;
+  column-gap: 10px;
+  align-items: start;
 }
 .md-news li + li {
-  margin-top: 6px;
+  margin-top: 8px;
+}
+.md-news-tag {
+  justify-self: start;
+  padding: 0 6px;
+  border: 1.5px solid currentColor;
+  border-radius: 5px;
+  font: 400 15px/1.35 var(--display);
+  white-space: nowrap;
+}
+.md-news-new {
+  color: #45752a;
+}
+.md-news-improved {
+  color: #2f5f96;
+}
+.md-news-changed {
+  color: #7d4890;
+}
+.md-news-fixed {
+  color: #94590f;
+}
+:root[data-theme="dark"] .md-news-new {
+  color: #9cc77c;
+}
+:root[data-theme="dark"] .md-news-improved {
+  color: #8fb8ec;
+}
+:root[data-theme="dark"] .md-news-changed {
+  color: #cfa6e4;
+}
+:root[data-theme="dark"] .md-news-fixed {
+  color: #e2b06c;
 }
 
 /* clocks in the prompt bar */

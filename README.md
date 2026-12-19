@@ -78,4 +78,4 @@ Then start the app against it: `VITE_ONLINE_SERVER=http://127.0.0.1:8787 yarn de
 
 `.github/workflows/deploy.yml` runs the tests on pull requests. Every push to `main` builds the site and deploys it to GitHub Pages. The build takes its base path from the Pages settings, so a custom domain works without changes.
 
-For news worth telling players (a new battlefield, rules that change, a big new feature), add an entry at the top of `RELEASES` in `src/game/news.ts` before the push. Players who come back after the update see it once, in a "What's new" popup on the start screen; new players do not. An update without a new entry shows nothing. Settings → What's new shows the latest notes again.
+For news worth telling players (a new battlefield, rules that change, a big new feature), add an entry at the top of `RELEASES` in `src/game/news.ts` before the push. Players who come back after the update see it once, in a "What's new" popup on the start screen; new players do not. Give each line a tag (`new`, `improved`, `changed` or `fixed`), shown as a label before it. An update without a new entry shows nothing. Settings → What's new shows the last 10 releases again.

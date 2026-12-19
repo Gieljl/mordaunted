@@ -116,7 +116,7 @@ import { ChatPanel, chatName } from "./Chat";
 import { BackupScreen, BattleLinks, JoinBox, JoinScreen, Lobby, OnlineList, OnlineOptions, OnlineSettings, SeatScreen } from "./OnlineScreens";
 import { BookIcon, ButtonGuide, GearIcon, SettingsPanel, View } from "./Settings";
 import { Rules } from "./Rulebook";
-import { Release, latestReleases, markNewsSeen, newsOnOpening } from "./news";
+import { NEWS_TAG_NAME, Release, latestReleases, markNewsSeen, newsOnOpening } from "./news";
 import { useAudioUnlock, useBattleMusic, useEndSound, useEventSounds, useRoundCues } from "./battleSound";
 
 type Mode = "ai" | "hotseat" | "online";
@@ -1546,7 +1546,10 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               </h3>
               <ul>
                 {r.items.map((item, i) => (
-                  <li key={i}>{item}</li>
+                  <li key={i}>
+                    <span className={`md-news-tag md-news-${item.tag}`}>{NEWS_TAG_NAME[item.tag]}</span>
+                    <span>{item.text}</span>
+                  </li>
                 ))}
               </ul>
             </section>

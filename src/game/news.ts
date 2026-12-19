@@ -3,7 +3,7 @@
  * opens the game after an update sees, once, the releases they have not seen
  * yet. Add an entry only for news worth a popup (a new battlefield, rules that
  * change, a big new feature); fixes and small touches need none, and then the
- * update shows nothing.
+ * update shows nothing. A fix worth telling can go along in such an entry.
  *
  * Write the notes as they were true on the day: they are history, so they do
  * not follow later changes to the rules.
@@ -14,7 +14,21 @@ export interface Release {
   title: string;
   /** The date as shown. */
   date: string;
-  items: string[];
+  items: NewsItem[];
+}
+
+/**
+ * What a line of news is about, shown as a label before it: something new
+ * (a battlefield, a unit, a feature), something that works or reads better,
+ * a rule that works differently now, or a mistake put right.
+ */
+export type NewsTag = "new" | "improved" | "changed" | "fixed";
+
+export const NEWS_TAG_NAME: Record<NewsTag, string> = { new: "New", improved: "Improved", changed: "Changed", fixed: "Fixed" };
+
+export interface NewsItem {
+  tag: NewsTag;
+  text: string;
 }
 
 export const RELEASES: Release[] = [
@@ -23,8 +37,8 @@ export const RELEASES: Release[] = [
     title: "Amon Sûl: no last round",
     date: "19 December 2026",
     items: [
-      "Amon Sûl – Weathertop has no round limit any more. The Shadow wins by taking one of the fort's three hexes; the Alliance wins only by pinning the Shadow, so that it has no infantry left on the board.",
-      "The rulebook only speaks of rounds for battlefields that have a last round.",
+      { tag: "changed", text: "Amon Sûl – Weathertop has no round limit any more. The Shadow wins by taking one of the fort's three hexes; the Alliance wins only by pinning the Shadow, so that it has no infantry left on the board." },
+      { tag: "improved", text: "The rulebook only speaks of rounds for battlefields that have a last round." },
     ],
   },
   {
@@ -32,9 +46,9 @@ export const RELEASES: Release[] = [
     title: "Siege engines",
     date: "19 December 2026",
     items: [
-      "A new unit for both sides: the siege engine, the Alliance's Trebuchet and the Shadow's Catapult. Each side has 3 of its cards in the reserve, to bring in with Reinforce. It belongs to no company and returns at the hero's camp.",
-      "It does not attack a unit but a hex. Take Aim puts your target marker on a hex 3 or more hexes away, or moves it there. Hurl Stones (Hurl Fire for the Shadow) then attacks every unit on that hex, the enemy's first, then your own: one die at each, and distance adds nothing to their defence.",
-      "The marker stays for the next throw until the engine moves or leaves the board. Before you confirm, the action panel lists every unit that will be attacked, yours marked; the banner shows each roll with the unit it was for.",
+      { tag: "new", text: "A new unit for both sides: the siege engine, the Alliance's Trebuchet and the Shadow's Catapult. Each side has 3 of its cards in the reserve, to bring in with Reinforce. It belongs to no company and returns at the hero's camp." },
+      { tag: "new", text: "It does not attack a unit but a hex. Take Aim puts your target marker on a hex 3 or more hexes away, or moves it there. Hurl Stones (Hurl Fire for the Shadow) then attacks every unit on that hex, the enemy's first, then your own: one die at each, and distance adds nothing to their defence." },
+      { tag: "new", text: "The marker stays for the next throw until the engine moves or leaves the board. Before you confirm, the action panel lists every unit that will be attacked, yours marked; the banner shows each roll with the unit it was for." },
     ],
   },
   {
@@ -42,10 +56,10 @@ export const RELEASES: Release[] = [
     title: "Amon Sûl, and a camp for each company",
     date: "19 December 2026",
     items: [
-      "A new battlefield: Amon Sûl – Weathertop. The Shadow comes out of the west against the ruined fort on the hilltop, walled on its western side with a single gate below the summit, and dense forest right up to the wall. The Shadow wins by taking one of the fort's three hexes within 22 rounds; the Alliance holds out until dawn, or wins by pinning. Tell us how it plays with Send feedback.",
-      "Here the sides do not mirror each other: the Alliance defends from the east, the Shadow attacks from the west, each with a setup of its own, and only the Alliance starts with its banners raised.",
-      "A camp for each company: on Amon Sûl every company has a tent of its own, marked with its letter, and the hero has a mark of its own. A unit off the map returns only at its own camp.",
-      "New ground: the hill fort and the hilltop ruins. Both are hills: cover +3, but only +1 against an attacker on a hill. The fort's wall is part of its tile: it gives no cover of its own, and units cross it anywhere.",
+      { tag: "new", text: "A new battlefield: Amon Sûl – Weathertop. The Shadow comes out of the west against the ruined fort on the hilltop, walled on its western side with a single gate below the summit, and dense forest right up to the wall. The Shadow wins by taking one of the fort's three hexes within 22 rounds; the Alliance holds out until dawn, or wins by pinning. Tell us how it plays with Send feedback." },
+      { tag: "new", text: "Here the sides do not mirror each other: the Alliance defends from the east, the Shadow attacks from the west, each with a setup of its own, and only the Alliance starts with its banners raised." },
+      { tag: "new", text: "A camp for each company: on Amon Sûl every company has a tent of its own, marked with its letter, and the hero has a mark of its own. A unit off the map returns only at its own camp." },
+      { tag: "new", text: "New ground: the hill fort and the hilltop ruins. Both are hills: cover +3, but only +1 against an attacker on a hill. The fort's wall is part of its tile: it gives no cover of its own, and units cross it anywhere." },
     ],
   },
   {
@@ -53,8 +67,8 @@ export const RELEASES: Release[] = [
     title: "A number on the app icon",
     date: "18 December 2026",
     items: [
-      "The app icon shows how many online battles wait for you: for your move, or with a chat line you have not read. It goes down as you play.",
-      "On iPhone and iPad it needs the app on your Home Screen with notifications allowed, and Badges on under Settings → Notifications → Mordaunted.",
+      { tag: "new", text: "The app icon shows how many online battles wait for you: for your move, or with a chat line you have not read. It goes down as you play." },
+      { tag: "new", text: "On iPhone and iPad it needs the app on your Home Screen with notifications allowed, and Badges on under Settings → Notifications → Mordaunted." },
     ],
   },
   {
@@ -62,9 +76,9 @@ export const RELEASES: Release[] = [
     title: "Scouts: you choose the way",
     date: "18 December 2026",
     items: [
-      "A scouts' Dash of 2 hexes goes the way you choose: tap the hex they pass through, then the hex they stop on. The map shows the way, numbered, and the panel what it costs before you confirm.",
-      "Only the hexes the scouts enter become paths. Before, a Dash also marked the other hex between the two, and cost a Dread for it.",
-      "A hex that is already your path costs no Dread again: where two hexes lead on, going through your own path costs a Dread less, through new ground opens more of the map.",
+      { tag: "improved", text: "A scouts' Dash of 2 hexes goes the way you choose: tap the hex they pass through, then the hex they stop on. The map shows the way, numbered, and the panel what it costs before you confirm." },
+      { tag: "changed", text: "Only the hexes the scouts enter become paths. Before, a Dash also marked the other hex between the two, and cost a Dread for it." },
+      { tag: "changed", text: "A hex that is already your path costs no Dread again: where two hexes lead on, going through your own path costs a Dread less, through new ground opens more of the map." },
     ],
   },
   {
@@ -72,9 +86,9 @@ export const RELEASES: Release[] = [
     title: "A new computer opponent",
     date: "18 December 2026",
     items: [
-      "The computer opponent is new. It knows the goal: it goes for the objectives, weighs how many rounds a capture will take and the odds of every attack, and keeps its deck lean. It sees only what you would see in its place. The tutorial keeps the old one.",
-      "Choose its level when you start a skirmish: Recruit for your first battles, Veteran for a fair fight, Commander at full strength.",
-      "The end of a battle shows how long you played.",
+      { tag: "new", text: "The computer opponent is new. It knows the goal: it goes for the objectives, weighs how many rounds a capture will take and the odds of every attack, and keeps its deck lean. It sees only what you would see in its place. The tutorial keeps the old one." },
+      { tag: "new", text: "Choose its level when you start a skirmish: Recruit for your first battles, Veteran for a fair fight, Commander at full strength." },
+      { tag: "new", text: "The end of a battle shows how long you played." },
     ],
   },
   {
@@ -82,27 +96,29 @@ export const RELEASES: Release[] = [
     title: "Rules tightened",
     date: "17 December 2026",
     items: [
-      "Pinned at once: a side with no infantry left on the board loses straight away, in the middle of a round too. Both pinned: the most victory points win, on a tie the initiative.",
-      "No round limit any more; only Minas Tirith and Moria keep their 15 rounds.",
-      "Bid cards go straight to the discard pile, so a hit that round can take the card you bid.",
-      "Lead and Drive move a unit only onto your paths or a hex under your banner, scouts and the hero too, and a scout moved this way marks no new paths.",
-      "A unit whose last card falls back stays on the board with no cards, until a hit takes it off.",
-      "Enemies on your camp no longer keep your units from coming back there.",
+      { tag: "changed", text: "Pinned at once: a side with no infantry left on the board loses straight away, in the middle of a round too. Both pinned: the most victory points win, on a tie the initiative." },
+      { tag: "changed", text: "No round limit any more; only Minas Tirith and Moria keep their 15 rounds." },
+      { tag: "changed", text: "Bid cards go straight to the discard pile, so a hit that round can take the card you bid." },
+      { tag: "changed", text: "Lead and Drive move a unit only onto your paths or a hex under your banner, scouts and the hero too, and a scout moved this way marks no new paths." },
+      { tag: "changed", text: "A unit whose last card falls back stays on the board with no cards, until a hit takes it off." },
+      { tag: "changed", text: "Enemies on your camp no longer keep your units from coming back there." },
     ],
   },
   {
     id: "2026-12-17d",
     title: "Infantry roll 1 die",
     date: "17 December 2026",
-    items: ["Infantry now attack with 1 die instead of 2. Battles already under way use the new number too."],
+    items: [
+      { tag: "changed", text: "Infantry now attack with 1 die instead of 2. Battles already under way use the new number too." },
+    ],
   },
   {
     id: "2026-12-17c",
     title: "A new tutorial",
     date: "17 December 2026",
     items: [
-      "The tutorial is new: four rounds of The Battle for Bree that teach the main rules of the rulebook, from bidding for the initiative to banners, hill cover, attacks and Dread. Try it from the start screen: Play the tutorial again.",
-      "The coach points at tiles with a hex outline now, shows pictures of what it explains, and uses the game's own icons: the shield for armour, the banner for victory points, the die for a roll.",
+      { tag: "new", text: "The tutorial is new: four rounds of The Battle for Bree that teach the main rules of the rulebook, from bidding for the initiative to banners, hill cover, attacks and Dread. Try it from the start screen: Play the tutorial again." },
+      { tag: "improved", text: "The coach points at tiles with a hex outline now, shows pictures of what it explains, and uses the game's own icons: the shield for armour, the banner for victory points, the die for a roll." },
     ],
   },
   {
@@ -110,8 +126,8 @@ export const RELEASES: Release[] = [
     title: "Five new battlefields",
     date: "17 December 2026",
     items: [
-      "Five new battlefields in beta: Helmsdeep, Minas Tirith, Moria, Rivendell and Númenor. Tell us how they play with Send feedback.",
-      "On Minas Tirith and Moria the Alliance must take 2 victory points within 15 rounds, or the Shadow holds out and wins.",
+      { tag: "new", text: "Five new battlefields in beta: Helmsdeep, Minas Tirith, Moria, Rivendell and Númenor. Tell us how they play with Send feedback." },
+      { tag: "new", text: "On Minas Tirith and Moria the Alliance must take 2 victory points within 15 rounds, or the Shadow holds out and wins." },
     ],
   },
   {
@@ -119,7 +135,7 @@ export const RELEASES: Release[] = [
     title: "One deck for every battlefield",
     date: "17 December 2026",
     items: [
-      "Every battlefield now deals the deck of The Battle for Bree: you start with 9 cards, and the Marshal and Herald C wait in your reserve until you call them in. Battles are shorter and end with a winner more often. Battles already under way keep the cards they were dealt.",
+      { tag: "changed", text: "Every battlefield now deals the deck of The Battle for Bree: you start with 9 cards, and the Marshal and Herald C wait in your reserve until you call them in. Battles are shorter and end with a winner more often. Battles already under way keep the cards they were dealt." },
     ],
   },
   {
@@ -127,14 +143,16 @@ export const RELEASES: Release[] = [
     id: "2026-12-16d",
     title: "New armour",
     date: "16 December 2026",
-    items: ["New armour: infantry 4, archers 4, scouts 5, the hero 6. Battles already under way use the new numbers too."],
+    items: [
+      { tag: "changed", text: "New armour: infantry 4, archers 4, scouts 5, the hero 6. Battles already under way use the new numbers too." },
+    ],
   },
   {
     id: "2026-12-16b",
     title: "Dark mode",
     date: "16 December 2026",
     items: [
-      "The game can be dark now: open Settings and choose Appearance: Light, Dark, or Device to follow your phone. Dark is night-blue, with the map under a moonlit shade so the counters stand out.",
+      { tag: "new", text: "The game can be dark now: open Settings and choose Appearance: Light, Dark, or Device to follow your phone. Dark is night-blue, with the map under a moonlit shade so the counters stand out." },
     ],
   },
   {
@@ -142,11 +160,11 @@ export const RELEASES: Release[] = [
     title: "The Battle for Bree",
     date: "16 December 2026",
     items: [
-      "A new battlefield: The Battle for Bree. A town behind a wooden palisade between two forests. Each side starts with its own banners, worth 6 victory points; control 10 to win. The Shadow holds the initiative at the start, and both sides start with a smaller deck.",
-      "Every battlefield has its own mission now: the goal, the starting banners, who holds the initiative and the starting deck. See Battlefields in the rulebook.",
-      "New armour: infantry 4, archers 3, scouts and the hero 6. Battles already under way use the new numbers too.",
-      "Hills give cover +3, but only +1 against an attacker on a hill: that is the white shield. New ground: dense forest (+3), and villages, orchards, farms, grain fields and the town (+1).",
-      "Calmer maps, with softer streams and roads. The chance table in the rulebook now starts at 3+.",
+      { tag: "new", text: "A new battlefield: The Battle for Bree. A town behind a wooden palisade between two forests. Each side starts with its own banners, worth 6 victory points; control 10 to win. The Shadow holds the initiative at the start, and both sides start with a smaller deck." },
+      { tag: "new", text: "Every battlefield has its own mission now: the goal, the starting banners, who holds the initiative and the starting deck. See Battlefields in the rulebook." },
+      { tag: "changed", text: "New armour: infantry 4, archers 3, scouts and the hero 6. Battles already under way use the new numbers too." },
+      { tag: "changed", text: "Hills give cover +3, but only +1 against an attacker on a hill: that is the white shield. New ground: dense forest (+3), and villages, orchards, farms, grain fields and the town (+1)." },
+      { tag: "improved", text: "Calmer maps, with softer streams and roads. The chance table in the rulebook now starts at 3+." },
     ],
   },
 ];
@@ -166,8 +184,11 @@ export function unseenReleases(seen: string | null, returning: boolean, releases
   return (i === -1 ? releases.slice(0, 1) : releases.slice(0, i)).slice(0, MAX_SHOWN);
 }
 
+/** How many releases Settings → What's new shows, newest first. */
+export const HISTORY_SHOWN = 10;
+
 /** The latest releases, for reading them again. */
-export const latestReleases = () => RELEASES.slice(0, MAX_SHOWN);
+export const latestReleases = () => RELEASES.slice(0, HISTORY_SHOWN);
 
 const SEEN_KEY = "mordaunted:news-seen";
 
