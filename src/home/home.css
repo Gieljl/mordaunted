@@ -182,6 +182,17 @@ body {
   color: var(--faded);
   font-size: 15px;
 }
+.hm-about {
+  margin-top: 28px;
+}
+.hm-about h2 {
+  margin: 0;
+  font-size: 22px;
+}
+.hm-about a {
+  color: var(--rubric);
+  font-weight: 700;
+}
 @media (max-width: 620px) {
   .hm {
     padding-left: 40px;

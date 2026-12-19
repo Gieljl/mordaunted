@@ -117,6 +117,7 @@ import { BackupScreen, BattleLinks, JoinBox, JoinScreen, Lobby, OnlineList, Onli
 import { BookIcon, ButtonGuide, GearIcon, SettingsPanel, View } from "./Settings";
 import { Rules } from "./Rulebook";
 import { NEWS_TAG_NAME, Release, latestReleases, markNewsSeen, newsOnOpening } from "./news";
+import { About } from "./About";
 import { useAudioUnlock, useBattleMusic, useEndSound, useEventSounds, useRoundCues } from "./battleSound";
 
 type Mode = "ai" | "hotseat" | "online";
@@ -672,6 +673,7 @@ function Setup({
   tutorialDone,
   onRules,
   onSettings,
+  onAbout,
   onExit,
   current,
   onResume,
@@ -693,6 +695,8 @@ function Setup({
   tutorialDone: boolean;
   onRules: () => void;
   onSettings: () => void;
+  /** Where the game comes from, and whose it is not. */
+  onAbout: () => void;
   onExit: () => void;
   /** The unfinished skirmish (or tutorial) saved on this device, if any. */
   current: SavedSummary | null;
@@ -905,6 +909,11 @@ function Setup({
             <FeedbackIcon /> Feedback or found a bug?
           </button>
         </p>
+        <p className="md-center md-about-link">
+          <button className="md-feedback-link" onClick={onAbout}>
+            About Mordaunted
+          </button>
+        </p>
       </div>
       {feedback && (
         <Modal title="Send feedback" onClose={() => setFeedback(false)}>
@@ -952,7 +961,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   // What's new since this device last opened the game: shown once, on the start screen.
   const [news, setNews] = React.useState<Release[]>(() => newsOnOpening(OPENED_FOR_TUTORIAL || open.askTutorial));
   const [dialog, setDialog] = React.useState<
-    null | "rules" | "settings" | "guide" | "tutorial" | "news" | "new" | "init" | "resign" | "links" | "battles" | "feedback" | "open" | { pinned: Side }
+    null | "rules" | "settings" | "guide" | "tutorial" | "news" | "about" | "new" | "init" | "resign" | "links" | "battles" | "feedback" | "open" | { pinned: Side }
   >(open.askTutorial ? "tutorial" : news.length ? "news" : null);
   React.useEffect(() => {
     if (dialog === "news") markNewsSeen();
@@ -1519,6 +1528,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               setNews(latestReleases());
               setDialog("news");
             }}
+            onAbout={() => setDialog("about")}
             online={onlineAvailable ? <OnlineSettings name={name} setName={setName} onLink={openLinkHere} /> : undefined}
           />
         </Modal>
@@ -1560,6 +1570,16 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             </button>
             <button className="md-btn md-primary" onClick={() => setDialog(null)}>
               Got it
+            </button>
+          </div>
+        </Modal>
+      )}
+      {dialog === "about" && (
+        <Modal title="About Mordaunted" onClose={() => setDialog(null)}>
+          <About />
+          <div className="md-row">
+            <button className="md-btn md-primary" onClick={() => setDialog(null)}>
+              Close
             </button>
           </div>
         </Modal>
@@ -1686,6 +1706,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           onExit={onExit}
           onRules={() => setDialog("rules")}
           onSettings={() => setDialog("settings")}
+          onAbout={() => setDialog("about")}
           tutorialDone={tutorialDone}
           onTutorial={offerTutorial}
           onStart={({ scenario, mode: m, clock, side, level }) => {
@@ -2341,6 +2362,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <button onClick={() => setDialog("rules")}>Rulebook</button>
             <button onClick={() => setDialog("settings")}>Settings</button>
             <button onClick={() => setDialog("feedback")}>Send feedback</button>
+            <button onClick={() => setDialog("about")}>About Mordaunted</button>
             {net ? (
               <>
                 <button onClick={() => setDialog("battles")}>All battles{othersWaiting ? ` (${othersWaiting} waiting)` : ""}</button>
