@@ -4,8 +4,9 @@ name: Deploy the online server
 # main. Needs the repository secrets CLOUDFLARE_API_TOKEN and
 # CLOUDFLARE_ACCOUNT_ID; without them this workflow does nothing. When the
 # repository secrets VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY are set, they
-# are stored on the worker too (keys for push notifications), and so is
-# FEEDBACK_GITHUB_TOKEN (creates issues from the feedback button).
+# are stored on the worker too (keys for push notifications), and so are
+# FEEDBACK_GITHUB_TOKEN (creates issues from the feedback button) and
+# STATS_TOKEN (opens the /stats page).
 
 on:
   push:
@@ -33,6 +34,7 @@ jobs:
       VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
       VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
       FEEDBACK_GITHUB_TOKEN: ${{ secrets.FEEDBACK_GITHUB_TOKEN }}
+      STATS_TOKEN: ${{ secrets.STATS_TOKEN }}
     steps:
       - name: Checkout
         if: env.CLOUDFLARE_API_TOKEN != ''
@@ -55,11 +57,11 @@ jobs:
           yarn deploy
 
       - name: Store the secrets on the worker
-        if: env.CLOUDFLARE_API_TOKEN != '' && (env.VAPID_PRIVATE_KEY != '' || env.FEEDBACK_GITHUB_TOKEN != '')
+        if: env.CLOUDFLARE_API_TOKEN != '' && (env.VAPID_PRIVATE_KEY != '' || env.FEEDBACK_GITHUB_TOKEN != '' || env.STATS_TOKEN != '')
         working-directory: server
         run: |
           node -e '
-            const keys = ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "FEEDBACK_GITHUB_TOKEN"];
+            const keys = ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "FEEDBACK_GITHUB_TOKEN", "STATS_TOKEN"];
             const out = {};
             for (const k of keys) if (process.env[k]) out[k] = process.env[k].trim();
             console.log("Storing: " + Object.keys(out).join(", "));

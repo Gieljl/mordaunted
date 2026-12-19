@@ -15,6 +15,8 @@ Play it at **https://gieljl.github.io/mordaunted/**.
 | `src/game/news.ts` | What's new: release notes, shown once to returning players after an update |
 | `public/sw.js`, `public/manifest.webmanifest` | Service worker that shows notifications; web app manifest (Add to Home Screen) |
 | `server/` | Online server: a Cloudflare Worker with one Durable Object per match |
+| `stats/index.html`, `src/stats/` | The statistics page (`/stats/`), open only with the statistics token |
+| `src/game/battleStats.ts`, `server/src/stats.ts` | Statistics: offline battles reported by the app, online ones recorded by the server, and the summary |
 
 ```sh
 yarn install
@@ -60,7 +62,17 @@ Then start the app against it: `VITE_ONLINE_SERVER=http://127.0.0.1:8787 yarn de
 
 5. For the feedback button: create a fine-grained GitHub token with access to only this repository and the permission *Issues: Read and write*, and store it as the repository secret `FEEDBACK_GITHUB_TOKEN`. The deploy workflow puts it on the worker, which then turns feedback into issues (labelled `bug`, `enhancement` or `question`, at most 5 per player per hour). Without it the button opens GitHub's own new-issue form, filled in, which needs a GitHub account.
 
+6. For the statistics page: generate a token with `yarn --cwd server stats-token` and store it as the repository secret `STATS_TOKEN` (the deploy workflow puts it on the worker), and in your password manager. Then open `/stats/` on the site and enter it. See [Statistics](#statistics).
+
 `server/wrangler.toml` sets the allowed origins (`ALLOWED_ORIGINS`), the page notifications open (`PLAY_URL`) and the repository feedback goes to (`FEEDBACK_REPO`); change them when the site moves to another domain.
+
+## Statistics
+
+`/stats/` shows how many battles are played (online and offline), how many are finished, how long they last (rounds and time), how players do against each level of the computer, which side wins each battlefield, and battles per day. It is linked from nowhere and kept out of search engines, but the page itself is public like the rest of the site (and the code is on GitHub): what keeps the figures private is the token.
+
+- **Access**: `GET /stats` on the server answers only with `Authorization: Bearer <STATS_TOKEN>`. The token is a worker secret, never in the repository or the built site. Without it (or with one shorter than 32 characters) the statistics are closed to everyone. The page asks for the token and keeps it for the tab only, or on the device when *Remember* is ticked; *Sign out* forgets it. To shut out a device that had it, store a new token.
+- **What is recorded**: one row per battle in a Durable Object (SQLite): mode, clock or computer level, battlefield, when it began and ended, rounds, time and winner. No names, chat, tokens or addresses. The server records online battles itself (invite, start, end). The app reports offline battles (against the computer, pass and play, the tutorial) with `POST /stats/game` when one begins and when it ends; the battle's id comes from its seed and start time, so nothing is stored on the device for it. Anyone could send such a report, so the server checks every field and takes at most 60 an hour from one address (counted by a hash of it, in memory only, never stored).
+- Battles count from the first deploy with statistics; battles that ended before it are not in them. Time offline is time spent playing (a pause over 5 minutes counts as 5); online it runs from the accepted invite to the end.
 
 ## Deployment
 

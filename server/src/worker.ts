@@ -25,6 +25,10 @@
 //   POST /games/:id/mute             { muted } → view: no chat notifications from the opponent
 //   GET  /games/:id/ws?token=…       WebSocket: { type: "view", view } on every change;
 //                                    send { type: "visible", visible } when the app is shown or hidden
+//   POST /stats/game                 { id, mode, scenario, ageMs, ended, … } → 204: the app reports an
+//                                    offline battle (begun, or over) for the statistics
+//   GET  /stats                      → summary of all battles; needs "Authorization: Bearer <STATS_TOKEN>"
+//                                    (404 while no STATS_TOKEN of at least 32 characters is set)
 
 import { DurableObject } from "cloudflare:workers";
 import type { Side } from "../../src/game/engine/data";
@@ -58,10 +62,26 @@ import {
 } from "./match";
 import { PushMessage, Vapid, sendPush } from "./webpush";
 import { FEEDBACK_PER_HOUR, FeedbackInput, feedbackIssue } from "./feedback";
+import {
+  GameRecord,
+  MIN_TOKEN,
+  REPORTS_PER_HOUR,
+  SCHEMA_SQL,
+  StatsSummary,
+  UPSERT_SQL,
+  offlineRecord,
+  recordOfMatch,
+  statsAuthorized,
+  summarize,
+  valuesOf,
+} from "./stats";
 
 export interface Env {
   GAMES: DurableObjectNamespace<GameRoom>;
   LIMITS: DurableObjectNamespace<FeedbackLimiter>;
+  STATS: DurableObjectNamespace<Stats>;
+  /** Opens GET /stats (a secret, at least 32 characters). Unset: the statistics are closed to everyone. */
+  STATS_TOKEN?: string;
   /** GitHub token allowed to create issues in FEEDBACK_REPO (a secret). */
   FEEDBACK_GITHUB_TOKEN: string;
   /** "owner/repo" that feedback issues go to. */
@@ -90,6 +110,16 @@ const fail = (e: unknown) => {
   return json({ error: "Something went wrong on the server." }, 500);
 };
 
+/** A short hash of the sender's address: tells senders apart for a rate limit without keeping the address. */
+async function senderKey(req: Request, purpose: string): Promise<string> {
+  const ip = req.headers.get("CF-Connecting-IP") ?? "unknown";
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`mordaunted-${purpose}:${ip}`)));
+  return Array.from(hash.slice(0, 12), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** The one Durable Object that keeps the statistics. */
+const statsOf = (env: Env) => env.STATS.get(env.STATS.idFromName("all"));
+
 const bearer = (req: Request) => req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ?? null;
 
 async function body<T>(req: Request): Promise<T> {
@@ -107,9 +137,7 @@ async function feedback(req: Request, env: Env): Promise<Response> {
   if (!env.FEEDBACK_GITHUB_TOKEN || !env.FEEDBACK_REPO) return json({ error: "Feedback is not set up on the server." }, 503);
   const issue = feedbackIssue(await body<FeedbackInput>(req));
   // A few messages per sender per hour. The address is only hashed, never stored or sent on.
-  const ip = req.headers.get("CF-Connecting-IP") ?? "unknown";
-  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`mordaunted-feedback:${ip}`)));
-  const key = Array.from(hash.slice(0, 12), (b) => b.toString(16).padStart(2, "0")).join("");
+  const key = await senderKey(req, "feedback");
   const limit = await env.LIMITS.get(env.LIMITS.idFromName(key)).fetch("https://limit/");
   if (limit.status === 429) return json({ error: "Thanks! You have sent a lot of feedback this hour: please try again later." }, 429);
 
@@ -134,6 +162,27 @@ async function feedback(req: Request, env: Env): Promise<Response> {
   }
   const created = (await res.json()) as { number: number; html_url: string };
   return json({ number: created.number, url: created.html_url });
+}
+
+/** The app reports an offline battle: when it begins, and when it is over. */
+async function reportGame(req: Request, env: Env): Promise<Response> {
+  const record = offlineRecord(await body<unknown>(req), Date.now());
+  const ok = await statsOf(env).report(record, await senderKey(req, "stats"));
+  return ok ? new Response(null, { status: 204 }) : json({ error: "Too many reports: please try again later." }, 429);
+}
+
+/** The statistics, for whoever holds STATS_TOKEN. Nothing in them names a player. */
+async function stats(req: Request, env: Env): Promise<Response> {
+  if (!env.STATS_TOKEN || env.STATS_TOKEN.trim().length < MIN_TOKEN) return json({ error: "Not found." }, 404);
+  if (!(await statsAuthorized(req.headers.get("Authorization"), env.STATS_TOKEN))) {
+    return new Response(JSON.stringify({ error: "That is not the statistics token." }), {
+      status: 401,
+      headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+    });
+  }
+  return new Response(JSON.stringify(await statsOf(env).summary()), {
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" },
+  });
 }
 
 /** Ask each match a player is in for its summary, at most 50 at once. */
@@ -177,6 +226,8 @@ export default {
         return cors(req, env, json({ publicKey: env.VAPID_PUBLIC_KEY || null }));
       }
       if (parts.length === 1 && parts[0] === "feedback" && req.method === "POST") return cors(req, env, await feedback(req, env));
+      if (parts.length === 1 && parts[0] === "stats" && req.method === "GET") return cors(req, env, await stats(req, env));
+      if (parts.length === 2 && parts[0] === "stats" && parts[1] === "game" && req.method === "POST") return cors(req, env, await reportGame(req, env));
       if (parts[0] !== "games") return cors(req, env, json({ error: "Not found." }, 404));
       if (parts.length === 2 && parts[1] === "status" && req.method === "POST") {
         return cors(req, env, json({ games: await statuses(req, env) }));
@@ -220,6 +271,15 @@ export class GameRoom extends DurableObject<Env> {
     const { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT } = this.env;
     if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) return null;
     return { publicKey: VAPID_PUBLIC_KEY, privateKey: VAPID_PRIVATE_KEY, subject: VAPID_SUBJECT || "mailto:mordaunted@example.com" };
+  }
+
+  /** Record the match in the statistics, without holding anything up: a failure there never touches the game. */
+  private track(m: Match) {
+    try {
+      this.ctx.waitUntil(statsOf(this.env).record(recordOfMatch(m)).catch((e) => console.error("stats failed", e)));
+    } catch (e) {
+      console.error("stats failed", e);
+    }
   }
 
   /** Send both players their new view over their open connections. */
@@ -282,6 +342,8 @@ export class GameRoom extends DurableObject<Env> {
   private async changed(m: Match, before: Match["state"], actor: Side | null, text?: { title: string; body: string }) {
     await this.save(m);
     this.broadcast(m);
+    // The battle has just ended (a victory, a resignation or a clock that ran out).
+    if (m.result && before.phase !== "over") this.track(m);
     const targets = ([0, 1] as Side[]).filter((s) => s !== actor && m.tokens[s]);
     this.ctx.waitUntil(
       Promise.all(
@@ -317,6 +379,7 @@ export class GameRoom extends DurableObject<Env> {
           now,
         });
         await this.save(m);
+        this.track(m);
         return json({ id: m.id, token, side: hostSide, invite, view: viewOf(m, hostSide) });
       }
 
@@ -343,6 +406,7 @@ export class GameRoom extends DurableObject<Env> {
           });
           return json({ token, side, view: viewOf(m, side) });
         }
+        this.track(m);
         await this.changed(m, m.state, side, {
           title: `${m.names[side] ?? "Your opponent"} has joined`,
           body: `The battle begins: ${callOf(m, side)} accepted your invite. Place your bid.`,
@@ -480,5 +544,46 @@ export class FeedbackLimiter extends DurableObject<Env> {
 
   async alarm() {
     await this.ctx.storage.deleteAll();
+  }
+}
+
+// ------------------------------------------------------------------ statistics
+
+/**
+ * Keeps the statistics: one row per battle in SQLite (see stats.ts), with no
+ * player data in it. Matches add their own rows; the app reports offline
+ * battles, at most REPORTS_PER_HOUR per sender.
+ */
+export class Stats extends DurableObject<Env> {
+  /** Reports per sender in the current hour. Only in memory: forgotten when the object sleeps, which only loosens the limit. */
+  private reports = new Map<string, number>();
+  private hour = 0;
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    ctx.storage.sql.exec(SCHEMA_SQL);
+  }
+
+  record(r: GameRecord): void {
+    this.ctx.storage.sql.exec(UPSERT_SQL, ...valuesOf(r));
+  }
+
+  /** An offline battle reported by the app: false when the sender has sent too many this hour. */
+  report(r: GameRecord, sender: string): boolean {
+    const hour = Math.floor(Date.now() / (60 * 60 * 1000));
+    if (hour !== this.hour) {
+      this.hour = hour;
+      this.reports.clear();
+    }
+    const n = this.reports.get(sender) ?? 0;
+    if (n >= REPORTS_PER_HOUR) return false;
+    this.reports.set(sender, n + 1);
+    this.record(r);
+    return true;
+  }
+
+  summary(): StatsSummary {
+    const rows = this.ctx.storage.sql.exec<GameRecord>("SELECT * FROM games").toArray();
+    return summarize(rows, Date.now());
   }
 }

@@ -13,10 +13,11 @@ export default defineConfig({
   build: {
     outDir: "dist",
     rollupOptions: {
-      // Two pages: the homepage and the game.
+      // The homepage, the game, and the statistics (open only with the statistics token).
       input: {
         home: path.resolve(import.meta.dirname, "index.html"),
         play: path.resolve(import.meta.dirname, "play/index.html"),
+        stats: path.resolve(import.meta.dirname, "stats/index.html"),
       },
     },
   },
