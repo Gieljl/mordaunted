@@ -19,6 +19,27 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-19b",
+    title: "Siege engines",
+    date: "19 December 2026",
+    items: [
+      "A new unit for both sides: the siege engine, the Alliance's Trebuchet and the Shadow's Catapult. Each side has 3 of its cards in the reserve, to bring in with Reinforce. It belongs to no company and returns at the hero's camp.",
+      "It does not attack a unit but a hex. Take Aim puts your target marker on a hex 3 or more hexes away, or moves it there. Hurl Stones (Hurl Fire for the Shadow) then attacks every unit on that hex, the enemy's first, then your own: one die at each, and distance adds nothing to their defence.",
+      "The marker stays for the next throw until the engine moves or leaves the board. Before you confirm, the action panel lists every unit that will be attacked, yours marked; the banner shows each roll with the unit it was for.",
+    ],
+  },
+  {
+    id: "2026-12-19",
+    title: "Amon Sûl, and a camp for each company",
+    date: "19 December 2026",
+    items: [
+      "A new battlefield: Amon Sûl – Weathertop. The Shadow comes out of the west against the ruined fort on the hilltop, walled on its western side with a single gate below the summit, and dense forest right up to the wall. The Shadow wins by taking one of the fort's three hexes within 22 rounds; the Alliance holds out until dawn, or wins by pinning. Tell us how it plays with Send feedback.",
+      "Here the sides do not mirror each other: the Alliance defends from the east, the Shadow attacks from the west, each with a setup of its own, and only the Alliance starts with its banners raised.",
+      "A camp for each company: on Amon Sûl every company has a tent of its own, marked with its letter, and the hero has a mark of its own. A unit off the map returns only at its own camp.",
+      "New ground: the hill fort and the hilltop ruins. Both are hills: cover +3, but only +1 against an attacker on a hill. The fort's wall is part of its tile: it gives no cover of its own, and units cross it anywhere.",
+    ],
+  },
+  {
     id: "2026-12-18c",
     title: "A number on the app icon",
     date: "18 December 2026",

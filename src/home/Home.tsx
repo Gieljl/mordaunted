@@ -14,6 +14,7 @@ const ROLL: Array<{ type: CardType; look: UnitKind | "major" | "captain" | "adju
   { type: "pathA", look: "pathfinder", role: "Scouts" },
   { type: "heavyA", look: "heavy", role: "Bows" },
   { type: "marksman", look: "marksman", role: "Hero" },
+  { type: "mortar", look: "mortar", role: "Siege" },
   { type: "major", look: "major", role: "Ruler" },
   { type: "captain", look: "captain", role: "Captain" },
   { type: "adjutantA", look: "adjutant", role: "Orders" },

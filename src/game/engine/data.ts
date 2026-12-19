@@ -23,7 +23,7 @@ export const SQUADS: Squad[] = ["A", "B", "C"];
 /** Company colours: the disc behind the company letter on each token. */
 export const SQUAD_COLORS: Record<Squad, string> = { A: "#d9a93a", B: "#aab1b8", C: "#74a94f" };
 export const SQUAD_COLOR_NAMES: Record<Squad, string> = { A: "gold", B: "silver", C: "green" };
-export type UnitKind = "rifles" | "pathfinder" | "heavy" | "marksman";
+export type UnitKind = "rifles" | "pathfinder" | "heavy" | "marksman" | "mortar";
 
 export type UnitId =
   | "riflesA"
@@ -35,7 +35,8 @@ export type UnitId =
   | "heavyA"
   | "heavyB"
   | "heavyC"
-  | "marksman";
+  | "marksman"
+  | "mortar";
 export const UNIT_IDS: UnitId[] = [
   "riflesA",
   "riflesB",
@@ -47,6 +48,7 @@ export const UNIT_IDS: UnitId[] = [
   "heavyB",
   "heavyC",
   "marksman",
+  "mortar",
 ];
 
 export type CardType = UnitId | "major" | "captain" | "adjutantA" | "adjutantB" | "adjutantC" | "static";
@@ -73,7 +75,9 @@ export type ActionId =
   | "push"
   | "recover"
   | "hold"
-  | "fallback";
+  | "fallback"
+  | "aim"
+  | "blast";
 
 export interface ActionSpec {
   id: ActionId;
@@ -99,6 +103,9 @@ export interface CardDef {
   actions: ActionSpec[];
 }
 
+/** The fewest hexes from a siege engine to the hex it aims at (its own hex not counted). */
+export const AIM_RANGE = 3;
+
 /**
  * Neutral role names. The cards each side actually sees come from its theme
  * (see `cardDef`); these base definitions hold the rules both sides share.
@@ -108,9 +115,10 @@ export const KIND_NAME: Record<UnitKind, string> = {
   pathfinder: "Scouts",
   heavy: "Archers",
   marksman: "Hero",
+  mortar: "Siege engine",
 };
 
-const squadUnit = (kind: Exclude<UnitKind, "marksman">, squad: Squad): CardDef => {
+const squadUnit = (kind: Exclude<UnitKind, "marksman" | "mortar">, squad: Squad): CardDef => {
   const base = { name: `${KIND_NAME[kind]} ${squad}`, squad, kind, role: "unit" as const };
   switch (kind) {
     case "rifles":
@@ -220,6 +228,29 @@ export const CARDS: Record<CardType, CardDef> = {
       { id: "shoot", name: "Attack", dice: 3, text: "Attack any enemy unit with 3 d10." },
     ],
   },
+  mortar: {
+    type: "mortar",
+    name: "Siege engine",
+    short: "SE",
+    initiative: 4,
+    role: "unit",
+    kind: "mortar",
+    blurb: "A siege engine and its crew. Not part of a company. It does not attack a unit but a hex: first it aims, then it hurls at every unit there.",
+    actions: [
+      { id: "move", name: "Move", n: 1, text: "Move 1 hex along your paths. Your target marker leaves the map." },
+      {
+        id: "aim",
+        name: "Target",
+        text: `Put your target marker on a hex ${AIM_RANGE} or more hexes away (its own hex not counted). If it is on the map already, move it to another hex.`,
+      },
+      {
+        id: "blast",
+        name: "Blast",
+        dice: 1,
+        text: "Attack every unit on the hex with your target marker, your own included: the enemy's first, then yours, 1 d10 at each. Distance adds nothing to their defence. Only with your target marker on the map.",
+      },
+    ],
+  },
   static: {
     type: "static",
     name: "Dread",
@@ -234,6 +265,11 @@ export const CARDS: Record<CardType, CardDef> = {
 export const kindOf = (id: UnitId): UnitKind => CARDS[id].kind!;
 /** Card types belonging to a squad (its three units). */
 export const squadTypes = (squad: Squad): UnitId[] => UNIT_IDS.filter((id) => CARDS[id].squad === squad);
+
+/** Whose camp a unit returns to on a battlefield with a camp per company: its company's, or, for the hero and the siege engine, the hero's. */
+export type CampKey = Squad | "hero";
+export const CAMP_KEYS: CampKey[] = ["A", "B", "C", "hero"];
+export const campKey = (id: UnitId): CampKey => CARDS[id].squad ?? "hero";
 /** Units that may move where their side has no path yet. */
 export const movesFreely = (id: UnitId) => kindOf(id) === "pathfinder" || kindOf(id) === "marksman";
 
@@ -269,6 +305,11 @@ const THEMES: Record<Side, Record<Look, Flavour>> = {
       name: "Wizard",
       blurb: () => "A grey-cloaked wizard. Not part of a company. Walks where he will, without needing a path.",
       acts: { move: "Wander", shoot: "Lightning" },
+    },
+    mortar: {
+      name: "Trebuchet",
+      blurb: () => "A trebuchet of Gondor and its crew. Not part of a company. It does not attack a unit but a hex: first it takes aim, then it hurls stones at every unit there.",
+      acts: { move: "Reposition", aim: "Take Aim", blast: "Hurl Stones" },
     },
     major: {
       name: "King",
@@ -312,6 +353,11 @@ const THEMES: Record<Side, Record<Look, Flavour>> = {
       name: "Wraith",
       blurb: () => "A shadow in a black cloak. Not part of a company. Glides where it will, without needing a path.",
       acts: { move: "Glide", shoot: "Shriek" },
+    },
+    mortar: {
+      name: "Catapult",
+      blurb: () => "A catapult of Mordor and its orc crew. Not part of a company. It does not attack a unit but a hex: first it takes aim, then it hurls fire at every unit there.",
+      acts: { move: "Reposition", aim: "Take Aim", blast: "Hurl Fire" },
     },
     major: {
       name: "Dark Lord",
@@ -413,6 +459,7 @@ export const START_RESERVE: CardCounts = {
   heavyB: 3,
   heavyC: 3,
   marksman: 3,
+  mortar: 3,
   static: 8,
 };
 
@@ -420,7 +467,7 @@ export const HAND_SIZE = 4;
 /** Attacks roll ten-sided dice numbered 0 to 9. A 0 always hits. */
 export const DIE = 10;
 /** Base defence of each unit kind. */
-export const ARMOR_BY_KIND: Record<UnitKind, number> = { rifles: 4, pathfinder: 5, heavy: 4, marksman: 6 };
+export const ARMOR_BY_KIND: Record<UnitKind, number> = { rifles: 4, pathfinder: 5, heavy: 4, marksman: 6, mortar: 4 };
 export const ARMOR = Object.fromEntries(UNIT_IDS.map((id) => [id, ARMOR_BY_KIND[kindOf(id)]])) as Record<UnitId, number>;
 
 // ---------------------------------------------------------------- terrain
@@ -437,7 +484,9 @@ export type Terrain =
   | "orchard"
   | "farm"
   | "grain"
-  | "town";
+  | "town"
+  | "summit"
+  | "fort";
 
 export interface TerrainDef {
   name: string;
@@ -465,6 +514,8 @@ export const TERRAIN: Record<Terrain, TerrainDef> = {
   farm: { name: "Farm", cover: 1, passable: true, note: "A farmstead and its ploughed land. Cover +1." },
   grain: { name: "Grain fields", cover: 1, passable: true, note: "Tall grain around a barn. Cover +1." },
   town: { name: "Walled town", cover: 1, passable: true, note: "Inside the town's wooden palisade. Cover +1." },
+  summit: { name: "Hilltop ruins", cover: 3, hill: 1, passable: true, note: "The broken ring of an old watchtower. A hill: cover +3, but only +1 against an attacker on a hill." },
+  fort: { name: "Hill fort", cover: 3, hill: 1, passable: true, note: "Broken towers inside the old walls of a hilltop. A hill: cover +3, but only +1 against an attacker on a hill." },
 };
 
 /** Hill tiles: their cover drops when the attacker stands on a hill too. */
@@ -483,6 +534,8 @@ const TERRAIN_CHARS: Record<string, Terrain> = {
   m: "farm",
   g: "grain",
   t: "town",
+  s: "summit",
+  k: "fort",
 };
 
 /** How far a battlefield is along: played and balanced, or new and still being tested. */
@@ -509,6 +562,12 @@ export interface Scenario {
   starts: Record<UnitId, number>;
   /** Spawn hex for side 0, where reinforced units return to the board. Side 1 is mirrored. */
   spawn: number;
+  /**
+   * Side 0's camp for each company and for the hero (side 1 is mirrored):
+   * where that unit returns to the board. All of them are the spawn hex,
+   * except on a battlefield that gives the companies camps of their own.
+   */
+  camps: Record<CampKey, number>;
   /** The goal: control this many victory points and you win at once. */
   target: number;
   /**
@@ -536,9 +595,59 @@ export interface Scenario {
   pathsNote?: string;
   /** Roads: decoration only. Each is a line of points in map units (hex radius 40), drawn as a smooth curve. */
   roads: [x: number, y: number][][];
+  /**
+   * Side 1's own setup, on a battlefield where the sides do not mirror each
+   * other (one attacks from the west, say). Absent: side 1's setup is the
+   * mirror image of side 0's. Read either side's with setupOf.
+   */
+  side1?: SideSetup;
+  /** Where each side starts on the map, in words: "at the bottom" and "at the top" unless the battlefield says otherwise. */
+  fronts: [string, string];
+  /** Walls along the edges of hexes: part of the tile's look, they give no cover of their own. */
+  walls: Wall[];
+}
+
+/** One side's setup: where its units start, its camps, its starting paths and the objectives it holds. */
+export interface SideSetup {
+  /** Starting hex per unit; -1 for units that start off the board. */
+  starts: Record<UnitId, number>;
+  /** Spawn hex: the camp of every unit that has no camp of its own. */
+  spawn: number;
+  camps: Record<CampKey, number>;
+  /** Starting paths besides the start hexes and camps; null: every hex next to them. */
+  paths: number[] | null;
+  /** Objectives this side controls at the start. */
+  held: number[];
+}
+
+/** A hex's sides, clockwise from the right: east, south-east, south-west, west, north-west, north-east. */
+export type HexEdge = "e" | "se" | "sw" | "w" | "nw" | "ne";
+export const HEX_EDGES: HexEdge[] = ["e", "se", "sw", "w", "nw", "ne"];
+/** A wall along some edges of a hex, with a gate in one of them. */
+export interface Wall {
+  hex: number;
+  edges: HexEdge[];
+  gate?: HexEdge;
 }
 
 type Cell = [col: number, row: number];
+
+/** A side's setup: side 0's as the battlefield gives it, side 1's its own or else side 0's mirror image. */
+export function setupOf(sc: Scenario, side: Side): SideSetup {
+  if (side === 1 && sc.side1) return sc.side1;
+  const mine = (hex: number) => (side === 0 || hex < 0 ? hex : mirrorHex(sc, hex));
+  return {
+    starts: Object.fromEntries(UNIT_IDS.map((id) => [id, mine(sc.starts[id])])) as Record<UnitId, number>,
+    spawn: mine(sc.spawn),
+    camps: Object.fromEntries(CAMP_KEYS.map((key) => [key, mine(sc.camps[key])])) as Record<CampKey, number>,
+    paths: sc.paths ? sc.paths.map(mine) : null,
+    held: sc.held.map(mine),
+  };
+}
+
+/** Do the two sides mirror each other here, or does each have its own setup? */
+export const mirrored = (sc: Scenario) => !sc.side1;
+
 /**
  * Start cells: the infantry and scouts of companies A and B each share one
  * hex. Units with no card in the starting deck (company C, the archers and
@@ -571,6 +680,8 @@ function makeScenario(def: {
   held?: Cell[];
   starts: Partial<Record<UnitId, Cell>>;
   spawn: [col: number, row: number];
+  /** Camps of their own, per company or for the hero; the others use the spawn hex. */
+  camps?: Partial<Record<CampKey, Cell>>;
   target: number;
   targets?: [number | null, number | null];
   roundCap?: number;
@@ -582,6 +693,17 @@ function makeScenario(def: {
   pathsNote?: string;
   /** Road points as [col, row, dx, dy]: a cell's centre plus an offset in map units. */
   roads?: Array<Array<[col: number, row: number, dx?: number, dy?: number]>>;
+  /** Side 1's own setup where the sides do not mirror each other: starts, spawn, camps, paths and banners. */
+  side1?: {
+    starts: Partial<Record<UnitId, Cell>>;
+    spawn: Cell;
+    camps?: Partial<Record<CampKey, Cell>>;
+    paths?: Cell[];
+    held?: Cell[];
+  };
+  fronts?: [string, string];
+  /** Walls as [col, row, edges, gate]: the edges, space-separated ("nw w sw"), and the one with a gate. */
+  walls?: Array<[col: number, row: number, edges: string, gate?: HexEdge]>;
 }): Scenario {
   const rows = def.map.length;
   const cols = def.map[0].length;
@@ -589,11 +711,12 @@ function makeScenario(def: {
   const cell = ([c, r]: Cell) => r * cols + c;
   const objectives: Record<number, number> = {};
   for (const [c, r, v] of def.objectives) objectives[r * cols + c] = v;
-  const starts = {} as Record<UnitId, number>;
-  for (const id of UNIT_IDS) {
-    const start = def.starts[id];
-    starts[id] = start ? cell(start) : -1;
-  }
+  const startsOf = (given: Partial<Record<UnitId, Cell>>) =>
+    Object.fromEntries(UNIT_IDS.map((id) => [id, given[id] ? cell(given[id]!) : -1])) as Record<UnitId, number>;
+  const campsOf = (given: Partial<Record<CampKey, Cell>> | undefined, spawn: Cell) =>
+    Object.fromEntries(CAMP_KEYS.map((key) => [key, cell(given?.[key] ?? spawn)])) as Record<CampKey, number>;
+  const starts = startsOf(def.starts);
+  const side1 = def.side1;
   return {
     id: def.id,
     status: def.status ?? "beta",
@@ -606,6 +729,7 @@ function makeScenario(def: {
     held: (def.held ?? []).map(cell),
     starts,
     spawn: cell(def.spawn),
+    camps: campsOf(def.camps, def.spawn),
     target: def.target,
     targets: def.targets,
     roundCap: def.roundCap,
@@ -616,6 +740,17 @@ function makeScenario(def: {
     paths: def.paths ? def.paths.map(cell) : null,
     pathsNote: def.pathsNote,
     roads: (def.roads ?? []).map((road) => road.map(([c, r, dx, dy]) => at(c, r, dx, dy))),
+    side1: side1
+      ? {
+          starts: startsOf(side1.starts),
+          spawn: cell(side1.spawn),
+          camps: campsOf(side1.camps, side1.spawn),
+          paths: side1.paths ? side1.paths.map(cell) : null,
+          held: (side1.held ?? []).map(cell),
+        }
+      : undefined,
+    fronts: def.fronts ?? ["at the bottom", "at the top"],
+    walls: (def.walls ?? []).map(([c, r, edges, gate]) => ({ hex: cell([c, r]), edges: edges.split(" ") as HexEdge[], gate })),
   };
 }
 
@@ -722,13 +857,103 @@ export const SCENARIOS: Scenario[] = [
     ],
   }),
   ...EXTRA_BATTLEFIELDS.map(({ companies, ...def }) => makeScenario({ ...def, starts: squadStarts(...companies) })),
+  makeScenario({
+    id: "amonsul",
+    status: "tested",
+    name: "Amon Sûl – Weathertop",
+    blurb: "The Shadow comes out of the west against Weathertop. On the hilltop the Alliance must hold the ruined fort of Amon Sûl until dawn: walled on its western side, with a single gate below the summit and its broken watchtower. Each company has a camp of its own.",
+    // The sides do not mirror each other: the Shadow musters in the woods to
+    // the west, the Alliance holds the fort on the hilltop to the east. Dense
+    // forest lies between, right up to the wall on all three tiles in front
+    // of the fort, and fallen stones of the outer works north and south.
+    map: [
+      "wwu ",
+      "wfk ",
+      "uffs",
+      "wfk ",
+      "wwu ",
+    ],
+    // The north tower, the summit and the south tower, 1 each.
+    objectives: [
+      [2, 1, 1],
+      [3, 2, 1],
+      [2, 3, 1],
+    ],
+    // The Alliance (side 0) holds all three, a company on each, with its camp there; the hero camps on the summit.
+    held: [
+      [2, 1],
+      [3, 2],
+      [2, 3],
+    ],
+    starts: { riflesA: [2, 1], riflesB: [3, 2], riflesC: [2, 3] },
+    spawn: [3, 2],
+    camps: { A: [2, 1], B: [3, 2], C: [2, 3] },
+    paths: [
+      [2, 0],
+      [2, 2],
+      [2, 4],
+    ],
+    pathsNote: "the hexes the map marks with your path",
+    side1: {
+      starts: { riflesA: [0, 0], riflesB: [0, 2], riflesC: [0, 4] },
+      spawn: [0, 2],
+      camps: { A: [0, 0], B: [0, 2], C: [0, 4] },
+      paths: [
+        [1, 0],
+        [0, 1],
+        [0, 3],
+        [1, 4],
+      ],
+    },
+    fronts: ["on the right, in the east", "on the left, in the west"],
+    target: 1,
+    // The Shadow wins by taking one of the three before dawn; if it has not
+    // after 22 rounds, the Alliance has held out. Without a last round the
+    // attack wins about two games in three; with 22 the two sides win about
+    // as often.
+    targets: [null, 1],
+    roundCap: 22,
+    capWinner: 0,
+    initiative: 1,
+    // Three companies on the map from the start, each with one infantry card; scouts, archers and the hero wait in the reserve.
+    deck: { major: 1, adjutantA: 1, adjutantB: 1, adjutantC: 1, riflesA: 1, riflesB: 1, riflesC: 1, static: 2 },
+    reserve: { captain: 1, riflesA: 4, riflesB: 4, riflesC: 4, pathA: 3, pathB: 3, pathC: 3, heavyA: 3, heavyB: 3, heavyC: 3, marksman: 3, mortar: 3, static: 8 },
+    // The fort's wall runs along its western side, with one gate: below the summit, between the two towers.
+    walls: [
+      [2, 1, "nw w sw"],
+      [3, 2, "w", "w"],
+      [2, 3, "nw w sw"],
+    ],
+    // Three tracks from the woods in the west, meeting in the forest before the gate.
+    roads: [
+      [[0, 0, 8, 14], [0, 1, 4, 2], [1, 1, -12, 8], [1, 1, 12, 18], [2, 2, -6, -8], [2, 2, 10, 3]],
+      [[0, 2, -34, 6], [0, 2, 6, 8], [1, 2, -12, 12], [1, 2, 18, 8], [2, 2, -4, 6], [2, 2, 22, 2], [3, 2, -30, 2]],
+      [[0, 4, 8, -14], [0, 3, 4, -2], [1, 3, -12, -8], [1, 3, 12, -18], [2, 2, -6, 20], [2, 2, 10, 3]],
+    ],
+  }),
 ];
 
 /** All victory points on the map: the pennant values of every objective added up. */
 export const totalVp = (sc: Scenario) => Object.values(sc.objectives).reduce((a, b) => a + b, 0);
 
-/** Victory points each side controls at the start of a battle on this map. */
-export const startVp = (sc: Scenario) => sc.held.reduce((sum, hex) => sum + sc.objectives[hex], 0);
+/** Does each company have a camp of its own here (and the hero one too), or do all units share one camp? */
+export const ownCamps = (sc: Scenario) => ([0, 1] as Side[]).some((side) => new Set(Object.values(setupOf(sc, side).camps)).size > 1);
+
+/** A side's camps, each hex once, with what returns there. */
+export function campSites(sc: Scenario, side: Side = 0): { hex: number; keys: CampKey[] }[] {
+  const out: { hex: number; keys: CampKey[] }[] = [];
+  const camps = setupOf(sc, side).camps;
+  for (const key of CAMP_KEYS) {
+    const hex = camps[key];
+    const site = out.find((c) => c.hex === hex);
+    if (site) site.keys.push(key);
+    else out.push({ hex, keys: [key] });
+  }
+  return out;
+}
+
+/** Victory points a side controls at the start of a battle on this map. */
+export const startVp = (sc: Scenario, side: Side = 0) => setupOf(sc, side).held.reduce((sum, hex) => sum + sc.objectives[hex], 0);
 
 /** Dread cards per side in all on a map: in the starting deck plus the supply. */
 export const staticTotal = (sc: Scenario) => (sc.deck.static ?? 0) + (sc.reserve.static ?? 0);
@@ -809,7 +1034,7 @@ export function goalsText(sc: Scenario): string | null {
   const parts: string[] = [];
   for (const side of [0, 1] as Side[]) {
     const goal = sc.targets[side];
-    if (goal !== null) parts.push(`The ${SIDES[side].name} wins by controlling ${goal} victory points within ${sc.roundCap} rounds`);
+    if (goal !== null) parts.push(`The ${SIDES[side].name} wins by controlling ${goal} victory point${goal === 1 ? "" : "s"} within ${sc.roundCap} rounds`);
   }
   const holder = sc.capWinner;
   return (
@@ -822,11 +1047,20 @@ export function goalsText(sc: Scenario): string | null {
 
 /** The battlefield's mission in a sentence: the goal, the points each side starts with, and who holds the initiative. */
 export function missionText(sc: Scenario): string {
-  const start = startVp(sc);
   const goals = goalsText(sc);
-  return (
-    (goals ?? `Control ${sc.target} victory points to win`) +
-    (start ? `${goals ? " Each" : "; each"} side starts with ${start} on its own banners.` : goals ? "" : ".") +
-    (sc.initiative !== undefined ? ` The ${SIDES[sc.initiative].name} holds the initiative at the start.` : "")
-  );
+  const banners = startBannersText(sc);
+  let text = goals ?? `Control ${sc.target} victory points to win`;
+  if (banners) text += goals ? ` ${banners[0].toUpperCase()}${banners.slice(1)}.` : `; ${banners}.`;
+  else if (!goals) text += ".";
+  return text + (sc.initiative !== undefined ? ` The ${SIDES[sc.initiative].name} holds the initiative at the start.` : "");
+}
+
+/** The victory points the sides start with, in words ("each side starts with 6 on its own banners"); empty when none. */
+export function startBannersText(sc: Scenario): string {
+  const [a, b] = [startVp(sc, 0), startVp(sc, 1)];
+  if (a === b) return a ? `each side starts with ${a} on its own banners` : "";
+  return ([0, 1] as Side[])
+    .filter((side) => startVp(sc, side) > 0)
+    .map((side) => `the ${SIDES[side].name} starts with ${startVp(sc, side)} on its banners`)
+    .join(" and ");
 }

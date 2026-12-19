@@ -1,8 +1,8 @@
 import * as React from "react";
-import { ARMOR, CARDS, SIDES, SQUAD_COLORS, Scenario, Side, TERRAIN, Terrain, UnitId, cardDef, colOf, mirrorHex, neighbors, rowOf } from "./engine/data";
-import { GameState, Unit, strength } from "./engine/engine";
-import { CampMark, GlyphShape, PathMark, VELLUM } from "./Glyph";
-import { COVER_Y, HILL_SHIELDS, HexLayout, PENNANT_Y, layoutHex } from "./hexLayout";
+import { ARMOR, CARDS, CampKey, HEX_EDGES, HexEdge, SIDES, SQUAD_COLORS, Scenario, Side, TERRAIN, Terrain, UnitId, actName, campSites, cardDef, colOf, neighbors, ownCamps, rowOf, setupOf } from "./engine/data";
+import { GameState, Unit, aimOf, strength } from "./engine/engine";
+import { AimMark, CampMark, GlyphShape, PathMark, VELLUM } from "./Glyph";
+import { COVER_Y, HILL_SHIELDS, HexLayout, PENNANT_Y, WALL_RADIUS, layoutHex } from "./hexLayout";
 
 const S = 40;
 const HEX_W = Math.sqrt(3) * S;
@@ -151,6 +151,139 @@ const FOREST: [x: number, y: number, s: number, pine: boolean][] = [
   [8, 11, 1.05, false],
 ];
 
+/** A bald hilltop, its slopes hatched: under the hilltop ruins and the hill fort. */
+function HillDome() {
+  return (
+    <>
+      <path d="M-33 14C-27 -8 -14 -15 0 -15C14 -15 27 -8 33 14Z" fill="#a98a55" />
+      <g stroke="#5e4626" strokeWidth="1.2" fill="none" strokeLinecap="round" strokeOpacity="0.7">
+        <path d="M-33 14C-27 -8 -14 -15 0 -15C14 -15 27 -8 33 14" />
+        <path d="M21 3l3 6M25 6.5l2.5 5M-23 4l2.5 5M-27.5 9l2 3.5" />
+      </g>
+    </>
+  );
+}
+
+/**
+ * A stone wall along some edges of a hex, just inside the tile: blocks in
+ * the stone, a round tower at each corner and the ends, and a gate between
+ * two square towers.
+ */
+/** Just inside the tile (TILE - 4.6): the layout keeps markers clear of it. */
+const WALL_R = WALL_RADIUS;
+function HexWall({ x, y, edges, gate }: { x: number; y: number; edges: HexEdge[]; gate?: HexEdge }) {
+  // Vertex k lies at 30 + 60k degrees (k = 0 lower right, clockwise); edge k runs from vertex k - 1 to vertex k.
+  const vertex = (k: number): Pt => {
+    const a = ((30 + 60 * (((k % 6) + 6) % 6)) * Math.PI) / 180;
+    return { x: x + WALL_R * Math.cos(a), y: y + WALL_R * Math.sin(a) };
+  };
+  const lerp = (p: Pt, q: Pt, t: number): Pt => ({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t });
+  // Runs of neighbouring edges, each as a line of points, split at the gate.
+  const idx = edges.map((e) => HEX_EDGES.indexOf(e)).sort((a, b) => a - b);
+  const runs: number[][] = [];
+  for (const k of idx) {
+    const last = runs[runs.length - 1];
+    if (last && last[last.length - 1] === k - 1) last.push(k);
+    else runs.push([k]);
+  }
+  if (runs.length > 1 && runs[0][0] === 0 && runs[runs.length - 1][runs[runs.length - 1].length - 1] === 5) runs[0] = [...runs.pop()!, ...runs[0]];
+  const lines: Pt[][] = [];
+  const corners: Pt[] = [];
+  const gates: { a: Pt; b: Pt }[] = [];
+  const GAP = 0.17;
+  for (const run of runs) {
+    let line: Pt[] = [vertex(run[0] - 1)];
+    run.forEach((k, i) => {
+      const p = vertex(k - 1);
+      const q = vertex(k);
+      if (HEX_EDGES[k] === gate) {
+        const a = lerp(p, q, 0.5 - GAP);
+        const b = lerp(p, q, 0.5 + GAP);
+        line.push(a);
+        lines.push(line);
+        gates.push({ a, b });
+        line = [b];
+      }
+      line.push(q);
+      if (i < run.length - 1) corners.push(q);
+    });
+    lines.push(line);
+    corners.push(vertex(run[0] - 1), vertex(run[run.length - 1]));
+  }
+  const d = lines.map((l) => `M${l.map(fmt).join("L")}`).join("");
+  const angle = (a: Pt, b: Pt) => (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+  return (
+    <g pointerEvents="none">
+      <path d={d} fill="none" stroke="#3f3a30" strokeWidth="6.6" strokeLinejoin="round" />
+      <path d={d} fill="none" stroke="#b6ad95" strokeWidth="4.8" strokeLinejoin="round" />
+      <path d={d} fill="none" stroke="#857c68" strokeWidth="4.8" strokeDasharray="0.7 3.3" />
+      {corners.map((c, i) => (
+        <g key={i}>
+          <circle cx={c.x} cy={c.y} r="4.4" fill="#a9a08a" stroke="#3f3a30" strokeWidth="0.9" />
+          <circle cx={c.x} cy={c.y} r="2.3" fill="#857c68" />
+        </g>
+      ))}
+      {gates.map(({ a, b }, i) => (
+        <g key={i}>
+          {[a, b].map((p, j) => (
+            <rect key={j} x={p.x - 3.4} y={p.y - 3.4} width="6.8" height="6.8" rx="0.8" fill="#a9a08a" stroke="#3f3a30" strokeWidth="0.9" transform={`rotate(${angle(a, b).toFixed(1)} ${p.x.toFixed(1)} ${p.y.toFixed(1)})`} />
+          ))}
+        </g>
+      ))}
+    </g>
+  );
+}
+
+/** The broken ring of Amon Sûl's watchtower, centred on its floor: wall stretches with breaches between them, and the stump of the tower. */
+const RING = { cx: 0, cy: -3, rx: 20, ry: 7.8 };
+/** One stretch of the ring wall from angle a0 to a1 (degrees, 0 at the right, 90 at the front), its top broken to heights h. */
+function ringWall(a0: number, a1: number, h: number[]): string {
+  const n = h.length - 1;
+  const pt = (i: number, up: number) => {
+    const a = ((a0 + ((a1 - a0) * i) / n) * Math.PI) / 180;
+    return `${(RING.cx + RING.rx * Math.cos(a)).toFixed(1)} ${(RING.cy + RING.ry * Math.sin(a) - up).toFixed(1)}`;
+  };
+  const base = h.map((_, i) => pt(i, 0));
+  const top = h.map((up, i) => pt(i, up)).reverse();
+  return `M${[...base, ...top].join("L")}Z`;
+}
+/** Behind the floor: the far side of the ring, its inner face in shadow. In front: the near side, lit. */
+const RING_BACK: [number, number, number[]][] = [
+  [196, 236, [4, 5.5, 5, 3.5]],
+  [250, 292, [4.5, 6, 5.5, 6.5, 4]],
+];
+const RING_FRONT: [number, number, number[]][] = [
+  [12, 60, [3, 4.5, 5, 4, 4.5]],
+  [76, 124, [3.5, 5.5, 5, 6, 3.5]],
+  [140, 172, [4.5, 4, 2.5]],
+];
+function RingRuin() {
+  // The stump of the tower on the far side, at the right of the pennant.
+  const tx = RING.cx + RING.rx * Math.cos((304 * Math.PI) / 180);
+  const ty = RING.cy + RING.ry * Math.sin((304 * Math.PI) / 180);
+  return (
+    <g stroke="#3f3a30" strokeWidth="0.9" strokeLinejoin="round">
+      <ellipse cx={RING.cx} cy={RING.cy} rx={RING.rx} ry={RING.ry} fill="#96794a" stroke="none" />
+      {RING_BACK.map(([a0, a1, h], i) => (
+        <path key={i} d={ringWall(a0, a1, h)} fill="#857c68" />
+      ))}
+      <path
+        d={`M${(tx - 3.6).toFixed(1)} ${(ty + 1).toFixed(1)}V${(ty - 14).toFixed(1)}l1.6 -1.8 1.4 1.4 1.8 -2.6 1.6 2 0.8 -0.8V${(ty - 2).toFixed(1)}L${(tx + 3.6).toFixed(1)} ${(ty + 1.6).toFixed(1)}Z`}
+        fill="#a9a08a"
+      />
+      <path d={`M${(tx - 3.6).toFixed(1)} ${(ty - 5).toFixed(1)}h7.2M${(tx - 3.6).toFixed(1)} ${(ty - 9.5).toFixed(1)}h7.2`} fill="none" strokeOpacity="0.45" />
+      <path d={`M${(tx + 1).toFixed(1)} ${(ty - 9.5).toFixed(1)}v4.5M${(tx - 1.4).toFixed(1)} ${(ty - 5).toFixed(1)}v5`} fill="none" strokeOpacity="0.45" />
+      {RING_FRONT.map(([a0, a1, h], i) => (
+        <path key={i} d={ringWall(a0, a1, h)} fill="#aaa18a" />
+      ))}
+      {/* Fallen stones in the breaches. */}
+      <rect x="-24" y="4" width="4.5" height="2.8" rx="1" fill="#8d8572" transform="rotate(-14 -21.7 5.4)" />
+      <rect x="18" y="0" width="3.8" height="2.6" rx="1" fill="#8d8572" transform="rotate(18 19.9 1.3)" />
+      <ellipse cx="5" cy="10.5" rx="2.6" ry="1.4" fill="#7f7764" />
+    </g>
+  );
+}
+
 function TerrainArt({ terrain, x, y }: { terrain: string; x: number; y: number }) {
   switch (terrain) {
     case "forest":
@@ -232,6 +365,32 @@ function TerrainArt({ terrain, x, y }: { terrain: string; x: number; y: number }
             <path d={`M${x - 8} ${y + 8}Q${x + 12} ${y - 24} ${x + 31} ${y + 8}`} />
             <path d={`M${x + 16} ${y - 5}l3 6M${x + 20} ${y - 3}l3 6M${x + 24} ${y}l2.5 5M${x - 10} ${y - 2}l3 5M${x - 6} ${y + 1}l2.5 4`} />
           </g>
+        </g>
+      );
+    case "summit":
+      // A bald hilltop crowned by the broken ring of an old watchtower.
+      return (
+        <g pointerEvents="none" transform={`translate(${x} ${y})`}>
+          <HillDome />
+          <RingRuin />
+        </g>
+      );
+    case "fort":
+      // A hilltop inside old walls: the stump of a square tower and the broken walls of a hall.
+      return (
+        <g pointerEvents="none" transform={`translate(${x} ${y})`}>
+          <HillDome />
+          <g stroke="#3f3a30" strokeWidth="0.9" strokeLinejoin="round">
+            <path d="M-17 4V-5.5l4.5 -4.5 4.5 4.5V4Z" fill="#aaa18a" />
+            <path d="M-8 4V-4.5h5.5l1.5 -2.5 2 2.5h2V4Z" fill="#9b927d" />
+            <path d="M-14.2 4V0.5a1.7 1.7 0 0 1 3.4 0V4Z" fill="#5a4a36" />
+            <path d="M14 -2V-17.5l3.5 -1.5V-3.5Z" fill="#857c68" />
+            <path d="M6 -2V-18l1.8 -2 1.6 1.6 2 -2.4 2.6 2.6V-2Z" fill="#a9a08a" />
+            <path d="M6 -13h8M6 -7.5h8" fill="none" strokeOpacity="0.45" />
+            <rect x="8.6" y="-12" width="2.6" height="3.2" rx="1.2" fill="#5a4a36" strokeWidth="0.6" />
+          </g>
+          <rect x="1" y="5" width="4.5" height="2.8" rx="1" fill="#8d8572" stroke="#3f3a30" strokeWidth="0.8" transform="rotate(-12 3.2 6.4)" />
+          <ellipse cx="18" cy="5" rx="2.6" ry="1.4" fill="#7f7764" />
         </g>
       );
     case "ruins":
@@ -823,6 +982,9 @@ const Board = React.memo(function Board({ sc }: { sc: Scenario }) {
         {townGroups(sc).map((group) => (
           <TownArt key={group[0]} centres={group.map((hex) => hexCenter(sc, hex))} />
         ))}
+        {sc.walls.map((w) => (
+          <HexWall key={w.hex} {...hexCenter(sc, w.hex)} edges={w.edges} gate={w.gate} />
+        ))}
         {hexes.map(({ terrain, hex, x, y }) => (
           <TileShield key={hex} terrain={terrain} x={x} y={y} />
         ))}
@@ -913,25 +1075,56 @@ const Route = React.memo(function Route({ sc, route, part }: { sc: Scenario; rou
 });
 
 /** Camps and path marks, each in a free spot of its tile. */
-const Markers = React.memo(function Markers({ sc, layouts, paths }: { sc: Scenario; layouts: Map<number, HexLayout>; paths: GameState["paths"] }) {
-  const spawns: Array<[number, Side]> = [
-    [sc.spawn, 0],
-    [mirrorHex(sc, sc.spawn), 1],
-  ];
+/**
+ * The camp marks per hex, for both sides: one plain tent per side where all
+ * units share a camp; where each company has its own, a tent per company with
+ * its letter, and the hero's mark.
+ */
+function campMarks(sc: Scenario): Map<number, { side: Side; key?: CampKey }[]> {
+  const out = new Map<number, { side: Side; key?: CampKey }[]>();
+  const own = ownCamps(sc);
+  for (const side of [0, 1] as Side[])
+    for (const { hex, keys } of own ? campSites(sc, side) : [{ hex: setupOf(sc, side).spawn, keys: [] as CampKey[] }]) {
+      const marks = own ? keys.map((key) => ({ side, key })) : [{ side }];
+      out.set(hex, [...(out.get(hex) ?? []), ...marks]);
+    }
+  return out;
+}
+
+/** A camp's tooltip: what returns there. */
+function campTitle(side: Side, key: CampKey | undefined): string {
+  if (!key) return `${SIDES[side].name} camp: reinforced units return here`;
+  if (key === "hero") return `${SIDES[side].name} camp of the ${cardDef("marksman", side).name} and the ${cardDef("mortar", side).name}: they return here`;
+  return `${SIDES[side].name} camp of company ${key}: its units return here`;
+}
+
+const Markers = React.memo(function Markers({ sc, layouts, paths, aims }: { sc: Scenario; layouts: Map<number, HexLayout>; paths: GameState["paths"]; aims: [number, number] }) {
+  const camps = campMarks(sc);
   return (
     <g pointerEvents="none">
       {[...layouts].map(([hex, l]) => {
         const { x, y } = hexCenter(sc, hex);
-        const campSide = spawns.find(([h]) => h === hex)?.[1];
         const here = ([0, 1] as Side[]).filter((side) => paths[side].includes(hex));
-        if (!(l.camp && campSide !== undefined) && !here.length) return null;
+        const marks = camps.get(hex) ?? [];
+        const aimed = ([0, 1] as Side[]).filter((side) => aims[side] === hex);
+        if (!marks.length && !here.length && !aimed.length) return null;
         return (
           <g key={`mk-${hex}`}>
-            {l.camp && campSide !== undefined && (
-              <g transform={`translate(${(x + l.camp.x).toFixed(1)} ${(y + l.camp.y).toFixed(1)}) scale(${(0.8 * l.camp.s).toFixed(2)})`}>
-                <title>{`${SIDES[campSide].name} camp: reinforced units return here`}</title>
-                <CampMark side={campSide} />
-              </g>
+            {aimed.map((side, i) =>
+              l.aims[i] ? (
+                <g key={`aim-${side}`} className="md-aim" transform={`translate(${(x + l.aims[i].x).toFixed(1)} ${(y + l.aims[i].y).toFixed(1)}) scale(${(0.9 * l.aims[i].s).toFixed(2)})`}>
+                  <title>{`${SIDES[side].name} target marker: their ${cardDef("mortar", side).name}'s ${actName("mortar", "blast", side)} falls here, on every unit`}</title>
+                  <AimMark side={side} />
+                </g>
+              ) : null,
+            )}
+            {marks.map(({ side, key }, i) =>
+              l.camps[i] ? (
+                <g key={`camp-${i}`} transform={`translate(${(x + l.camps[i].x).toFixed(1)} ${(y + l.camps[i].y).toFixed(1)}) scale(${(0.8 * l.camps[i].s).toFixed(2)})`}>
+                  <title>{campTitle(side, key)}</title>
+                  <CampMark side={side} camp={key} />
+                </g>
+              ) : null,
             )}
             {here.map((side, i) => (
               <PathMark
@@ -1341,10 +1534,13 @@ export const MapView = React.memo(function MapView(props: MapProps) {
 
   // Lay out every hex so that no token, marker or print hides another: units
   // in the middle, markers in the free corners, all shrinking when crowded.
+  // Where each side's target marker lies (-1: not on the map); a pair, so that the layout only changes when a marker moves.
+  const [aim0, aim1] = [aimOf(state, 0), aimOf(state, 1)];
+  const aims = React.useMemo((): [number, number] => [aim0, aim1], [aim0, aim1]);
   const { byHex, layouts } = React.useMemo(() => {
     const byHex = new Map<number, Unit[]>();
     for (const u of state.units) if (u.hex >= 0) byHex.set(u.hex, [...(byHex.get(u.hex) ?? []), u]);
-    const camps = new Set([sc.spawn, mirrorHex(sc, sc.spawn)]);
+    const camps = campMarks(sc);
     const layouts = new Map<number, HexLayout>();
     sc.terrain.forEach((terrain, hex) => {
       if (!terrain) return;
@@ -1356,13 +1552,15 @@ export const MapView = React.memo(function MapView(props: MapProps) {
           objective: value !== undefined,
           cover: TERRAIN[terrain].cover,
           hill: TERRAIN[terrain].hill !== undefined,
-          camp: camps.has(hex),
+          camps: camps.get(hex)?.length ?? 0,
+          walls: sc.walls.find((w) => w.hex === hex)?.edges,
           paths: ([0, 1] as Side[]).filter((side) => state.paths[side].includes(hex)),
+          aims: ([0, 1] as Side[]).filter((side) => aims[side] === hex),
         }),
       );
     });
     return { byHex, layouts };
-  }, [state.units, state.paths, sc]);
+  }, [state.units, state.paths, aims, sc]);
 
   /**
    * Glide the map so that hexes lie in the open part of the box (above the panels slid up over it):
@@ -1459,7 +1657,7 @@ export const MapView = React.memo(function MapView(props: MapProps) {
         <Pennants sc={sc} flags={state.flags} />
         <Highlights sc={sc} targets={targets} targetKind={targetKind} focusHex={focusHex} inspectHex={inspectHex} chosenHex={chosenHex} />
         {route && route.length > 1 && <Route sc={sc} route={route} part="line" />}
-        <Markers sc={sc} layouts={layouts} paths={state.paths} />
+        <Markers sc={sc} layouts={layouts} paths={state.paths} aims={aims} />
         <Trail sc={sc} events={state.events} />
         <Tokens state={state} sc={sc} layouts={layouts} byHex={byHex} />
         {route && route.length > 1 && <Route sc={sc} route={route} part="marks" />}

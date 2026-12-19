@@ -1,5 +1,5 @@
 import type { Side } from "./engine/data";
-import { HexContent, boxesOverlap, layoutBoxes, layoutHex, printBoxes } from "./hexLayout";
+import { HexContent, boxesOverlap, layoutBoxes, layoutHex, printBoxes, wallBoxes } from "./hexLayout";
 
 const unitSets: HexContent["units"][] = [
   [],
@@ -27,8 +27,8 @@ describe("hex layout", () => {
       for (const objective of [false, true])
         for (const [cover, hill] of [[0, false], [1, false], [3, true]] as const)
           for (const paths of pathSets)
-            for (const camp of [false, true]) {
-                const content: HexContent = { units, objective, cover, hill, camp, paths };
+            for (const camps of [0, 1, 2]) {
+                const content: HexContent = { units, objective, cover, hill, camps, paths };
                 const l = layoutHex(content);
                 const boxes = [...printBoxes(objective, cover, hill), ...layoutBoxes(content, l)];
                 for (let i = 0; i < boxes.length; i++)
@@ -39,8 +39,19 @@ describe("hex layout", () => {
     expect(smallest).toBeGreaterThan(0.25);
   });
 
+  it("keeps camp and path marks clear of a wall", () => {
+    const walls = ["nw", "w", "sw"] as const;
+    for (const units of unitSets.slice(0, 4))
+      for (const camps of [1, 2]) {
+        const content: HexContent = { units, objective: true, cover: 3, hill: true, camps, paths: [0], walls: [...walls] };
+        const l = layoutHex(content);
+        const marks = layoutBoxes({ ...content, units: [] }, { ...l, units: [] });
+        for (const m of marks) for (const w of wallBoxes([...walls])) expect(boxesOverlap(m, w), JSON.stringify(content)).toBe(false);
+      }
+  });
+
   it("keeps a lone unit large on a quiet hex", () => {
-    const l = layoutHex({ units: [{ side: 0, takingCover: false }], objective: false, cover: 0, camp: false, paths: [0] });
+    const l = layoutHex({ units: [{ side: 0, takingCover: false }], objective: false, cover: 0, camps: 0, paths: [0] });
     expect(l.units[0].s).toBeGreaterThan(0.7);
   });
 });

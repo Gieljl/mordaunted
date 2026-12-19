@@ -9,6 +9,10 @@
 import {
   goalOf,
   goalsText,
+  campKey,
+  ownCamps,
+  setupOf,
+  AIM_RANGE,
   ActionId,
   ActionSpec,
   ARMOR,
@@ -35,7 +39,6 @@ import {
   movesFreely,
   squadTypes,
   getScenario,
-  mirrorHex,
   neighbors,
   other,
 } from "./data";
@@ -87,6 +90,10 @@ export type GameEvent =
       need: number;
       suppress: boolean;
       result: "miss" | "hit" | "eliminated" | "cover";
+      /** A siege engine's Blast: at every unit on the hex it aimed at, with no distance in the defence. */
+      blast?: boolean;
+      /** The side of the unit hit: the enemy's, except where a Blast falls on the attacker's own units. */
+      targetSide?: Side;
     }
   /** `via`: the hex a move of 2 passed through on its way. */
   | { kind: "move"; side: Side; unit: UnitId; from: number; to: number; via?: number }
@@ -128,6 +135,11 @@ export interface GameState {
    * Pathfinder enters is added.
    */
   paths: [number[], number[]];
+  /**
+   * Per side, the hex of its siege engine's target marker, or -1 while it is
+   * not on the map. Battles saved before there were siege engines have none.
+   */
+  aims?: [number, number];
   /** Ids of this round's bid cards: those were not played as orders. */
   bidIds: number[];
   /** Everything that happened as a result of the most recent action. */
@@ -208,6 +220,32 @@ export const unitOf = (state: GameState, side: Side, id: UnitId): Unit =>
 
 export const unitsAt = (state: GameState, hex: number): Unit[] => state.units.filter((u) => u.hex === hex);
 
+/** The hex of the side's target marker, or -1 while it is not on the map. */
+export const aimOf = (state: GameState, side: Side): number => state.aims?.[side] ?? -1;
+
+function setAim(state: GameState, side: Side, hex: number) {
+  state.aims ??= [-1, -1];
+  state.aims[side] = hex;
+}
+
+/**
+ * Who a side's Blast attacks, in order: every unit on the hex with its target
+ * marker, the enemy's first, then its own, each side's in card order.
+ */
+export function blastTargets(state: GameState, side: Side): Unit[] {
+  const hex = aimOf(state, side);
+  if (hex < 0) return [];
+  const here = unitsAt(state, hex);
+  const order = (u: Unit) => UNIT_IDS.indexOf(u.id);
+  return [...here.filter((u) => u.side !== side).sort((a, b) => order(a) - order(b)), ...here.filter((u) => u.side === side).sort((a, b) => order(a) - order(b))];
+}
+
+/** Hexes a siege engine on `from` may aim at: on the map, AIM_RANGE or more hexes away. */
+export function aimHexes(state: GameState, from: number): number[] {
+  const sc = scenarioOf(state);
+  return sc.terrain.flatMap((t, hex) => (t && distance(sc, from, hex) >= AIM_RANGE ? [hex] : []));
+}
+
 export const liveUnits = (state: GameState, side: Side): Unit[] =>
   state.units.filter((u) => u.side === side && u.hex >= 0);
 
@@ -243,7 +281,10 @@ export function actingUnit(state: GameState, side: Side, card: Card, option: Opt
 const returns = (act: ActionId) => act !== "hold" && act !== "fallback";
 
 /** The unit as it stands once it is back at its camp, on the board and out of cover. */
-const atCamp = (state: GameState, unit: Unit): Unit => ({ ...unit, hex: spawnHex(state, unit.side), takingCover: false });
+const atCamp = (state: GameState, unit: Unit): Unit => ({ ...unit, hex: campHex(state, unit.side, unit.id), takingCover: false });
+
+/** How the log names where a unit returns: the camp, or its own where each company has one. */
+const campWords = (state: GameState) => (ownCamps(scenarioOf(state)) ? "its camp" : "the camp");
 
 /** May units of this side enter the hex? Pathfinders go anywhere, the rest follow their paths. */
 export const onPath = (state: GameState, side: Side, hex: number): boolean => state.paths[side].includes(hex);
@@ -354,6 +395,7 @@ export function newGame(scenarioId: string, seed: number, options: SetupOptions 
     nextCardId: 1,
     winner: null,
     paths: [[], []],
+    aims: [-1, -1],
     bidIds: [],
     events: [],
     eventCount: 0,
@@ -376,21 +418,21 @@ export function newGame(scenarioId: string, seed: number, options: SetupOptions 
       lost: zeroCounts(),
       vp: 0,
     };
-    const mine = (hex: number) => (side === 0 ? hex : mirrorHex(sc, hex));
+    // This side's setup: its own, or the mirror image of the other side's.
+    const setup = setupOf(sc, side);
     const add = (hex: number) => {
       if (!state.paths[side].includes(hex)) state.paths[side].push(hex);
     };
     for (const id of UNIT_IDS) {
-      const start = sc.starts[id];
-      // -1: the unit starts off the board and joins at the spawn hex (through Reinforce, or by playing its card).
-      const hex = start < 0 ? -1 : mine(start);
+      // -1: the unit starts off the board and joins at its camp (through Reinforce, or by playing its card).
+      const hex = setup.starts[id];
       state.units.push({ id, side, hex, takingCover: false });
       if (hex >= 0) add(hex);
     }
-    add(mine(sc.spawn));
-    if (sc.paths) {
+    for (const hex of new Set([setup.spawn, ...Object.values(setup.camps)])) add(hex);
+    if (setup.paths) {
       // The battlefield marks the starting paths.
-      for (const hex of sc.paths) add(mine(hex));
+      for (const hex of setup.paths) add(hex);
     } else {
       // A ring of paths around the start and spawn hexes, so every unit can make
       // its first moves before a Pathfinder has scouted further.
@@ -401,18 +443,18 @@ export function newGame(scenarioId: string, seed: number, options: SetupOptions 
       }
     }
     // Objectives this side controls from the start: its banners already fly there.
-    for (const hex of sc.held) state.flags[mine(hex)] = side;
+    for (const hex of setup.held) state.flags[hex] = side;
   }
   updateVp(state);
   // Chance is always asked, so a map that names the holder deals the same cards and dice.
   const coin: Side = rand(state) < 0.5 ? 0 : 1;
   state.initiative = options.initiative ?? sc.initiative ?? coin;
-  const start = state.players[0].vp;
+  const [a, b] = [state.players[0].vp, state.players[1].vp];
   log(
     state,
     null,
     (sc.targets ? `${sc.name}: ${goalsText(sc)}` : `${sc.name}: control ${sc.target} victory points to win.`) +
-      (start ? ` Each side starts with ${start} VP.` : "") +
+      (a === b ? (a ? ` Each side starts with ${a} VP.` : "") : ` ${SIDES[0].name} starts with ${a} VP, ${SIDES[1].name} with ${b}.`) +
       (sc.initiative !== undefined ? ` ${SIDES[sc.initiative].name} holds the initiative.` : ""),
   );
   startRound(state);
@@ -486,6 +528,8 @@ export interface Odds {
   dist: number;
   /** Attacker and target both stand on a hill: the target's hill gives less cover. */
   hillToHill: boolean;
+  /** Distance counts in the defence: not against a siege engine's Blast. */
+  ranged: boolean;
 }
 
 /** A d10 (0-9) hits on a 0, whatever the defence, or when it reaches the defence. */
@@ -495,34 +539,41 @@ export const isHit = (roll: number, need: number) => roll === 0 || roll >= need;
  * To hit, a d10 (0-9) must roll at least the target's defence: its armour,
  * plus the cover of its hex, plus the distance in hexes (the attacker's own
  * hex not counted, the defender's hex counted). A 0 always hits. A hill gives
- * less cover when the attacker stands on a hill too (see coverOf).
+ * less cover when the attacker stands on a hill too (see coverOf). Against a
+ * siege engine's Blast the distance adds nothing: it is 0 in the sum.
  */
-export function attackOdds(state: GameState, attacker: Unit, target: Unit, act: "shoot" | "suppress"): Odds {
+export function attackOdds(state: GameState, attacker: Unit, target: Unit, act: "shoot" | "suppress" | "blast"): Odds {
   const sc = scenarioOf(state);
-  const spec = CARDS[attacker.id].actions.find((a) => a.id === act)!;
-  const dice = spec.dice ?? 1;
+  const spec = CARDS[attacker.id].actions.find((a) => a.id === act);
+  const dice = spec?.dice ?? 1;
   const armor = ARMOR[target.id];
   const cover = coverOf(sc, target.hex, attacker.hex);
   const hillToHill = isHill(sc.terrain[target.hex]) && isHill(sc.terrain[attacker.hex]);
-  const dist = distance(sc, attacker.hex, target.hex);
+  const ranged = act !== "blast";
+  const dist = ranged ? distance(sc, attacker.hex, target.hex) : 0;
   const need = armor + cover + dist;
   // Faces 1-9 that reach the defence, plus the 0 that always hits.
   const faces = Math.min(DIE, 1 + Math.max(0, DIE - Math.max(1, need)));
   const chance = 1 - Math.pow(1 - faces / DIE, dice);
-  return { dice, need, chance, armor, cover, dist, hillToHill };
+  return { dice, need, chance, armor, cover, dist, hillToHill, ranged };
 }
 
-/** The side's spawn hex: where a reinforced unit returns to the board. */
+/** The side's spawn hex: where a reinforced unit returns to the board (see campHex where each company has its own camp). */
 export function spawnHex(state: GameState, side: Side): number {
-  const sc = scenarioOf(state);
-  return side === 0 ? sc.spawn : mirrorHex(sc, sc.spawn);
+  return setupOf(scenarioOf(state), side).spawn;
+}
+
+/** The camp where this unit returns to the board: its company's (or the hero's), which is the spawn hex unless the battlefield gives it one of its own. */
+export function campHex(state: GameState, side: Side, id: UnitId): number {
+  return setupOf(scenarioOf(state), side).camps[campKey(id)];
 }
 
 /** Reserve card types the side may currently bring in (optionally only from `pool`). */
 export function reinforceable(state: GameState, side: Side, pool?: CardType[]): CardType[] {
   const p = state.players[side];
   return CARD_TYPES.filter((type) => {
-    if (type === "static" || p.reserve[type] <= 0) return false;
+    // A battle saved before a card type existed has no count for it: none in the reserve.
+    if (type === "static" || !(p.reserve[type] > 0)) return false;
     if (pool && !pool.includes(type)) return false;
     // A unit that is off the board comes back at the camp, even with enemies standing on it.
     return true;
@@ -593,6 +644,19 @@ function unitOptions(state: GameState, side: Side, unit: Unit, specs: ActionSpec
           targets: [...new Set(enemies.map((e) => e.hex))],
           units: enemies.map((e) => e.id),
         };
+      }
+      case "aim": {
+        // Any hex far enough away, except the one the marker is on already.
+        const targets = aimHexes(state, unit.hex).filter((h) => h !== aimOf(state, side));
+        return targets.length
+          ? { key: "aim", act: "aim", spec, enabled: true, needs: "hex", targets }
+          : off(`No hex ${AIM_RANGE} or more hexes away.`, "hex");
+      }
+      case "blast": {
+        const hex = aimOf(state, side);
+        if (hex < 0) return off(`Your target marker is not on the map: ${cardDef(unit.id, side).actions.find((a) => a.id === "aim")?.name ?? "aim"} first.`, "hex");
+        if (!unitsAt(state, hex).length) return off("No unit on the hex with your target marker.", "hex");
+        return { key: "blast", act: "blast", spec, enabled: true, needs: "hex", targets: [hex] };
       }
       case "capture": {
         if (!(unit.hex in sc.objectives)) return off("Not standing on an objective.");
@@ -747,9 +811,9 @@ export function applyAction(prev: GameState, action: Action): GameState {
   if (CARDS[card.type].role === "unit" && returns(action.act)) {
     const unit = unitOf(state, action.side, card.type as UnitId);
     if (unit.hex < 0) {
-      unit.hex = spawnHex(state, action.side);
+      unit.hex = campHex(state, action.side, unit.id);
       unit.takingCover = false;
-      const text = `${unitName(action.side, unit.id)} returns to the camp.`;
+      const text = `${unitName(action.side, unit.id)} returns to ${campWords(state)}.`;
       log(state, action.side, text);
       emit(state, { kind: "other", side: action.side, text });
     }
@@ -868,6 +932,11 @@ function resolve(state: GameState, action: Extract<Action, { t: "play" }>, card:
       else [marks, dread] = relocate(state, unit!, action.hex!, route.length > 1 ? route[0] : undefined);
       log(state, side, action.act === "guide" ? `${who}: ${spec.name}, 1 hex.` : `${who} moves.`);
       emit(state, { kind: "move", side, unit: unit!.id, from, to: unit!.hex, ...(route.length > 1 ? { via: route[0] } : {}) });
+      // A siege engine that moves loses its aim: its target marker leaves the map.
+      if (kindOf(unit!.id) === "mortar" && aimOf(state, side) >= 0) {
+        setAim(state, side, -1);
+        note(`${unitName(side, unit!.id)} has moved: its target marker leaves the map.`);
+      }
       if (marks) {
         const name = unitName(side, unit!.id);
         note(`${name}: +${marks} path${marks === 1 ? "" : "s"}, ` + (dread ? `+${dread} Dread on the discard pile.` : `no Dread left in the supply.`));
@@ -934,6 +1003,51 @@ function resolve(state: GameState, action: Extract<Action, { t: "play" }>, card:
       });
       return;
     }
+    case "aim": {
+      const before = aimOf(state, side);
+      setAim(state, side, action.hex!);
+      const ground = TERRAIN[sc.terrain[action.hex!]!].name.toLowerCase();
+      const there = unitsAt(state, action.hex!);
+      note(
+        `${who}: ${spec.name}. The target marker ${before >= 0 ? "moves" : "goes"} to the ${ground}, ${distance(sc, unit!.hex, action.hex!)} hexes away` +
+          (there.length ? ` (there now: ${there.map((u) => unitName(u.side, u.id)).join(", ")}).` : "."),
+      );
+      return;
+    }
+    case "blast": {
+      // Every unit on the hex, the enemy's first, then the attacker's own: an attack of its own at each.
+      const targets = blastTargets(state, side);
+      const hex = aimOf(state, side);
+      log(state, side, `${who}: ${spec.name} on the ${TERRAIN[sc.terrain[hex]!].name.toLowerCase()} with the target marker, at ${targets.length} unit${targets.length === 1 ? "" : "s"}.`);
+      for (const target of targets) {
+        const odds = attackOdds(state, unit!, target, "blast");
+        const rolls = Array.from({ length: odds.dice }, () => Math.floor(rand(state) * DIE));
+        const hit = rolls.some((r) => isHit(r, odds.need));
+        const own = target.side === side;
+        const result: "miss" | "hit" | "eliminated" = hit ? (casualty(state, target) ? "eliminated" : "hit") : "miss";
+        const outcome = { miss: "misses", hit: "hits: one card removed", eliminated: "hits: no card left, unit leaves the board" }[result];
+        log(
+          state,
+          side,
+          `${who}: ${spec.name} at ${own ? "its own " : ""}${unitName(target.side, target.id)} [${rolls.join(", ")}] needing ${odds.need}+ (no distance; 0 always hits), ${outcome}.`,
+        );
+        emit(state, {
+          kind: "attack",
+          side,
+          unit: unit!.id,
+          target: target.id,
+          targetSide: target.side,
+          from: unit!.hex,
+          to: hex,
+          rolls,
+          need: odds.need,
+          suppress: false,
+          blast: true,
+          result,
+        });
+      }
+      return;
+    }
     case "fix": {
       const i = p.hand.findIndex((c) => c.type === "static");
       // The Dread leaves the game for good: it does not return to the supply.
@@ -963,7 +1077,7 @@ function resolve(state: GameState, action: Extract<Action, { t: "play" }>, card:
         if (CARDS[type].role === "unit") {
           const back = unitOf(state, side, type as UnitId);
           if (back.hex < 0) {
-            back.hex = spawnHex(state, side);
+            back.hex = campHex(state, side, back.id);
             back.takingCover = false;
             returned.push(cardDef(type, side).name);
           }
@@ -971,7 +1085,7 @@ function resolve(state: GameState, action: Extract<Action, { t: "play" }>, card:
       }
       note(
         `${who}: ${spec.name}. ${picks.map((t) => cardDef(t, side).name).join(", ")} added to the discard pile.` +
-          (returned.length ? ` ${returned.join(" and ")} ${returned.length > 1 ? "return" : "returns"} to the camp.` : ""),
+          (returned.length ? ` ${returned.join(" and ")} ${returned.length > 1 ? `return to ${ownCamps(scenarioOf(state)) ? "their camps" : "the camp"}` : `returns to ${campWords(state)}`}.` : ""),
       );
       return;
     }
@@ -997,6 +1111,8 @@ function casualty(state: GameState, target: Unit): boolean {
   // stay its own: playing one of them later brings it back at the camp, as Reinforce does.
   target.hex = -1;
   target.takingCover = false;
+  // A siege engine off the board aims at nothing: its target marker goes too.
+  if (kindOf(target.id) === "mortar") setAim(state, target.side, -1);
   return true;
 }
 

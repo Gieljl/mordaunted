@@ -322,7 +322,7 @@ describe("mordaunted engine", () => {
       }
     }
     console.log("wins", wins, "avg rounds", rounds / (15 * SCENARIOS.length));
-    expect(Object.keys(CARDS)).toHaveLength(16);
+    expect(Object.keys(CARDS)).toHaveLength(17);
   }, 30_000); // An AI battle on every battlefield: more maps take longer.
 
   it("has the new command cards and initiatives", () => {
@@ -334,6 +334,7 @@ describe("mordaunted engine", () => {
     expect(CARDS.riflesA.initiative).toBe(5);
     expect(CARDS.marksman.initiative).toBe(4);
     expect(CARDS.heavyA.initiative).toBe(3);
+    expect(CARDS.mortar.initiative).toBe(4);
     expect(CARDS.static.initiative).toBe(1);
     const s = newGame("crossroads", 11);
     expect(CARDS.adjutantC.initiative).toBe(7);
@@ -757,8 +758,8 @@ describe("mordaunted faction themes", () => {
     }
   });
 
-  it("armour: infantry 4, scouts 5, archers 4, hero 6", () => {
-    expect(ARMOR_BY_KIND).toEqual({ rifles: 4, pathfinder: 5, heavy: 4, marksman: 6 });
+  it("armour: infantry 4, scouts 5, archers 4, hero 6, siege engine 4", () => {
+    expect(ARMOR_BY_KIND).toEqual({ rifles: 4, pathfinder: 5, heavy: 4, marksman: 6, mortar: 4 });
   });
 
   it("hills give cover 3, but only 1 against an attacker on a hill", () => {
@@ -862,9 +863,10 @@ describe("The Battle for Bree: its own deck, initiative and starting banners", (
         heavyB: 3,
         heavyC: 3,
         marksman: 3,
+        mortar: 3,
         static: 8,
       });
-      expect(Object.values(p.reserve).reduce((a, b) => a + b, 0)).toBe(42);
+      expect(Object.values(p.reserve).reduce((a, b) => a + b, 0)).toBe(45);
     }
   });
 
