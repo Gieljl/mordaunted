@@ -1,5 +1,5 @@
 import * as React from "react";
-import { ARMOR, CARDS, SIDES, SQUAD_COLORS, Scenario, Side, TERRAIN, Terrain, UnitId, cardDef, colOf, mirrorHex, neighbors, rowOf } from "./engine/data";
+import { ARMOR, CARDS, CampKey, SIDES, SQUAD_COLORS, Scenario, Side, TERRAIN, Terrain, UnitId, campSites, cardDef, colOf, mirrorHex, neighbors, ownCamps, rowOf } from "./engine/data";
 import { GameState, Unit, strength } from "./engine/engine";
 import { CampMark, GlyphShape, PathMark, VELLUM } from "./Glyph";
 import { COVER_Y, HILL_SHIELDS, HexLayout, PENNANT_Y, layoutHex } from "./hexLayout";
@@ -975,25 +975,48 @@ const Route = React.memo(function Route({ sc, route, part }: { sc: Scenario; rou
 });
 
 /** Camps and path marks, each in a free spot of its tile. */
+/**
+ * The camp marks per hex, for both sides: one plain tent per side where all
+ * units share a camp; where each company has its own, a tent per company with
+ * its letter, and the hero's mark.
+ */
+function campMarks(sc: Scenario): Map<number, { side: Side; key?: CampKey }[]> {
+  const out = new Map<number, { side: Side; key?: CampKey }[]>();
+  const own = ownCamps(sc);
+  for (const side of [0, 1] as Side[])
+    for (const { hex, keys } of own ? campSites(sc) : [{ hex: sc.spawn, keys: [] as CampKey[] }]) {
+      const at = side === 0 ? hex : mirrorHex(sc, hex);
+      const marks = own ? keys.map((key) => ({ side, key })) : [{ side }];
+      out.set(at, [...(out.get(at) ?? []), ...marks]);
+    }
+  return out;
+}
+
+/** A camp's tooltip: what returns there. */
+function campTitle(side: Side, key: CampKey | undefined): string {
+  if (!key) return `${SIDES[side].name} camp: reinforced units return here`;
+  if (key === "hero") return `${SIDES[side].name} camp of the ${cardDef("marksman", side).name}: it returns here`;
+  return `${SIDES[side].name} camp of company ${key}: its units return here`;
+}
+
 const Markers = React.memo(function Markers({ sc, layouts, paths }: { sc: Scenario; layouts: Map<number, HexLayout>; paths: GameState["paths"] }) {
-  const spawns: Array<[number, Side]> = [
-    [sc.spawn, 0],
-    [mirrorHex(sc, sc.spawn), 1],
-  ];
+  const camps = campMarks(sc);
   return (
     <g pointerEvents="none">
       {[...layouts].map(([hex, l]) => {
         const { x, y } = hexCenter(sc, hex);
-        const campSide = spawns.find(([h]) => h === hex)?.[1];
         const here = ([0, 1] as Side[]).filter((side) => paths[side].includes(hex));
-        if (!(l.camp && campSide !== undefined) && !here.length) return null;
+        const marks = camps.get(hex) ?? [];
+        if (!marks.length && !here.length) return null;
         return (
           <g key={`mk-${hex}`}>
-            {l.camp && campSide !== undefined && (
-              <g transform={`translate(${(x + l.camp.x).toFixed(1)} ${(y + l.camp.y).toFixed(1)}) scale(${(0.8 * l.camp.s).toFixed(2)})`}>
-                <title>{`${SIDES[campSide].name} camp: reinforced units return here`}</title>
-                <CampMark side={campSide} />
-              </g>
+            {marks.map(({ side, key }, i) =>
+              l.camps[i] ? (
+                <g key={`camp-${i}`} transform={`translate(${(x + l.camps[i].x).toFixed(1)} ${(y + l.camps[i].y).toFixed(1)}) scale(${(0.8 * l.camps[i].s).toFixed(2)})`}>
+                  <title>{campTitle(side, key)}</title>
+                  <CampMark side={side} camp={key} />
+                </g>
+              ) : null,
             )}
             {here.map((side, i) => (
               <PathMark
@@ -1406,7 +1429,7 @@ export const MapView = React.memo(function MapView(props: MapProps) {
   const { byHex, layouts } = React.useMemo(() => {
     const byHex = new Map<number, Unit[]>();
     for (const u of state.units) if (u.hex >= 0) byHex.set(u.hex, [...(byHex.get(u.hex) ?? []), u]);
-    const camps = new Set([sc.spawn, mirrorHex(sc, sc.spawn)]);
+    const camps = campMarks(sc);
     const layouts = new Map<number, HexLayout>();
     sc.terrain.forEach((terrain, hex) => {
       if (!terrain) return;
@@ -1418,7 +1441,7 @@ export const MapView = React.memo(function MapView(props: MapProps) {
           objective: value !== undefined,
           cover: TERRAIN[terrain].cover,
           hill: TERRAIN[terrain].hill !== undefined,
-          camp: camps.has(hex),
+          camps: camps.get(hex)?.length ?? 0,
           paths: ([0, 1] as Side[]).filter((side) => state.paths[side].includes(hex)),
         }),
       );

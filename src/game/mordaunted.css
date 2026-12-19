@@ -528,6 +528,9 @@
   font: 800 5.85px system-ui, sans-serif;
   fill: var(--ink);
 }
+.md-tok-letter.md-camp-letter {
+  font-size: 6.4px;
+}
 .md-tok-armor {
   font: 700 5.2px var(--book);
 }
@@ -3346,4 +3349,11 @@ a.md-btn {
 /* the bid: both sides choose at once, each side's status next to its clock */
 .md-bidder-in {
   background: color-mix(in srgb, var(--paper) 70%, #3f7a3a 30%);
+}
+
+/* rulebook: camp marks inline with the text */
+.md-camp-ico {
+  display: inline-block;
+  vertical-align: -5px;
+  margin: 0 1px;
 }

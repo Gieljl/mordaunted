@@ -234,6 +234,11 @@ export const CARDS: Record<CardType, CardDef> = {
 export const kindOf = (id: UnitId): UnitKind => CARDS[id].kind!;
 /** Card types belonging to a squad (its three units). */
 export const squadTypes = (squad: Squad): UnitId[] => UNIT_IDS.filter((id) => CARDS[id].squad === squad);
+
+/** Whose camp a unit returns to on a battlefield with a camp per company: its company's, or the hero's own. */
+export type CampKey = Squad | "hero";
+export const CAMP_KEYS: CampKey[] = ["A", "B", "C", "hero"];
+export const campKey = (id: UnitId): CampKey => CARDS[id].squad ?? "hero";
 /** Units that may move where their side has no path yet. */
 export const movesFreely = (id: UnitId) => kindOf(id) === "pathfinder" || kindOf(id) === "marksman";
 
@@ -512,6 +517,12 @@ export interface Scenario {
   starts: Record<UnitId, number>;
   /** Spawn hex for side 0, where reinforced units return to the board. Side 1 is mirrored. */
   spawn: number;
+  /**
+   * Side 0's camp for each company and for the hero (side 1 is mirrored):
+   * where that unit returns to the board. All of them are the spawn hex,
+   * except on a battlefield that gives the companies camps of their own.
+   */
+  camps: Record<CampKey, number>;
   /** The goal: control this many victory points and you win at once. */
   target: number;
   /**
@@ -574,6 +585,8 @@ function makeScenario(def: {
   held?: Cell[];
   starts: Partial<Record<UnitId, Cell>>;
   spawn: [col: number, row: number];
+  /** Camps of their own, per company or for the hero; the others use the spawn hex. */
+  camps?: Partial<Record<CampKey, Cell>>;
   target: number;
   targets?: [number | null, number | null];
   roundCap?: number;
@@ -609,6 +622,7 @@ function makeScenario(def: {
     held: (def.held ?? []).map(cell),
     starts,
     spawn: cell(def.spawn),
+    camps: Object.fromEntries(CAMP_KEYS.map((key) => [key, cell(def.camps?.[key] ?? def.spawn)])) as Record<CampKey, number>,
     target: def.target,
     targets: def.targets,
     roundCap: def.roundCap,
@@ -729,6 +743,21 @@ export const SCENARIOS: Scenario[] = [
 
 /** All victory points on the map: the pennant values of every objective added up. */
 export const totalVp = (sc: Scenario) => Object.values(sc.objectives).reduce((a, b) => a + b, 0);
+
+/** Does each company have a camp of its own here (and the hero one too), or do all units share one camp? */
+export const ownCamps = (sc: Scenario) => new Set(Object.values(sc.camps)).size > 1;
+
+/** Side 0's camps, each hex once, with what returns there (side 1's are their mirror images). */
+export function campSites(sc: Scenario): { hex: number; keys: CampKey[] }[] {
+  const out: { hex: number; keys: CampKey[] }[] = [];
+  for (const key of CAMP_KEYS) {
+    const hex = sc.camps[key];
+    const site = out.find((c) => c.hex === hex);
+    if (site) site.keys.push(key);
+    else out.push({ hex, keys: [key] });
+  }
+  return out;
+}
 
 /** Victory points each side controls at the start of a battle on this map. */
 export const startVp = (sc: Scenario) => sc.held.reduce((sum, hex) => sum + sc.objectives[hex], 0);

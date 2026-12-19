@@ -20,10 +20,11 @@ export interface Release {
 export const RELEASES: Release[] = [
   {
     id: "2026-12-19",
-    title: "A new battlefield: Amon Sûl",
+    title: "Amon Sûl, and a camp for each company",
     date: "19 December 2026",
     items: [
       "A new battlefield in beta: Amon Sûl – Weathertop. Both hosts climb a bald hill for the broken ring of the old watchtower on its summit. Control 3 victory points to win: the summit is worth 2, the wooded dell and the fallen stones at its foot 1 each. Tell us how it plays with Send feedback.",
+      "A camp for each company: on Amon Sûl companies A and B camp on the flanks and company C behind the middle, each tent marked with its letter, and the hero has a mark of its own. A unit off the map returns only at its own camp.",
       "New ground: hilltop ruins. They are a hill like any other: cover +3, but only +1 against an attacker on a hill.",
     ],
   },

@@ -9,6 +9,8 @@
 import {
   goalOf,
   goalsText,
+  campKey,
+  ownCamps,
   ActionId,
   ActionSpec,
   ARMOR,
@@ -243,7 +245,10 @@ export function actingUnit(state: GameState, side: Side, card: Card, option: Opt
 const returns = (act: ActionId) => act !== "hold" && act !== "fallback";
 
 /** The unit as it stands once it is back at its camp, on the board and out of cover. */
-const atCamp = (state: GameState, unit: Unit): Unit => ({ ...unit, hex: spawnHex(state, unit.side), takingCover: false });
+const atCamp = (state: GameState, unit: Unit): Unit => ({ ...unit, hex: campHex(state, unit.side, unit.id), takingCover: false });
+
+/** How the log names where a unit returns: the camp, or its own where each company has one. */
+const campWords = (state: GameState) => (ownCamps(scenarioOf(state)) ? "its camp" : "the camp");
 
 /** May units of this side enter the hex? Pathfinders go anywhere, the rest follow their paths. */
 export const onPath = (state: GameState, side: Side, hex: number): boolean => state.paths[side].includes(hex);
@@ -387,7 +392,7 @@ export function newGame(scenarioId: string, seed: number, options: SetupOptions 
       state.units.push({ id, side, hex, takingCover: false });
       if (hex >= 0) add(hex);
     }
-    add(mine(sc.spawn));
+    for (const hex of new Set([sc.spawn, ...Object.values(sc.camps)])) add(mine(hex));
     if (sc.paths) {
       // The battlefield marks the starting paths.
       for (const hex of sc.paths) add(mine(hex));
@@ -512,10 +517,17 @@ export function attackOdds(state: GameState, attacker: Unit, target: Unit, act: 
   return { dice, need, chance, armor, cover, dist, hillToHill };
 }
 
-/** The side's spawn hex: where a reinforced unit returns to the board. */
+/** The side's spawn hex: where a reinforced unit returns to the board (see campHex where each company has its own camp). */
 export function spawnHex(state: GameState, side: Side): number {
   const sc = scenarioOf(state);
   return side === 0 ? sc.spawn : mirrorHex(sc, sc.spawn);
+}
+
+/** The camp where this unit returns to the board: its company's (or the hero's), which is the spawn hex unless the battlefield gives it one of its own. */
+export function campHex(state: GameState, side: Side, id: UnitId): number {
+  const sc = scenarioOf(state);
+  const hex = sc.camps[campKey(id)];
+  return side === 0 ? hex : mirrorHex(sc, hex);
 }
 
 /** Reserve card types the side may currently bring in (optionally only from `pool`). */
@@ -747,9 +759,9 @@ export function applyAction(prev: GameState, action: Action): GameState {
   if (CARDS[card.type].role === "unit" && returns(action.act)) {
     const unit = unitOf(state, action.side, card.type as UnitId);
     if (unit.hex < 0) {
-      unit.hex = spawnHex(state, action.side);
+      unit.hex = campHex(state, action.side, unit.id);
       unit.takingCover = false;
-      const text = `${unitName(action.side, unit.id)} returns to the camp.`;
+      const text = `${unitName(action.side, unit.id)} returns to ${campWords(state)}.`;
       log(state, action.side, text);
       emit(state, { kind: "other", side: action.side, text });
     }
@@ -963,7 +975,7 @@ function resolve(state: GameState, action: Extract<Action, { t: "play" }>, card:
         if (CARDS[type].role === "unit") {
           const back = unitOf(state, side, type as UnitId);
           if (back.hex < 0) {
-            back.hex = spawnHex(state, side);
+            back.hex = campHex(state, side, back.id);
             back.takingCover = false;
             returned.push(cardDef(type, side).name);
           }
@@ -971,7 +983,7 @@ function resolve(state: GameState, action: Extract<Action, { t: "play" }>, card:
       }
       note(
         `${who}: ${spec.name}. ${picks.map((t) => cardDef(t, side).name).join(", ")} added to the discard pile.` +
-          (returned.length ? ` ${returned.join(" and ")} ${returned.length > 1 ? "return" : "returns"} to the camp.` : ""),
+          (returned.length ? ` ${returned.join(" and ")} ${returned.length > 1 ? `return to ${ownCamps(scenarioOf(state)) ? "their camps" : "the camp"}` : `returns to ${campWords(state)}`}.` : ""),
       );
       return;
     }

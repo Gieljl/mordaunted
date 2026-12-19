@@ -34,12 +34,13 @@ import {
   actName,
   cardDef,
   lookName,
+  ownCamps,
   startVp,
   totalVp,
 } from "./engine/data";
 import { isHit, newGame } from "./engine/engine";
 import { DefenceSum, Dice, DieFaces } from "./Dice";
-import { ActChip, ActIcon, ActIconKind, GlyphShape } from "./Glyph";
+import { ActChip, ActIcon, ActIconKind, CampMark, GlyphShape } from "./Glyph";
 import { HexTile, MapView, TokenArt } from "./MapView";
 import { ButtonGuide } from "./Settings";
 
@@ -573,6 +574,30 @@ const countsText = (c: CardCounts) =>
     .join(", ");
 
 /**
+ * Camps of their own: on some battlefields each company has a tent with its
+ * letter and the hero a mark of its own, and every unit returns at its own.
+ */
+function CompanyCamps() {
+  const names = SCENARIOS.filter(ownCamps).map((sc) => sc.name);
+  const mark = (side: Side, camp: "A" | "B" | "C" | "hero") => (
+    <svg viewBox="-11 -11 22 22" width="22" height="22" aria-hidden="true" className="md-camp-ico">
+      <CampMark side={side} camp={camp} />
+    </svg>
+  );
+  return (
+    <>
+      <p>
+        On some battlefields each company has a camp of its own<SeeMaps />: a tent with the company's letter in its colour ({mark(0, "A")}
+        {mark(0, "B")}
+        {mark(0, "C")}), and the {look("marksman")} has its own mark ({mark(0, "hero")}
+        {mark(1, "hero")}). There a unit returns only at its own camp: infantry, scouts and archers at the tent of their company, the {look("marksman")} at its mark. Everything else about the camp stays the same.
+      </p>
+      <p className="md-muted">Battlefields with a camp per company: {names.join(", ")}.</p>
+    </>
+  );
+}
+
+/**
  * The appendix: one card per battlefield, with the map as it stands at the
  * start (units, banners, camps and paths) and its mission: the goal, the
  * starting banners, the initiative, where the units stand, the starting
@@ -587,6 +612,7 @@ function Battlefields() {
         const banners = sc.held.length;
         const onMap = Object.values(sc.starts).filter((h) => h >= 0);
         const together = new Set(onMap).size === 1;
+        const own = ownCamps(sc);
         return (
           <section key={sc.id} className="md-actcard" aria-label={sc.name}>
             <header>
@@ -611,10 +637,13 @@ function Battlefields() {
                 <b>Initiative at the start:</b> {sc.initiative !== undefined ? `the ${SIDES[sc.initiative].name}.` : "chance decides."}
               </li>
               <li>
-                <b>Units on the map:</b> those with a card in the starting deck, {together ? "all together on one hex" : "each company on a hex of its own"}. The others join at the camp (the tent mark) when they are reinforced.
+                <b>Units on the map:</b> those with a card in the starting deck, {together ? "all together on one hex" : "each company on a hex of its own"}.{" "}
+                {own
+                  ? `The others join at their own camp when they are reinforced: each company has a tent with its letter, the ${look("marksman")} a mark of its own.`
+                  : "The others join at the camp (the tent mark) when they are reinforced."}
               </li>
               <li>
-                <b>Starting paths:</b> your start {together ? "hex" : "hexes"} and camp, and {sc.pathsNote ?? "every hex next to them"}.
+                <b>Starting paths:</b> your start {together ? "hex" : "hexes"} and {own ? "camps" : "camp"}, and {sc.pathsNote ?? "every hex next to them"}.
               </li>
               <li>
                 <b>Starting forces:</b>{" "}
@@ -782,6 +811,7 @@ export function Rules() {
       <p>Instead of an action, any card except Dread can <b>Fall Back</b>: return it to your reserve. It leaves your deck until a {bothAct("captain", "reinforce")} action brings it in again, so your deck gets thinner and your other cards come round more often. A unit card that falls back also weakens that unit; if it was the unit's last card, the token stays on the board with no cards. It can no longer act, and the first hit on it takes it off the board. Take care with cards that reinforce (the {look("major")}, the {look("captain")} and the {look("adjutant")}s): once they fall back, you may have no card left that can bring them in again.</p>
       <h3 id="rb-camp">Camp</h3>
       <p>Each side has a camp (the tent mark) at its edge of the map. A unit that is off the board returns there when you play one of its cards for an action, or reinforce it, even when enemy units stand on the camp. You lose when you have no units on the board and none can return.</p>
+      {SCENARIOS.some(ownCamps) && <CompanyCamps />}
       <h3 id="rb-dread">Taking cover and Dread</h3>
       <p>A unit hit by {bothAct("heavyA", "suppress")} takes cover: it must spend its next card to regroup. With the standard forces each side has {STATIC_TOTAL} Dread cards: {START_DECK.static} in the starting deck and {START_RESERVE.static} in the supply. Dread has no unit and no actions: it clogs your deck when your own scouts mark new paths, or when enemy scouts sow it ({bothAct("pathA", "conceal")}). You can only bid it (initiative 1) or discard it, or remove it from your hand with your scouts' {bothAct("pathA", "fix")}: it then leaves the game for good.</p>
       <h3 id="rb-terrain">Terrain</h3>
