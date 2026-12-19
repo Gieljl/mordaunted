@@ -24,6 +24,7 @@ import {
   goalOf,
   goalsText,
   Scenario,
+  AIM_RANGE,
   DIE,
   SCENARIOS,
   MAP_GROUPS,
@@ -43,9 +44,12 @@ import {
   GameEvent,
   GameState,
   Option,
+  Unit,
   actingUnit,
+  aimOf,
   applyAction,
   attackOdds,
+  blastTargets,
   cardOptions,
   isHit,
   isPinned,
@@ -477,20 +481,30 @@ function AttackRow({ ev, sc }: { ev: Extract<GameEvent, { kind: "attack" }>; sc:
   const armour = ARMOR[ev.target];
   const cover = ground ? coverOf(sc, ev.to, ev.from) : 0;
   const hillToHill = isHill(ground) && isHill(sc.terrain[ev.from]);
-  const dist = distance(sc, ev.from, ev.to);
+  // A Blast: no distance in the defence.
+  const dist = ev.blast ? 0 : distance(sc, ev.from, ev.to);
   // The parts as the engine added them up; should a battle from an older version differ, only the total is shown.
   const parts = !!ground && armour + cover + dist === ev.need;
+  const act = ev.blast ? "blast" : ev.suppress ? "suppress" : "shoot";
+  // Whose unit the roll is for: a Blast hits everything on its hex, the attacker's own units too.
+  const targetSide = ev.targetSide ?? other(ev.side);
+  const own = targetSide === ev.side;
   return (
     <>
       <span className="md-banner-act">
-        <ActIcon act={ev.suppress ? "suppress" : "shoot"} size={17} />
+        <ActIcon act={act} size={17} />
         <span>
-          <b style={{ color: sideInk(ev.side) }}>{SIDES[ev.side].name} {cardDef(ev.unit, ev.side).name}</b>: {actName(ev.unit, ev.suppress ? "suppress" : "shoot", ev.side)} at {cardDef(ev.target, other(ev.side)).name}
+          <b style={{ color: sideInk(ev.side) }}>{SIDES[ev.side].name} {cardDef(ev.unit, ev.side).name}</b>: {actName(ev.unit, act, ev.side)} at{" "}
+          {own && <b className="md-own-hit">its own </b>}
+          <b style={{ color: sideInk(targetSide) }}>
+            {ev.blast ? `${SIDES[targetSide].name} ` : ""}
+            {cardDef(ev.target, targetSide).name}
+          </b>
         </span>
       </span>
       <span className="md-banner-roll">
         {parts ? (
-          <DefenceSum mini armour={armour} cover={cover} dist={dist} terrain={hillToHill ? "hill to hill" : TERRAIN[ground!].name.toLowerCase()} />
+          <DefenceSum mini ranged={!ev.blast} armour={armour} cover={cover} dist={dist} terrain={hillToHill ? "hill to hill" : TERRAIN[ground!].name.toLowerCase()} />
         ) : (
           <span className="md-needbox" title={`${ev.need} or more needed, or a 0`}>
             {ev.need}+
@@ -1744,6 +1758,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   });
   const pendingAct = pending ? pending.act : null;
   const isAttack = pendingAct === "shoot" || pendingAct === "suppress";
+  /** A siege engine's orders: aim at a hex, or Blast every unit on the hex it aimed at. */
+  const isAim = pendingAct === "aim";
+  const isBlast = pendingAct === "blast";
   /** The unit the pending action moves or fires with (a guided unit or the card's own unit). */
   const actor = selCard && pending ? actingUnit(game, viewer, selCard, pending) : selUnit;
   /** The scouts' Dash: up to 2 hexes, and the player taps each hex they enter, the one on the way first. */
@@ -1770,7 +1787,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     }
     if (o.needs === "hex") {
       setPending(o);
-      setChosenHex(null);
+      // A Blast has one hex: the one with the target marker. It only waits for Confirm.
+      setChosenHex(o.act === "blast" ? o.targets![0] : null);
       setChosenVia(null);
       setInspect(null);
     } else if (o.needs === "picks") setReinforce(o);
@@ -1828,7 +1846,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       : easy ? `${pending.spec.name}: tap a highlighted hex` : `${pending.spec.name}: tap a hex`;
   else if (pending && !canConfirm) prompt = easy ? `${pending.spec.name}: now tap the second hex` : `${pending.spec.name}: second hex`;
   else if (pending && dashGoesOn) prompt = easy ? `${pending.spec.name}: tap a second hex, or confirm` : `${pending.spec.name}: second hex or confirm`;
-  else if (pending) prompt = easy ? `${pending.spec.name}: confirm or pick another hex` : `${pending.spec.name}: confirm`;
+  else if (pending) prompt = easy && !isBlast ? `${pending.spec.name}: confirm or pick another hex` : `${pending.spec.name}: confirm`;
   else if (selCard) prompt = easy ? `Choose an action for ${selDef!.name}` : "Choose an action";
   else prompt = easy ? `Your orders: play a card (${hand.length} left)` : `Play a card · ${hand.length} left`;
   const step = game.phase === "bid" ? 0 : game.phase === "play" ? 1 : 2;
@@ -1906,6 +1924,14 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           ) : (
             <div><PennantIcon value={value} owner={owner} size={16} /> {value} VP · {owner === undefined ? <span className="md-muted">unclaimed</span> : <b style={{ color: sideInk(owner) }}>{SIDES[owner].name}</b>}</div>
           ))}
+        {([0, 1] as Side[])
+          .filter((side) => aimOf(shown, side) === inspect)
+          .map((side) => (
+            <div key={`aim-${side}`}>
+              <ActIcon act="aim" size={15} /> <b style={{ color: sideInk(side) }}>{SIDES[side].name}</b> target marker
+              {easy && <span className="md-muted">: the {cardDef("mortar", side).name}'s {actName("mortar", "blast", side)} attacks every unit here.</span>}
+            </div>
+          ))}
         {here.map((unit) => (
           <button key={unit.side + unit.id} className="md-inspect-unit" onClick={() => setInfo({ type: unit.id, side: unit.side })}>
             <span className="md-chip" style={{ background: SIDES[unit.side].color }}>
@@ -1935,10 +1961,64 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             ? easy
               ? "Tap each hex they enter: one next to them, then, to go 2 hexes, one next to that. Only the hexes they enter become paths."
               : "Tap a hex, then a second."
-            : easy ? (isAttack ? "Tap a highlighted hex with an enemy unit." : "Tap a highlighted hex on the map.") : "Tap a highlighted hex."}
+            : isAim
+              ? easy
+                ? `Tap a highlighted hex, ${AIM_RANGE} or more hexes away, to put your target marker there.`
+                : "Tap a hex to aim at."
+              : easy ? (isAttack ? "Tap a highlighted hex with an enemy unit." : "Tap a highlighted hex on the map.") : "Tap a highlighted hex."}
         </span>
       );
-      if (chosenHex !== null && isAttack && actor) {
+      if (chosenHex !== null && isAim && actor) {
+        const t = TERRAIN[sc.terrain[chosenHex]!];
+        const there = unitsAt(game, chosenHex);
+        const moves = aimOf(game, viewer) >= 0;
+        detail = (
+          <span>
+            {easy ? (moves ? "Move your target marker to " : "Put your target marker on ") : "→ "}
+            <b>{t.name}</b>, {distance(sc, actor.hex, chosenHex)} hexes away
+            {there.length > 0 && (
+              <>
+                {" "}· {easy ? "there now: " : ""}
+                {there.map((u, i) => (
+                  <React.Fragment key={u.side + u.id}>
+                    {i > 0 && ", "}
+                    <b style={{ color: sideInk(u.side) }}>{cardDef(u.id, u.side).name}</b>
+                    {u.side === viewer && <span className="md-own-hit"> (yours)</span>}
+                  </React.Fragment>
+                ))}
+              </>
+            )}
+            {easy && <span className="md-muted">. A {actName("mortar", "blast", viewer)} later attacks every unit on it, yours too. The marker stays until your {cardDef("mortar", viewer).name} moves.</span>}
+          </span>
+        );
+      } else if (chosenHex !== null && isBlast && actor) {
+        // Every unit on the hex, in the order the engine attacks them: the enemy's first, then your own.
+        const targets = blastTargets(game, viewer);
+        const ground = (u: Unit) => TERRAIN[sc.terrain[u.hex]!].name.toLowerCase();
+        detail = (
+          <>
+            <span>
+              {easy
+                ? `An attack at each unit on the hex with your target marker, the enemy's first, then your own: 1 die each, no distance in the defence.`
+                : `${targets.length} attack${targets.length === 1 ? "" : "s"}, no distance:`}
+            </span>
+            <span className="md-blast-list">
+              {targets.map((u, i) => {
+                const o = attackOdds(game, actor, u, "blast");
+                return (
+                  <span key={u.side + u.id} className={u.side === viewer ? "md-blast-row md-blast-own" : "md-blast-row"}>
+                    <span className="md-blast-n">{i + 1}</span>
+                    <b style={{ color: sideInk(u.side) }}>{cardDef(u.id, u.side).name}</b>
+                    {u.side === viewer && <span className="md-own-hit">yours</span>}
+                    <DefenceSum mini ranged={false} armour={o.armor} cover={o.cover} dist={0} terrain={o.hillToHill ? "hill to hill" : ground(u)} />
+                    <b>{pct(o.chance)}</b>
+                  </span>
+                );
+              })}
+            </span>
+          </>
+        );
+      } else if (chosenHex !== null && isAttack && actor) {
         const choices = targetsAt(chosenHex);
         const target = choices.find((u) => u.id === chosenTarget) ?? choices[0];
         const o = attackOdds(game, actor, target, pendingAct as "shoot" | "suppress");
@@ -2300,7 +2380,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           state={shown}
           scenario={sc}
           targets={inReplay ? [] : pendingTargets}
-          targetKind={pending && !inReplay ? (isAttack ? "attack" : "move") : null}
+          targetKind={pending && !inReplay ? (isAttack || isAim || isBlast ? "attack" : "move") : null}
           chosenHex={inReplay ? null : chosenHex}
           route={!inReplay && route ? [actor!.hex, ...route] : undefined}
           focusHex={!inReplay && actor && actor.hex >= 0 ? actor.hex : null}

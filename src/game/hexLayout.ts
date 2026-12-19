@@ -24,6 +24,8 @@ export interface HexContent {
   camps: number;
   /** Sides with a path mark here. */
   paths: Side[];
+  /** Sides whose siege engine's target marker lies here. */
+  aims?: Side[];
   /** Edges with a wall along them, just inside the tile: markers keep clear of it. */
   walls?: HexEdge[];
 }
@@ -39,6 +41,7 @@ export interface HexLayout {
   units: Spot[];
   camps: Spot[];
   paths: Spot[];
+  aims: Spot[];
 }
 
 type Box = [number, number, number, number];
@@ -67,10 +70,13 @@ const UNIT_BOX: Box = [-20, -20, 20, 20];
 const UNIT_COVER_BOX: Box = [-27.5, -29.5, 38.5, 28];
 const PATH_BOX: Box = [-6.8, -6.8, 6.8, 6.8];
 const CAMP_BOX: Box = [-7.9, -8.2, 7.9, 7.9];
+/** A target marker, drawn at 0.9 (see MapView). */
+const AIM_BOX: Box = [-7.9, -7.9, 7.9, 7.9];
 
-/** Usual corners: camp on the left; Shadow path top right, Alliance path bottom right. */
+/** Usual corners: camp bottom left, target marker top left; Shadow path top right, Alliance path bottom right. */
 const HOME = {
   camp: { x: -24, y: 13 },
+  aim: { x: -24, y: -13 },
   path: [
     { x: 24, y: 13 },
     { x: 24, y: -13 },
@@ -194,7 +200,8 @@ function unitBlock(content: HexContent, layout: number[][], s: number, cx: numbe
 
 export function layoutHex(content: HexContent): HexLayout {
   const prints = printBoxes(content.objective, content.cover, content.hill);
-  const markers: { kind: "camp" | "path"; side?: Side; box: Box; home: { x: number; y: number } }[] = [];
+  const markers: { kind: "camp" | "path" | "aim"; side?: Side; box: Box; home: { x: number; y: number } }[] = [];
+  for (const side of content.aims ?? []) markers.push({ kind: "aim", side, box: AIM_BOX, home: HOME.aim });
   for (let i = 0; i < content.camps; i++) markers.push({ kind: "camp", box: CAMP_BOX, home: HOME.camp });
   for (const side of content.paths) markers.push({ kind: "path", side, box: PATH_BOX, home: HOME.path[side] });
 
@@ -217,7 +224,7 @@ export function layoutHex(content: HexContent): HexLayout {
       const block = content.units.length ? unitBlock(content, layout, s, cx, cy) : { spots: [], boxes: [] };
       if (!block.boxes.every((b) => boxInHex(b) && prints.every((p) => !overlaps(b, p)))) continue;
       const taken: Box[] = [...prints, ...block.boxes, ...wallBoxes(content.walls)];
-      const result: HexLayout = { units: block.spots, camps: [], paths: [] };
+      const result: HexLayout = { units: block.spots, camps: [], paths: [], aims: [] };
       let ok = true;
       let score = Math.abs(cx) * 0.3 + Math.abs(cy - mid) * 0.3;
       for (const mk of markers) {
@@ -231,6 +238,7 @@ export function layoutHex(content: HexContent): HexLayout {
         score += dist(at);
         taken.push(place(mk.box, at.x, at.y, m));
         if (mk.kind === "camp") result.camps.push(at);
+        else if (mk.kind === "aim") result.aims.push(at);
         else result.paths[content.paths.indexOf(mk.side!)] = at;
       }
       if (ok && (!best || score < best.score)) best = { score, layout: result };
@@ -238,7 +246,7 @@ export function layoutHex(content: HexContent): HexLayout {
     }
     if (best) return best.layout;
   }
-  return fallback ?? { units: content.units.map(() => ({ x: 0, y: 0, s: 0.3 })), camps: [], paths: [] };
+  return fallback ?? { units: content.units.map(() => ({ x: 0, y: 0, s: 0.3 })), camps: [], paths: [], aims: [] };
 }
 
 /** For tests: every box of a laid-out hex. */
@@ -247,6 +255,7 @@ export function layoutBoxes(content: HexContent, l: HexLayout): Box[] {
   content.units.forEach((u, i) => out.push(place(u.takingCover ? UNIT_COVER_BOX : UNIT_BOX, l.units[i].x, l.units[i].y, l.units[i].s)));
   for (const c of l.camps) out.push(place(CAMP_BOX, c.x, c.y, c.s));
   for (const p of l.paths) out.push(place(PATH_BOX, p.x, p.y, p.s));
+  for (const a of l.aims) out.push(place(AIM_BOX, a.x, a.y, a.s));
   return out;
 }
 export const boxesOverlap = overlaps;

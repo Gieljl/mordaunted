@@ -10,7 +10,9 @@ import {
   Unit,
   actingUnit,
   attackOdds,
+  blastTargets,
   cardOptions,
+  unitsAt,
   liveUnits,
   newPaths,
   onPath,
@@ -52,7 +54,7 @@ function reinforcePicks(state: GameState, side: Side, n: number, style: PickStyl
       const off = isOff(t) && !extra[t] ? 4 : 0;
       const k = kind(t);
       if (style === "infantry") return have(t) - off - (k === "rifles" ? 10 : 0);
-      if (style === "fire") return have(t) - off - (k === "heavy" || k === "marksman" ? 10 : 0);
+      if (style === "fire") return have(t) - off - (k === "heavy" || k === "marksman" || k === "mortar" ? 10 : 0);
       return have(t) - off - (k === "rifles" ? 1.5 : k === "heavy" ? 0.5 : 0);
     };
     choices.sort((a, b) => weight(a) - weight(b));
@@ -81,6 +83,22 @@ function scoutWays(state: GameState, unit: Unit, hex: number): Array<number | un
     seen.add(opens);
     return true;
   });
+}
+
+/**
+ * What a siege engine's Blast on `hex` is worth: per unit there, its chance to
+ * be hit times the worth of the hit, the enemy's counting for, the side's own
+ * against.
+ */
+export function blastWorth(state: GameState, side: Side, engine: Unit, units: Unit[]): number {
+  let worth = 0;
+  for (const target of units) {
+    const chance = attackOdds(state, engine, target, "blast").chance;
+    const left = strength(state, target.side, target.id);
+    const value = 26 + (left <= 1 ? 22 : 0) + (kindOf(target.id) === "rifles" ? 8 : 0);
+    worth += (target.side === side ? -1.2 : 1) * chance * value;
+  }
+  return worth;
 }
 
 /** All orders the side can give with the cards in its hand, without duplicates. */
@@ -150,6 +168,22 @@ export function cardCandidates(state: GameState, side: Side, card: Card): Cand[]
         add({ ...base }, 60 + 15 * value + (steal ? 15 * value : 0));
         break;
       }
+      case "aim": {
+        // Only where a Blast would hurt the enemy now; a Blast needs another card, so worth half.
+        const hexes = option
+          .targets!.map((hex) => ({ hex, v: blastWorth(state, side, unit!, unitsAt(state, hex)) }))
+          .filter((h) => h.v > 0)
+          .sort((a, b) => b.v - a.v);
+        for (const { hex, v } of hexes.slice(0, 3)) add({ ...base, hex }, 0.5 * v - 2);
+        break;
+      }
+      case "blast": {
+        const targets = blastTargets(state, side);
+        // The planner weighs a hit on the first unit (the enemy's, where there is one) against all missing.
+        const chance = attackOdds(state, unit!, targets[0], "blast").chance;
+        add({ ...base, hex: option.targets![0] }, blastWorth(state, side, unit!, targets), { chance, dice: targets.length });
+        break;
+      }
       case "shoot":
       case "suppress":
         for (const id of option.units!) {
@@ -181,7 +215,7 @@ export function cardCandidates(state: GameState, side: Side, card: Card): Cand[]
             if (hex in sc.objectives && state.flags[hex] !== side) score += 10;
           } else {
             const kind = kindOf(unit!.id);
-            const ideal = kind === "marksman" ? 4 : kind === "heavy" ? 3 : 2;
+            const ideal = kind === "marksman" || kind === "mortar" ? 4 : kind === "heavy" ? 3 : 2;
             const foeHexes = foes.map((f) => f.hex);
             score =
               4 * (Math.abs(nearest(unit!.hex, foeHexes) - ideal) - Math.abs(nearest(hex, foeHexes) - ideal)) + 2 * cover;

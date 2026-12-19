@@ -23,7 +23,7 @@ export const SQUADS: Squad[] = ["A", "B", "C"];
 /** Company colours: the disc behind the company letter on each token. */
 export const SQUAD_COLORS: Record<Squad, string> = { A: "#d9a93a", B: "#aab1b8", C: "#74a94f" };
 export const SQUAD_COLOR_NAMES: Record<Squad, string> = { A: "gold", B: "silver", C: "green" };
-export type UnitKind = "rifles" | "pathfinder" | "heavy" | "marksman";
+export type UnitKind = "rifles" | "pathfinder" | "heavy" | "marksman" | "mortar";
 
 export type UnitId =
   | "riflesA"
@@ -35,7 +35,8 @@ export type UnitId =
   | "heavyA"
   | "heavyB"
   | "heavyC"
-  | "marksman";
+  | "marksman"
+  | "mortar";
 export const UNIT_IDS: UnitId[] = [
   "riflesA",
   "riflesB",
@@ -47,6 +48,7 @@ export const UNIT_IDS: UnitId[] = [
   "heavyB",
   "heavyC",
   "marksman",
+  "mortar",
 ];
 
 export type CardType = UnitId | "major" | "captain" | "adjutantA" | "adjutantB" | "adjutantC" | "static";
@@ -73,7 +75,9 @@ export type ActionId =
   | "push"
   | "recover"
   | "hold"
-  | "fallback";
+  | "fallback"
+  | "aim"
+  | "blast";
 
 export interface ActionSpec {
   id: ActionId;
@@ -99,6 +103,9 @@ export interface CardDef {
   actions: ActionSpec[];
 }
 
+/** The fewest hexes from a siege engine to the hex it aims at (its own hex not counted). */
+export const AIM_RANGE = 3;
+
 /**
  * Neutral role names. The cards each side actually sees come from its theme
  * (see `cardDef`); these base definitions hold the rules both sides share.
@@ -108,9 +115,10 @@ export const KIND_NAME: Record<UnitKind, string> = {
   pathfinder: "Scouts",
   heavy: "Archers",
   marksman: "Hero",
+  mortar: "Siege engine",
 };
 
-const squadUnit = (kind: Exclude<UnitKind, "marksman">, squad: Squad): CardDef => {
+const squadUnit = (kind: Exclude<UnitKind, "marksman" | "mortar">, squad: Squad): CardDef => {
   const base = { name: `${KIND_NAME[kind]} ${squad}`, squad, kind, role: "unit" as const };
   switch (kind) {
     case "rifles":
@@ -220,6 +228,29 @@ export const CARDS: Record<CardType, CardDef> = {
       { id: "shoot", name: "Attack", dice: 3, text: "Attack any enemy unit with 3 d10." },
     ],
   },
+  mortar: {
+    type: "mortar",
+    name: "Siege engine",
+    short: "SE",
+    initiative: 2,
+    role: "unit",
+    kind: "mortar",
+    blurb: "A siege engine and its crew. Not part of a company. It does not attack a unit but a hex: first it aims, then it hurls at every unit there.",
+    actions: [
+      { id: "move", name: "Reposition", n: 1, text: "Move 1 hex along your paths. Your target marker leaves the map." },
+      {
+        id: "aim",
+        name: "Target",
+        text: `Put your target marker on a hex ${AIM_RANGE} or more hexes away (its own hex not counted). If it is on the map already, move it to another hex.`,
+      },
+      {
+        id: "blast",
+        name: "Blast",
+        dice: 1,
+        text: "Attack every unit on the hex with your target marker, your own included: the enemy's first, then yours, 1 d10 at each. Distance adds nothing to their defence. Only with your target marker on the map.",
+      },
+    ],
+  },
   static: {
     type: "static",
     name: "Dread",
@@ -235,7 +266,7 @@ export const kindOf = (id: UnitId): UnitKind => CARDS[id].kind!;
 /** Card types belonging to a squad (its three units). */
 export const squadTypes = (squad: Squad): UnitId[] => UNIT_IDS.filter((id) => CARDS[id].squad === squad);
 
-/** Whose camp a unit returns to on a battlefield with a camp per company: its company's, or the hero's own. */
+/** Whose camp a unit returns to on a battlefield with a camp per company: its company's, or, for the hero and the siege engine, the hero's. */
 export type CampKey = Squad | "hero";
 export const CAMP_KEYS: CampKey[] = ["A", "B", "C", "hero"];
 export const campKey = (id: UnitId): CampKey => CARDS[id].squad ?? "hero";
@@ -274,6 +305,11 @@ const THEMES: Record<Side, Record<Look, Flavour>> = {
       name: "Wizard",
       blurb: () => "A grey-cloaked wizard. Not part of a company. Walks where he will, without needing a path.",
       acts: { move: "Wander", shoot: "Lightning" },
+    },
+    mortar: {
+      name: "Trebuchet",
+      blurb: () => "A trebuchet of Gondor and its crew. Not part of a company. It does not attack a unit but a hex: first it takes aim, then it hurls stones at every unit there.",
+      acts: { move: "Haul", aim: "Take Aim", blast: "Hurl Stones" },
     },
     major: {
       name: "King",
@@ -317,6 +353,11 @@ const THEMES: Record<Side, Record<Look, Flavour>> = {
       name: "Wraith",
       blurb: () => "A shadow in a black cloak. Not part of a company. Glides where it will, without needing a path.",
       acts: { move: "Glide", shoot: "Shriek" },
+    },
+    mortar: {
+      name: "Catapult",
+      blurb: () => "A catapult of Mordor and its orc crew. Not part of a company. It does not attack a unit but a hex: first it takes aim, then it hurls fire at every unit there.",
+      acts: { move: "Haul", aim: "Take Aim", blast: "Hurl Fire" },
     },
     major: {
       name: "Dark Lord",
@@ -418,6 +459,7 @@ export const START_RESERVE: CardCounts = {
   heavyB: 3,
   heavyC: 3,
   marksman: 3,
+  mortar: 3,
   static: 8,
 };
 
@@ -425,7 +467,7 @@ export const HAND_SIZE = 4;
 /** Attacks roll ten-sided dice numbered 0 to 9. A 0 always hits. */
 export const DIE = 10;
 /** Base defence of each unit kind. */
-export const ARMOR_BY_KIND: Record<UnitKind, number> = { rifles: 4, pathfinder: 5, heavy: 4, marksman: 6 };
+export const ARMOR_BY_KIND: Record<UnitKind, number> = { rifles: 4, pathfinder: 5, heavy: 4, marksman: 6, mortar: 4 };
 export const ARMOR = Object.fromEntries(UNIT_IDS.map((id) => [id, ARMOR_BY_KIND[kindOf(id)]])) as Record<UnitId, number>;
 
 // ---------------------------------------------------------------- terrain
@@ -874,7 +916,7 @@ export const SCENARIOS: Scenario[] = [
     initiative: 1,
     // Three companies on the map from the start, each with one infantry card; scouts, archers and the hero wait in the reserve.
     deck: { major: 1, adjutantA: 1, adjutantB: 1, adjutantC: 1, riflesA: 1, riflesB: 1, riflesC: 1, static: 2 },
-    reserve: { captain: 1, riflesA: 4, riflesB: 4, riflesC: 4, pathA: 3, pathB: 3, pathC: 3, heavyA: 3, heavyB: 3, heavyC: 3, marksman: 3, static: 8 },
+    reserve: { captain: 1, riflesA: 4, riflesB: 4, riflesC: 4, pathA: 3, pathB: 3, pathC: 3, heavyA: 3, heavyB: 3, heavyC: 3, marksman: 3, mortar: 3, static: 8 },
     // The fort's wall runs along its western side, with one gate: below the summit, between the two towers.
     walls: [
       [2, 1, "nw w sw"],

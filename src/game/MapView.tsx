@@ -1,7 +1,7 @@
 import * as React from "react";
-import { ARMOR, CARDS, CampKey, HEX_EDGES, HexEdge, SIDES, SQUAD_COLORS, Scenario, Side, TERRAIN, Terrain, UnitId, campSites, cardDef, colOf, neighbors, ownCamps, rowOf, setupOf } from "./engine/data";
-import { GameState, Unit, strength } from "./engine/engine";
-import { CampMark, GlyphShape, PathMark, VELLUM } from "./Glyph";
+import { ARMOR, CARDS, CampKey, HEX_EDGES, HexEdge, SIDES, SQUAD_COLORS, Scenario, Side, TERRAIN, Terrain, UnitId, actName, campSites, cardDef, colOf, neighbors, ownCamps, rowOf, setupOf } from "./engine/data";
+import { GameState, Unit, aimOf, strength } from "./engine/engine";
+import { AimMark, CampMark, GlyphShape, PathMark, VELLUM } from "./Glyph";
 import { COVER_Y, HILL_SHIELDS, HexLayout, PENNANT_Y, WALL_RADIUS, layoutHex } from "./hexLayout";
 
 const S = 40;
@@ -1094,11 +1094,11 @@ function campMarks(sc: Scenario): Map<number, { side: Side; key?: CampKey }[]> {
 /** A camp's tooltip: what returns there. */
 function campTitle(side: Side, key: CampKey | undefined): string {
   if (!key) return `${SIDES[side].name} camp: reinforced units return here`;
-  if (key === "hero") return `${SIDES[side].name} camp of the ${cardDef("marksman", side).name}: it returns here`;
+  if (key === "hero") return `${SIDES[side].name} camp of the ${cardDef("marksman", side).name} and the ${cardDef("mortar", side).name}: they return here`;
   return `${SIDES[side].name} camp of company ${key}: its units return here`;
 }
 
-const Markers = React.memo(function Markers({ sc, layouts, paths }: { sc: Scenario; layouts: Map<number, HexLayout>; paths: GameState["paths"] }) {
+const Markers = React.memo(function Markers({ sc, layouts, paths, aims }: { sc: Scenario; layouts: Map<number, HexLayout>; paths: GameState["paths"]; aims: [number, number] }) {
   const camps = campMarks(sc);
   return (
     <g pointerEvents="none">
@@ -1106,9 +1106,18 @@ const Markers = React.memo(function Markers({ sc, layouts, paths }: { sc: Scenar
         const { x, y } = hexCenter(sc, hex);
         const here = ([0, 1] as Side[]).filter((side) => paths[side].includes(hex));
         const marks = camps.get(hex) ?? [];
-        if (!marks.length && !here.length) return null;
+        const aimed = ([0, 1] as Side[]).filter((side) => aims[side] === hex);
+        if (!marks.length && !here.length && !aimed.length) return null;
         return (
           <g key={`mk-${hex}`}>
+            {aimed.map((side, i) =>
+              l.aims[i] ? (
+                <g key={`aim-${side}`} className="md-aim" transform={`translate(${(x + l.aims[i].x).toFixed(1)} ${(y + l.aims[i].y).toFixed(1)}) scale(${(0.9 * l.aims[i].s).toFixed(2)})`}>
+                  <title>{`${SIDES[side].name} target marker: their ${cardDef("mortar", side).name}'s ${actName("mortar", "blast", side)} falls here, on every unit`}</title>
+                  <AimMark side={side} />
+                </g>
+              ) : null,
+            )}
             {marks.map(({ side, key }, i) =>
               l.camps[i] ? (
                 <g key={`camp-${i}`} transform={`translate(${(x + l.camps[i].x).toFixed(1)} ${(y + l.camps[i].y).toFixed(1)}) scale(${(0.8 * l.camps[i].s).toFixed(2)})`}>
@@ -1525,6 +1534,9 @@ export const MapView = React.memo(function MapView(props: MapProps) {
 
   // Lay out every hex so that no token, marker or print hides another: units
   // in the middle, markers in the free corners, all shrinking when crowded.
+  // Where each side's target marker lies (-1: not on the map); a pair, so that the layout only changes when a marker moves.
+  const [aim0, aim1] = [aimOf(state, 0), aimOf(state, 1)];
+  const aims = React.useMemo((): [number, number] => [aim0, aim1], [aim0, aim1]);
   const { byHex, layouts } = React.useMemo(() => {
     const byHex = new Map<number, Unit[]>();
     for (const u of state.units) if (u.hex >= 0) byHex.set(u.hex, [...(byHex.get(u.hex) ?? []), u]);
@@ -1543,11 +1555,12 @@ export const MapView = React.memo(function MapView(props: MapProps) {
           camps: camps.get(hex)?.length ?? 0,
           walls: sc.walls.find((w) => w.hex === hex)?.edges,
           paths: ([0, 1] as Side[]).filter((side) => state.paths[side].includes(hex)),
+          aims: ([0, 1] as Side[]).filter((side) => aims[side] === hex),
         }),
       );
     });
     return { byHex, layouts };
-  }, [state.units, state.paths, sc]);
+  }, [state.units, state.paths, aims, sc]);
 
   /**
    * Glide the map so that hexes lie in the open part of the box (above the panels slid up over it):
@@ -1644,7 +1657,7 @@ export const MapView = React.memo(function MapView(props: MapProps) {
         <Pennants sc={sc} flags={state.flags} />
         <Highlights sc={sc} targets={targets} targetKind={targetKind} focusHex={focusHex} inspectHex={inspectHex} chosenHex={chosenHex} />
         {route && route.length > 1 && <Route sc={sc} route={route} part="line" />}
-        <Markers sc={sc} layouts={layouts} paths={state.paths} />
+        <Markers sc={sc} layouts={layouts} paths={state.paths} aims={aims} />
         <Trail sc={sc} events={state.events} />
         <Tokens state={state} sc={sc} layouts={layouts} byHex={byHex} />
         {route && route.length > 1 && <Route sc={sc} route={route} part="marks" />}

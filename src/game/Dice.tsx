@@ -12,9 +12,24 @@ import { isHit } from "./engine/engine";
  * Armour + cover + distance = the number each die needs. With `mini` it is one
  * small line without the names under the shapes (they are in its title).
  */
-export function DefenceSum({ armour, cover, dist, terrain = "cover", mini = false }: { armour: number; cover: number; dist: number; terrain?: string; mini?: boolean }) {
-  const need = armour + cover + dist;
-  const said = `${need} or more needed, or a 0: armour ${armour} + ${terrain} ${cover} + distance ${dist}`;
+export function DefenceSum({
+  armour,
+  cover,
+  dist,
+  terrain = "cover",
+  mini = false,
+  ranged = true,
+}: {
+  armour: number;
+  cover: number;
+  dist: number;
+  terrain?: string;
+  mini?: boolean;
+  /** Distance counts: not against a siege engine's Blast, where the sum has no distance term. */
+  ranged?: boolean;
+}) {
+  const need = armour + cover + (ranged ? dist : 0);
+  const said = `${need} or more needed, or a 0: armour ${armour} + ${terrain} ${cover}` + (ranged ? ` + distance ${dist}` : ", no distance");
   const term = (box: React.ReactNode, name: string) => (
     <span className="md-sum-term">
       {box}
@@ -26,8 +41,12 @@ export function DefenceSum({ armour, cover, dist, terrain = "cover", mini = fals
       {term(<span className="md-shieldbox">{armour}</span>, "armour")}
       <span className="md-sum-op">+</span>
       {term(<span className="md-shieldbox md-coverbox">{cover}</span>, terrain)}
-      <span className="md-sum-op">+</span>
-      {term(<span className="md-hexbox">{dist}</span>, "distance")}
+      {ranged && (
+        <>
+          <span className="md-sum-op">+</span>
+          {term(<span className="md-hexbox">{dist}</span>, "distance")}
+        </>
+      )}
       <span className="md-sum-op">=</span>
       {term(<span className="md-needbox">{need}+</span>, "needed")}
     </span>

@@ -7,7 +7,7 @@
 // the worth of the average card drawn, which Dread and spare cards dilute.
 
 import { CARD_TYPES, CardType, Scenario, Side, TERRAIN, UnitKind, distance, goalOf, kindOf, neighbors, other } from "../engine/data";
-import { GameState, Unit, attackOdds, liveUnits, onPath, scenarioOf } from "../engine/engine";
+import { GameState, Unit, aimOf, attackOdds, liveUnits, onPath, scenarioOf } from "../engine/engine";
 
 export interface Weights {
   /** Per victory point a side controls. */
@@ -85,14 +85,14 @@ export const WEIGHTS: Weights = {
   scout: 2,
   win: 6,
   inf: 10,
-  hp: { rifles: 2, pathfinder: 1, heavy: 1.5, marksman: 2 },
+  hp: { rifles: 2, pathfinder: 1, heavy: 1.5, marksman: 2, mortar: 1.5 },
   hpFade: 0.7,
   last: 25,
   pin: 40,
   pinFade: 0.75,
   danger: 1,
   deck: 12,
-  card: { rifles: 3, pathfinder: 1.5, heavy: 2.5, marksman: 2.5 },
+  card: { rifles: 3, pathfinder: 1.5, heavy: 2.5, marksman: 2.5, mortar: 2 },
   command: 2.5,
   dread: 1,
   init: 3,
@@ -307,6 +307,7 @@ export function evaluate(state: GameState, me: Side, w: Weights = WEIGHTS, parts
     if (sc.roundCap !== undefined && sc.capWinner === x) add("clock", w.clock * 10 * Math.pow(state.round / sc.roundCap, 2));
 
     // The damage the enemy can do next turn: its best attacks, one per shooter, the three best.
+    // A siege engine hits only the hex with its target marker, but every unit there.
     const Y = info[y];
     const lastInf = I.inf.length === 1 && I.returnable === 0 ? I.inf[0] : null;
     const attacks: number[] = [];
@@ -314,14 +315,17 @@ export function evaluate(state: GameState, me: Side, w: Weights = WEIGHTS, parts
     for (const a of Y.units) {
       if (a.takingCover || !Y.own[a.id]) continue;
       const pa = drawP(Y, a.id);
+      const aim = kindOf(a.id) === "mortar" ? aimOf(state, y) : null;
+      if (aim === -1) continue;
       let best = 0;
       for (const t of I.units) {
-        const chance = attackOdds(state, a, t, "shoot").chance;
+        if (aim !== null && t.hex !== aim) continue;
+        const chance = attackOdds(state, a, t, aim !== null ? "blast" : "shoot").chance;
         const k = kindOf(t.id);
         // A hit takes a card: one hit less to take, and a card less in the deck.
         let value = hpOf(w, k, I.own[t.id]) - hpOf(w, k, Math.max(0, I.own[t.id] - 1)) + (w.deck * w.card[k]) / Math.max(1, I.total);
         if (!I.vul[t.id]) value += k === "rifles" ? w.inf : 2 * w.card[k];
-        best = Math.max(best, chance * value);
+        best = aim !== null ? best + chance * value : Math.max(best, chance * value);
         if (t === lastInf) pinLambda += pa * chance;
       }
       attacks.push(pa * best);
