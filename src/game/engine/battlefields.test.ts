@@ -1,7 +1,7 @@
 import { EXTRA_BATTLEFIELDS } from "./battlefields";
-import { campSites, coverOf, distance, getScenario, mirrorHex, neighbors, ownCamps, SCENARIOS, TERRAIN, totalVp, UNIT_IDS } from "./data";
+import { campSites, coverOf, getScenario, goalsText, mirrored, mirrorHex, missionText, neighbors, SCENARIOS, TERRAIN, totalVp, UNIT_IDS } from "./data";
 import { aiAction } from "./ai";
-import { applyAction, campHex, cardOptions, newGame, spawnHex, unitOf } from "./engine";
+import { applyAction, campHex, newGame, spawnHex, unitOf } from "./engine";
 
 describe("extra battlefields", () => {
   it("uses unique IDs without replacing existing scenarios", () => {
@@ -81,65 +81,110 @@ describe("extra battlefields", () => {
       expect(sc.reserve).toEqual(bree.reserve);
     }
   });
-  it("Amon Sûl: the summit is a hill crowned by ruins, and the goal needs it", () => {
+  describe("Amon Sûl: the Shadow attacks from the west", () => {
+    // The Alliance holds out until dawn.
+    const CAP = 22;
     const sc = getScenario("amonsul");
     const cell = (c: number, r: number) => r * sc.cols + c;
-    const summit = cell(3, 3);
-    expect(sc.terrain[summit]).toBe("summit");
-    // A hexagon three hexes across from the summit, every hex of it on the map.
-    for (let hex = 0; hex < sc.terrain.length; hex++) expect(sc.terrain[hex] !== null).toBe(distance(sc, summit, hex) <= 3);
-    // The slopes ring the summit.
-    expect(neighbors(sc, summit).map((h) => sc.terrain[h])).toEqual(Array(6).fill("ridge"));
-    // Hilltop ruins count as a hill: +3 against the fields below, +1 against the slopes or another hill.
-    const field = sc.terrain.findIndex((t) => t === "plains");
-    expect(coverOf(sc, summit, field)).toBe(3);
-    expect(coverOf(sc, summit, neighbors(sc, summit)[0])).toBe(1);
-    expect(coverOf(sc, neighbors(sc, summit)[0], summit)).toBe(1);
-    // The summit (2), the dell (1) and the fallen stones (1): neither the summit nor both others alone reach the goal.
-    expect(sc.objectives).toEqual({ [summit]: 2, [cell(1, 3)]: 1, [cell(5, 3)]: 1 });
-    expect(sc.target).toBe(3);
-    expect(sc.terrain[cell(1, 3)]).toBe("woods");
-    expect(sc.terrain[cell(5, 3)]).toBe("ruins");
+    // The north tower, the summit and the south tower.
+    const forts = [cell(2, 1), cell(3, 2), cell(2, 3)];
+
+    it("has the shape of Hoogstad: rows of 3, 3, 4, 3 and 3 hexes", () => {
+      expect([sc.cols, sc.rows]).toEqual([4, 5]);
+      const rows = Array.from({ length: sc.rows }, (_, r) => sc.terrain.slice(r * sc.cols, (r + 1) * sc.cols).map((t) => (t ? "x" : " ")).join(""));
+      expect(rows).toEqual(["xxx ", "xxx ", "xxxx", "xxx ", "xxx "]);
+    });
+
+    it("puts the Alliance on the walled hilltop in the east, the Shadow in the west", () => {
+      expect(mirrored(sc)).toBe(false);
+      // The two towers and the summit: hills, 1 victory point each, all under the Alliance's banners.
+      expect(sc.objectives).toEqual({ [forts[0]]: 1, [forts[1]]: 1, [forts[2]]: 1 });
+      expect(forts.map((h) => sc.terrain[h])).toEqual(["fort", "summit", "fort"]);
+      for (const h of forts) expect(coverOf(sc, h, cell(1, 1))).toBe(3);
+      const s = newGame("amonsul", 3);
+      expect(forts.map((h) => s.flags[h])).toEqual([0, 0, 0]);
+      expect([s.players[0].vp, s.players[1].vp]).toEqual([3, 0]);
+      expect(sc.targets).toEqual([null, 1]);
+      expect(sc.roundCap).toBe(CAP);
+      expect(sc.capWinner).toBe(0);
+      expect(s.initiative).toBe(1);
+      // A company on each tower and on the summit, each at its own camp; the hero camps on the summit.
+      for (const [id, hex] of [["riflesA", cell(2, 1)], ["riflesB", cell(3, 2)], ["riflesC", cell(2, 3)]] as const) {
+        expect(unitOf(s, 0, id).hex).toBe(hex);
+        expect(campHex(s, 0, id)).toBe(hex);
+      }
+      expect(campHex(s, 0, "marksman")).toBe(cell(3, 2));
+      // The Shadow's three companies along the western edge, the Wraith with company B.
+      for (const [id, hex] of [["riflesA", cell(0, 0)], ["riflesB", cell(0, 2)], ["riflesC", cell(0, 4)]] as const) {
+        expect(unitOf(s, 1, id).hex).toBe(hex);
+        expect(campHex(s, 1, id)).toBe(hex);
+      }
+      expect(campHex(s, 1, "marksman")).toBe(cell(0, 2));
+      // Only infantry on the map at the start: scouts, archers and heroes wait in the reserve.
+      expect(s.units.filter((u) => u.hex >= 0).every((u) => u.id.startsWith("rifles"))).toBe(true);
+      // Paths: the Shadow's in the west, the Alliance's in front of its walls.
+      expect([...s.paths[1]].sort((a, b) => a - b)).toEqual([cell(0, 0), cell(1, 0), cell(0, 1), cell(0, 2), cell(0, 3), cell(0, 4), cell(1, 4)].sort((a, b) => a - b));
+      expect([...s.paths[0]].sort((a, b) => a - b)).toEqual([cell(2, 0), cell(2, 1), cell(2, 2), cell(3, 2), cell(2, 3), cell(2, 4)].sort((a, b) => a - b));
+      // Every hex can be reached.
+      const seen = new Set([cell(0, 2)]);
+      const queue = [cell(0, 2)];
+      for (let i = 0; i < queue.length; i++) for (const n of neighbors(sc, queue[i])) if (!seen.has(n)) (seen.add(n), queue.push(n));
+      expect(seen.size).toBe(16);
+    });
+
+    it("walls the fort on its western side, with one gate below the summit", () => {
+      expect(sc.walls.map((w) => w.hex).sort((a, b) => a - b)).toEqual([...forts].sort((a, b) => a - b));
+      for (const w of sc.walls) for (const e of w.edges) expect(["nw", "w", "sw"]).toContain(e);
+      expect(sc.walls.filter((w) => w.gate).map((w) => [w.hex, w.gate])).toEqual([[cell(3, 2), "w"]]);
+    });
+
+    it("has dense forest on the three tiles before the wall, as Hoogstad has", () => {
+      for (const h of [cell(1, 1), cell(2, 2), cell(1, 3)]) {
+        expect(sc.terrain[h]).toBe("forest");
+        expect(neighbors(sc, h).some((n) => forts.includes(n))).toBe(true);
+      }
+    });
+
+    it("the Shadow wins by taking one of the three", () => {
+      let s = newGame("amonsul", 3);
+      s.phase = "play";
+      s.active = 1;
+      unitOf(s, 1, "riflesA").hex = forts[0];
+      s.players[1].hand = [{ id: 9201, type: "riflesA" }];
+      s = applyAction(s, { t: "play", side: 1, cardId: 9201, act: "capture" });
+      expect(s.phase).toBe("over");
+      expect(s.winner).toBe(1);
+      expect([s.players[0].vp, s.players[1].vp]).toEqual([2, 1]);
+    });
+
+    it("the Alliance wins by driving every Orc Warband from the field", () => {
+      let s = newGame("amonsul", 3);
+      s.phase = "play";
+      s.active = 0;
+      for (const id of ["riflesA", "riflesB", "riflesC"] as const) unitOf(s, 1, id).hex = -1;
+      s.players[0].hand = [{ id: 9301, type: "static" }];
+      s = applyAction(s, { t: "play", side: 0, cardId: 9301, act: "hold" });
+      expect(s.winner).toBe(0);
+      expect(s.log[s.log.length - 1].text).toContain("pinned");
+    });
+
+    it("brings reinforcements in at their own camps", () => {
+      let s = newGame("amonsul", 3);
+      s.phase = "play";
+      s.active = 1;
+      s.players[1].hand = [{ id: 9401, type: "major" }];
+      s = applyAction(s, { t: "play", side: 1, cardId: 9401, act: "reinforce", picks: ["pathA", "heavyC", "marksman"] });
+      expect([unitOf(s, 1, "pathA").hex, unitOf(s, 1, "heavyC").hex, unitOf(s, 1, "marksman").hex]).toEqual([cell(0, 0), cell(0, 4), cell(0, 2)]);
+    });
+
+    it("explains the goals", () => {
+      expect(goalsText(sc)).toBe(
+        `The Shadow wins by controlling 1 victory point within ${CAP} rounds; if it has not by then, the Alliance holds out and wins. Pinning the enemy, so that it has no infantry left on the board, still wins for either side.`,
+      );
+      expect(missionText(sc)).toContain("The Alliance starts with 3 on its banners.");
+    });
   });
-  it("Amon Sûl: each company returns at a camp of its own, the hero at its mark", () => {
-    const sc = getScenario("amonsul");
-    const cell = (c: number, r: number) => r * sc.cols + c;
-    expect(ownCamps(sc)).toBe(true);
-    expect(sc.camps).toEqual({ A: cell(1, 5), B: cell(5, 5), C: cell(3, 6), hero: cell(3, 6) });
-    const s = newGame("amonsul", 5);
-    for (const side of [0, 1] as const) {
-      const mine = (hex: number) => (side === 0 ? hex : mirrorHex(sc, hex));
-      for (const id of UNIT_IDS) expect(campHex(s, side, id)).toBe(mine(sc.camps[id === "marksman" ? "hero" : (id.slice(-1) as "A" | "B" | "C")]));
-      // Companies A and B start at their own camps.
-      expect(unitOf(s, side, "riflesA").hex).toBe(mine(cell(1, 5)));
-      expect(unitOf(s, side, "pathB").hex).toBe(mine(cell(5, 5)));
-    }
 
-    // Reinforced, company B's archers join at camp B and the hero at its mark.
-    let t = newGame("amonsul", 5);
-    t.phase = "play";
-    t.active = 0;
-    t.players[0].hand = [{ id: 9001, type: "major" }];
-    t = applyAction(t, { t: "play", side: 0, cardId: 9001, act: "reinforce", picks: ["heavyB", "marksman"] });
-    expect(unitOf(t, 0, "heavyB").hex).toBe(cell(5, 5));
-    expect(unitOf(t, 0, "marksman").hex).toBe(cell(3, 6));
-    expect(t.log[t.log.length - 1].text).toContain("return to their camps");
-
-    // Off the board, company A's infantry acts from camp A, and comes back there.
-    const u = newGame("amonsul", 5);
-    u.phase = "play";
-    u.active = 1;
-    unitOf(u, 1, "riflesA").hex = -1;
-    u.players[1].hand = [{ id: 9101, type: "riflesA" }];
-    const move = cardOptions(u, 1, { id: 9101, type: "riflesA" }).find((o) => o.act === "move" && o.enabled)!;
-    for (const hex of move.targets!) expect(distance(sc, hex, mirrorHex(sc, cell(1, 5)))).toBe(1);
-    const back = applyAction(u, { t: "play", side: 1, cardId: 9101, act: "move", hex: move.targets![0] });
-    expect(back.events[0]).toMatchObject({ kind: "other", text: "Shadow Orc Warband A returns to its camp." });
-
-    // Battlefields with one camp keep it for every unit.
-    const bree = newGame("walledtown", 5);
-    for (const id of UNIT_IDS) expect(campHex(bree, 0, id)).toBe(spawnHex(bree, 0));
-  });
   for (const id of ["minastirith", "moria"]) {
     it(`${id}: the Alliance needs 2 victory points within 15 rounds, else the Shadow holds out`, () => {
       const sc = getScenario(id);

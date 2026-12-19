@@ -34,7 +34,9 @@ import {
   actName,
   cardDef,
   lookName,
+  mirrored,
   ownCamps,
+  startBannersText,
   startVp,
   totalVp,
 } from "./engine/data";
@@ -631,8 +633,19 @@ function Battlefields() {
               </li>
               <li>
                 <b>Starting banners:</b>{" "}
-                {start ? `${banners} on each side's own edge, worth ${start} victory points: each side starts with ${start}.` : "none. Every objective starts unclaimed."}
+                {!mirrored(sc)
+                  ? startBannersText(sc)
+                    ? `${startBannersText(sc)[0].toUpperCase()}${startBannersText(sc).slice(1)}.`
+                    : "none. Every objective starts unclaimed."
+                  : start
+                    ? `${banners} on each side's own edge, worth ${start} victory points: each side starts with ${start}.`
+                    : "none. Every objective starts unclaimed."}
               </li>
+              {!mirrored(sc) && (
+                <li>
+                  <b>Sides:</b> the {SIDES[0].name} {sc.fronts[0]}, the {SIDES[1].name} {sc.fronts[1]}, each with a setup of its own.
+                </li>
+              )}
               <li>
                 <b>Initiative at the start:</b> {sc.initiative !== undefined ? `the ${SIDES[sc.initiative].name}.` : "chance decides."}
               </li>
@@ -667,7 +680,7 @@ function Battlefields() {
 function BattlefieldMap({ sc }: { sc: Scenario }) {
   const state = React.useMemo(() => newGame(sc.id, 1), [sc.id]);
   return (
-    <div className="md-map-preview md-rules-map" role="img" aria-label={`${sc.name} at the start: the ${SIDES[0].name} at the bottom, the ${SIDES[1].name} at the top.`}>
+    <div className="md-map-preview md-rules-map" role="img" aria-label={`${sc.name} at the start: the ${SIDES[0].name} ${sc.fronts[0]}, the ${SIDES[1].name} ${sc.fronts[1]}.`}>
       <MapView state={state} scenario={sc} targets={[]} targetKind={null} chosenHex={null} focusHex={null} inspectHex={null} onHexTap={() => undefined} />
     </div>
   );
@@ -677,7 +690,7 @@ function BattlefieldMap({ sc }: { sc: Scenario }) {
 
 /** The kinds of ground, as tiles with their cover. */
 function TerrainTiles() {
-  const kinds: Terrain[] = ["plains", "woods", "ruins", "forest", "ridge", "summit", "village", "orchard", "farm", "grain", "town"];
+  const kinds: Terrain[] = ["plains", "woods", "ruins", "forest", "ridge", "summit", "fort", "village", "orchard", "farm", "grain", "town"];
   return (
     <ul className="md-terrain">
       {kinds.map((t) => (
@@ -768,7 +781,7 @@ export function Rules() {
       <p>Capturing an objective raises your banner on it: its pennant takes your colour, you control it and its value counts as your victory points. It stays yours when your units leave. The enemy can take control by capturing the hex with its own infantry, even while your units stand on it: the pennant changes colour and you lose those points. Units may move onto and through hexes with enemy units.</p>
       <h4>Starting banners</h4>
       <p>
-        On some battlefields each side starts with its banners already raised on the objectives at its own edge<SeeMaps />. They count as your victory points from the first round, and they are held like any other: the enemy takes them by capturing them with its infantry, and the points go with them.
+        On some battlefields each side starts with its banners already raised on the objectives at its own edge, or only the side that defends does<SeeMaps />. They count as your victory points from the first round, and they are held like any other: the enemy takes them by capturing them with its infantry, and the points go with them.
       </p>
       <p>
         How many victory points you must control depends on the battlefield<SeeMaps />.
@@ -816,11 +829,11 @@ export function Rules() {
       <p>A unit hit by {bothAct("heavyA", "suppress")} takes cover: it must spend its next card to regroup. With the standard forces each side has {STATIC_TOTAL} Dread cards: {START_DECK.static} in the starting deck and {START_RESERVE.static} in the supply. Dread has no unit and no actions: it clogs your deck when your own scouts mark new paths, or when enemy scouts sow it ({bothAct("pathA", "conceal")}). You can only bid it (initiative 1) or discard it, or remove it from your hand with your scouts' {bothAct("pathA", "fix")}: it then leaves the game for good.</p>
       <h3 id="rb-terrain">Terrain</h3>
       <TerrainTiles />
-      <p className="md-muted">Streams and their old bridges, and roads, are decoration only: streams can be crossed anywhere and give no cover. A walled town can span several hexes; each is a hex of its own. Any number of units can share a hex, enemies included. Enemy units never stop a move or block an attack.</p>
+      <p className="md-muted">Streams and their old bridges, and roads, are decoration only: streams can be crossed anywhere and give no cover. The walls along a hill fort are part of its tile and give no cover of their own; units pass them anywhere, not only at the gates. A walled town can span several hexes; each is a hex of its own. Any number of units can share a hex, enemies included. Enemy units never stop a move or block an attack.</p>
       <h3 id="rb-buttons">The buttons</h3>
       <ButtonGuide />
       <h3 id="rb-maps">Appendix: Battlefields</h3>
-      <p>Every battlefield sets its own mission: the goal in victory points, the banners each side starts with, who holds the initiative at the start, where the units stand and the forces each side starts with. Both sides get the same forces, mirrored; on some battlefields their goals differ. Each map shows the battlefield at the start: the {SIDES[0].name} at the bottom, the {SIDES[1].name} at the top, the pennants with their victory points (in a side's colour where its banner flies), the camps and the paths.</p>
+      <p>Every battlefield sets its own mission: the goal in victory points, the banners each side starts with, who holds the initiative at the start, where the units stand and the forces each side starts with. On most battlefields both sides get the same ground and forces, mirrored, the {SIDES[0].name} at the bottom and the {SIDES[1].name} at the top; on some their goals differ, and on some one side attacks from its own edge while the other defends, each with a setup of its own. Each map shows the battlefield at the start: the pennants with their victory points (in a side's colour where its banner flies), the camps and the paths.</p>
       <Battlefields />
       <h4>Starting forces</h4>
       <StartingForces />
