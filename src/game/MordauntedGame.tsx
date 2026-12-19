@@ -61,6 +61,7 @@ import {
   strength,
   unitsAt,
   unitOf,
+  upgradeState,
   waypoints,
 } from "./engine/engine";
 import { aiAction } from "./engine/ai";
@@ -222,6 +223,9 @@ function loadSaved(): Saved | null {
     if (!saved.start || !Array.isArray(saved.actions) || !Array.isArray(saved.game?.events) || !Array.isArray(saved.game?.paths)) return null;
     // A tutorial begun under another script: its steps no longer fit the battle, which goes on as a plain one.
     if (saved.tutorial && saved.tutorial.v !== TUTORIAL_VERSION) delete saved.tutorial;
+    // A battle begun under an older version: bring it up to this one (units added since, new counts).
+    saved.game = upgradeState(saved.game);
+    saved.start = upgradeState(saved.start);
     return saved;
   } catch {
     return null;
@@ -413,6 +417,8 @@ function ForcesTable({ game, viewer, onInfo }: { game: GameState; viewer: Side; 
               <tbody>
                 {CARD_TYPES.map((type) => {
                   const inPlay = strength(game, side, type);
+                  // A card this army has never had (such as the siege engine in a battle begun before it came): no row.
+                  if (!inPlay && !p.reserve[type] && !p.lost[type]) return null;
                   const off = CARDS[type].role === "unit" && unitOf(game, side, type as UnitId).hex < 0;
                   return (
                     <tr key={type} className={off ? "md-off" : undefined} onClick={() => onInfo(type, side)}>

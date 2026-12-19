@@ -33,6 +33,17 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-19d",
+    title: "Older battles open again",
+    date: "19 December 2026",
+    items: [
+      {
+        tag: "fixed",
+        text: "A battle begun before the siege engines came opened on an empty screen. It opens again, on this device and online, and plays on as it began: without siege engines.",
+      },
+    ],
+  },
+  {
     id: "2026-12-19c",
     title: "Amon Sûl: no last round",
     date: "19 December 2026",

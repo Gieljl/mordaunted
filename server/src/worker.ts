@@ -58,6 +58,7 @@ import {
   sideOf,
   summaryOf,
   timeouts,
+  upgradeMatch,
   viewOf,
 } from "./match";
 import { PushMessage, Vapid, sendPush } from "./webpush";
@@ -271,7 +272,10 @@ export class GameRoom extends DurableObject<Env> {
   private match: Match | null | undefined;
 
   private async load(): Promise<Match> {
-    if (this.match === undefined) this.match = (await this.ctx.storage.get<Match>("match")) ?? null;
+    if (this.match === undefined) {
+      const stored = (await this.ctx.storage.get<Match>("match")) ?? null;
+      this.match = stored && upgradeMatch(stored);
+    }
     if (!this.match) throw new MatchError("This battle does not exist (any more).", 404);
     return this.match;
   }

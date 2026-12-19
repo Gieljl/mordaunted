@@ -220,6 +220,31 @@ export const unitOf = (state: GameState, side: Side, id: UnitId): Unit =>
 
 export const unitsAt = (state: GameState, hex: number): Unit[] => state.units.filter((u) => u.hex === hex);
 
+/**
+ * A battle saved by an older version of the game, brought up to the shape
+ * this version expects. Battles in progress live on players' devices and on
+ * the server, so every game state that is loaded goes through here: a saved
+ * battle, a view or history the server sends, a match the server reads back.
+ *
+ * A unit added to the game since the battle began (the siege engine) joins
+ * off the board, with no cards and none in the reserve: the battle plays on
+ * as it began, without it. Counts and fields added since start empty. A state
+ * that already has everything comes back as it is.
+ */
+export function upgradeState(state: GameState): GameState {
+  const missing: Unit[] = [];
+  for (const side of [0, 1] as Side[])
+    for (const id of UNIT_IDS) if (!state.units.some((u) => u.side === side && u.id === id)) missing.push({ id, side, hex: -1, takingCover: false });
+  const counted = (p: PlayerState) => CARD_TYPES.every((t) => typeof p.reserve?.[t] === "number" && typeof p.lost?.[t] === "number");
+  if (!missing.length && state.players.every(counted) && Array.isArray(state.aims)) return state;
+  return {
+    ...state,
+    units: [...state.units, ...missing],
+    players: state.players.map((p) => ({ ...p, reserve: { ...zeroCounts(), ...p.reserve }, lost: { ...zeroCounts(), ...p.lost } })) as [PlayerState, PlayerState],
+    aims: Array.isArray(state.aims) ? state.aims : [-1, -1],
+  };
+}
+
 /** The hex of the side's target marker, or -1 while it is not on the map. */
 export const aimOf = (state: GameState, side: Side): number => state.aims?.[side] ?? -1;
 

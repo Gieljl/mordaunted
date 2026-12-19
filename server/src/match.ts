@@ -5,7 +5,7 @@
 // clocks, hidden information) be tested with vitest like the engine itself.
 
 import { SCENARIOS, SIDES, Side, other } from "../../src/game/engine/data";
-import { Action, GameState, applyAction, concede, mustAct, newGame, viewFor } from "../../src/game/engine/engine";
+import { Action, GameState, applyAction, concede, mustAct, newGame, upgradeState, viewFor } from "../../src/game/engine/engine";
 
 export type Clock = "realtime" | "async";
 
@@ -80,6 +80,16 @@ export interface Match {
   /** How the match ended, once it has. */
   result: null | { winner: Side; by: "victory" | "resign" | "timeout"; at: number };
   updatedAt: number;
+}
+
+/**
+ * A match read back from storage, its battle brought up to this version: a
+ * battle begun under an older one can lack units and counts added since
+ * (see upgradeState).
+ */
+export function upgradeMatch(m: Match): Match {
+  m.state = upgradeState(m.state);
+  return m;
 }
 
 /** What a player gets to see: their side's view of the game and the match details. */
