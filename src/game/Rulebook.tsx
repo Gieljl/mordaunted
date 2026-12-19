@@ -653,7 +653,7 @@ function Battlefields() {
             <BattlefieldMap sc={sc} />
             <ul className="md-field-facts">
               <li>
-                <b>Goal:</b> {goalsText(sc) ?? `control ${sc.target} victory points; no round limit.`} <span className="md-muted">{totalVp(sc)} victory points on the map.</span>
+                <b>Goal:</b> {goalsText(sc) ?? `control ${sc.target} victory points.`} <span className="md-muted">{totalVp(sc)} victory points on the map.</span>
               </li>
               <li>
                 <b>Starting banners:</b>{" "}
@@ -816,10 +816,10 @@ export function Rules() {
         <li><b>The goal.</b> Your victory points are the values of the objectives you control right now (the numbers on their pennants), the banners you started with included. As soon as you control the goal or more, you win at once, without completing the round.</li>
         <li><b>Pinning the enemy.</b> If your opponent has no infantry ({look("rifles")}) on the board, you have pinned the enemy and you win at once, whoever's turn it is: lose your own last infantry in your own turn and the battle is over too. If both sides are pinned but neither has won, the side with the most victory points wins; on a tie, the holder of the initiative.</li>
       </ul>
-      <p>There is no round limit: the battle goes on until one of the two happens. Only a battlefield with goals of its own can set a last round (see below).</p>
+      <p>The battle goes on until one of the two happens, unless the battlefield sets a last round (see below).</p>
       {SCENARIOS.some((sc) => sc.targets) && (
         <p>
-          Some battlefields give the two sides different goals<SeeMaps />. On some one side has a goal in victory points and a number of rounds to reach it; if it has not by the end of the last round, the other side holds out and wins. On others there is no last round, and the side with no goal in victory points can only win by pinning the enemy. Pinning always wins for either side.
+          Some battlefields give the two sides different goals<SeeMaps />. On some one side has a goal in victory points and a number of rounds to reach it; if it has not by the end of the last round, the other side holds out and wins. On others the side with no goal in victory points can only win by pinning the enemy. Pinning always wins for either side.
         </p>
       )}
       <h3 id="rb-paths">Paths</h3>

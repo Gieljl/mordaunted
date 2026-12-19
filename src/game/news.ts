@@ -24,6 +24,7 @@ export const RELEASES: Release[] = [
     date: "19 December 2026",
     items: [
       "Amon Sûl – Weathertop has no round limit any more. The Shadow wins by taking one of the fort's three hexes; the Alliance wins only by pinning the Shadow, so that it has no infantry left on the board.",
+      "The rulebook only speaks of rounds for battlefields that have a last round.",
     ],
   },
   {
