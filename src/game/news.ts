@@ -19,6 +19,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-19b",
+    title: "Siege engines",
+    date: "19 December 2026",
+    items: [
+      "A new unit for both sides: the siege engine, the Alliance's Trebuchet and the Shadow's Catapult. Each side has 3 of its cards in the reserve, to bring in with Reinforce. It belongs to no company and returns at the hero's camp.",
+      "It does not attack a unit but a hex. Take Aim puts your target marker on a hex 3 or more hexes away, or moves it there. Hurl Stones (Hurl Fire for the Shadow) then attacks every unit on that hex, the enemy's first, then your own: one die at each, and distance adds nothing to their defence.",
+      "The marker stays for the next throw until the engine moves or leaves the board. Before you confirm, the action panel lists every unit that will be attacked, yours marked; the banner shows each roll with the unit it was for.",
+    ],
+  },
+  {
     id: "2026-12-19",
     title: "Amon Sûl, and a camp for each company",
     date: "19 December 2026",

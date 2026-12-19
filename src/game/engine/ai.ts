@@ -6,9 +6,12 @@ import {
   Action,
   Card,
   GameState,
+  Unit,
   actingUnit,
   attackOdds,
+  blastTargets,
   cardOptions,
+  unitsAt,
   liveUnits,
   newPaths,
   onPath,
@@ -47,6 +50,17 @@ function reinforcePicks(state: GameState, side: Side, n: number, pool?: CardType
     extra[pick] = (extra[pick] ?? 0) + 1;
   }
   return picks;
+}
+
+/** A Blast at these units: the enemy's hits count for, the side's own against. */
+function blastValue(state: GameState, side: Side, engine: Unit, units: Unit[]): number {
+  let worth = 0;
+  for (const target of units) {
+    const chance = attackOdds(state, engine, target, "blast").chance;
+    const value = 26 + (strength(state, target.side, target.id) === 1 ? 22 : 0) + (kindOf(target.id) === "rifles" ? 6 : 0);
+    worth += (target.side === side ? -1.2 : 1) * chance * value;
+  }
+  return worth;
 }
 
 function scoreCard(state: GameState, side: Side, card: Card): Scored[] {
@@ -105,6 +119,16 @@ function scoreCard(state: GameState, side: Side, card: Card): Scored[] {
           out.push({ action: { ...base, act: option.act }, score: 60 + 15 * value + (steal ? 15 * value : 0) });
         }
         break;
+      case "aim":
+        // Aim where a Blast would hurt the enemy most now: worth half a Blast, as that takes another card.
+        for (const hex of option.targets!) {
+          const worth = blastValue(state, side, unit!, unitsAt(state, hex));
+          if (worth > 0) out.push({ action: { ...base, act: "aim", hex }, score: 0.5 * worth - 2 });
+        }
+        break;
+      case "blast":
+        out.push({ action: { ...base, act: "blast", hex: option.targets![0] }, score: blastValue(state, side, unit!, blastTargets(state, side)) });
+        break;
       case "shoot":
       case "suppress":
         for (const id of option.units!) {
@@ -138,7 +162,7 @@ function scoreCard(state: GameState, side: Side, card: Card): Scored[] {
             if (hex in sc.objectives && state.flags[hex] !== side) score += 10;
           } else {
             const kind = kindOf(unit!.id);
-            const ideal = kind === "marksman" ? 5 : kind === "heavy" ? 4 : 2;
+            const ideal = kind === "marksman" ? 5 : kind === "heavy" || kind === "mortar" ? 4 : 2;
             const foeHexes = foes.map((f) => f.hex);
             score =
               4 * (Math.abs(nearest(unit!.hex, foeHexes) - ideal) - Math.abs(nearest(hex, foeHexes) - ideal)) +

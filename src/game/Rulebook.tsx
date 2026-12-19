@@ -17,6 +17,7 @@ import {
   DIE,
   FALL_BACK,
   HOLD,
+  AIM_RANGE,
   KIND_NAME,
   RECOVER,
   SCENARIOS,
@@ -42,7 +43,7 @@ import {
 } from "./engine/data";
 import { isHit, newGame } from "./engine/engine";
 import { DefenceSum, Dice, DieFaces } from "./Dice";
-import { ActChip, ActIcon, ActIconKind, CampMark, GlyphShape } from "./Glyph";
+import { ActChip, AimMark, ActIcon, ActIconKind, CampMark, GlyphShape } from "./Glyph";
 import { HexTile, MapView, TokenArt } from "./MapView";
 import { ButtonGuide } from "./Settings";
 
@@ -105,6 +106,7 @@ const UNIT_ROWS: CardRow[] = [
   { type: "pathA", title: KIND_NAME.pathfinder, names: look("pathfinder"), meta: `armour ${ARMOR_BY_KIND.pathfinder} · goes anywhere` },
   { type: "heavyA", title: KIND_NAME.heavy, names: look("heavy"), meta: `armour ${ARMOR_BY_KIND.heavy} · moves along your paths` },
   { type: "marksman", title: KIND_NAME.marksman, names: look("marksman"), meta: `armour ${ARMOR_BY_KIND.marksman} · goes anywhere, opens no paths` },
+  { type: "mortar", title: KIND_NAME.mortar, names: look("mortar"), meta: `armour ${ARMOR_BY_KIND.mortar} · moves along your paths · attacks a hex, not a unit` },
 ];
 
 const COMMAND_ROWS: CardRow[] = [
@@ -170,6 +172,28 @@ const ANY_CARD: { act: ActIconKind; name: string; text: string }[] = [
 ];
 
 /** Every card and its actions, with pictures: the overview at the top of the rules. */
+/** The siege engine: it aims at a hex first, then its Blast attacks every unit there. */
+function SiegeRules() {
+  return (
+    <>
+      <h4 id="rb-siege">The siege engine</h4>
+      <p>
+        The {look("mortar")} does not attack a unit but a hex, in two orders. {bothAct("mortar", "aim")}: put your target marker (
+        <svg viewBox="-10 -10 20 20" width="18" height="18" aria-hidden="true" style={{ verticalAlign: "-4px" }}>
+          <AimMark side={0} />
+        </svg>
+        <svg viewBox="-10 -10 20 20" width="18" height="18" aria-hidden="true" style={{ verticalAlign: "-4px" }}>
+          <AimMark side={1} />
+        </svg>
+        ) on a hex {AIM_RANGE} or more hexes away from it, its own hex not counted. If the marker is on the map already, move it to another hex. {bothAct("mortar", "blast")}: attack every unit on the hex with your target marker, your own units included, each with an attack of its own: the enemy's first, then yours, one die at each. Without your target marker on the map it cannot hurl at all.
+      </p>
+      <p>
+        This attack has range: distance adds nothing to the defence, only armour and cover count. The marker stays where it is after the attack, so the next one falls on the same hex, on whoever stands there then. It leaves the map when the {look("mortar")} moves (its own move, or led by the {look("captain")}) or leaves the board. Units may walk onto and off a marked hex as they like: it only matters when the Blast comes. Before you confirm, the action panel lists every unit it will attack, in that order, with its chance to be hit; afterwards the banner over the map shows each roll with the unit it was for, your own marked in red.
+      </p>
+    </>
+  );
+}
+
 function ActionOverview() {
   const fix = bothAct("pathA", "fix");
   return (
@@ -592,7 +616,7 @@ function CompanyCamps() {
         On some battlefields each company has a camp of its own<SeeMaps />: a tent with the company's letter in its colour ({mark(0, "A")}
         {mark(0, "B")}
         {mark(0, "C")}), and the {look("marksman")} has its own mark ({mark(0, "hero")}
-        {mark(1, "hero")}). There a unit returns only at its own camp: infantry, scouts and archers at the tent of their company, the {look("marksman")} at its mark. Everything else about the camp stays the same.
+        {mark(1, "hero")}). There a unit returns only at its own camp: infantry, scouts and archers at the tent of their company, the {look("marksman")} at its mark, and the {look("mortar")}, which belongs to no company either, at the hero's mark too. Everything else about the camp stays the same.
       </p>
       <p className="md-muted">Battlefields with a camp per company: {names.join(", ")}.</p>
     </>
@@ -652,7 +676,7 @@ function Battlefields() {
               <li>
                 <b>Units on the map:</b> those with a card in the starting deck, {together ? "all together on one hex" : "each company on a hex of its own"}.{" "}
                 {own
-                  ? `The others join at their own camp when they are reinforced: each company has a tent with its letter, the ${look("marksman")} a mark of its own.`
+                  ? `The others join at their own camp when they are reinforced: each company has a tent with its letter, the ${look("marksman")} a mark of its own, which the ${look("mortar")} shares.`
                   : "The others join at the camp (the tent mark) when they are reinforced."}
               </li>
               <li>
@@ -766,9 +790,9 @@ export function Rules() {
       </p>
       <ActionOverview />
       <h3 id="rb-host">Your host</h3>
-      <p>Your host has three companies, A, B and C, each with {KIND_NAME.rifles.toLowerCase()}, {KIND_NAME.pathfinder.toLowerCase()} and {KIND_NAME.heavy.toLowerCase()}, plus one {KIND_NAME.marksman.toLowerCase()}. Only infantry can capture objectives.</p>
+      <p>Your host has three companies, A, B and C, each with {KIND_NAME.rifles.toLowerCase()}, {KIND_NAME.pathfinder.toLowerCase()} and {KIND_NAME.heavy.toLowerCase()}, plus one {KIND_NAME.marksman.toLowerCase()} and one {KIND_NAME.mortar.toLowerCase()} ({look("mortar")}). Only infantry can capture objectives.</p>
       <p>
-        Each battlefield deals your starting forces: which cards start in your deck, which wait in your reserve to be called in, and where your units stand<SeeMaps />. The standard starting deck holds the {look("major")}, the {look("adjutant")}s A and B, 1 infantry and 1 scouts card for companies A and B, and {START_DECK.static} Dread. Units with a card in your starting deck start on the map; company C, the archers and the hero join at your camp (the tent mark) when you reinforce them ({look("adjutant")} C brings in company C).
+        Each battlefield deals your starting forces: which cards start in your deck, which wait in your reserve to be called in, and where your units stand<SeeMaps />. The standard starting deck holds the {look("major")}, the {look("adjutant")}s A and B, 1 infantry and 1 scouts card for companies A and B, and {START_DECK.static} Dread. Units with a card in your starting deck start on the map; company C, the archers, the hero and the siege engine join at your camp (the tent mark) when you reinforce them ({look("adjutant")} C brings in company C).
       </p>
       <p>
         The {look("captain")} and {look("adjutant")} C wait in your reserve. The {look("major")} calls them in like any other card, and so does the {look("captain")} once it is in your deck; a {look("adjutant")} only brings in units of its own company.
@@ -814,6 +838,7 @@ export function Rules() {
       <p>
         A hit removes one of the target's cards for good: from its owner's hand if one is there, otherwise from the discard pile, otherwise from the deck. Cards played this round for an action are safe: they only reach the discard pile at the end of the round. Bid cards are not: they go to the discard pile at once, so a hit can take the card you just bid. If no card can be taken, the unit leaves the board, but the cards it still has stay yours: once one of them is back in your hand, play it for one of its actions: the unit comes back at its camp and carries out that action from there (Discard and Fall Back do not bring it back). Only when all its cards are lost must a {bothAct("captain", "reinforce")} action bring one in from the reserve first. The dots along the bottom of a token's rim show how many cards it has, cards played this round included: a unit whose only card is already on the table shows a dot, yet leaves the board when hit. {bothAct("heavyA", "suppress")} takes no card: a hit drives the target into cover.
       </p>
+      <SiegeRules />
       <h3 id="rb-hills">Hill cover bonus</h3>
       <p>
         Hill tiles print two shields: the usual shield with {TERRAIN.ridge.cover}, and tucked behind it a white one with {TERRAIN.ridge.hill}. A unit on a hill has a cover bonus of +{TERRAIN.ridge.cover}. But when the attacker stands on a hill too, the same hill or another one, the cover bonus is only +{TERRAIN.ridge.hill}. All other ground gives the same cover whoever attacks.

@@ -1195,6 +1195,47 @@
   font-size: 13px;
   font-weight: 800;
 }
+/* a siege engine's Blast: one attack per unit on its hex, the enemy's first, then your own */
+.md-blast-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+  width: 100%;
+}
+.md-blast-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 3px 6px;
+  border-left: 3px solid transparent;
+}
+.md-blast-row .md-sum {
+  margin: 0;
+}
+.md-blast-own {
+  border-left-color: var(--rubric);
+  background: rgba(176, 56, 44, 0.08);
+}
+.md-blast-n {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid var(--ink);
+  font-size: 11px;
+  font-weight: 800;
+}
+/* your own unit under your own Blast */
+.md-own-hit {
+  color: var(--rubric);
+  font-weight: 800;
+  font-size: 0.85em;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
 .md-unit-pick {
   display: flex;
   flex-wrap: wrap;

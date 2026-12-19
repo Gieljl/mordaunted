@@ -101,6 +101,17 @@ function AllianceShape({ type, tag }: { type: CardType; tag: React.ReactNode }) 
           <path {...line} d="M2 17.5q10 4 20 0" />
         </g>
       );
+    case "mortar":
+      // Trebuchet: an A-frame, the long arm with its counterweight, and a stone in the sling.
+      return (
+        <g>
+          <path {...line} strokeWidth={2.2} d="M4.5 21.5L10 10.5l5.5 11M2 21.5h17" />
+          <path {...line} strokeWidth={2.2} d="M6 13.4L20.5 2.8" />
+          <path {...solid} d="M2.4 12.2h5.2v5.4H2.4z" />
+          <path {...line} strokeWidth={1.2} d="M20.5 2.8l.6 5" />
+          <circle cx="21.2" cy="9.4" r="1.9" {...solid} />
+        </g>
+      );
   }
   switch (type) {
     case "major":
@@ -181,6 +192,18 @@ function ShadowShape({ type, tag }: { type: CardType; tag: React.ReactNode }) {
           />
           <circle cx="10.7" cy="10.8" r="1" fill="#ffe066" />
           <circle cx="13.3" cy="10.8" r="1" fill="#ffe066" />
+        </g>
+      );
+    case "mortar":
+      // Catapult: a frame on two wheels, its arm thrown up, fire in the cup.
+      return (
+        <g>
+          <path {...line} strokeWidth={2.2} d="M2 17h19M14.5 17v-6.5" />
+          <circle cx="5.8" cy="19.6" r="2.4" {...solid} />
+          <circle cx="17.2" cy="19.6" r="2.4" {...solid} />
+          <path {...line} strokeWidth={2.2} d="M6.5 16.5L17 5.5" />
+          <path {...solid} d="M14.8 5.2a3.4 3.4 0 0 0 6.6 -1.4z" />
+          <path {...solid} d="M18.6 0.6c1.9 1.2 2.2 2.6.7 3.4-1.4-.5-1.9-1.8-.7-3.4z" />
         </g>
       );
   }
@@ -469,6 +492,18 @@ const ACT_ICON: Record<ActIconKind, React.ReactNode> = {
       <path d="M6 8H1.4M3.4 6l-2 2 2 2" />
     </>
   ),
+  // A siege engine's aim: cross hairs on a hex.
+  aim: (
+    <>
+      <circle cx="8" cy="8" r="4.6" />
+      <path d="M8 1.2v3.6M8 11.2v3.6M1.2 8h3.6M11.2 8h3.6" />
+      <circle cx="8" cy="8" r=".9" fill="currentColor" />
+    </>
+  ),
+  // A burst: everything on the hex is hit.
+  blast: (
+    <path d="M8 1.4l1.5 3.5 3.6-1.3-1.3 3.6 3.4 1.6-3.4 1.6 1.3 3.6-3.6-1.3L8 14.6l-1.5-3.9-3.6 1.3 1.3-3.6L.8 6.8l3.4-1.6-1.3-3.6 3.6 1.3z" fill="currentColor" fillOpacity=".25" />
+  ),
   // The dashed ring of a unit in cover, and a tick: on its feet again.
   recover: (
     <>
@@ -506,6 +541,28 @@ export function PathMark({ x, y, side, title, scale = 1 }: { x: number; y: numbe
         </g>
       )}
     </g>
+  );
+}
+
+/**
+ * Target marker: where a side's siege engine has taken aim, cross hairs in
+ * its colour on a parchment disc, square for the Shadow as its tokens are.
+ */
+export function AimMark({ side }: { side: Side }) {
+  const ink = SIDES[side].color;
+  return (
+    <>
+      {side === 0 ? (
+        <circle r="8.6" fill={VELLUM} stroke={ink} strokeWidth="1.6" />
+      ) : (
+        <rect x="-8.2" y="-8.2" width="16.4" height="16.4" rx="2.6" fill={VELLUM} stroke={ink} strokeWidth="1.6" />
+      )}
+      <g stroke={ink} strokeWidth="1.5" strokeLinecap="round" fill="none">
+        <circle r="4.4" />
+        <path d="M0 -7.2v3.2M0 4v3.2M-7.2 0h3.2M4 0h3.2" />
+      </g>
+      <circle r="1.1" fill={ink} />
+    </>
   );
 }
 
