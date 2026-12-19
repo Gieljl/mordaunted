@@ -1,0 +1,412 @@
+/* The statistics page: the homepage's vellum and ink, with figures on a paler card. */
+:root {
+  --vellum: #e6d6ad;
+  --card: #f3ead2;
+  --ink: #241a10;
+  --faded: #6e5a3c;
+  --rubric: #962b1f;
+  --hairline: #d8c79f;
+  /* Validated as a pair on the card (dataviz validate_palette.js: CVD ΔE 21.8, contrast >= 3:1). */
+  --online: #2f6aa8;
+  --offline: #c0701e;
+  --display: "Almendra", "Palatino Linotype", Georgia, serif;
+  --book: "Brygada 1918", "Palatino Linotype", Georgia, serif;
+}
+body {
+  background-color: var(--vellum);
+}
+.st {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 0 20px 60px;
+  color: var(--ink);
+  font: 17px/1.5 var(--book);
+}
+.st h1,
+.st h2,
+.st h3 {
+  font-family: var(--display);
+  font-weight: 700;
+  margin: 0;
+}
+.st h1 {
+  font-size: clamp(40px, 8vw, 60px);
+  line-height: 1;
+}
+.st h2 {
+  margin-bottom: 12px;
+  font-size: 26px;
+  color: var(--rubric);
+}
+.st h3 {
+  font-size: 19px;
+}
+.st a {
+  color: var(--rubric);
+}
+.st-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 40px 0 18px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--ink);
+}
+.st-sub {
+  margin: 6px 0 0;
+  color: var(--faded);
+  font-style: italic;
+}
+.st-acts {
+  display: flex;
+  gap: 10px;
+}
+.st-btn {
+  padding: 6px 18px 7px;
+  border: 2px solid #5f4730;
+  background: #5f4730;
+  color: var(--vellum);
+  font: 700 19px var(--display);
+  cursor: pointer;
+}
+.st-btn:hover:not(:disabled) {
+  background: var(--rubric);
+  border-color: var(--rubric);
+}
+.st-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.st-btn-alt {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--ink);
+}
+.st-btn-alt:hover:not(:disabled) {
+  background: transparent;
+  color: var(--rubric);
+}
+.st-btn:focus-visible,
+.st-link:focus-visible,
+.st-col:focus-visible {
+  outline: 2px solid var(--rubric);
+  outline-offset: 2px;
+}
+.st-link {
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--rubric);
+  font: inherit;
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.st-msg {
+  margin: 30px 0;
+  font-style: italic;
+}
+.st-error {
+  color: var(--rubric);
+  font-weight: 600;
+}
+.st-faded {
+  color: var(--faded);
+}
+.st-note {
+  margin: 12px 0 0;
+  color: var(--faded);
+  font-size: 14px;
+  font-style: italic;
+}
+.st-card {
+  margin-bottom: 18px;
+  padding: 18px 20px 20px;
+  background: var(--card);
+  border: 1px solid var(--hairline);
+}
+.st-two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 0 18px;
+}
+
+/* sign in */
+.st-signin {
+  max-width: 460px;
+}
+.st-signin p {
+  margin: 0 0 14px;
+}
+.st-field {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+.st-field input {
+  padding: 8px 10px;
+  border: 1.5px solid var(--ink);
+  background: #fffaf0;
+  color: var(--ink);
+  font: 16px var(--book);
+}
+.st-check {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-bottom: 14px;
+  font-size: 15px;
+}
+.st-check input {
+  margin-top: 4px;
+}
+
+/* totals */
+.st-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.st-tile {
+  padding: 12px 16px 14px;
+  background: var(--card);
+  border: 1px solid var(--hairline);
+}
+.st-tile-label {
+  color: var(--faded);
+  font-size: 15px;
+}
+.st-tile-value {
+  font-size: 36px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.st-tile-note {
+  color: var(--faded);
+  font-size: 17px;
+  font-weight: 400;
+}
+
+/* online and offline: a tall segmented bar */
+.st-split-bar {
+  display: flex;
+  gap: 2px;
+  height: 28px;
+}
+.st-split-part {
+  display: flex;
+  align-items: center;
+  min-width: 4px;
+  padding-left: 8px;
+  border-radius: 4px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.st-split-empty {
+  flex: 1;
+  border-radius: 4px;
+  background: var(--hairline);
+}
+.st-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+}
+.st-legend i,
+.st-key i,
+.st-tip i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+.st-legend b {
+  font-weight: 600;
+}
+
+/* battles per day */
+.st-daily {
+  margin-top: 24px;
+}
+.st-daily-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.st-daily-head .st-legend {
+  margin: 0;
+}
+.st-chart {
+  position: relative;
+  margin-top: 8px;
+}
+.st-chart svg {
+  display: block;
+  overflow: visible;
+}
+.st-grid {
+  stroke: var(--hairline);
+  stroke-width: 1;
+}
+.st-baseline {
+  stroke: var(--faded);
+  stroke-width: 1;
+}
+.st-axis {
+  fill: var(--faded);
+  font: 12px var(--book);
+  font-variant-numeric: tabular-nums;
+}
+.st-cross {
+  stroke: var(--faded);
+  stroke-width: 1;
+  pointer-events: none;
+}
+.st-col {
+  outline: none;
+}
+.st-col-on path,
+.st-col-on rect[fill^="var"] {
+  filter: brightness(1.12);
+}
+.st-tip {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  padding: 6px 10px;
+  background: #fffaf0;
+  border: 1px solid var(--hairline);
+  box-shadow: 0 2px 8px #3a28142e;
+  font-size: 14px;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.st-tip i {
+  width: 12px;
+  height: 2px;
+  border-radius: 1px;
+  vertical-align: 4px;
+}
+.st-tip b {
+  font-weight: 600;
+}
+.st-tip-day {
+  color: var(--faded);
+}
+
+/* tables */
+.st-table-wrap {
+  overflow-x: auto;
+}
+.st-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+}
+.st-table th,
+.st-table td {
+  padding: 7px 12px 7px 0;
+  white-space: nowrap;
+  border-bottom: 1px dotted var(--faded);
+  text-align: left;
+  vertical-align: middle;
+}
+.st-table td {
+  font-variant-numeric: tabular-nums;
+}
+.st-table thead th {
+  border-bottom: 1.5px solid var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--faded);
+}
+.st-table tbody th {
+  font-weight: 600;
+}
+.st-table-days {
+  max-width: 360px;
+  margin-top: 8px;
+}
+.st-facts {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 16px;
+  margin: 0;
+}
+.st-facts dt {
+  color: var(--faded);
+}
+.st-facts dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* wins per battlefield */
+.st-wins-head {
+  white-space: nowrap;
+}
+.st-key {
+  margin-left: 8px;
+  font-weight: 400;
+}
+.st-win {
+  display: grid;
+  grid-template-columns: 2.5em minmax(80px, 1fr) 2.5em auto;
+  gap: 8px;
+  align-items: center;
+}
+.st-win-num {
+  text-align: center;
+}
+.st-win-bar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.st-win-bar:empty {
+  background: var(--hairline);
+}
+.st-win-bar div {
+  border-radius: 4px;
+}
+.st-win-pct {
+  font-size: 14px;
+  white-space: nowrap;
+}
+@media (max-width: 560px) {
+  .st {
+    font-size: 16px;
+  }
+  .st-card {
+    padding: 14px 14px 16px;
+  }
+  .st-table {
+    font-size: 15px;
+  }
+  .st-win {
+    grid-template-columns: 2em minmax(60px, 1fr) 2em;
+  }
+  .st-win-pct {
+    display: none;
+  }
+}

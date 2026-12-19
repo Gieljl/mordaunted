@@ -67,6 +67,7 @@ import { aiAction } from "./engine/ai";
 import { think } from "./ai/think";
 import { DEFAULT_LEVEL, Level, isLevel } from "./ai/index";
 import { playingTime, playingTimeText } from "./playTime";
+import { Seen, reportBattle, reportDue } from "./battleStats";
 import { CopyRecord, battleRecord } from "./BattleRecord";
 import { ActChip, ActIcon, CardIcon, DieIcon, FactionMark, Glyph, MordauntedLogo, PennantIcon, AnalyseIcon, ChatIcon, ClockIcon, LogIcon } from "./Glyph";
 import { DefenceSum, DieFaces } from "./Dice";
@@ -1314,6 +1315,15 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     } catch {
       /* storage full or unavailable: play on without saving */
     }
+  }, [saved]);
+
+  // Statistics (battleStats.ts): an offline battle is reported when it begins, and when it ends while on screen.
+  const reported = React.useRef<Seen>(null);
+  React.useEffect(() => {
+    if (!saved) return;
+    const { due, seen } = reportDue(reported.current, saved);
+    reported.current = seen;
+    if (due) reportBattle(saved);
   }, [saved]);
 
   const clearChoice = () => {
