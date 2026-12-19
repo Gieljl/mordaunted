@@ -89,6 +89,10 @@ describe("extra battlefields", () => {
     // The north tower, the summit and the south tower.
     const forts = [cell(2, 1), cell(3, 2), cell(2, 3)];
 
+    it("is listed with the balanced and tested battlefields, not in beta", () => {
+      expect(sc.status).toBe("tested");
+    });
+
     it("has the shape of Hoogstad: rows of 3, 3, 4, 3 and 3 hexes", () => {
       expect([sc.cols, sc.rows]).toEqual([4, 5]);
       const rows = Array.from({ length: sc.rows }, (_, r) => sc.terrain.slice(r * sc.cols, (r + 1) * sc.cols).map((t) => (t ? "x" : " ")).join(""));

@@ -33,7 +33,7 @@ export const RELEASES: Release[] = [
     title: "Amon Sûl, and a camp for each company",
     date: "19 December 2026",
     items: [
-      "A new battlefield in beta: Amon Sûl – Weathertop. The Shadow comes out of the west against the ruined fort on the hilltop, walled on its western side with a single gate below the summit, and dense forest right up to the wall. The Shadow wins by taking one of the fort's three hexes within 22 rounds; the Alliance holds out until dawn, or wins by pinning. Tell us how it plays with Send feedback.",
+      "A new battlefield: Amon Sûl – Weathertop. The Shadow comes out of the west against the ruined fort on the hilltop, walled on its western side with a single gate below the summit, and dense forest right up to the wall. The Shadow wins by taking one of the fort's three hexes within 22 rounds; the Alliance holds out until dawn, or wins by pinning. Tell us how it plays with Send feedback.",
       "Here the sides do not mirror each other: the Alliance defends from the east, the Shadow attacks from the west, each with a setup of its own, and only the Alliance starts with its banners raised.",
       "A camp for each company: on Amon Sûl every company has a tent of its own, marked with its letter, and the hero has a mark of its own. A unit off the map returns only at its own camp.",
       "New ground: the hill fort and the hilltop ruins. Both are hills: cover +3, but only +1 against an attacker on a hill. The fort's wall is part of its tile: it gives no cover of its own, and units cross it anywhere.",
