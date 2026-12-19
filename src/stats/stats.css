@@ -393,7 +393,78 @@ body {
   font-size: 14px;
   white-space: nowrap;
 }
+/* where players are from: ranked bars, online and offline */
+.st-countries {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.st-country {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(8em, 13em) minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 4px 0;
+  outline: none;
+}
+.st-country:focus-visible {
+  outline: 2px solid var(--rubric);
+  outline-offset: 2px;
+}
+.st-country-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.st-flag {
+  margin-right: 8px;
+}
+.st-country-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+.st-country-fill {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  min-width: 4px;
+  height: 14px;
+}
+.st-country-fill span {
+  min-width: 2px;
+}
+/* square at the baseline, a rounded end */
+.st-country-fill span:last-child {
+  border-radius: 0 4px 4px 0;
+}
+.st-country-on .st-country-fill {
+  filter: brightness(1.12);
+}
+.st-country-num {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+/* beside the hovered row, at the right, where the shorter bars leave room */
+.st-country-tip {
+  top: 50%;
+  right: 0;
+  left: auto;
+  display: grid;
+  z-index: 1;
+  transform: translateY(-50%);
+}
+
 @media (max-width: 560px) {
+  .st-country {
+    grid-template-columns: 8.6em minmax(0, 1fr);
+    gap: 8px;
+  }
+  .st-flag {
+    margin-right: 5px;
+  }
   .st {
     font-size: 16px;
   }

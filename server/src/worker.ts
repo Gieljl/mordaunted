@@ -69,10 +69,12 @@ import {
   SCHEMA_SQL,
   StatsSummary,
   UPSERT_SQL,
+  cleanCountry,
   offlineRecord,
   recordOfMatch,
   statsAuthorized,
   summarize,
+  upgradeSql,
   valuesOf,
 } from "./stats";
 
@@ -116,6 +118,15 @@ async function senderKey(req: Request, purpose: string): Promise<string> {
   const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`mordaunted-${purpose}:${ip}`)));
   return Array.from(hash.slice(0, 12), (b) => b.toString(16).padStart(2, "0")).join("");
 }
+
+/** The country Cloudflare places the request in (request.cf.country), for the statistics; never the address. */
+const countryOf = (req: Request) => cleanCountry((req.cf as { country?: unknown } | undefined)?.country);
+
+/**
+ * Carries the country from the worker to a match's Durable Object. The worker always sets or removes it, so a
+ * client cannot send one of its own.
+ */
+const COUNTRY_HEADER = "X-Mordaunted-Country";
 
 /** The one Durable Object that keeps the statistics. */
 const statsOf = (env: Env) => env.STATS.get(env.STATS.idFromName("all"));
@@ -166,7 +177,7 @@ async function feedback(req: Request, env: Env): Promise<Response> {
 
 /** The app reports an offline battle: when it begins, and when it is over. */
 async function reportGame(req: Request, env: Env): Promise<Response> {
-  const record = offlineRecord(await body<unknown>(req), Date.now());
+  const record = offlineRecord(await body<unknown>(req), Date.now(), countryOf(req));
   const ok = await statsOf(env).report(record, await senderKey(req, "stats"));
   return ok ? new Response(null, { status: 204 }) : json({ error: "Too many reports: please try again later." }, 429);
 }
@@ -238,7 +249,11 @@ export default {
       const stub = env.GAMES.get(env.GAMES.idFromName(id));
       const inner = new URL(req.url);
       inner.pathname = parts.length === 1 ? `/create/${id}` : "/" + parts.slice(2).join("/");
-      return cors(req, env, await stub.fetch(new Request(inner, req)));
+      const forward = new Request(inner, req);
+      const country = countryOf(req);
+      if (country) forward.headers.set(COUNTRY_HEADER, country);
+      else forward.headers.delete(COUNTRY_HEADER);
+      return cors(req, env, await stub.fetch(forward));
     } catch (e) {
       return cors(req, env, fail(e));
     }
@@ -273,10 +288,13 @@ export class GameRoom extends DurableObject<Env> {
     return { publicKey: VAPID_PUBLIC_KEY, privateKey: VAPID_PRIVATE_KEY, subject: VAPID_SUBJECT || "mailto:mordaunted@example.com" };
   }
 
-  /** Record the match in the statistics, without holding anything up: a failure there never touches the game. */
-  private track(m: Match) {
+  /**
+   * Record the match in the statistics, without holding anything up: a failure there never touches the game.
+   * `countries`: the host's (on creating) or the guest's (on joining), from the request's COUNTRY_HEADER.
+   */
+  private track(m: Match, countries?: Parameters<typeof recordOfMatch>[1]) {
     try {
-      this.ctx.waitUntil(statsOf(this.env).record(recordOfMatch(m)).catch((e) => console.error("stats failed", e)));
+      this.ctx.waitUntil(statsOf(this.env).record(recordOfMatch(m, countries)).catch((e) => console.error("stats failed", e)));
     } catch (e) {
       console.error("stats failed", e);
     }
@@ -379,7 +397,7 @@ export class GameRoom extends DurableObject<Env> {
           now,
         });
         await this.save(m);
-        this.track(m);
+        this.track(m, { country: req.headers.get(COUNTRY_HEADER) });
         return json({ id: m.id, token, side: hostSide, invite, view: viewOf(m, hostSide) });
       }
 
@@ -406,7 +424,7 @@ export class GameRoom extends DurableObject<Env> {
           });
           return json({ token, side, view: viewOf(m, side) });
         }
-        this.track(m);
+        this.track(m, { guestCountry: req.headers.get(COUNTRY_HEADER) });
         await this.changed(m, m.state, side, {
           title: `${m.names[side] ?? "Your opponent"} has joined`,
           body: `The battle begins: ${callOf(m, side)} accepted your invite. Place your bid.`,
@@ -551,7 +569,7 @@ export class FeedbackLimiter extends DurableObject<Env> {
 
 /**
  * Keeps the statistics: one row per battle in SQLite (see stats.ts), with no
- * player data in it. Matches add their own rows; the app reports offline
+ * player data in it (only the country it was played from). Matches add their own rows; the app reports offline
  * battles, at most REPORTS_PER_HOUR per sender.
  */
 export class Stats extends DurableObject<Env> {
@@ -562,6 +580,9 @@ export class Stats extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     ctx.storage.sql.exec(SCHEMA_SQL);
+    // A table made before the country columns gets them.
+    const columns = ctx.storage.sql.exec<{ name: string }>("PRAGMA table_info(games)").toArray().map((c) => c.name);
+    for (const statement of upgradeSql(columns)) ctx.storage.sql.exec(statement);
   }
 
   record(r: GameRecord): void {

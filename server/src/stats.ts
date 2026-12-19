@@ -3,7 +3,8 @@
 // can be tested with vitest; the Stats Durable Object in worker.ts stores the
 // rows in SQLite and calls these.
 //
-// A row holds no player data: no names, chat, tokens or addresses. Online
+// A row holds no player data: no names, chat, tokens or addresses; only the
+// country a battle was played from, as Cloudflare places the connection. Online
 // battles are recorded by the server itself; offline battles (against the
 // computer, pass and play, the tutorial) are reported by the app with
 // POST /stats/game, which anyone can call, so its input is checked and capped.
@@ -35,6 +36,10 @@ export type GameRecord = {
   /** Against the computer: the side the player had. */
   playerSide: Side | null;
   endedBy: EndedBy | null;
+  /** Country code (ISO 3166, or "T1" for Tor) the battle was played from: offline the device, online the host. */
+  country: string | null;
+  /** Online: the guest's country. */
+  guestCountry: string | null;
 };
 
 export const COLUMNS = [
@@ -51,10 +56,23 @@ export const COLUMNS = [
   "winner",
   "playerSide",
   "endedBy",
+  "country",
+  "guestCountry",
 ] as const satisfies ReadonlyArray<keyof GameRecord>;
 
-/** The row of an online match, as it stands. */
-export function recordOfMatch(m: Match): GameRecord {
+/**
+ * A country code as Cloudflare gives it (request.cf.country): two capital letters, or "T1" for Tor. "XX" (not
+ * known) and anything else is no country.
+ */
+export function cleanCountry(v: unknown): string | null {
+  return typeof v === "string" && /^([A-Z]{2}|T1)$/.test(v) && v !== "XX" ? v : null;
+}
+
+/**
+ * The row of an online match, as it stands. The countries are those of the request that made the change (the
+ * host's when the match is created, the guest's when they join), not kept in the match itself.
+ */
+export function recordOfMatch(m: Match, countries: { country?: unknown; guestCountry?: unknown } = {}): GameRecord {
   const endedAt = m.result?.at ?? null;
   return {
     id: m.id,
@@ -70,6 +88,8 @@ export function recordOfMatch(m: Match): GameRecord {
     winner: m.result?.winner ?? null,
     playerSide: null,
     endedBy: m.result?.by ?? null,
+    country: cleanCountry(countries.country),
+    guestCountry: cleanCountry(countries.guestCountry),
   };
 }
 
@@ -86,8 +106,9 @@ const whole = (v: unknown, min: number, max: number): number | null =>
  * when the battle is over. Throws a MatchError for input that is not one.
  * Times come from the server's clock: the app says how long ago the battle
  * began (`ageMs`), so a phone with a wrong clock cannot put it on another day.
+ * The country is the server's (request.cf.country), never the app's.
  */
-export function offlineRecord(input: unknown, now: number): GameRecord {
+export function offlineRecord(input: unknown, now: number, country: unknown = null): GameRecord {
   const o = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
   if (typeof o.id !== "string" || !/^[A-Za-z0-9_-]{8,40}$/.test(o.id)) throw new MatchError("Not a valid battle id.");
   if (o.mode !== "ai" && o.mode !== "hotseat" && o.mode !== "tutorial") throw new MatchError("Not a valid mode.");
@@ -110,6 +131,8 @@ export function offlineRecord(input: unknown, now: number): GameRecord {
     winner: ended ? side(o.winner) : null,
     playerSide: o.mode === "ai" ? side(o.playerSide) : null,
     endedBy: ended ? "victory" : null,
+    country: cleanCountry(country),
+    guestCountry: null,
   };
 }
 
@@ -137,8 +160,19 @@ export const SCHEMA_SQL = `CREATE TABLE IF NOT EXISTS games (
   playMs INTEGER,
   winner INTEGER,
   playerSide INTEGER,
-  endedBy TEXT
+  endedBy TEXT,
+  country TEXT,
+  guestCountry TEXT
 )`;
+
+/** Columns added after the first version of the table, for a table made before them. */
+const ADDED: Array<[column: string, type: string]> = [
+  ["country", "TEXT"],
+  ["guestCountry", "TEXT"],
+];
+
+/** The statements that bring a table with these columns up to date (none for a new table). */
+export const upgradeSql = (columns: string[]) => ADDED.filter(([c]) => !columns.includes(c)).map(([c, type]) => `ALTER TABLE games ADD COLUMN ${c} ${type}`);
 
 export const valuesOf = (r: GameRecord) => COLUMNS.map((c) => r[c]);
 
@@ -169,6 +203,15 @@ export interface StatsSummary {
   battlefields: Array<{ scenario: string; games: number; finished: number; wins: [number, number]; avgRounds: number | null }>;
   /** Battles begun per day (UTC), the last DAYS days, oldest first. */
   daily: Array<{ day: string; online: number; offline: number }>;
+  /**
+   * Where battles were played from, most first: per country, the battles with a player there (an online battle
+   * between two countries counts for both).
+   */
+  countries: Array<{ country: string; online: number; offline: number }>;
+  /** Battles with no known country (from before countries were recorded, or not known to Cloudflare). */
+  unknownCountry: number;
+  /** Online battles whose two players were in different countries, of those where both are known. */
+  international: { battles: number; known: number };
 }
 
 export const DAYS = 30;
@@ -245,6 +288,25 @@ export function summarize(all: GameRecord[], now: number): StatsSummary {
     if (i !== undefined) daily[i][r.mode === "online" ? "online" : "offline"] += 1;
   }
 
+  const byCountry = new Map<string, { country: string; online: number; offline: number }>();
+  let unknownCountry = 0;
+  const international = { battles: 0, known: 0 };
+  for (const r of games) {
+    const online = r.mode === "online";
+    const here = [...new Set([r.country, online ? r.guestCountry : null].filter((c): c is string => !!c))];
+    if (!here.length) unknownCountry += 1;
+    for (const country of here) {
+      const entry = byCountry.get(country) ?? { country, online: 0, offline: 0 };
+      entry[online ? "online" : "offline"] += 1;
+      byCountry.set(country, entry);
+    }
+    if (online && r.country && r.guestCountry) {
+      international.known += 1;
+      if (r.country !== r.guestCountry) international.battles += 1;
+    }
+  }
+  const countries = [...byCountry.values()].sort((a, b) => b.online + b.offline - (a.online + a.offline) || a.country.localeCompare(b.country));
+
   return {
     generatedAt: now,
     since,
@@ -261,6 +323,9 @@ export function summarize(all: GameRecord[], now: number): StatsSummary {
     levels,
     battlefields,
     daily,
+    countries,
+    unknownCountry,
+    international,
   };
 }
 
