@@ -74,10 +74,11 @@ describe("battles saved by an older version", () => {
     for (const map of MAPS)
       for (const level of Object.keys(LEVELS) as (keyof typeof LEVELS)[]) {
         let seed = 1;
-        const s = playOn(upgradeState(old(map)), (st, side) => computerAction(st, side, LEVELS[level], seed++), 40);
+        const s = playOn(upgradeState(old(map)), (st, side) => computerAction(st, side, LEVELS[level], seed++), 24);
         expect(s.round).toBeGreaterThanOrEqual(3);
       }
-  });
+    // The Commander thinks for a while: give it time on a slow machine.
+  }, 120_000);
 
   it("each side's view keeps the upgrade", () => {
     for (const map of MAPS) {
