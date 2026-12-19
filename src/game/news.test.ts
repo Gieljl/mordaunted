@@ -1,4 +1,4 @@
-import { RELEASES, Release, markNewsSeen, newsOnOpening, unseenReleases } from "./news";
+import { HISTORY_SHOWN, NEWS_TAG_NAME, RELEASES, Release, latestReleases, markNewsSeen, newsOnOpening, unseenReleases } from "./news";
 
 const rel = (id: string): Release => ({ id, title: id, date: id, items: [] });
 const list = ["2027-03-01", "2027-02-01", "2027-01-01", "2026-12-01", "2026-11-01"].map(rel);
@@ -41,5 +41,18 @@ describe("what's new", () => {
     expect(new Set(all).size).toBe(all.length);
     expect([...all].sort().reverse()).toEqual(all);
     for (const r of RELEASES) expect(r.items.length).toBeGreaterThan(0);
+  });
+
+  it("gives every line a tag with a name", () => {
+    for (const r of RELEASES)
+      for (const item of r.items) {
+        expect(NEWS_TAG_NAME[item.tag]).toBeTruthy();
+        expect(item.text.length).toBeGreaterThan(0);
+      }
+  });
+
+  it("keeps a longer history to read again than a popup shows", () => {
+    expect(latestReleases()).toEqual(RELEASES.slice(0, HISTORY_SHOWN));
+    expect(HISTORY_SHOWN).toBeGreaterThan(3);
   });
 });
