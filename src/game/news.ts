@@ -19,6 +19,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-19",
+    title: "A new battlefield: Amon Sûl",
+    date: "19 December 2026",
+    items: [
+      "A new battlefield in beta: Amon Sûl – Weathertop. Both hosts climb a bald hill for the broken ring of the old watchtower on its summit. Control 3 victory points to win: the summit is worth 2, the wooded dell and the fallen stones at its foot 1 each. Tell us how it plays with Send feedback.",
+      "New ground: hilltop ruins. They are a hill like any other: cover +3, but only +1 against an attacker on a hill.",
+    ],
+  },
+  {
     id: "2026-12-18c",
     title: "A number on the app icon",
     date: "18 December 2026",
