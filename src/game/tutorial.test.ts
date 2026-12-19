@@ -118,6 +118,8 @@ describe("the tutorial", () => {
     const losses = at("Your losses").game;
     expect([strength(losses, 0, "riflesA"), strength(losses, 0, "pathA")]).toEqual([4, 0]);
     expect([unitOf(losses, 0, "riflesA").hex, unitOf(losses, 0, "pathA").hex]).toEqual([bree, bree]);
+    // Bree stays yours: the Shadow cannot capture it while your infantry with cards stand there.
+    expect(losses.flags[bree]).toBe(0);
     expect(losses.log.filter((e) => e.round === 3 && e.side === 1 && /, hits:/.test(e.text))).toHaveLength(2);
     // Round 3: the infantry in Bree raise the banner.
     expect(at("Raise your banner").game.players[0].vp).toBe(6);

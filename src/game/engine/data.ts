@@ -131,7 +131,7 @@ const squadUnit = (kind: Exclude<UnitKind, "marksman" | "mortar">, squad: Squad)
         actions: [
           { id: "move", name: "Advance", n: 1, text: "Move 1 hex along your paths." },
           { id: "shoot", name: "Attack", dice: 1, text: "Attack any enemy unit with 1 d10." },
-          { id: "capture", name: "Capture", text: "Raise your banner on the objective this company stands on." },
+          { id: "capture", name: "Capture", text: "Raise your banner on the objective this company stands on. Not on one the enemy controls while a unit of theirs with cards stands there." },
         ],
       };
     case "pathfinder":

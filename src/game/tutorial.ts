@@ -293,7 +293,7 @@ export const TUTORIAL: TutorialStep[] = [
     title: "Raise your banner",
     card: "riflesA",
     acts: ["capture"],
-    text: `${n("riflesA")} stand in Bree, and you drew their card. {act:capture} ${act("riflesA", "capture")}: the pennant turns blue {ours:1} and you control {vp:7}.`,
+    text: `${n("riflesA")} stand in Bree, and you drew their card. {act:capture} ${act("riflesA", "capture")}: the pennant turns blue {ours:1} and you control {vp:7}. Their ${foe("pathA")} {foe:pathA} are there too, but Bree is nobody's yet: enemies only keep you off an objective they control.`,
     expect: played("capture", "riflesA"),
   },
   {
@@ -315,7 +315,7 @@ export const TUTORIAL: TutorialStep[] = [
   {
     title: `The ${SIDES[1].name} answers`,
     spot: ["prompt"],
-    text: `The ${SIDES[1].name} strikes back. If they take Bree with their ${lookName("rifles", 1)} {foe:riflesA}, its pennant turns red and the points go with it.`,
+    text: `The ${SIDES[1].name} strikes back. Bree is yours now: while a unit of yours with cards stands there, they cannot capture it. They must drive your units off first, then take it with their ${lookName("rifles", 1)} {foe:riflesA}.`,
     when: round(4),
   },
   {

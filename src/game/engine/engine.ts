@@ -221,6 +221,17 @@ export const unitOf = (state: GameState, side: Side, id: UnitId): Unit =>
 export const unitsAt = (state: GameState, hex: number): Unit[] => state.units.filter((u) => u.hex === hex);
 
 /**
+ * The side that controls this objective holds it against capture: one of its units that still has cards stands on
+ * it. As in Undaunted (the Control action since North Africa and Reinforcements, worded as in Stalingrad, where a
+ * routed unit does not hold a tile), the enemy cannot capture it then; a unit with no cards left (no dots on its
+ * token) does not hold it. An objective nobody holds can be captured with enemies on it.
+ */
+export function held(state: GameState, hex: number): boolean {
+  const owner = state.flags[hex];
+  return owner !== undefined && unitsAt(state, hex).some((u) => u.side === owner && strength(state, owner, u.id) > 0);
+}
+
+/**
  * A battle saved by an older version of the game, brought up to the shape
  * this version expects. Battles in progress live on players' devices and on
  * the server, so every game state that is loaded goes through here: a saved
@@ -686,6 +697,7 @@ function unitOptions(state: GameState, side: Side, unit: Unit, specs: ActionSpec
       case "capture": {
         if (!(unit.hex in sc.objectives)) return off("Not standing on an objective.");
         if (state.flags[unit.hex] === side) return off("You already hold this objective.");
+        if (held(state, unit.hex)) return off("The enemy holds this objective and has a unit with cards on it: drive it off first.");
         return { key: "capture", act: "capture", spec, enabled: true, needs: "none" };
       }
       case "fix":

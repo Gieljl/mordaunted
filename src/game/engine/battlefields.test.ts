@@ -153,6 +153,11 @@ describe("extra battlefields", () => {
       s.phase = "play";
       s.active = 1;
       unitOf(s, 1, "riflesA").hex = forts[0];
+      // While the Alliance's infantry still stand on it with cards, the fort hex is held.
+      s.players[1].hand = [{ id: 9200, type: "riflesA" }];
+      expect(() => applyAction(s, { t: "play", side: 1, cardId: 9200, act: "capture" })).toThrow(/drive it off/);
+      // Driven off: the Shadow takes it.
+      unitOf(s, 0, "riflesA").hex = -1;
       s.players[1].hand = [{ id: 9201, type: "riflesA" }];
       s = applyAction(s, { t: "play", side: 1, cardId: 9201, act: "capture" });
       expect(s.phase).toBe("over");

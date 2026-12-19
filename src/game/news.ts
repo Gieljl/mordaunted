@@ -33,6 +33,18 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-19e",
+    title: "Objectives you hold",
+    date: "19 December 2026",
+    items: [
+      {
+        tag: "changed",
+        text: "An objective you control cannot be captured while one of your units with cards stands on it: the enemy must drive that unit off first. A unit with no cards left does not hold it. An objective nobody controls can still be captured with enemies on it. This is how control works in Undaunted since North Africa and Reinforcements.",
+      },
+      { tag: "fixed", text: "The tutorial no longer says the Shadow can take Bree back while your units stand there." },
+    ],
+  },
+  {
     id: "2026-12-19d",
     title: "Older battles open again",
     date: "19 December 2026",
