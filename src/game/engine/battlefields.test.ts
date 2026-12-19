@@ -1,7 +1,7 @@
 import { EXTRA_BATTLEFIELDS } from "./battlefields";
-import { coverOf, distance, getScenario, mirrorHex, neighbors, SCENARIOS, TERRAIN, totalVp, UNIT_IDS } from "./data";
+import { campSites, coverOf, distance, getScenario, mirrorHex, neighbors, ownCamps, SCENARIOS, TERRAIN, totalVp, UNIT_IDS } from "./data";
 import { aiAction } from "./ai";
-import { applyAction, newGame, spawnHex } from "./engine";
+import { applyAction, campHex, cardOptions, newGame, spawnHex, unitOf } from "./engine";
 
 describe("extra battlefields", () => {
   it("uses unique IDs without replacing existing scenarios", () => {
@@ -48,6 +48,13 @@ describe("extra battlefields", () => {
           }
         }
         expect(seen.size).toBe(sc.terrain.filter(t => t !== null).length);
+        // Every camp, where each company has its own: on the map, off the objectives, and a path from the start.
+        for (const { hex } of campSites(sc)) {
+          const own = side === 0 ? hex : mirrorHex(sc, hex);
+          expect(isPassable(own)).toBe(true);
+          expect(sc.objectives[own]).toBeUndefined();
+          expect(state.paths[side]).toContain(own);
+        }
         for (const id of UNIT_IDS) {
           const u = state.units.find(u => u.id === id && u.side === side)!;
           if ((sc.deck[id] ?? 0) === 0) expect(u.hex).toBe(-1);
@@ -93,6 +100,45 @@ describe("extra battlefields", () => {
     expect(sc.target).toBe(3);
     expect(sc.terrain[cell(1, 3)]).toBe("woods");
     expect(sc.terrain[cell(5, 3)]).toBe("ruins");
+  });
+  it("Amon Sûl: each company returns at a camp of its own, the hero at its mark", () => {
+    const sc = getScenario("amonsul");
+    const cell = (c: number, r: number) => r * sc.cols + c;
+    expect(ownCamps(sc)).toBe(true);
+    expect(sc.camps).toEqual({ A: cell(1, 5), B: cell(5, 5), C: cell(3, 6), hero: cell(3, 6) });
+    const s = newGame("amonsul", 5);
+    for (const side of [0, 1] as const) {
+      const mine = (hex: number) => (side === 0 ? hex : mirrorHex(sc, hex));
+      for (const id of UNIT_IDS) expect(campHex(s, side, id)).toBe(mine(sc.camps[id === "marksman" ? "hero" : (id.slice(-1) as "A" | "B" | "C")]));
+      // Companies A and B start at their own camps.
+      expect(unitOf(s, side, "riflesA").hex).toBe(mine(cell(1, 5)));
+      expect(unitOf(s, side, "pathB").hex).toBe(mine(cell(5, 5)));
+    }
+
+    // Reinforced, company B's archers join at camp B and the hero at its mark.
+    let t = newGame("amonsul", 5);
+    t.phase = "play";
+    t.active = 0;
+    t.players[0].hand = [{ id: 9001, type: "major" }];
+    t = applyAction(t, { t: "play", side: 0, cardId: 9001, act: "reinforce", picks: ["heavyB", "marksman"] });
+    expect(unitOf(t, 0, "heavyB").hex).toBe(cell(5, 5));
+    expect(unitOf(t, 0, "marksman").hex).toBe(cell(3, 6));
+    expect(t.log[t.log.length - 1].text).toContain("return to their camps");
+
+    // Off the board, company A's infantry acts from camp A, and comes back there.
+    const u = newGame("amonsul", 5);
+    u.phase = "play";
+    u.active = 1;
+    unitOf(u, 1, "riflesA").hex = -1;
+    u.players[1].hand = [{ id: 9101, type: "riflesA" }];
+    const move = cardOptions(u, 1, { id: 9101, type: "riflesA" }).find((o) => o.act === "move" && o.enabled)!;
+    for (const hex of move.targets!) expect(distance(sc, hex, mirrorHex(sc, cell(1, 5)))).toBe(1);
+    const back = applyAction(u, { t: "play", side: 1, cardId: 9101, act: "move", hex: move.targets![0] });
+    expect(back.events[0]).toMatchObject({ kind: "other", text: "Shadow Orc Warband A returns to its camp." });
+
+    // Battlefields with one camp keep it for every unit.
+    const bree = newGame("walledtown", 5);
+    for (const id of UNIT_IDS) expect(campHex(bree, 0, id)).toBe(spawnHex(bree, 0));
   });
   for (const id of ["minastirith", "moria"]) {
     it(`${id}: the Alliance needs 2 victory points within 15 rounds, else the Shadow holds out`, () => {

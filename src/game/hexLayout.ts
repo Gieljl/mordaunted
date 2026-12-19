@@ -20,8 +20,8 @@ export interface HexContent {
   cover: number;
   /** A hill: a second, white shield tucked behind the cover shield (its cover against an attacker on a hill). */
   hill?: boolean;
-  /** A side's camp is here. */
-  camp: boolean;
+  /** Camp marks on this hex: a side's camp, or where each company has its own, one per company (and the hero) camped here. */
+  camps: number;
   /** Sides with a path mark here. */
   paths: Side[];
 }
@@ -35,7 +35,7 @@ export interface Spot {
 
 export interface HexLayout {
   units: Spot[];
-  camp: Spot | null;
+  camps: Spot[];
   paths: Spot[];
 }
 
@@ -172,7 +172,7 @@ function unitBlock(content: HexContent, layout: number[][], s: number, cx: numbe
 export function layoutHex(content: HexContent): HexLayout {
   const prints = printBoxes(content.objective, content.cover, content.hill);
   const markers: { kind: "camp" | "path"; side?: Side; box: Box; home: { x: number; y: number } }[] = [];
-  if (content.camp) markers.push({ kind: "camp", box: CAMP_BOX, home: HOME.camp });
+  for (let i = 0; i < content.camps; i++) markers.push({ kind: "camp", box: CAMP_BOX, home: HOME.camp });
   for (const side of content.paths) markers.push({ kind: "path", side, box: PATH_BOX, home: HOME.path[side] });
 
   const layout = rows(content.units);
@@ -194,7 +194,7 @@ export function layoutHex(content: HexContent): HexLayout {
       const block = content.units.length ? unitBlock(content, layout, s, cx, cy) : { spots: [], boxes: [] };
       if (!block.boxes.every((b) => boxInHex(b) && prints.every((p) => !overlaps(b, p)))) continue;
       const taken: Box[] = [...prints, ...block.boxes];
-      const result: HexLayout = { units: block.spots, camp: null, paths: [] };
+      const result: HexLayout = { units: block.spots, camps: [], paths: [] };
       let ok = true;
       let score = Math.abs(cx) * 0.3 + Math.abs(cy - mid) * 0.3;
       for (const mk of markers) {
@@ -207,7 +207,7 @@ export function layoutHex(content: HexContent): HexLayout {
         if (!spot) ok = false;
         score += dist(at);
         taken.push(place(mk.box, at.x, at.y, m));
-        if (mk.kind === "camp") result.camp = at;
+        if (mk.kind === "camp") result.camps.push(at);
         else result.paths[content.paths.indexOf(mk.side!)] = at;
       }
       if (ok && (!best || score < best.score)) best = { score, layout: result };
@@ -215,14 +215,14 @@ export function layoutHex(content: HexContent): HexLayout {
     }
     if (best) return best.layout;
   }
-  return fallback ?? { units: content.units.map(() => ({ x: 0, y: 0, s: 0.3 })), camp: null, paths: [] };
+  return fallback ?? { units: content.units.map(() => ({ x: 0, y: 0, s: 0.3 })), camps: [], paths: [] };
 }
 
 /** For tests: every box of a laid-out hex. */
 export function layoutBoxes(content: HexContent, l: HexLayout): Box[] {
   const out: Box[] = [];
   content.units.forEach((u, i) => out.push(place(u.takingCover ? UNIT_COVER_BOX : UNIT_BOX, l.units[i].x, l.units[i].y, l.units[i].s)));
-  if (l.camp) out.push(place(CAMP_BOX, l.camp.x, l.camp.y, l.camp.s));
+  for (const c of l.camps) out.push(place(CAMP_BOX, c.x, c.y, c.s));
   for (const p of l.paths) out.push(place(PATH_BOX, p.x, p.y, p.s));
   return out;
 }

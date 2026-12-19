@@ -1,5 +1,5 @@
 import * as React from "react";
-import { ActionId, ActionSpec, CARDS, CardType, SIDES, Side } from "./engine/data";
+import { ActionId, ActionSpec, CARDS, CampKey, CardType, SIDES, SQUAD_COLORS, Side } from "./engine/data";
 
 /**
  * Faction symbols drawn in a 24x24 box using currentColor. Each side has its
@@ -509,13 +509,33 @@ export function PathMark({ x, y, side, title, scale = 1 }: { x: number; y: numbe
   );
 }
 
-/** Camp: a tent on a parchment disc, where the side's reinforced units return to the board. */
-export function CampMark({ side }: { side: Side }) {
+/**
+ * Camp: a tent on a parchment disc, where the side's reinforced units return
+ * to the board. Where each company has a camp of its own, the tent carries
+ * the company's letter in its colour, and the hero's camp shows the hero.
+ */
+export function CampMark({ side, camp }: { side: Side; camp?: CampKey }) {
   return (
     <>
       <circle r="9" fill={VELLUM} stroke={SIDES[side].color} strokeWidth="1.2" />
-      <path d="M-5.6 4.4L0 -5.2L5.6 4.4Z" fill={SIDES[side].ink} strokeLinejoin="round" />
-      <path d="M-1.4 4.4L0 1.2L1.4 4.4Z" fill={VELLUM} />
+      {camp === "hero" ? (
+        <g transform="translate(-6.6 -6.6) scale(0.55)" color={SIDES[side].ink}>
+          <GlyphShape type="marksman" side={side} noTag />
+        </g>
+      ) : (
+        <>
+          <path d="M-5.6 4.4L0 -5.2L5.6 4.4Z" fill={SIDES[side].ink} strokeLinejoin="round" />
+          <path d="M-1.4 4.4L0 1.2L1.4 4.4Z" fill={VELLUM} />
+        </>
+      )}
+      {camp && camp !== "hero" && (
+        <g transform="translate(6.4 5.6)">
+          <circle r="4.3" fill={SQUAD_COLORS[camp]} stroke={VELLUM} strokeWidth="0.8" />
+          <text y="2.15" textAnchor="middle" className="md-tok-letter md-camp-letter">
+            {camp}
+          </text>
+        </g>
+      )}
     </>
   );
 }

@@ -27,8 +27,8 @@ describe("hex layout", () => {
       for (const objective of [false, true])
         for (const [cover, hill] of [[0, false], [1, false], [3, true]] as const)
           for (const paths of pathSets)
-            for (const camp of [false, true]) {
-                const content: HexContent = { units, objective, cover, hill, camp, paths };
+            for (const camps of [0, 1, 2]) {
+                const content: HexContent = { units, objective, cover, hill, camps, paths };
                 const l = layoutHex(content);
                 const boxes = [...printBoxes(objective, cover, hill), ...layoutBoxes(content, l)];
                 for (let i = 0; i < boxes.length; i++)
@@ -40,7 +40,7 @@ describe("hex layout", () => {
   });
 
   it("keeps a lone unit large on a quiet hex", () => {
-    const l = layoutHex({ units: [{ side: 0, takingCover: false }], objective: false, cover: 0, camp: false, paths: [0] });
+    const l = layoutHex({ units: [{ side: 0, takingCover: false }], objective: false, cover: 0, camps: 0, paths: [0] });
     expect(l.units[0].s).toBeGreaterThan(0.7);
   });
 });

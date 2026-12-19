@@ -12,6 +12,8 @@ export interface BattlefieldDefinition {
   objectives: [column: number, row: number, value: number][];
   companies: [Cell, Cell];
   spawn: Cell;
+  /** Camps of their own for companies (A, B, C) or the hero; the others use the spawn hex. */
+  camps?: Partial<Record<"A" | "B" | "C" | "hero", Cell>>;
   target: number;
   /** Who holds the initiative at the start: the Shadow (1), as on The Battle for Bree. */
   initiative: Side;
@@ -151,6 +153,8 @@ export const EXTRA_BATTLEFIELDS: BattlefieldDefinition[] = [
     // The summit (2), the dell (1) and the fallen stones (1).
     objectives: [[3, 3, 2], [1, 3, 1], [5, 3, 1]],
     companies: [[1, 5], [5, 5]],
+    // A camp per company: A on the western flank, B on the eastern one, C and the hero behind the middle.
+    camps: { A: [1, 5], B: [5, 5] },
     spawn: [3, 6],
     target: 3,
     initiative: 1,
