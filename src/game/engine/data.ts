@@ -859,6 +859,7 @@ export const SCENARIOS: Scenario[] = [
   ...EXTRA_BATTLEFIELDS.map(({ companies, ...def }) => makeScenario({ ...def, starts: squadStarts(...companies) })),
   makeScenario({
     id: "amonsul",
+    status: "tested",
     name: "Amon Sûl – Weathertop",
     blurb: "The Shadow comes out of the west against Weathertop. On the hilltop the Alliance must hold the ruined fort of Amon Sûl until dawn: walled on its western side, with a single gate below the summit and its broken watchtower. Each company has a camp of its own.",
     // The sides do not mirror each other: the Shadow musters in the woods to
