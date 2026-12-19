@@ -397,7 +397,7 @@ function ForcesTable({ game, viewer, onInfo }: { game: GameState; viewer: Side; 
               {SIDES[side].name} {mine ? "(you)" : "(enemy)"}
             </h3>
             <p className="md-muted">
-              Controls {p.vp} VP · {goalOf(sc, side) !== null ? `goal ${goalOf(sc, side)}` : `holds out for ${sc.roundCap} rounds`}
+              Controls {p.vp} VP · {goalOf(sc, side) !== null ? `goal ${goalOf(sc, side)}` : sc.roundCap !== undefined ? `holds out for ${sc.roundCap} rounds` : "wins by pinning"}
               {mine ? ` · deck ${p.deck.length} · discard ${p.discard.length} · played ${p.played.length}` : ` · ${p.hand.length} in hand`}
             </p>
             <table>
