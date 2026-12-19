@@ -334,7 +334,7 @@ describe("mordaunted engine", () => {
     expect(CARDS.riflesA.initiative).toBe(5);
     expect(CARDS.marksman.initiative).toBe(4);
     expect(CARDS.heavyA.initiative).toBe(3);
-    expect(CARDS.mortar.initiative).toBe(2);
+    expect(CARDS.mortar.initiative).toBe(4);
     expect(CARDS.static.initiative).toBe(1);
     const s = newGame("crossroads", 11);
     expect(CARDS.adjutantC.initiative).toBe(7);

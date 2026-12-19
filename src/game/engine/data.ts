@@ -232,12 +232,12 @@ export const CARDS: Record<CardType, CardDef> = {
     type: "mortar",
     name: "Siege engine",
     short: "SE",
-    initiative: 2,
+    initiative: 4,
     role: "unit",
     kind: "mortar",
     blurb: "A siege engine and its crew. Not part of a company. It does not attack a unit but a hex: first it aims, then it hurls at every unit there.",
     actions: [
-      { id: "move", name: "Reposition", n: 1, text: "Move 1 hex along your paths. Your target marker leaves the map." },
+      { id: "move", name: "Move", n: 1, text: "Move 1 hex along your paths. Your target marker leaves the map." },
       {
         id: "aim",
         name: "Target",
@@ -309,7 +309,7 @@ const THEMES: Record<Side, Record<Look, Flavour>> = {
     mortar: {
       name: "Trebuchet",
       blurb: () => "A trebuchet of Gondor and its crew. Not part of a company. It does not attack a unit but a hex: first it takes aim, then it hurls stones at every unit there.",
-      acts: { move: "Haul", aim: "Take Aim", blast: "Hurl Stones" },
+      acts: { move: "Reposition", aim: "Take Aim", blast: "Hurl Stones" },
     },
     major: {
       name: "King",
@@ -357,7 +357,7 @@ const THEMES: Record<Side, Record<Look, Flavour>> = {
     mortar: {
       name: "Catapult",
       blurb: () => "A catapult of Mordor and its orc crew. Not part of a company. It does not attack a unit but a hex: first it takes aim, then it hurls fire at every unit there.",
-      acts: { move: "Haul", aim: "Take Aim", blast: "Hurl Fire" },
+      acts: { move: "Reposition", aim: "Take Aim", blast: "Hurl Fire" },
     },
     major: {
       name: "Dark Lord",

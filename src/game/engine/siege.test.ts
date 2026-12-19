@@ -37,8 +37,8 @@ describe("siege engine", () => {
     expect(START_RESERVE.mortar).toBe(3);
     expect(cardDef("mortar", 0).name).toBe("Trebuchet");
     expect(cardDef("mortar", 1).name).toBe("Catapult");
-    expect(cardDef("mortar", 0).actions.map((a) => a.name)).toEqual(["Haul", "Take Aim", "Hurl Stones"]);
-    expect(cardDef("mortar", 1).actions.map((a) => a.name)).toEqual(["Haul", "Take Aim", "Hurl Fire"]);
+    expect(cardDef("mortar", 0).actions.map((a) => a.name)).toEqual(["Reposition", "Take Aim", "Hurl Stones"]);
+    expect(cardDef("mortar", 1).actions.map((a) => a.name)).toEqual(["Reposition", "Take Aim", "Hurl Fire"]);
     const s = newGame("crossroads", 1);
     for (const side of [0, 1] as Side[]) {
       expect(unitOf(s, side, "mortar").hex).toBe(-1);
