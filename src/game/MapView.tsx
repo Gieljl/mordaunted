@@ -1,8 +1,8 @@
 import * as React from "react";
-import { ARMOR, CARDS, CampKey, SIDES, SQUAD_COLORS, Scenario, Side, TERRAIN, Terrain, UnitId, campSites, cardDef, colOf, mirrorHex, neighbors, ownCamps, rowOf } from "./engine/data";
+import { ARMOR, CARDS, CampKey, HEX_EDGES, HexEdge, SIDES, SQUAD_COLORS, Scenario, Side, TERRAIN, Terrain, UnitId, campSites, cardDef, colOf, neighbors, ownCamps, rowOf, setupOf } from "./engine/data";
 import { GameState, Unit, strength } from "./engine/engine";
 import { CampMark, GlyphShape, PathMark, VELLUM } from "./Glyph";
-import { COVER_Y, HILL_SHIELDS, HexLayout, PENNANT_Y, layoutHex } from "./hexLayout";
+import { COVER_Y, HILL_SHIELDS, HexLayout, PENNANT_Y, WALL_RADIUS, layoutHex } from "./hexLayout";
 
 const S = 40;
 const HEX_W = Math.sqrt(3) * S;
@@ -151,6 +151,89 @@ const FOREST: [x: number, y: number, s: number, pine: boolean][] = [
   [8, 11, 1.05, false],
 ];
 
+/** A bald hilltop, its slopes hatched: under the hilltop ruins and the hill fort. */
+function HillDome() {
+  return (
+    <>
+      <path d="M-33 14C-27 -8 -14 -15 0 -15C14 -15 27 -8 33 14Z" fill="#a98a55" />
+      <g stroke="#5e4626" strokeWidth="1.2" fill="none" strokeLinecap="round" strokeOpacity="0.7">
+        <path d="M-33 14C-27 -8 -14 -15 0 -15C14 -15 27 -8 33 14" />
+        <path d="M21 3l3 6M25 6.5l2.5 5M-23 4l2.5 5M-27.5 9l2 3.5" />
+      </g>
+    </>
+  );
+}
+
+/**
+ * A stone wall along some edges of a hex, just inside the tile: blocks in
+ * the stone, a round tower at each corner and the ends, and a gate between
+ * two square towers.
+ */
+/** Just inside the tile (TILE - 4.6): the layout keeps markers clear of it. */
+const WALL_R = WALL_RADIUS;
+function HexWall({ x, y, edges, gate }: { x: number; y: number; edges: HexEdge[]; gate?: HexEdge }) {
+  // Vertex k lies at 30 + 60k degrees (k = 0 lower right, clockwise); edge k runs from vertex k - 1 to vertex k.
+  const vertex = (k: number): Pt => {
+    const a = ((30 + 60 * (((k % 6) + 6) % 6)) * Math.PI) / 180;
+    return { x: x + WALL_R * Math.cos(a), y: y + WALL_R * Math.sin(a) };
+  };
+  const lerp = (p: Pt, q: Pt, t: number): Pt => ({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t });
+  // Runs of neighbouring edges, each as a line of points, split at the gate.
+  const idx = edges.map((e) => HEX_EDGES.indexOf(e)).sort((a, b) => a - b);
+  const runs: number[][] = [];
+  for (const k of idx) {
+    const last = runs[runs.length - 1];
+    if (last && last[last.length - 1] === k - 1) last.push(k);
+    else runs.push([k]);
+  }
+  if (runs.length > 1 && runs[0][0] === 0 && runs[runs.length - 1][runs[runs.length - 1].length - 1] === 5) runs[0] = [...runs.pop()!, ...runs[0]];
+  const lines: Pt[][] = [];
+  const corners: Pt[] = [];
+  const gates: { a: Pt; b: Pt }[] = [];
+  const GAP = 0.17;
+  for (const run of runs) {
+    let line: Pt[] = [vertex(run[0] - 1)];
+    run.forEach((k, i) => {
+      const p = vertex(k - 1);
+      const q = vertex(k);
+      if (HEX_EDGES[k] === gate) {
+        const a = lerp(p, q, 0.5 - GAP);
+        const b = lerp(p, q, 0.5 + GAP);
+        line.push(a);
+        lines.push(line);
+        gates.push({ a, b });
+        line = [b];
+      }
+      line.push(q);
+      if (i < run.length - 1) corners.push(q);
+    });
+    lines.push(line);
+    corners.push(vertex(run[0] - 1), vertex(run[run.length - 1]));
+  }
+  const d = lines.map((l) => `M${l.map(fmt).join("L")}`).join("");
+  const angle = (a: Pt, b: Pt) => (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+  return (
+    <g pointerEvents="none">
+      <path d={d} fill="none" stroke="#3f3a30" strokeWidth="6.6" strokeLinejoin="round" />
+      <path d={d} fill="none" stroke="#b6ad95" strokeWidth="4.8" strokeLinejoin="round" />
+      <path d={d} fill="none" stroke="#857c68" strokeWidth="4.8" strokeDasharray="0.7 3.3" />
+      {corners.map((c, i) => (
+        <g key={i}>
+          <circle cx={c.x} cy={c.y} r="4.4" fill="#a9a08a" stroke="#3f3a30" strokeWidth="0.9" />
+          <circle cx={c.x} cy={c.y} r="2.3" fill="#857c68" />
+        </g>
+      ))}
+      {gates.map(({ a, b }, i) => (
+        <g key={i}>
+          {[a, b].map((p, j) => (
+            <rect key={j} x={p.x - 3.4} y={p.y - 3.4} width="6.8" height="6.8" rx="0.8" fill="#a9a08a" stroke="#3f3a30" strokeWidth="0.9" transform={`rotate(${angle(a, b).toFixed(1)} ${p.x.toFixed(1)} ${p.y.toFixed(1)})`} />
+          ))}
+        </g>
+      ))}
+    </g>
+  );
+}
+
 /** The broken ring of Amon Sûl's watchtower, centred on its floor: wall stretches with breaches between them, and the stump of the tower. */
 const RING = { cx: 0, cy: -3, rx: 20, ry: 7.8 };
 /** One stretch of the ring wall from angle a0 to a1 (degrees, 0 at the right, 90 at the front), its top broken to heights h. */
@@ -288,12 +371,26 @@ function TerrainArt({ terrain, x, y }: { terrain: string; x: number; y: number }
       // A bald hilltop crowned by the broken ring of an old watchtower.
       return (
         <g pointerEvents="none" transform={`translate(${x} ${y})`}>
-          <path d="M-33 14C-27 -8 -14 -15 0 -15C14 -15 27 -8 33 14Z" fill="#a98a55" />
-          <g stroke="#5e4626" strokeWidth="1.2" fill="none" strokeLinecap="round" strokeOpacity="0.7">
-            <path d="M-33 14C-27 -8 -14 -15 0 -15C14 -15 27 -8 33 14" />
-            <path d="M21 3l3 6M25 6.5l2.5 5M-23 4l2.5 5M-27.5 9l2 3.5" />
-          </g>
+          <HillDome />
           <RingRuin />
+        </g>
+      );
+    case "fort":
+      // A hilltop inside old walls: the stump of a square tower and the broken walls of a hall.
+      return (
+        <g pointerEvents="none" transform={`translate(${x} ${y})`}>
+          <HillDome />
+          <g stroke="#3f3a30" strokeWidth="0.9" strokeLinejoin="round">
+            <path d="M-17 4V-5.5l4.5 -4.5 4.5 4.5V4Z" fill="#aaa18a" />
+            <path d="M-8 4V-4.5h5.5l1.5 -2.5 2 2.5h2V4Z" fill="#9b927d" />
+            <path d="M-14.2 4V0.5a1.7 1.7 0 0 1 3.4 0V4Z" fill="#5a4a36" />
+            <path d="M14 -2V-17.5l3.5 -1.5V-3.5Z" fill="#857c68" />
+            <path d="M6 -2V-18l1.8 -2 1.6 1.6 2 -2.4 2.6 2.6V-2Z" fill="#a9a08a" />
+            <path d="M6 -13h8M6 -7.5h8" fill="none" strokeOpacity="0.45" />
+            <rect x="8.6" y="-12" width="2.6" height="3.2" rx="1.2" fill="#5a4a36" strokeWidth="0.6" />
+          </g>
+          <rect x="1" y="5" width="4.5" height="2.8" rx="1" fill="#8d8572" stroke="#3f3a30" strokeWidth="0.8" transform="rotate(-12 3.2 6.4)" />
+          <ellipse cx="18" cy="5" rx="2.6" ry="1.4" fill="#7f7764" />
         </g>
       );
     case "ruins":
@@ -885,6 +982,9 @@ const Board = React.memo(function Board({ sc }: { sc: Scenario }) {
         {townGroups(sc).map((group) => (
           <TownArt key={group[0]} centres={group.map((hex) => hexCenter(sc, hex))} />
         ))}
+        {sc.walls.map((w) => (
+          <HexWall key={w.hex} {...hexCenter(sc, w.hex)} edges={w.edges} gate={w.gate} />
+        ))}
         {hexes.map(({ terrain, hex, x, y }) => (
           <TileShield key={hex} terrain={terrain} x={x} y={y} />
         ))}
@@ -984,10 +1084,9 @@ function campMarks(sc: Scenario): Map<number, { side: Side; key?: CampKey }[]> {
   const out = new Map<number, { side: Side; key?: CampKey }[]>();
   const own = ownCamps(sc);
   for (const side of [0, 1] as Side[])
-    for (const { hex, keys } of own ? campSites(sc) : [{ hex: sc.spawn, keys: [] as CampKey[] }]) {
-      const at = side === 0 ? hex : mirrorHex(sc, hex);
+    for (const { hex, keys } of own ? campSites(sc, side) : [{ hex: setupOf(sc, side).spawn, keys: [] as CampKey[] }]) {
       const marks = own ? keys.map((key) => ({ side, key })) : [{ side }];
-      out.set(at, [...(out.get(at) ?? []), ...marks]);
+      out.set(hex, [...(out.get(hex) ?? []), ...marks]);
     }
   return out;
 }
@@ -1442,6 +1541,7 @@ export const MapView = React.memo(function MapView(props: MapProps) {
           cover: TERRAIN[terrain].cover,
           hill: TERRAIN[terrain].hill !== undefined,
           camps: camps.get(hex)?.length ?? 0,
+          walls: sc.walls.find((w) => w.hex === hex)?.edges,
           paths: ([0, 1] as Side[]).filter((side) => state.paths[side].includes(hex)),
         }),
       );

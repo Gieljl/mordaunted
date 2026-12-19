@@ -12,8 +12,6 @@ export interface BattlefieldDefinition {
   objectives: [column: number, row: number, value: number][];
   companies: [Cell, Cell];
   spawn: Cell;
-  /** Camps of their own for companies (A, B, C) or the hero; the others use the spawn hex. */
-  camps?: Partial<Record<"A" | "B" | "C" | "hero", Cell>>;
   target: number;
   /** Who holds the initiative at the start: the Shadow (1), as on The Battle for Bree. */
   initiative: Side;
@@ -22,8 +20,6 @@ export interface BattlefieldDefinition {
   /** The last round, and who wins when it ends with no winner (see Scenario.roundCap and capWinner). */
   roundCap?: number;
   capWinner?: Side;
-  /** Roads, decoration only: points as [column, row, dx, dy], a cell's centre plus an offset in map units. */
-  roads?: [column: number, row: number, dx?: number, dy?: number][][];
 }
 
 export const EXTRA_BATTLEFIELDS: BattlefieldDefinition[] = [
@@ -134,31 +130,5 @@ export const EXTRA_BATTLEFIELDS: BattlefieldDefinition[] = [
     spawn: [3, 6],
     target: 4,
     initiative: 1,
-  },
-  {
-    id: "amonsul",
-    name: "Amon Sûl – Weathertop",
-    blurb: "Weathertop: a bald hill crowned by the broken ring of an old watchtower, a wooded dell at its western foot and fallen stones to the east. Hold the summit and the dell or the stones to win. The hill shelters its holders from the fields below, but not from enemies on the slopes.",
-    // A hexagon of hexes around the summit. Slopes ring the hilltop ruins; the
-    // last ridge of the Weather Hills runs along the east, thickets to the west.
-    map: [
-      "  w..w ",
-      " w...w ",
-      " f.rr.r",
-      ".wrsrur",
-      " f.rr.r",
-      " w...w ",
-      "  w..w ",
-    ],
-    // The summit (2), the dell (1) and the fallen stones (1).
-    objectives: [[3, 3, 2], [1, 3, 1], [5, 3, 1]],
-    companies: [[1, 5], [5, 5]],
-    // A camp per company: A on the western flank, B on the eastern one, C and the hero behind the middle.
-    camps: { A: [1, 5], B: [5, 5] },
-    spawn: [3, 6],
-    target: 3,
-    initiative: 1,
-    // The old path that winds up from the western edge, through the dell, to the ring on the summit.
-    roads: [[[0, 3, -36, 6], [0, 3, 4, 4], [1, 3, 2, 10], [2, 3, -6, 6], [2, 3, 12, -6], [3, 3, -10, -2]]],
   },
 ];

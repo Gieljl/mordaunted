@@ -11,6 +11,7 @@ import {
   goalsText,
   campKey,
   ownCamps,
+  setupOf,
   ActionId,
   ActionSpec,
   ARMOR,
@@ -37,7 +38,6 @@ import {
   movesFreely,
   squadTypes,
   getScenario,
-  mirrorHex,
   neighbors,
   other,
 } from "./data";
@@ -381,21 +381,21 @@ export function newGame(scenarioId: string, seed: number, options: SetupOptions 
       lost: zeroCounts(),
       vp: 0,
     };
-    const mine = (hex: number) => (side === 0 ? hex : mirrorHex(sc, hex));
+    // This side's setup: its own, or the mirror image of the other side's.
+    const setup = setupOf(sc, side);
     const add = (hex: number) => {
       if (!state.paths[side].includes(hex)) state.paths[side].push(hex);
     };
     for (const id of UNIT_IDS) {
-      const start = sc.starts[id];
-      // -1: the unit starts off the board and joins at the spawn hex (through Reinforce, or by playing its card).
-      const hex = start < 0 ? -1 : mine(start);
+      // -1: the unit starts off the board and joins at its camp (through Reinforce, or by playing its card).
+      const hex = setup.starts[id];
       state.units.push({ id, side, hex, takingCover: false });
       if (hex >= 0) add(hex);
     }
-    for (const hex of new Set([sc.spawn, ...Object.values(sc.camps)])) add(mine(hex));
-    if (sc.paths) {
+    for (const hex of new Set([setup.spawn, ...Object.values(setup.camps)])) add(hex);
+    if (setup.paths) {
       // The battlefield marks the starting paths.
-      for (const hex of sc.paths) add(mine(hex));
+      for (const hex of setup.paths) add(hex);
     } else {
       // A ring of paths around the start and spawn hexes, so every unit can make
       // its first moves before a Pathfinder has scouted further.
@@ -406,18 +406,18 @@ export function newGame(scenarioId: string, seed: number, options: SetupOptions 
       }
     }
     // Objectives this side controls from the start: its banners already fly there.
-    for (const hex of sc.held) state.flags[mine(hex)] = side;
+    for (const hex of setup.held) state.flags[hex] = side;
   }
   updateVp(state);
   // Chance is always asked, so a map that names the holder deals the same cards and dice.
   const coin: Side = rand(state) < 0.5 ? 0 : 1;
   state.initiative = options.initiative ?? sc.initiative ?? coin;
-  const start = state.players[0].vp;
+  const [a, b] = [state.players[0].vp, state.players[1].vp];
   log(
     state,
     null,
     (sc.targets ? `${sc.name}: ${goalsText(sc)}` : `${sc.name}: control ${sc.target} victory points to win.`) +
-      (start ? ` Each side starts with ${start} VP.` : "") +
+      (a === b ? (a ? ` Each side starts with ${a} VP.` : "") : ` ${SIDES[0].name} starts with ${a} VP, ${SIDES[1].name} with ${b}.`) +
       (sc.initiative !== undefined ? ` ${SIDES[sc.initiative].name} holds the initiative.` : ""),
   );
   startRound(state);
@@ -519,15 +519,12 @@ export function attackOdds(state: GameState, attacker: Unit, target: Unit, act: 
 
 /** The side's spawn hex: where a reinforced unit returns to the board (see campHex where each company has its own camp). */
 export function spawnHex(state: GameState, side: Side): number {
-  const sc = scenarioOf(state);
-  return side === 0 ? sc.spawn : mirrorHex(sc, sc.spawn);
+  return setupOf(scenarioOf(state), side).spawn;
 }
 
 /** The camp where this unit returns to the board: its company's (or the hero's), which is the spawn hex unless the battlefield gives it one of its own. */
 export function campHex(state: GameState, side: Side, id: UnitId): number {
-  const sc = scenarioOf(state);
-  const hex = sc.camps[campKey(id)];
-  return side === 0 ? hex : mirrorHex(sc, hex);
+  return setupOf(scenarioOf(state), side).camps[campKey(id)];
 }
 
 /** Reserve card types the side may currently bring in (optionally only from `pool`). */

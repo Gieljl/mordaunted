@@ -1,4 +1,4 @@
-import type { Side } from "./engine/data";
+import type { HexEdge, Side } from "./engine/data";
 
 /**
  * Where everything on one hex goes, so that nothing hides under anything
@@ -24,6 +24,8 @@ export interface HexContent {
   camps: number;
   /** Sides with a path mark here. */
   paths: Side[];
+  /** Edges with a wall along them, just inside the tile: markers keep clear of it. */
+  walls?: HexEdge[];
 }
 
 export interface Spot {
@@ -89,6 +91,27 @@ export function printBoxes(objective: boolean, cover: number, hill = false): Box
   if (objective) out.push(PENNANT_BOX);
   if (hill) out.push(HILL_BOX);
   else if (cover > 0) out.push(COVER_BOX);
+  return out;
+}
+
+/** Where a wall runs along an edge (see MapView's HexWall): small boxes along it, its corner towers included. */
+export const WALL_RADIUS = 34.2;
+const WALL_EDGES: HexEdge[] = ["e", "se", "sw", "w", "nw", "ne"];
+export function wallBoxes(edges: HexEdge[] = []): Box[] {
+  const out: Box[] = [];
+  for (const e of edges) {
+    const k = WALL_EDGES.indexOf(e);
+    const corner = (i: number) => {
+      const a = ((30 + 60 * i) * Math.PI) / 180;
+      return { x: WALL_RADIUS * Math.cos(a), y: WALL_RADIUS * Math.sin(a) };
+    };
+    const [p, q] = [corner(k - 1), corner(k)];
+    for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+      const x = p.x + (q.x - p.x) * t;
+      const y = p.y + (q.y - p.y) * t;
+      out.push([x - 4.6, y - 4.6, x + 4.6, y + 4.6]);
+    }
+  }
   return out;
 }
 
@@ -193,7 +216,7 @@ export function layoutHex(content: HexContent): HexLayout {
     for (const [cx, cy] of content.units.length ? offsets : [[0, 0] as [number, number]]) {
       const block = content.units.length ? unitBlock(content, layout, s, cx, cy) : { spots: [], boxes: [] };
       if (!block.boxes.every((b) => boxInHex(b) && prints.every((p) => !overlaps(b, p)))) continue;
-      const taken: Box[] = [...prints, ...block.boxes];
+      const taken: Box[] = [...prints, ...block.boxes, ...wallBoxes(content.walls)];
       const result: HexLayout = { units: block.spots, camps: [], paths: [] };
       let ok = true;
       let score = Math.abs(cx) * 0.3 + Math.abs(cy - mid) * 0.3;
