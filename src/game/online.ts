@@ -6,6 +6,7 @@
 // when they accept it. The tokens stay in this browser's localStorage.
 
 import type { Side } from "./engine/data";
+import { upgradeState } from "./engine/engine";
 import type { Action, GameState } from "./engine/engine";
 
 export type Clock = "realtime" | "async";
@@ -351,6 +352,20 @@ async function call<T>(path: string, init: { method?: string; token?: string; bo
   }
   const data = (await res.json().catch(() => ({}))) as T & { error?: string };
   if (!res.ok) throw new OnlineError(data.error ?? `Server error ${res.status}.`, res.status);
+  return upgradeIn(data);
+}
+
+/**
+ * The game states in what the server sends (a view, a view in a reply, the
+ * steps of a history), brought up to this version: a battle begun under an
+ * older one can lack units and counts added since (see upgradeState).
+ */
+export function upgradeIn<T>(data: T): T {
+  if (!data || typeof data !== "object") return data;
+  const d = data as { game?: GameState; view?: { game?: GameState }; steps?: GameState[] };
+  if (d.game?.units) d.game = upgradeState(d.game);
+  if (d.view?.game?.units) d.view.game = upgradeState(d.view.game);
+  if (Array.isArray(d.steps)) d.steps = d.steps.map((s) => (s?.units ? upgradeState(s) : s));
   return data;
 }
 
@@ -492,7 +507,7 @@ export function connect(entry: OnlineEntry, onView: (v: MatchView) => void, onSt
     ws.onmessage = (e) => {
       try {
         const msg = JSON.parse(e.data as string) as { type: string; view?: MatchView };
-        if (msg.type === "view" && msg.view) onView(msg.view);
+        if (msg.type === "view" && msg.view) onView(upgradeIn(msg.view));
       } catch {
         /* ignore */
       }

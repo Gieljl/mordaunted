@@ -1,4 +1,6 @@
-import { OnlineEntry, badgeCount, badgeGames, linkFromUrl, parseLink, seatUrl, syncBadge } from "./online";
+import { OnlineEntry, badgeCount, badgeGames, linkFromUrl, parseLink, seatUrl, syncBadge, upgradeIn } from "./online";
+import battles from "./fixtures/battles-before-siege-engines.json";
+import { GameState, unitOf, viewFor } from "./engine/engine";
 
 const ID = "aB3_x-9KqLmN";
 const KEY = "Zx8_yW-7vU6tS5rQ";
@@ -102,5 +104,23 @@ describe("the badge on the app icon", () => {
     await syncBadge([entry("a", { myMove: true }), entry("b", { myMove: true })]);
     await syncBadge([entry("a", { myMove: false })]);
     expect(calls).toEqual([2, "clear"]);
+  });
+});
+
+describe("what the server sends about a battle begun under an older version", () => {
+  const old = () => viewFor(JSON.parse(JSON.stringify(battles.walledtown.game)) as GameState, 0);
+
+  it("is brought up to this version: a view, a view in a reply, the steps of a history", () => {
+    const view = upgradeIn({ game: old() });
+    expect(unitOf(view.game, 0, "mortar").hex).toBe(-1);
+    const reply = upgradeIn({ token: "t", view: { game: old() } });
+    expect(unitOf(reply.view.game, 1, "mortar").hex).toBe(-1);
+    const history = upgradeIn({ version: 3, steps: [old(), old()] });
+    for (const s of history.steps) expect(s.aims).toEqual([-1, -1]);
+  });
+
+  it("leaves other replies alone", () => {
+    expect(upgradeIn({ ok: true })).toEqual({ ok: true });
+    expect(upgradeIn(null)).toBeNull();
   });
 });
