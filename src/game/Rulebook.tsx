@@ -819,7 +819,7 @@ export function Rules() {
       <p>There is no round limit: the battle goes on until one of the two happens. Only a battlefield with goals of its own can set a last round (see below).</p>
       {SCENARIOS.some((sc) => sc.targets) && (
         <p>
-          Some battlefields give the two sides different goals<SeeMaps />. There one side has a goal in victory points and a number of rounds to reach it; if it has not by the end of the last round, the other side holds out and wins. Pinning still wins for either side.
+          Some battlefields give the two sides different goals<SeeMaps />. On some one side has a goal in victory points and a number of rounds to reach it; if it has not by the end of the last round, the other side holds out and wins. On others there is no last round, and the side with no goal in victory points can only win by pinning the enemy. Pinning always wins for either side.
         </p>
       )}
       <h3 id="rb-paths">Paths</h3>

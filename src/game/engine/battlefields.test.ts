@@ -82,8 +82,6 @@ describe("extra battlefields", () => {
     }
   });
   describe("Amon Sûl: the Shadow attacks from the west", () => {
-    // The Alliance holds out until dawn.
-    const CAP = 22;
     const sc = getScenario("amonsul");
     const cell = (c: number, r: number) => r * sc.cols + c;
     // The north tower, the summit and the south tower.
@@ -109,8 +107,9 @@ describe("extra battlefields", () => {
       expect(forts.map((h) => s.flags[h])).toEqual([0, 0, 0]);
       expect([s.players[0].vp, s.players[1].vp]).toEqual([3, 0]);
       expect(sc.targets).toEqual([null, 1]);
-      expect(sc.roundCap).toBe(CAP);
-      expect(sc.capWinner).toBe(0);
+      // No last round: the Alliance can only win by pinning.
+      expect(sc.roundCap).toBeUndefined();
+      expect(sc.capWinner).toBeUndefined();
       expect(s.initiative).toBe(1);
       // A company on each tower and on the summit, each at its own camp; the hero camps on the summit.
       for (const [id, hex] of [["riflesA", cell(2, 1)], ["riflesB", cell(3, 2)], ["riflesC", cell(2, 3)]] as const) {
@@ -183,7 +182,7 @@ describe("extra battlefields", () => {
 
     it("explains the goals", () => {
       expect(goalsText(sc)).toBe(
-        `The Shadow wins by controlling 1 victory point within ${CAP} rounds; if it has not by then, the Alliance holds out and wins. Pinning the enemy, so that it has no infantry left on the board, still wins for either side.`,
+        "The Shadow wins by controlling 1 victory point. The Alliance wins only by pinning the Shadow, so that it has no infantry left on the board; pinning the Alliance wins for the Shadow too.",
       );
       expect(missionText(sc)).toContain("The Alliance starts with 3 on its banners.");
     });

@@ -861,7 +861,7 @@ export const SCENARIOS: Scenario[] = [
     id: "amonsul",
     status: "tested",
     name: "Amon Sûl – Weathertop",
-    blurb: "The Shadow comes out of the west against Weathertop. On the hilltop the Alliance must hold the ruined fort of Amon Sûl until dawn: walled on its western side, with a single gate below the summit and its broken watchtower. Each company has a camp of its own.",
+    blurb: "The Shadow comes out of the west against Weathertop. On the hilltop the Alliance holds the ruined fort of Amon Sûl, walled on its western side with a single gate below the summit and its broken watchtower. Each company has a camp of its own.",
     // The sides do not mirror each other: the Shadow musters in the woods to
     // the west, the Alliance holds the fort on the hilltop to the east. Dense
     // forest lies between, right up to the wall on all three tiles in front
@@ -907,13 +907,9 @@ export const SCENARIOS: Scenario[] = [
     },
     fronts: ["on the right, in the east", "on the left, in the west"],
     target: 1,
-    // The Shadow wins by taking one of the three before dawn; if it has not
-    // after 22 rounds, the Alliance has held out. Without a last round the
-    // attack wins about two games in three; with 22 the two sides win about
-    // as often.
+    // The Shadow wins by taking one of the three; the Alliance only by
+    // pinning the Shadow. There is no last round.
     targets: [null, 1],
-    roundCap: 22,
-    capWinner: 0,
     initiative: 1,
     // Three companies on the map from the start, each with one infantry card; scouts, archers and the hero wait in the reserve.
     deck: { major: 1, adjutantA: 1, adjutantB: 1, adjutantC: 1, riflesA: 1, riflesB: 1, riflesC: 1, static: 2 },
@@ -1031,16 +1027,25 @@ export const goalOf = (sc: Scenario, side: Side): number | null => (sc.targets ?
  */
 export function goalsText(sc: Scenario): string | null {
   if (!sc.targets) return null;
+  const targets = sc.targets;
+  const within = sc.roundCap !== undefined ? ` within ${sc.roundCap} rounds` : "";
   const parts: string[] = [];
   for (const side of [0, 1] as Side[]) {
-    const goal = sc.targets[side];
-    if (goal !== null) parts.push(`The ${SIDES[side].name} wins by controlling ${goal} victory point${goal === 1 ? "" : "s"} within ${sc.roundCap} rounds`);
+    const goal = targets[side];
+    if (goal !== null) parts.push(`The ${SIDES[side].name} wins by controlling ${goal} victory point${goal === 1 ? "" : "s"}${within}`);
   }
   const holder = sc.capWinner;
+  if (holder !== undefined)
+    return (
+      parts.join(", and ") +
+      `; if ${parts.length === 1 ? "it has not" : "neither has"} by then, the ${SIDES[holder].name} holds out and wins. Pinning the enemy, so that it has no infantry left on the board, still wins for either side.`
+    );
+  // With no last round, a side without a goal in points can only win by pinning.
+  const pinner = ([0, 1] as Side[]).find((side) => targets[side] === null);
   return (
     parts.join(", and ") +
-    (holder !== undefined
-      ? `; if ${parts.length === 1 ? "it has not" : "neither has"} by then, the ${SIDES[holder].name} holds out and wins. Pinning the enemy, so that it has no infantry left on the board, still wins for either side.`
+    (pinner !== undefined
+      ? `. The ${SIDES[pinner].name} wins only by pinning the ${SIDES[other(pinner)].name}, so that it has no infantry left on the board; pinning the ${SIDES[pinner].name} wins for the ${SIDES[other(pinner)].name} too.`
       : ".")
   );
 }
