@@ -2300,6 +2300,23 @@ a.md-btn {
 .md-center {
   text-align: center;
 }
+/* About: right under the feedback link */
+.md-about-link {
+  margin: 0;
+}
+.md-about-link .md-feedback-link {
+  margin-top: 2px;
+}
+.md-about p {
+  margin: 0;
+}
+.md-about p + p {
+  margin-top: 12px;
+}
+.md-about a {
+  color: var(--rubric);
+  font-weight: 700;
+}
 .md-feedback p a {
   color: var(--rubric);
   font-weight: 700;

@@ -3,6 +3,7 @@ import "./home.css";
 import { SCENARIOS, SIDES, Side, UnitKind, lookName, missionText } from "../game/engine/data";
 import type { CardType } from "../game/engine/data";
 import { Glyph, MordauntedLogo } from "../game/Glyph";
+import { About } from "../game/About";
 
 const PLAY = `${import.meta.env.BASE_URL}play/`;
 /** Opens the game straight in the tutorial (or an unfinished one where it was left). */
@@ -120,7 +121,11 @@ export function Home() {
             Play the tutorial
           </a>
         </div>
-        <p>No accounts and no ads. Your battles are saved in your own browser.</p>
+        <p>Your battles are saved in your own browser.</p>
+        <section className="hm-about" aria-labelledby="hm-about">
+          <h2 id="hm-about">About</h2>
+          <About />
+        </section>
       </footer>
     </div>
   );

@@ -64,6 +64,7 @@ export function SettingsPanel({
   setView,
   onGuide,
   onNews,
+  onAbout,
   held,
   online,
 }: {
@@ -72,6 +73,8 @@ export function SettingsPanel({
   onGuide?: () => void;
   /** Shows the latest release notes. */
   onNews?: () => void;
+  /** Where the game comes from, and whose it is not. */
+  onAbout?: () => void;
   held?: boolean;
   /** Online play on this device: name, notifications, links and backup. */
   online?: React.ReactNode;
@@ -170,6 +173,15 @@ export function SettingsPanel({
           <p className="md-muted">The last {HISTORY_SHOWN} updates: new battlefields, rules and features.</p>
           <button className="md-btn" onClick={onNews}>
             Show what's new
+          </button>
+        </section>
+      )}
+      {onAbout && (
+        <section>
+          <h3>About</h3>
+          <p className="md-muted">Where Mordaunted comes from: a fan game, inspired by Undaunted and The Lord of the Rings.</p>
+          <button className="md-btn" onClick={onAbout}>
+            About Mordaunted
           </button>
         </section>
       )}
