@@ -437,7 +437,8 @@ export type Terrain =
   | "orchard"
   | "farm"
   | "grain"
-  | "town";
+  | "town"
+  | "summit";
 
 export interface TerrainDef {
   name: string;
@@ -465,6 +466,7 @@ export const TERRAIN: Record<Terrain, TerrainDef> = {
   farm: { name: "Farm", cover: 1, passable: true, note: "A farmstead and its ploughed land. Cover +1." },
   grain: { name: "Grain fields", cover: 1, passable: true, note: "Tall grain around a barn. Cover +1." },
   town: { name: "Walled town", cover: 1, passable: true, note: "Inside the town's wooden palisade. Cover +1." },
+  summit: { name: "Hilltop ruins", cover: 3, hill: 1, passable: true, note: "The broken ring of an old watchtower. A hill: cover +3, but only +1 against an attacker on a hill." },
 };
 
 /** Hill tiles: their cover drops when the attacker stands on a hill too. */
@@ -483,6 +485,7 @@ const TERRAIN_CHARS: Record<string, Terrain> = {
   m: "farm",
   g: "grain",
   t: "town",
+  s: "summit",
 };
 
 /** How far a battlefield is along: played and balanced, or new and still being tested. */

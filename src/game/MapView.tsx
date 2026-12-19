@@ -151,6 +151,56 @@ const FOREST: [x: number, y: number, s: number, pine: boolean][] = [
   [8, 11, 1.05, false],
 ];
 
+/** The broken ring of Amon Sûl's watchtower, centred on its floor: wall stretches with breaches between them, and the stump of the tower. */
+const RING = { cx: 0, cy: -3, rx: 20, ry: 7.8 };
+/** One stretch of the ring wall from angle a0 to a1 (degrees, 0 at the right, 90 at the front), its top broken to heights h. */
+function ringWall(a0: number, a1: number, h: number[]): string {
+  const n = h.length - 1;
+  const pt = (i: number, up: number) => {
+    const a = ((a0 + ((a1 - a0) * i) / n) * Math.PI) / 180;
+    return `${(RING.cx + RING.rx * Math.cos(a)).toFixed(1)} ${(RING.cy + RING.ry * Math.sin(a) - up).toFixed(1)}`;
+  };
+  const base = h.map((_, i) => pt(i, 0));
+  const top = h.map((up, i) => pt(i, up)).reverse();
+  return `M${[...base, ...top].join("L")}Z`;
+}
+/** Behind the floor: the far side of the ring, its inner face in shadow. In front: the near side, lit. */
+const RING_BACK: [number, number, number[]][] = [
+  [196, 236, [4, 5.5, 5, 3.5]],
+  [250, 292, [4.5, 6, 5.5, 6.5, 4]],
+];
+const RING_FRONT: [number, number, number[]][] = [
+  [12, 60, [3, 4.5, 5, 4, 4.5]],
+  [76, 124, [3.5, 5.5, 5, 6, 3.5]],
+  [140, 172, [4.5, 4, 2.5]],
+];
+function RingRuin() {
+  // The stump of the tower on the far side, at the right of the pennant.
+  const tx = RING.cx + RING.rx * Math.cos((304 * Math.PI) / 180);
+  const ty = RING.cy + RING.ry * Math.sin((304 * Math.PI) / 180);
+  return (
+    <g stroke="#3f3a30" strokeWidth="0.9" strokeLinejoin="round">
+      <ellipse cx={RING.cx} cy={RING.cy} rx={RING.rx} ry={RING.ry} fill="#96794a" stroke="none" />
+      {RING_BACK.map(([a0, a1, h], i) => (
+        <path key={i} d={ringWall(a0, a1, h)} fill="#857c68" />
+      ))}
+      <path
+        d={`M${(tx - 3.6).toFixed(1)} ${(ty + 1).toFixed(1)}V${(ty - 14).toFixed(1)}l1.6 -1.8 1.4 1.4 1.8 -2.6 1.6 2 0.8 -0.8V${(ty - 2).toFixed(1)}L${(tx + 3.6).toFixed(1)} ${(ty + 1.6).toFixed(1)}Z`}
+        fill="#a9a08a"
+      />
+      <path d={`M${(tx - 3.6).toFixed(1)} ${(ty - 5).toFixed(1)}h7.2M${(tx - 3.6).toFixed(1)} ${(ty - 9.5).toFixed(1)}h7.2`} fill="none" strokeOpacity="0.45" />
+      <path d={`M${(tx + 1).toFixed(1)} ${(ty - 9.5).toFixed(1)}v4.5M${(tx - 1.4).toFixed(1)} ${(ty - 5).toFixed(1)}v5`} fill="none" strokeOpacity="0.45" />
+      {RING_FRONT.map(([a0, a1, h], i) => (
+        <path key={i} d={ringWall(a0, a1, h)} fill="#aaa18a" />
+      ))}
+      {/* Fallen stones in the breaches. */}
+      <rect x="-24" y="4" width="4.5" height="2.8" rx="1" fill="#8d8572" transform="rotate(-14 -21.7 5.4)" />
+      <rect x="18" y="0" width="3.8" height="2.6" rx="1" fill="#8d8572" transform="rotate(18 19.9 1.3)" />
+      <ellipse cx="5" cy="10.5" rx="2.6" ry="1.4" fill="#7f7764" />
+    </g>
+  );
+}
+
 function TerrainArt({ terrain, x, y }: { terrain: string; x: number; y: number }) {
   switch (terrain) {
     case "forest":
@@ -232,6 +282,18 @@ function TerrainArt({ terrain, x, y }: { terrain: string; x: number; y: number }
             <path d={`M${x - 8} ${y + 8}Q${x + 12} ${y - 24} ${x + 31} ${y + 8}`} />
             <path d={`M${x + 16} ${y - 5}l3 6M${x + 20} ${y - 3}l3 6M${x + 24} ${y}l2.5 5M${x - 10} ${y - 2}l3 5M${x - 6} ${y + 1}l2.5 4`} />
           </g>
+        </g>
+      );
+    case "summit":
+      // A bald hilltop crowned by the broken ring of an old watchtower.
+      return (
+        <g pointerEvents="none" transform={`translate(${x} ${y})`}>
+          <path d="M-33 14C-27 -8 -14 -15 0 -15C14 -15 27 -8 33 14Z" fill="#a98a55" />
+          <g stroke="#5e4626" strokeWidth="1.2" fill="none" strokeLinecap="round" strokeOpacity="0.7">
+            <path d="M-33 14C-27 -8 -14 -15 0 -15C14 -15 27 -8 33 14" />
+            <path d="M21 3l3 6M25 6.5l2.5 5M-23 4l2.5 5M-27.5 9l2 3.5" />
+          </g>
+          <RingRuin />
         </g>
       );
     case "ruins":

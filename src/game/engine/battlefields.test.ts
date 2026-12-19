@@ -1,5 +1,5 @@
 import { EXTRA_BATTLEFIELDS } from "./battlefields";
-import { getScenario, mirrorHex, neighbors, SCENARIOS, TERRAIN, totalVp, UNIT_IDS } from "./data";
+import { coverOf, distance, getScenario, mirrorHex, neighbors, SCENARIOS, TERRAIN, totalVp, UNIT_IDS } from "./data";
 import { aiAction } from "./ai";
 import { applyAction, newGame, spawnHex } from "./engine";
 
@@ -15,7 +15,7 @@ describe("extra battlefields", () => {
       const sc = getScenario(def.id);
       expect(sc.id).toBe(def.id);
       expect(sc.rows % 2).toBe(1);
-      expect(def.map.every(row => row.length === sc.cols && /^[ .wru~b]+$/.test(row))).toBe(true);
+      expect(def.map.every(row => row.length === sc.cols && /^[ .wru~bsf]+$/.test(row))).toBe(true);
       expect(sc.terrain.length).toBe(sc.cols * sc.rows);
       if (sc.targets) {
         // An asymmetric goal: a small part of the map, for one side only.
@@ -73,6 +73,26 @@ describe("extra battlefields", () => {
       expect(sc.deck).toEqual(bree.deck);
       expect(sc.reserve).toEqual(bree.reserve);
     }
+  });
+  it("Amon Sûl: the summit is a hill crowned by ruins, and the goal needs it", () => {
+    const sc = getScenario("amonsul");
+    const cell = (c: number, r: number) => r * sc.cols + c;
+    const summit = cell(3, 3);
+    expect(sc.terrain[summit]).toBe("summit");
+    // A hexagon three hexes across from the summit, every hex of it on the map.
+    for (let hex = 0; hex < sc.terrain.length; hex++) expect(sc.terrain[hex] !== null).toBe(distance(sc, summit, hex) <= 3);
+    // The slopes ring the summit.
+    expect(neighbors(sc, summit).map((h) => sc.terrain[h])).toEqual(Array(6).fill("ridge"));
+    // Hilltop ruins count as a hill: +3 against the fields below, +1 against the slopes or another hill.
+    const field = sc.terrain.findIndex((t) => t === "plains");
+    expect(coverOf(sc, summit, field)).toBe(3);
+    expect(coverOf(sc, summit, neighbors(sc, summit)[0])).toBe(1);
+    expect(coverOf(sc, neighbors(sc, summit)[0], summit)).toBe(1);
+    // The summit (2), the dell (1) and the fallen stones (1): neither the summit nor both others alone reach the goal.
+    expect(sc.objectives).toEqual({ [summit]: 2, [cell(1, 3)]: 1, [cell(5, 3)]: 1 });
+    expect(sc.target).toBe(3);
+    expect(sc.terrain[cell(1, 3)]).toBe("woods");
+    expect(sc.terrain[cell(5, 3)]).toBe("ruins");
   });
   for (const id of ["minastirith", "moria"]) {
     it(`${id}: the Alliance needs 2 victory points within 15 rounds, else the Shadow holds out`, () => {
