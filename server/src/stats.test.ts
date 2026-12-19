@@ -4,7 +4,7 @@ import { aiAction } from "../../src/game/engine/ai";
 import type { Side } from "../../src/game/engine/data";
 import { mustAct } from "../../src/game/engine/engine";
 import { Match, MatchError, act, createMatch, joinMatch, resign } from "./match";
-import { GameRecord, MAX_AGE, SCHEMA_SQL, UPSERT_SQL, offlineRecord, recordOfMatch, statsAuthorized, summarize, valuesOf } from "./stats";
+import { GameRecord, MAX_AGE, SCHEMA_SQL, UPSERT_SQL, cleanCountry, offlineRecord, recordOfMatch, statsAuthorized, summarize, upgradeSql, valuesOf } from "./stats";
 
 const T0 = Date.parse("2026-12-10T12:00:00Z");
 const DAY = 24 * 60 * 60 * 1000;
@@ -26,6 +26,8 @@ const row = (r: Partial<GameRecord>): GameRecord => ({
   winner: null,
   playerSide: null,
   endedBy: null,
+  country: null,
+  guestCountry: null,
   ...r,
 });
 
@@ -39,6 +41,14 @@ describe("statistics: online matches", () => {
     expect(recordOfMatch(m)).toMatchObject({ endedAt: T0 + 61_000, playMs: 60_000, winner: 0, endedBy: "resign" });
   });
 
+  it("keeps each player's country, from the request that brought it", () => {
+    const m = match();
+    expect(recordOfMatch(m, { country: "NL" })).toMatchObject({ country: "NL", guestCountry: null });
+    joinMatch(m, "inv", "guest", T0);
+    expect(recordOfMatch(m, { guestCountry: "BE" })).toMatchObject({ country: null, guestCountry: "BE" });
+    expect(recordOfMatch(m)).toMatchObject({ country: null, guestCountry: null });
+  });
+
   it("holds no player data", () => {
     const m = match();
     joinMatch(m, "inv", "guest", T0, "Anna");
@@ -49,12 +59,25 @@ describe("statistics: online matches", () => {
   });
 });
 
+describe("statistics: countries", () => {
+  it("takes Cloudflare's country codes and nothing else", () => {
+    expect(cleanCountry("NL")).toBe("NL");
+    expect(cleanCountry("T1")).toBe("T1");
+    for (const bad of ["XX", "nl", "NLD", "", null, undefined, 31, "<b>"]) expect(cleanCountry(bad)).toBeNull();
+  });
+});
+
 describe("statistics: offline reports", () => {
   const ok = { id: "a1b2c3d4e5", mode: "ai", scenario: "crossroads", level: "commander", ageMs: 60_000, rounds: 1, playerSide: 0 };
 
   it("keeps a start report apart from online ids and dates it by the server's clock", () => {
     const r = offlineRecord(ok, T0);
     expect(r).toMatchObject({ id: "o-a1b2c3d4e5", mode: "ai", level: "commander", createdAt: T0 - 60_000, endedAt: null, winner: null, endedBy: null });
+  });
+
+  it("takes the country from the server, never from the report", () => {
+    expect(offlineRecord({ ...ok, country: "FR" }, T0)).toMatchObject({ country: null, guestCountry: null });
+    expect(offlineRecord({ ...ok, country: "FR" }, T0, "DE")).toMatchObject({ country: "DE" });
   });
 
   it("takes the result of a finished battle", () => {
@@ -95,6 +118,25 @@ describe("statistics: storage", () => {
     const rows = db.prepare("SELECT * FROM games").all() as GameRecord[];
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ id: "o-battle-123", rounds: 1, endedAt: T0 + 90_000, playMs: 80_000, winner: 0, endedBy: "victory" });
+  });
+
+  it.skipIf(!DatabaseSync)("adds the country columns to a table made before them", () => {
+    const db = new DatabaseSync!(":memory:");
+    db.exec(
+      "CREATE TABLE games (id TEXT PRIMARY KEY, mode TEXT NOT NULL, clock TEXT, level TEXT, scenario TEXT NOT NULL, createdAt INTEGER NOT NULL, startedAt INTEGER, endedAt INTEGER, rounds INTEGER, playMs INTEGER, winner INTEGER, playerSide INTEGER, endedBy TEXT)",
+    );
+    db.exec("INSERT INTO games (id, mode, scenario, createdAt) VALUES ('old', 'ai', 'crossroads', 1)");
+    db.exec(SCHEMA_SQL);
+    const columns = () => (db.prepare("PRAGMA table_info(games)").all() as Array<{ name: string }>).map((c) => c.name);
+    for (const statement of upgradeSql(columns())) db.exec(statement);
+    expect(columns()).toContain("guestCountry");
+    expect(upgradeSql(columns())).toEqual([]);
+    db.prepare(UPSERT_SQL).run(...valuesOf(row({ id: "new", country: "NL" })));
+    const rows = db.prepare("SELECT id, country FROM games ORDER BY id").all();
+    expect(rows).toEqual([
+      { id: "new", country: "NL" },
+      { id: "old", country: null },
+    ]);
   });
 });
 
@@ -142,6 +184,30 @@ describe("statistics: summary", () => {
     expect(s.daily).toHaveLength(30);
     expect(s.daily[29]).toEqual({ day: "2026-12-10", online: 1, offline: 4 });
     expect(s.daily[26]).toEqual({ day: "2026-12-07", online: 1, offline: 0 });
+  });
+
+  it("tells where battles were played from", () => {
+    const s2 = summarize(
+      [
+        row({ country: "NL" }),
+        row({ country: "NL", mode: "hotseat" }),
+        row({ country: "BE" }),
+        row({}), // from before countries were recorded
+        // Online: between two countries, within one, one side not known, and an invite nobody accepted.
+        row({ mode: "online", clock: "async", country: "NL", guestCountry: "BE" }),
+        row({ mode: "online", clock: "async", country: "DE", guestCountry: "DE" }),
+        row({ mode: "online", clock: "async", country: "NL", guestCountry: null }),
+        row({ mode: "online", clock: "async", country: "US", startedAt: null }),
+      ],
+      T0,
+    );
+    expect(s2.countries).toEqual([
+      { country: "NL", online: 2, offline: 2 },
+      { country: "BE", online: 1, offline: 1 },
+      { country: "DE", online: 1, offline: 0 },
+    ]);
+    expect(s2.unknownCountry).toBe(1);
+    expect(s2.international).toEqual({ battles: 1, known: 2 });
   });
 
   it("is empty without battles", () => {

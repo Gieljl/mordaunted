@@ -346,8 +346,162 @@ function Report({ data }: { data: StatsSummary }) {
         </section>
       )}
 
-      <p className="st-note">Updated {new Date(data.generatedAt).toLocaleString("en-GB")}. No player data is kept for these figures: no names, chat or addresses.</p>
+      <Countries data={data} />
+
+      <p className="st-note">
+        Updated {new Date(data.generatedAt).toLocaleString("en-GB")}. No player data is kept for these figures: no names, chat or addresses, only the country a battle was
+        played from.
+      </p>
     </>
+  );
+}
+
+// ------------------------------------------------------------------ countries
+
+const regionNames = typeof Intl !== "undefined" && "DisplayNames" in Intl ? new Intl.DisplayNames(["en"], { type: "region" }) : null;
+
+/** A country's name in English, from its code ("T1": Cloudflare's code for Tor). */
+export function countryName(code: string): string {
+  if (code === "T1") return "Tor network";
+  try {
+    return regionNames?.of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+/** The flag emoji of a country code (shown as two letters where the system has no flags). */
+const flag = (code: string) => (/^[A-Z]{2}$/.test(code) ? String.fromCodePoint(...[...code].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65)) : "");
+
+/** The countries shown one by one; the rest are added up in one row. */
+const TOP_COUNTRIES = 12;
+
+type CountryRow = { key: string; name: string; flag: string; online: number; offline: number };
+
+function Countries({ data }: { data: StatsSummary }) {
+  const [hover, setHover] = React.useState<string | null>(null);
+  const [table, setTable] = React.useState(false);
+  const all: CountryRow[] = data.countries.map((c) => ({ key: c.country, name: countryName(c.country), flag: flag(c.country), ...c }));
+  const rest = all.slice(TOP_COUNTRIES);
+  const rows: CountryRow[] = rest.length
+    ? [
+        ...all.slice(0, TOP_COUNTRIES),
+        {
+          key: "other",
+          name: `${rest.length} other countr${rest.length === 1 ? "y" : "ies"}`,
+          flag: "",
+          online: rest.reduce((a, c) => a + c.online, 0),
+          offline: rest.reduce((a, c) => a + c.offline, 0),
+        },
+      ]
+    : all;
+  const max = Math.max(1, ...rows.map((r) => r.online + r.offline));
+  const { international, unknownCountry } = data;
+
+  return (
+    <section className="st-card">
+      <div className="st-daily-head">
+        <h2>Where players are from</h2>
+        {rows.length > 0 && (
+          <ul className="st-legend">
+            <li>
+              <i style={{ background: "var(--online)" }} />
+              Online
+            </li>
+            <li>
+              <i style={{ background: "var(--offline)" }} />
+              Offline
+            </li>
+          </ul>
+        )}
+      </div>
+      {rows.length === 0 ? (
+        <p className="st-faded">No countries recorded yet.</p>
+      ) : (
+        <>
+          <ol className="st-countries" onMouseLeave={() => setHover(null)}>
+            {rows.map((r) => {
+              const total = r.online + r.offline;
+              const label = `${r.name}: ${total} battle${total === 1 ? "" : "s"}, ${r.online} online, ${r.offline} offline`;
+              return (
+                <li
+                  key={r.key}
+                  className={hover === r.key ? "st-country st-country-on" : "st-country"}
+                  tabIndex={0}
+                  aria-label={label}
+                  onMouseEnter={() => setHover(r.key)}
+                  onFocus={() => setHover(r.key)}
+                  onBlur={() => setHover(null)}
+                >
+                  <span className="st-country-name" aria-hidden="true">
+                    {r.flag && <span className="st-flag">{r.flag}</span>}
+                    {r.name}
+                  </span>
+                  <span className="st-country-bar" aria-hidden="true">
+                    <span className="st-country-fill" style={{ width: `calc((100% - 3.5em) * ${total / max})` }}>
+                      {r.online > 0 && <span style={{ flexGrow: r.online, background: "var(--online)" }} />}
+                      {r.offline > 0 && <span style={{ flexGrow: r.offline, background: "var(--offline)" }} />}
+                    </span>
+                    <span className="st-country-num">{n(total)}</span>
+                  </span>
+                  {hover === r.key && (
+                    <span className="st-tip st-country-tip" role="status">
+                      <span className="st-tip-day">{r.name}</span>
+                      <span>
+                        <i style={{ background: "var(--online)" }} />
+                        <b>{r.online}</b> online
+                      </span>
+                      <span>
+                        <i style={{ background: "var(--offline)" }} />
+                        <b>{r.offline}</b> offline
+                      </span>
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+          <button className="st-link" onClick={() => setTable((v) => !v)} aria-expanded={table}>
+            {table ? "Hide the table" : "Show as a table"}
+          </button>
+          {table && (
+            <div className="st-table-wrap">
+              <table className="st-table st-table-days">
+                <thead>
+                  <tr>
+                    <th scope="col">Country</th>
+                    <th scope="col">Online</th>
+                    <th scope="col">Offline</th>
+                    <th scope="col">Battles</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {all.map((r) => (
+                    <tr key={r.key}>
+                      <th scope="row">{r.name}</th>
+                      <td>{n(r.online)}</td>
+                      <td>{n(r.offline)}</td>
+                      <td>{n(r.online + r.offline)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}
+      <p className="st-note">
+        Battles per country the players were in, as Cloudflare places their connection (so a VPN counts where it comes out). An online battle between two countries counts
+        for both. These are battles, not people: there are no accounts.
+        {international.known > 0 && (
+          <>
+            {" "}
+            Online battles across a border: {n(international.battles)} of {n(international.known)} ({pct(international.battles, international.known)}).
+          </>
+        )}
+        {unknownCountry > 0 && <> No country known for {n(unknownCountry)} battle{unknownCountry === 1 ? "" : "s"} (most from before countries were recorded).</>}
+      </p>
+    </section>
   );
 }
 
