@@ -53,7 +53,11 @@ export const RELEASES: Release[] = [
       { tag: "new", text: "The rulebook explains the three rules and routed units, and which rule the battle on screen is played by." },
       {
         tag: "improved",
-        text: "A unit taking cover carries a green band that reads COVER across its token, in place of the yellow ring and tag around it: its token no longer takes extra room on a crowded hex.",
+        text: "A unit taking cover is greyed out, in place of the yellow ring and tag around its token: it no longer takes extra room on a crowded hex.",
+      },
+      {
+        tag: "improved",
+        text: "Tap a hex, or select a card, to read why a unit is greyed out and what brings it back: taking cover, or routed.",
       },
       { tag: "fixed", text: "The tutorial no longer lets you capture Bree with an enemy unit on it: you take the town's other hex instead, by the Normandy rule." },
     ],

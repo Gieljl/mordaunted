@@ -462,7 +462,7 @@
   font: 700 9px var(--book);
   pointer-events: none;
 }
-/* The word on a band across a token (taking cover, routed). */
+/* The word on the band across a routed unit's token. */
 .md-tok-band {
   font: 700 6.6px var(--display);
   letter-spacing: 0.45px;
@@ -781,6 +781,19 @@
   font-size: 13px;
   font-style: italic;
 }
+/* Why a unit is greyed out (taking cover, routed) and what brings it back. */
+.md-unit-state {
+  flex: 1 0 100%;
+  padding-left: 33px;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+.md-panel .md-unit-state {
+  display: block;
+  margin-top: 4px;
+  padding-left: 0;
+}
 
 /* ---------- the hand: cards laid on the desk below the map */
 .md-bottom {
@@ -982,13 +995,6 @@
   gap: 3px;
   font-size: 14px;
   font-style: italic;
-}
-.md-pinned {
-  padding: 0 7px;
-  background: #e8c548;
-  color: #241a10;
-  font-size: 12px;
-  font-weight: 700;
 }
 .md-root .md-info-btn {
   border-radius: 50%;

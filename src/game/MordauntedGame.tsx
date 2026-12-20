@@ -38,6 +38,7 @@ import {
   kindOf,
   other,
   ControlRule,
+  RECOVER,
 } from "./engine/data";
 import {
   Action,
@@ -480,6 +481,29 @@ const ROLLED = new WeakSet<object>();
  * One attack, drawn as in the rulebook: the defence (armour + cover + distance =
  * the number each die needs), then the d10s tumble for a moment and show which hit.
  */
+/**
+ * In words, why a unit is greyed out and what brings it back: under a tapped hex, and (`ownCard`) under the selected
+ * card of that unit. A unit taking cover may still discard its card or fall back: it just cannot act.
+ */
+function UnitState({ unit, ownCard }: { unit: Unit; ownCard?: boolean }) {
+  if (unit.routed)
+    return (
+      <span className="md-unit-state">
+        <b>Routed</b>:{" "}
+        {ownCard
+          ? "inactive. Playing this card for an action rallies it where it stands."
+          : "inactive until it rallies. It keeps no enemy off an objective and cannot be guided. Playing one of its cards for an action, or reinforcing it, rallies it where it stands."}
+      </span>
+    );
+  if (unit.takingCover)
+    return (
+      <span className="md-unit-state">
+        <b>Taking cover</b>: it cannot act until one of its cards is spent to {RECOVER.name}.
+      </span>
+    );
+  return null;
+}
+
 function AttackRow({ ev, sc }: { ev: Extract<GameEvent, { kind: "attack" }>; sc: Scenario }) {
   const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const [rolling, setRolling] = React.useState(!reduce && !ROLLED.has(ev));
@@ -2056,10 +2080,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <span className="md-muted">
               {" "}
               {easy ? `armour ${ARMOR[unit.id]} · ${strength(shown, unit.side, unit.id)} card(s) left` : <>{strength(shown, unit.side, unit.id)} <CardIcon /></>}
-              {unit.takingCover ? " · taking cover" : ""}
-              {unit.routed ? " · routed" : ""}
             </span>
             {easy && <span className="md-inspect-acts">{cardDef(unit.id, unit.side).actions.map((a) => a.name).join(" · ")}</span>}
+            <UnitState unit={unit} />
           </button>
         ))}
       </div>
@@ -2325,14 +2348,13 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
                 {strength(game, viewer, selCard.type)} {easy ? `card${strength(game, viewer, selCard.type) === 1 ? "" : "s"} · armour ${ARMOR[selUnit.id]}` : <CardIcon />}
               </span>
             )}
-            {selUnit?.takingCover && <span className="md-pinned">taking cover</span>}
-            {selUnit?.routed && <span className="md-pinned" title="Playing this card for an action rallies it where it stands">routed</span>}
           </div>
           <button className="md-icon md-info-btn" onClick={() => setInfo({ type: selCard.type, side: viewer })} aria-label={`About ${selDef.name}`} title={`About ${selDef.name}: what each of its actions does`}>
             i
           </button>
           <button className="md-icon" onClick={() => { setSel(null); clearChoice(); }} aria-label="Deselect card" title="Put the card back in your hand">✕</button>
         </header>
+        {selUnit && <UnitState unit={selUnit} ownCard />}
         {body}
       </div>
     );

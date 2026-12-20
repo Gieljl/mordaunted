@@ -836,7 +836,7 @@ export function Rules({ control }: { control?: ControlRule } = {}) {
       </figure>
       <ul>
         <li>
-          <b>Routed.</b> Under the Stalingrad rule a unit hit with no card left to lose does not leave the map: it is routed. Its token turns grey, a band across it reads ROUTED, and it stays where it stands.
+          <b>Routed.</b> Under the Stalingrad rule a unit hit with no card left to lose does not leave the map: it is routed. Its token turns grey, rim and all, a band across it reads ROUTED, and it stays where it stands.
         </li>
         <li>
           <b>Inactive.</b> A routed unit does not keep the enemy off an objective, even one its side controls, and routed infantry does not save its side from being pinned. It cannot be guided.
@@ -897,14 +897,14 @@ export function Rules({ control }: { control?: ControlRule } = {}) {
       {SCENARIOS.some(ownCamps) && <CompanyCamps />}
       <h3 id="rb-dread">Taking cover and Dread</h3>
       <figure className="md-fig">
-        <svg viewBox="0 0 340 116" className="md-fig-svg md-fig-token" role="img" aria-label="A token taking cover: a green band across it reads COVER.">
+        <svg viewBox="0 0 340 116" className="md-fig-svg md-fig-token" role="img" aria-label="A token taking cover: greyed out inside its rim, with its card dots.">
           <g transform="translate(170 60) scale(2.2)">
             <TokenArt side={0} id="riflesA" cards={2} takingCover />
           </g>
         </svg>
-        <figcaption>A unit taking cover: a green band across it, until it regroups.</figcaption>
+        <figcaption>A unit taking cover: greyed out until it regroups.</figcaption>
       </figure>
-      <p>A unit hit by {bothAct("heavyA", "suppress")} takes cover: a band across its token reads COVER, and it must spend its next card to regroup. With the standard forces each side has {STATIC_TOTAL} Dread cards: {START_DECK.static} in the starting deck and {START_RESERVE.static} in the supply. Dread has no unit and no actions: it clogs your deck when your own scouts mark new paths, or when enemy scouts sow it ({bothAct("pathA", "conceal")}). You can only bid it (initiative 1) or discard it, or remove it from your hand with your scouts' {bothAct("pathA", "fix")}: it then leaves the game for good.</p>
+      <p>A unit hit by {bothAct("heavyA", "suppress")} takes cover: its token is greyed out, and it must spend its next card to regroup. Tap its hex to read what a greyed-out unit may do. With the standard forces each side has {STATIC_TOTAL} Dread cards: {START_DECK.static} in the starting deck and {START_RESERVE.static} in the supply. Dread has no unit and no actions: it clogs your deck when your own scouts mark new paths, or when enemy scouts sow it ({bothAct("pathA", "conceal")}). You can only bid it (initiative 1) or discard it, or remove it from your hand with your scouts' {bothAct("pathA", "fix")}: it then leaves the game for good.</p>
       <h3 id="rb-terrain">Terrain</h3>
       <TerrainTiles />
       <p className="md-muted">Streams and their old bridges, and roads, are decoration only: streams can be crossed anywhere and give no cover. The walls along a hill fort are part of its tile and give no cover of their own; units pass them anywhere, not only at the gates. A walled town can span several hexes; each is a hex of its own. Any number of units can share a hex, enemies included. Enemy units never stop a move or block an attack.</p>

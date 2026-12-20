@@ -12,7 +12,7 @@ import type { HexEdge, Side } from "./engine/data";
  */
 
 export interface HexContent {
-  /** Units on the hex, in drawing order. Every token takes the same room: what state a unit is in shows inside it. */
+  /** Units on the hex, in drawing order. Every token takes the same room: a unit taking cover or routed is greyed out. */
   units: { side: Side }[];
   /** An objective: a pennant with its value hangs at the top of the tile. */
   objective: boolean;
@@ -64,7 +64,7 @@ const HILL_BOX: Box = [
   HILL_SHIELDS.y + 7.3 * HILL_SHIELDS.s,
 ];
 
-/** Unit token at scale 1: a 40-wide counter (its card dots and the band of a unit taking cover or routed sit inside the rim). */
+/** Unit token at scale 1: a 40-wide counter (its card dots, and the band of a routed unit, sit inside the rim). */
 const UNIT_BOX: Box = [-20, -20, 20, 20];
 const PATH_BOX: Box = [-6.8, -6.8, 6.8, 6.8];
 const CAMP_BOX: Box = [-7.9, -8.2, 7.9, 7.9];

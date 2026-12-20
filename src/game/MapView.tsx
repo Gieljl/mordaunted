@@ -849,45 +849,38 @@ function townGroups(sc: Scenario): number[][] {
  * colour (round for the Alliance, a tile with cut corners for the Shadow),
  * the emblem, company letter and armour, and one dot per card.
  */
-/** A routed unit's counter (the Stalingrad rule): greyed out, as if turned over, until it rallies. */
-const ROUTED_FACE = "#dcd7cd";
+/** A greyed-out counter: a unit taking cover, or routed (the Stalingrad rule), until it regroups or rallies. */
+const GREY_FACE = "#dcd7cd";
+const GREY_INK = "#948e84";
+const GREY_LETTER = "#b5afa5";
+/** A routed unit's rim and dots are grey too: as if turned over. A unit taking cover keeps its side's rim. */
 const ROUTED_RIM = "#a39d92";
-const ROUTED_INK = "#948e84";
-/** The bands across a token: ash for a routed unit, moss for one taking cover. */
-const BANDS = {
-  routed: { fill: "#4a4038", text: "ROUTED" },
-  cover: { fill: "#4f6136", text: "COVER" },
-} as const;
+const ROUTED_BAND = "#4a4038";
 
-/**
- * A band across the token, inside its rim: what state the unit is in. Two bands (routed and in cover) lie side by
- * side. `clip` is the id of the token's own shape.
- */
-function TokenBands({ bands, clip }: { bands: (keyof typeof BANDS)[]; clip: string }) {
+/** The band across a routed unit's token, inside its rim. `clip` is the id of the token's own shape. */
+function RoutedBand({ clip }: { clip: string }) {
   return (
     <g clipPath={`url(#${clip})`}>
-      {bands.map((b, i) => (
-        <g key={b} transform={`rotate(28) translate(0 ${(i - (bands.length - 1) / 2) * 9.6})`}>
-          <rect x="-30" y="-4.4" width="60" height="8.8" fill={BANDS[b].fill} stroke="#241a10" strokeWidth="0.6" />
-          <text y="2.3" textAnchor="middle" className="md-tok-band">
-            {BANDS[b].text}
-          </text>
-        </g>
-      ))}
+      <g transform="rotate(28)">
+        <rect x="-30" y="-4.4" width="60" height="8.8" fill={ROUTED_BAND} stroke="#241a10" strokeWidth="0.6" />
+        <text y="2.3" textAnchor="middle" className="md-tok-band">
+          ROUTED
+        </text>
+      </g>
     </g>
   );
 }
 
-/** A unit counter. `takingCover` and `routed` (inactive under the Stalingrad rule, drawn grey) put a band across it. */
+/** A unit counter. Taking cover greys it out; routed greys it out with its rim, and puts a ROUTED band across it. */
 export function TokenArt({ side, id, cards, takingCover, routed }: { side: Side; id: UnitId; cards: number; takingCover?: boolean; routed?: boolean }) {
-  const look = routed ? { ...SIDES[side], color: ROUTED_RIM, ink: ROUTED_INK } : SIDES[side];
-  const face = routed ? ROUTED_FACE : VELLUM;
+  const grey = routed || takingCover;
+  const look = { ...SIDES[side], ...(routed ? { color: ROUTED_RIM } : {}), ...(grey ? { ink: GREY_INK } : {}) };
+  const face = grey ? GREY_FACE : VELLUM;
   const squad = CARDS[id].squad;
   const clip = `md-tok-${React.useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  const bands = [...(routed ? (["routed"] as const) : []), ...(takingCover ? (["cover"] as const) : [])];
   return (
     <>
-      {bands.length > 0 && (
+      {routed && (
         <defs>
           {/* The face inside the rim: the rim stays whole around the band. */}
           <clipPath id={clip}>{side === 0 ? <circle r={TOKEN_R - RIM / 2} /> : <path d={chamfer(TOKEN_H - RIM / 2, 5 - (RIM / 2) * (2 - Math.SQRT2))} />}</clipPath>
@@ -910,8 +903,8 @@ export function TokenArt({ side, id, cards, takingCover, routed }: { side: Side;
         <GlyphShape type={id} side={side} noTag />
       </g>
       {squad && (
-        <g opacity={routed ? 0.55 : undefined}>
-          <circle cx="-5" cy="7" r="3.9" fill={routed ? "#b5afa5" : SQUAD_COLORS[squad]} />
+        <g opacity={grey ? 0.55 : undefined}>
+          <circle cx="-5" cy="7" r="3.9" fill={grey ? GREY_LETTER : SQUAD_COLORS[squad]} />
           <text x="-5" y="9.03" textAnchor="middle" className="md-tok-letter">
             {squad}
           </text>
@@ -927,7 +920,7 @@ export function TokenArt({ side, id, cards, takingCover, routed }: { side: Side;
       {cardDots(side, cards).map(([cx, cy], i) => (
         <circle key={i} cx={cx} cy={cy} r="1.35" fill={look.color} />
       ))}
-      {bands.length > 0 && <TokenBands bands={bands} clip={clip} />}
+      {routed && <RoutedBand clip={clip} />}
       <title>{`${look.name} ${cardDef(id, side).name}${routed ? " (routed)" : ""}${takingCover ? " (taking cover)" : ""}`}</title>
     </>
   );
