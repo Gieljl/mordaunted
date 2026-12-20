@@ -136,7 +136,7 @@ function timeline(events: GameEvent[]): { sounds: [Sfx, number][]; done: number 
   for (const ev of events) {
     if (ev.kind === "attack") {
       sounds.push(["dice", at]);
-      const result: Sfx = ev.result === "miss" ? "miss" : ev.result === "eliminated" ? "eliminated" : ev.result === "cover" ? "cover" : "hit";
+      const result: Sfx = ev.result === "miss" ? "miss" : ev.result === "eliminated" || ev.result === "routed" ? "eliminated" : ev.result === "cover" ? "cover" : "hit";
       sounds.push([result, at + DICE_ROLL]);
       done = Math.max(done, at + DICE_ROLL + READ_ROLL);
       at += 1.4;

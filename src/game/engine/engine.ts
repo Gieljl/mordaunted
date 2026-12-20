@@ -10,6 +10,7 @@ import {
   ControlRule,
   DEFAULT_CONTROL,
   CONTROL_RULES,
+  routs,
   goalOf,
   goalsText,
   campKey,
@@ -70,6 +71,22 @@ export interface Unit {
   hex: number;
   /** Driven into cover by a Suppress hit: its next card must Regroup. */
   takingCover: boolean;
+  /**
+   * The Stalingrad rule only: hit with no card left to lose, the unit is routed instead of leaving the board.
+   * It stays on its hex, inactive: it does not keep the enemy off an objective, does not count against a pin
+   * and cannot be guided. Reinforce, or playing one of its cards for an action, rallies it where it stands.
+   * Left out (not false) when the unit is not routed.
+   */
+  routed?: boolean;
+}
+
+/** The Stalingrad rule: a unit just routed (or hit again while routed) that its attacker may drive back, and where to. */
+export interface Retreat {
+  /** The routed unit's side (a Blast can rout the attacker's own units too). */
+  side: Side;
+  unit: UnitId;
+  /** The hexes next to it that its own side controls or has a path on. */
+  hexes: number[];
 }
 
 export type GameEvent =
@@ -92,14 +109,14 @@ export type GameEvent =
       rolls: number[];
       need: number;
       suppress: boolean;
-      result: "miss" | "hit" | "eliminated" | "cover";
+      result: "miss" | "hit" | "eliminated" | "routed" | "cover";
       /** A siege engine's Blast: at every unit on the hex it aimed at, with no distance in the defence. */
       blast?: boolean;
       /** The side of the unit hit: the enemy's, except where a Blast falls on the attacker's own units. */
       targetSide?: Side;
     }
-  /** `via`: the hex a move of 2 passed through on its way. */
-  | { kind: "move"; side: Side; unit: UnitId; from: number; to: number; via?: number }
+  /** `via`: the hex a move of 2 passed through on its way. `by`: the side that drove this routed unit back. */
+  | { kind: "move"; side: Side; unit: UnitId; from: number; to: number; via?: number; by?: Side }
   | { kind: "capture"; side: Side; unit: UnitId; to: number }
   /** Anything else; `act` says which action it was, when it came from a card. */
   | { kind: "other"; side: Side; text: string; act?: ActionId }
@@ -153,10 +170,17 @@ export interface GameState {
   restack?: [CardType[], CardType[]];
   /** The control rule this battle is played by (see ControlRule). Battles saved before there was a choice get the default. */
   control?: ControlRule;
+  /**
+   * The Stalingrad rule: units the order just given routed, which its player may still drive back, the first one
+   * now. While one waits, nothing else can be played. Left out when none waits.
+   */
+  retreat?: Retreat[];
 }
 
 export type Action =
   | { t: "bid"; side: Side; cardId: number }
+  /** The Stalingrad rule: drive the first waiting routed unit back to `hex`, or leave it where it stands (no hex). */
+  | { t: "drive"; side: Side; hex?: number }
   | {
       t: "play";
       side: Side;
@@ -230,18 +254,50 @@ export const controlRule = (state: GameState): ControlRule => state.control ?? D
 
 /**
  * Enemy units keep this side's infantry from capturing the objective. Normandy: any enemy unit on it.
- * North Africa and Stalingrad: an enemy unit on an objective the enemy controls.
+ * North Africa and Stalingrad: an enemy unit on an objective the enemy controls. A routed unit holds nothing.
  */
 export function captureBlocked(state: GameState, side: Side, hex: number): boolean {
-  if (!unitsAt(state, hex).some((u) => u.side !== side)) return false;
+  if (!unitsAt(state, hex).some((u) => u.side !== side && !u.routed)) return false;
   return controlRule(state) === "normandy" || state.flags[hex] === other(side);
 }
 
-/** The battle goes on under another control rule, from the next order on (a choice outside the game, so no event). */
+/** The Stalingrad rule: the unit was hit with no card left to lose, and stands where it is, inactive, until it rallies. */
+export const isRouted = (unit: Unit): boolean => !!unit.routed;
+
+/** The side's units on the board that are not routed: the ones that hold objectives and keep a side from being pinned. */
+export const activeUnits = (state: GameState, side: Side): Unit[] => liveUnits(state, side).filter((u) => !u.routed);
+
+/** Where a routed unit may be driven back: a hex next to it that its own side controls or has a path on. */
+export function retreatHexes(state: GameState, unit: Unit): number[] {
+  const sc = scenarioOf(state);
+  if (unit.hex < 0) return [];
+  return neighbors(sc, unit.hex).filter((h) => TERRAIN[sc.terrain[h]!].passable && (onPath(state, unit.side, h) || state.flags[h] === unit.side));
+}
+
+/**
+ * The battle goes on under another control rule, from the next order on (a choice outside the game, so no event).
+ * Leaving the Stalingrad rule, routed units leave the board, as a unit with no card left does under the others:
+ * a card they still have brings them back at the camp.
+ */
 export function withControlRule(prev: GameState, rule: ControlRule): GameState {
   if (!(rule in CONTROL_RULES) || controlRule(prev) === rule) return prev;
-  const state: GameState = { ...prev, control: rule, events: [], log: [...prev.log] };
+  const state: GameState = JSON.parse(JSON.stringify(prev));
+  state.control = rule;
+  state.events = [];
   log(state, null, `From now on the ${CONTROL_RULES[rule].name} rule decides control: ${CONTROL_RULES[rule].short}`);
+  if (!routs(rule)) {
+    const gone = state.units.filter((u) => u.routed);
+    for (const u of gone) {
+      delete u.routed;
+      u.hex = -1;
+      u.takingCover = false;
+    }
+    if (gone.length) log(state, null, `Routed units leave the board: ${gone.map((u) => unitName(u.side, u.id)).join(", ")}.`);
+    if (state.retreat) {
+      delete state.retreat;
+      if (state.phase === "play") advance(state);
+    }
+  }
   return state;
 }
 
@@ -255,6 +311,8 @@ export function withControlRule(prev: GameState, rule: ControlRule): GameState {
  * off the board, with no cards and none in the reserve: the battle plays on
  * as it began, without it. Counts and fields added since start empty. A battle
  * from before the choice of control rule plays on under the default, Normandy.
+ * Fields left out when there is nothing to say (a routed unit, a routed unit
+ * waiting to be driven back) need nothing: an older battle has none.
  * A state that already has everything comes back as it is.
  */
 export function upgradeState(state: GameState): GameState {
@@ -638,11 +696,12 @@ export function reinforceable(state: GameState, side: Side, pool?: CardType[]): 
 
 /**
  * Pinned: the side has no infantry (the only units that can capture) on the
- * board. Checked after every order: a pinned side loses at once, and when both
- * are pinned the most victory points win (the initiative breaks a tie).
+ * board, routed infantry not counted. Checked after every order: a pinned side
+ * loses at once, and when both are pinned the most victory points win (the
+ * initiative breaks a tie).
  */
 export function isPinned(state: GameState, side: Side): boolean {
-  return !liveUnits(state, side).some((u) => kindOf(u.id) === "rifles");
+  return !activeUnits(state, side).some((u) => kindOf(u.id) === "rifles");
 }
 
 /**
@@ -777,8 +836,8 @@ export function cardOptions(state: GameState, side: Side, card: Card): Option[] 
         break;
       }
       case "guide": {
-        // One option per friendly unit on the board.
-        const movable = liveUnits(state, side).filter((u) => !u.takingCover);
+        // One option per friendly unit on the board (a routed unit cannot be led).
+        const movable = activeUnits(state, side).filter((u) => !u.takingCover);
         if (!movable.length) {
           options.push(off("No unit can be moved.", "hex"));
           break;
@@ -839,6 +898,8 @@ export function applyAction(prev: GameState, action: Action): GameState {
   const state: GameState = JSON.parse(JSON.stringify(prev));
   if (state.phase === "over") throw new Error("The game is over.");
   state.events = [];
+  if (action.t === "drive") return drive(state, action);
+  if (state.retreat?.length) throw new Error("First decide where the routed unit goes.");
   const p = state.players[action.side];
   const index = p.hand.findIndex((c) => c.id === action.cardId);
   if (index < 0) throw new Error("That card is not in your hand.");
@@ -878,6 +939,12 @@ export function applyAction(prev: GameState, action: Action): GameState {
       const text = `${unitName(action.side, unit.id)} returns to ${campWords(state)}.`;
       log(state, action.side, text);
       emit(state, { kind: "other", side: action.side, text });
+    } else if (unit.routed) {
+      // A routed unit rallies where it stands when one of its cards is played for an action.
+      delete unit.routed;
+      const text = `${unitName(action.side, unit.id)} rallies.`;
+      log(state, action.side, text);
+      emit(state, { kind: "other", side: action.side, text });
     }
   }
   resolve(state, action, card, option);
@@ -895,7 +962,36 @@ export function applyAction(prev: GameState, action: Action): GameState {
   for (const side of [0, 1] as Side[]) {
     if (defeated(state, side)) return finish(state, other(side), `${SIDES[side].name} has no units left.`);
   }
+  // A routed unit to drive back: the same player decides that first.
+  if (state.retreat?.length) return state;
   advance(state);
+  return state;
+}
+
+/** The Stalingrad rule: the attacker drives the first waiting routed unit back 1 hex, or leaves it. */
+function drive(state: GameState, action: Extract<Action, { t: "drive" }>): GameState {
+  const next = state.retreat?.[0];
+  if (state.phase !== "play" || !next) throw new Error("No routed unit to drive back.");
+  if (state.active !== action.side) throw new Error("It is not your turn.");
+  if (action.hex !== undefined && !next.hexes.includes(action.hex)) throw new Error("The routed unit cannot be driven there.");
+  const unit = unitOf(state, next.side, next.unit);
+  const who = `${next.side === action.side ? "its own " : ""}routed ${unitName(next.side, next.unit)}`;
+  if (action.hex === undefined) {
+    const text = `${SIDES[action.side].name} leaves the ${who} where they stand.`;
+    log(state, action.side, text);
+    emit(state, { kind: "other", side: action.side, text });
+  } else {
+    const from = unit.hex;
+    unit.hex = action.hex;
+    const ground = TERRAIN[scenarioOf(state).terrain[action.hex]!].name.toLowerCase();
+    log(state, action.side, `${SIDES[action.side].name} drives the ${who} back to the ${ground}.`);
+    emit(state, { kind: "move", side: next.side, unit: next.unit, from, to: action.hex, by: action.side });
+  }
+  state.retreat!.shift();
+  if (!state.retreat!.length) {
+    delete state.retreat;
+    advance(state);
+  }
   return state;
 }
 
@@ -912,14 +1008,14 @@ function pinnedEnd(state: GameState): boolean {
     finish(
       state,
       leader,
-      `Both sides are pinned: no infantry on the board. ` +
+      `Both sides are pinned: no infantry on the board${routs(controlRule(state)) ? " that is not routed" : ""}. ` +
         (a === b ? `Equal victory points: the initiative decides.` : `${SIDES[leader].name} controls the most victory points.`),
     );
     return true;
   }
   for (const side of [0, 1] as Side[]) {
     if (pin[side]) {
-      finish(state, other(side), `${SIDES[side].name} is pinned: no ${lookName("rifles", side)} left on the board.`);
+      finish(state, other(side), `${SIDES[side].name} is pinned: no ${lookName("rifles", side)} left on the board${routs(controlRule(state)) ? " that are not routed" : ""}.`);
       return true;
     }
   }
@@ -1033,17 +1129,19 @@ function resolve(state: GameState, action: Extract<Action, { t: "play" }>, card:
       const rolls = Array.from({ length: odds.dice }, () => Math.floor(rand(state) * DIE));
       const hit = rolls.some((r) => isHit(r, odds.need));
       const to = target.hex;
-      let result: "miss" | "hit" | "eliminated" | "cover" = "miss";
+      const wasRouted = !!target.routed;
+      let result: "miss" | "hit" | "eliminated" | "routed" | "cover" = "miss";
       if (hit && action.act === "suppress") {
         target.takingCover = true;
         result = "cover";
       } else if (hit) {
-        result = casualty(state, target) ? "eliminated" : "hit";
+        result = casualty(state, target);
       }
       const outcome = {
         miss: "misses",
         hit: "hits: one card removed",
         eliminated: "hits: no card left, unit leaves the board",
+        routed: wasRouted ? "hits: no card left, the unit stays routed" : "hits: no card left, the unit is routed",
         cover: "drives the target into cover",
       }[result];
       log(
@@ -1063,6 +1161,7 @@ function resolve(state: GameState, action: Extract<Action, { t: "play" }>, card:
         suppress: action.act === "suppress",
         result,
       });
+      if (result === "routed") offerRetreat(state, target);
       return;
     }
     case "aim": {
@@ -1086,8 +1185,14 @@ function resolve(state: GameState, action: Extract<Action, { t: "play" }>, card:
         const rolls = Array.from({ length: odds.dice }, () => Math.floor(rand(state) * DIE));
         const hit = rolls.some((r) => isHit(r, odds.need));
         const own = target.side === side;
-        const result: "miss" | "hit" | "eliminated" = hit ? (casualty(state, target) ? "eliminated" : "hit") : "miss";
-        const outcome = { miss: "misses", hit: "hits: one card removed", eliminated: "hits: no card left, unit leaves the board" }[result];
+        const wasRouted = !!target.routed;
+        const result: "miss" | "hit" | "eliminated" | "routed" = hit ? casualty(state, target) : "miss";
+        const outcome = {
+          miss: "misses",
+          hit: "hits: one card removed",
+          eliminated: "hits: no card left, unit leaves the board",
+          routed: wasRouted ? "hits: no card left, the unit stays routed" : "hits: no card left, the unit is routed",
+        }[result];
         log(
           state,
           side,
@@ -1107,6 +1212,7 @@ function resolve(state: GameState, action: Extract<Action, { t: "play" }>, card:
           blast: true,
           result,
         });
+        if (result === "routed") offerRetreat(state, target);
       }
       return;
     }
@@ -1132,6 +1238,7 @@ function resolve(state: GameState, action: Extract<Action, { t: "play" }>, card:
       const picks = action.picks ?? [];
       if (picks.length < 1 || picks.length > (spec.n ?? 1)) throw new Error("Pick the right number of cards.");
       const returned: string[] = [];
+      const rallied: string[] = [];
       for (const type of picks) {
         if (!reinforceable(state, side, option.pool).includes(type)) throw new Error("That card is not in your reserve.");
         p.reserve[type] -= 1;
@@ -1142,12 +1249,17 @@ function resolve(state: GameState, action: Extract<Action, { t: "play" }>, card:
             back.hex = campHex(state, side, back.id);
             back.takingCover = false;
             returned.push(cardDef(type, side).name);
+          } else if (back.routed) {
+            // A new card rallies a routed unit where it stands.
+            delete back.routed;
+            if (!rallied.includes(cardDef(type, side).name)) rallied.push(cardDef(type, side).name);
           }
         }
       }
       note(
         `${who}: ${spec.name}. ${picks.map((t) => cardDef(t, side).name).join(", ")} added to the discard pile.` +
-          (returned.length ? ` ${returned.join(" and ")} ${returned.length > 1 ? `return to ${ownCamps(scenarioOf(state)) ? "their camps" : "the camp"}` : `returns to ${campWords(state)}`}.` : ""),
+          (returned.length ? ` ${returned.join(" and ")} ${returned.length > 1 ? `return to ${ownCamps(scenarioOf(state)) ? "their camps" : "the camp"}` : `returns to ${campWords(state)}`}.` : "") +
+          (rallied.length ? ` ${rallied.join(" and ")} rall${rallied.length > 1 ? "y" : "ies"}.` : ""),
       );
       return;
     }
@@ -1156,26 +1268,38 @@ function resolve(state: GameState, action: Extract<Action, { t: "play" }>, card:
 
 /**
  * Remove one card of the unit from its owner, looking first in the hand, then
- * the discard pile, then the deck (cards played this round are safe). If none
- * is found the unit leaves the board; returns true in that case.
+ * the discard pile, then the deck (cards played this round are safe): "hit".
+ * If none is found the unit leaves the board ("eliminated"), or under the
+ * Stalingrad rule it is routed where it stands ("routed", also when it already was).
  */
-function casualty(state: GameState, target: Unit): boolean {
+function casualty(state: GameState, target: Unit): "hit" | "eliminated" | "routed" {
   const p = state.players[target.side];
   for (const pile of [p.hand, p.discard, p.deck]) {
     const i = pile.findIndex((c) => c.type === target.id);
     if (i >= 0) {
       pile.splice(i, 1);
       p.lost[target.id] += 1;
-      return false;
+      return "hit";
     }
+  }
+  target.takingCover = false;
+  // A siege engine that routs or leaves the board aims at nothing: its target marker goes.
+  if (kindOf(target.id) === "mortar") setAim(state, target.side, -1);
+  if (routs(controlRule(state))) {
+    // Routed: it stays, inactive. Its safe cards stay its own: playing one rallies it, as Reinforce does.
+    target.routed = true;
+    return "routed";
   }
   // No card to remove: the unit leaves the board. Its safe cards (played this round)
   // stay its own: playing one of them later brings it back at the camp, as Reinforce does.
   target.hex = -1;
-  target.takingCover = false;
-  // A siege engine off the board aims at nothing: its target marker goes too.
-  if (kindOf(target.id) === "mortar") setAim(state, target.side, -1);
-  return true;
+  return "eliminated";
+}
+
+/** The Stalingrad rule: a routed unit with somewhere to go waits for its attacker to drive it back, or leave it. */
+function offerRetreat(state: GameState, target: Unit) {
+  const hexes = retreatHexes(state, target);
+  if (hexes.length) (state.retreat ??= []).push({ side: target.side, unit: target.id, hexes });
 }
 
 function advance(state: GameState) {
@@ -1225,6 +1349,7 @@ function endRound(state: GameState) {
 
 function finish(state: GameState, winner: Side, text: string): GameState {
   state.phase = "over";
+  delete state.retreat;
   state.winner = winner;
   log(state, null, `${text} ${SIDES[winner].name} wins.`);
   return state;

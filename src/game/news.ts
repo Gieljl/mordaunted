@@ -43,10 +43,14 @@ export const RELEASES: Release[] = [
       },
       {
         tag: "new",
-        text: "Choose the control rule when you start a battle: Normandy, or North Africa & Stalingrad, where only an objective the enemy controls is closed to you while one of its units stands there. Against the computer and in pass and play you can change it during the battle, in Settings.",
+        text: "Choose the control rule when you start a battle: Normandy; North Africa, where only an objective the enemy controls is closed to you while one of its units stands there; or Stalingrad. Against the computer and in pass and play you can change it during the battle, in Settings.",
+      },
+      {
+        tag: "new",
+        text: "Under the Stalingrad rule a unit hit with no card left is routed instead of leaving the map: its token turns grey and stays, holds no objective, and its attacker may drive it back 1 hex. Reinforce, or playing a card it still has, rallies it where it stands.",
       },
       { tag: "new", text: "An online battle is played by the rule its host chose, and the invite shows it." },
-      { tag: "new", text: "The rulebook explains both rules, and which one the battle on screen is played by." },
+      { tag: "new", text: "The rulebook explains the three rules and routed units, and which rule the battle on screen is played by." },
       { tag: "fixed", text: "The tutorial no longer lets you capture Bree with an enemy unit on it: you take the town's other hex instead, by the Normandy rule." },
     ],
   },

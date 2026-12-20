@@ -1,6 +1,7 @@
-import { ARMOR_BY_KIND, CARDS, CARD_TYPES, ControlRule, DEFAULT_CONTROL, SCENARIOS, Side, TERRAIN, cardDef, coverOf, distance, getScenario, mirrorHex, neighbors, startVp } from "./data";
+import { ARMOR_BY_KIND, CARDS, CARD_TYPES, CONTROL_ORDER, ControlRule, DEFAULT_CONTROL, SCENARIOS, Side, TERRAIN, cardDef, coverOf, distance, getScenario, mirrorHex, neighbors, startVp } from "./data";
+import { HIT_SEED } from "../ai/dice";
 import { aiAction } from "./ai";
-import { GameState, applyAction, attackOdds, cardOptions, isHit, isPinned, newGame, newPaths, reachable, reinforceable, routeOf, spawnHex, strength, unitOf, viewFor, waypoints, withControlRule } from "./engine";
+import { GameState, applyAction, attackOdds, captureBlocked, cardOptions, isHit, isPinned, mustAct, newGame, newPaths, reachable, reinforceable, retreatHexes, routeOf, spawnHex, strength, unitOf, viewFor, waypoints, withControlRule } from "./engine";
 
 const play = (state: GameState, maxSteps = 5000) => {
   let steps = 0;
@@ -549,21 +550,23 @@ describe("mordaunted engine", () => {
     });
 
     it("North Africa and Stalingrad: only an objective the enemy controls is kept by its units", () => {
-      // Nobody controls it: it can be taken with an enemy on it.
-      expect(capture(at("northafrica", null)).enabled).toBe(true);
-      expect(take(at("northafrica", null)).flags[obj]).toBe(1);
-      // The enemy controls it and stands on it: no capture.
-      const held = at("northafrica", 0);
-      expect(capture(held)).toMatchObject({ enabled: false, reason: expect.stringMatching(/enemy controls this objective/) });
-      expect(() => take(held)).toThrow();
-      // Any of its units keeps it, with no cards left too: Mordaunted has no routed units.
-      const spent = at("northafrica", 0);
-      for (const pile of [spent.players[0].hand, spent.players[0].deck, spent.players[0].discard]) pile.splice(0, pile.length, ...pile.filter((c) => c.type !== "riflesA"));
-      expect(capture(spent).enabled).toBe(false);
-      // Driven off: it can be taken.
-      const left = at("northafrica", 0);
-      unitOf(left, 0, "riflesA").hex = sc.starts.riflesA;
-      expect(take(left).flags[obj]).toBe(1);
+      for (const rule of ["northafrica", "stalingrad"] as const) {
+        // Nobody controls it: it can be taken with an enemy on it.
+        expect(capture(at(rule, null)).enabled).toBe(true);
+        expect(take(at(rule, null)).flags[obj]).toBe(1);
+        // The enemy controls it and stands on it: no capture.
+        const held = at(rule, 0);
+        expect(capture(held)).toMatchObject({ enabled: false, reason: expect.stringMatching(/enemy controls this objective/) });
+        expect(() => take(held)).toThrow();
+        // A unit with no cards left keeps it too, as long as it is not routed.
+        const spent = at(rule, 0);
+        for (const pile of [spent.players[0].hand, spent.players[0].deck, spent.players[0].discard]) pile.splice(0, pile.length, ...pile.filter((c) => c.type !== "riflesA"));
+        expect(capture(spent).enabled).toBe(false);
+        // Driven off: it can be taken.
+        const left = at(rule, 0);
+        unitOf(left, 0, "riflesA").hex = sc.starts.riflesA;
+        expect(take(left).flags[obj]).toBe(1);
+      }
     });
 
     it("the rule can change during a battle: it decides from the next order on and is logged", () => {
@@ -573,7 +576,7 @@ describe("mordaunted engine", () => {
       expect(t).not.toBe(s);
       expect(s.control).toBe("normandy");
       expect(t.control).toBe("northafrica");
-      expect(t.log.at(-1)?.text).toMatch(/North Africa & Stalingrad rule decides control/);
+      expect(t.log.at(-1)?.text).toMatch(/North Africa rule decides control/);
       expect(t.events).toEqual([]);
       expect(capture(t).enabled).toBe(true);
       // The same rule again, or one that does not exist, changes nothing.
@@ -581,6 +584,140 @@ describe("mordaunted engine", () => {
       expect(withControlRule(t, "nonsense" as ControlRule)).toBe(t);
       // It survives a player's view.
       expect(viewFor(t, 0).control).toBe("northafrica");
+      expect(CONTROL_ORDER).toEqual(["normandy", "northafrica", "stalingrad"]);
+    });
+  });
+
+  describe("the Stalingrad rule: routed units", () => {
+    const sc = getScenario("crossroads");
+    const obj = Number(Object.keys(sc.objectives).find((h) => sc.objectives[Number(h)] === 2));
+    const passable = (h: number) => TERRAIN[sc.terrain[h]!].passable;
+    /** A hex next to the objective on side 0's paths: where its routed unit can be driven back to. */
+    const back = neighbors(sc, obj).filter(passable)[0];
+    /**
+     * Side 0's infantry A stands on the objective it controls, with no card left to lose; side 1's archers
+     * stand there too and are to shoot (a sure hit), with infantry A of their own to follow.
+     */
+    const setup = (control: ControlRule = "stalingrad", cards: Array<"heavyA" | "riflesA" | "captain"> = ["heavyA", "riflesA"]) => {
+      const s = newGame("crossroads", 23, { control });
+      const p = s.players[0];
+      for (const pile of [p.hand, p.deck, p.discard]) pile.splice(0, pile.length, ...pile.filter((c) => c.type !== "riflesA"));
+      unitOf(s, 0, "riflesA").hex = obj;
+      unitOf(s, 1, "heavyA").hex = obj;
+      unitOf(s, 1, "riflesA").hex = obj;
+      s.flags[obj] = 0;
+      s.paths[0] = [...s.paths[0].filter((h) => h !== back), back];
+      s.phase = "play";
+      s.active = 1;
+      s.turnsDone = 0;
+      s.players[1].hand = cards.map((type, i) => ({ id: 7701 + i, type }));
+      s.seed = HIT_SEED;
+      return s;
+    };
+    const shoot = (s: GameState) => applyAction(s, { t: "play", side: 1, cardId: 7701, act: "shoot", target: "riflesA" });
+
+    it("under Normandy and North Africa a hit with no card left takes the unit off the board", () => {
+      for (const rule of ["normandy", "northafrica"] as const) {
+        const t = shoot(setup(rule));
+        expect(unitOf(t, 0, "riflesA")).toMatchObject({ hex: -1 });
+        expect(unitOf(t, 0, "riflesA").routed).toBeUndefined();
+        expect(t.events.find((e) => e.kind === "attack")).toMatchObject({ result: "eliminated" });
+        expect(t.retreat).toBeUndefined();
+      }
+    });
+
+    it("routs the unit instead: it stays on its hex, holds nothing and waits to be driven back", () => {
+      const t = shoot(setup());
+      const routed = unitOf(t, 0, "riflesA");
+      expect(routed).toMatchObject({ hex: obj, routed: true, takingCover: false });
+      expect(t.events.find((e) => e.kind === "attack")).toMatchObject({ result: "routed" });
+      expect(t.log.some((l) => /no card left, the unit is routed/.test(l.text))).toBe(true);
+      // The objective is still side 0's, but a routed unit does not keep side 1 off it.
+      expect(t.flags[obj]).toBe(0);
+      expect(captureBlocked(t, 1, obj)).toBe(false);
+      // Side 1 decides where it goes first: nothing else can be played meanwhile.
+      expect(t.retreat).toEqual([{ side: 0, unit: "riflesA", hexes: retreatHexes(t, routed) }]);
+      expect(t.retreat![0].hexes).toContain(back);
+      expect(t.active).toBe(1);
+      expect(mustAct(t, 1)).toBe(true);
+      expect(() => applyAction(t, { t: "play", side: 1, cardId: 7702, act: "capture" })).toThrow(/routed unit/);
+      expect(() => applyAction(t, { t: "drive", side: 0, hex: back })).toThrow(/not your turn/);
+      const far = sc.terrain.findIndex((tt, h) => !!tt && distance(sc, h, obj) > 1);
+      expect(() => applyAction(t, { t: "drive", side: 1, hex: far })).toThrow(/cannot be driven there/);
+      // Left where it stands: the objective can be taken from under it.
+      const left = applyAction(t, { t: "drive", side: 1 });
+      expect(left.retreat).toBeUndefined();
+      expect(unitOf(left, 0, "riflesA")).toMatchObject({ hex: obj, routed: true });
+      expect(left.log.at(-1)?.text).toMatch(/leaves the routed .* where they stand/);
+      const taken = applyAction(left, { t: "play", side: 1, cardId: 7702, act: "capture" });
+      expect(taken.flags[obj]).toBe(1);
+    });
+
+    it("the attacker may drive the routed unit back 1 hex, again whenever it is hit with no card left", () => {
+      const t = applyAction(shoot(setup()), { t: "drive", side: 1, hex: back });
+      expect(unitOf(t, 0, "riflesA")).toMatchObject({ hex: back, routed: true });
+      expect(t.events).toEqual([expect.objectContaining({ kind: "move", side: 0, unit: "riflesA", from: obj, to: back, by: 1 })]);
+      expect(t.log.at(-1)?.text).toMatch(/drives the routed .* back/);
+      expect(t.active).toBe(1);
+      // Hit again while routed: it stays routed and can be driven on.
+      t.players[1].hand.push({ id: 7709, type: "heavyA" });
+      t.seed = HIT_SEED;
+      const again = applyAction(t, { t: "play", side: 1, cardId: 7709, act: "shoot", target: "riflesA" });
+      expect(again.events.find((e) => e.kind === "attack")).toMatchObject({ result: "routed" });
+      expect(again.log.some((l) => /stays routed/.test(l.text))).toBe(true);
+      expect(again.retreat?.[0]).toMatchObject({ side: 0, unit: "riflesA" });
+    });
+
+    it("the attacker's last card: once the routed unit is dealt with, the turn passes", () => {
+      const t = shoot(setup("stalingrad", ["heavyA"]));
+      expect(t.players[1].hand).toEqual([]);
+      expect(t.active).toBe(1);
+      const next = applyAction(t, { t: "drive", side: 1, hex: back });
+      expect(next.active).toBe(0);
+    });
+
+    it("routed infantry does not keep its side from being pinned", () => {
+      const s = setup();
+      for (const u of s.units) if (u.side === 0 && u.id !== "riflesA" && u.id.startsWith("rifles")) u.hex = -1;
+      const t = shoot(s);
+      expect(isPinned(t, 0)).toBe(true);
+      expect(t).toMatchObject({ phase: "over", winner: 1 });
+      expect(t.retreat).toBeUndefined();
+    });
+
+    it("rallies where it stands through Reinforce, or by playing a card it still has", () => {
+      const t = applyAction(shoot(setup("stalingrad", ["heavyA"])), { t: "drive", side: 1 });
+      expect(t.active).toBe(0);
+      // A routed unit cannot be led.
+      t.players[0].hand = [{ id: 7801, type: "captain" }, { id: 7802, type: "riflesA" }];
+      const guides = cardOptions(t, 0, t.players[0].hand[0]).filter((o) => o.act === "guide");
+      expect(guides.some((o) => o.mover === "riflesA")).toBe(false);
+      t.players[0].reserve.riflesA = Math.max(1, t.players[0].reserve.riflesA);
+      const reinforced = applyAction(t, { t: "play", side: 0, cardId: 7801, act: "reinforce", picks: ["riflesA"] });
+      expect(unitOf(reinforced, 0, "riflesA")).toEqual({ id: "riflesA", side: 0, hex: obj, takingCover: false });
+      expect(reinforced.log.at(-1)?.text).toMatch(/rallies/);
+      // Its own card, played for an action, rallies it too, and it acts from where it stands. Hold does not.
+      const held = applyAction(t, { t: "play", side: 0, cardId: 7802, act: "hold" });
+      expect(unitOf(held, 0, "riflesA").routed).toBe(true);
+      const moved = applyAction(t, { t: "play", side: 0, cardId: 7802, act: "move", hex: back });
+      expect(unitOf(moved, 0, "riflesA")).toEqual({ id: "riflesA", side: 0, hex: back, takingCover: false });
+      expect(moved.log.some((l) => /rallies/.test(l.text))).toBe(true);
+    });
+
+    it("leaving the Stalingrad rule during a battle takes routed units off the board", () => {
+      const t = shoot(setup("stalingrad", ["heavyA"]));
+      expect(t.retreat).toBeDefined();
+      const n = withControlRule(t, "normandy");
+      expect(unitOf(n, 0, "riflesA")).toEqual({ id: "riflesA", side: 0, hex: -1, takingCover: false });
+      expect(n.retreat).toBeUndefined();
+      // The attacker had no card left: the turn passes as it would have.
+      expect(n.active).toBe(0);
+      expect(n.log.at(-1)?.text).toMatch(/Routed units leave the board/);
+      // The routed unit's state is untouched in the battle it came from.
+      expect(unitOf(t, 0, "riflesA").routed).toBe(true);
+      // And a view keeps routed units and the unit waiting to be driven back.
+      expect(viewFor(t, 0).retreat).toEqual(t.retreat);
+      expect(unitOf(viewFor(t, 0), 0, "riflesA").routed).toBe(true);
     });
   });
 

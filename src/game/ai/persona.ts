@@ -6,6 +6,7 @@
 
 import { Side } from "../engine/data";
 import { Action, GameState, viewFor } from "../engine/engine";
+import { driveAction } from "../engine/ai";
 import { WEIGHTS } from "./evaluate";
 import { AiConfig, bidFor, chooseOrder } from "./index";
 import { planTurn } from "./planner";
@@ -42,6 +43,8 @@ export function personaAction(state: GameState, side: Side, p: Persona, rng: Rng
   const view = viewFor(state, side);
   const hand = view.players[side].hand;
   if (view.phase === "bid") return { action: bidFor(view, side, p.play, rng), seconds: p.a * 0.6 + p.b * Math.log2(hand.length + 1) + 2 * p.tap };
+  const drive = driveAction(view, side);
+  if (drive) return { action: drive, seconds: p.a + p.tap };
   const plan = planTurn(view, side, p.play.weights, p.play.search, rng);
   const a = chooseOrder(plan, p.play, rng);
   const taps = 2 + (a.hex !== undefined || a.target !== undefined ? 1 : 0) + (a.picks?.length ?? 0);

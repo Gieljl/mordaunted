@@ -6,6 +6,7 @@
 
 import { Side, other } from "../engine/data";
 import { GameState, applyAction } from "../engine/engine";
+import { driveAction } from "../engine/ai";
 import { Cand, PlayAction, candidates } from "./candidates";
 import { HIT_SEED, missSeed } from "./dice";
 import { Weights, evaluate } from "./evaluate";
@@ -44,13 +45,20 @@ interface Ctx {
   steps: number;
 }
 
+/** The Stalingrad rule: a routed unit waiting to be driven back is dealt with as the computer would, and the turn plans on. */
+function settle(s: GameState): GameState {
+  let next = s;
+  for (let drive = driveAction(next, next.active); drive; drive = driveAction(next, next.active)) next = applyAction(next, drive);
+  return next;
+}
+
 /** What can come of an order: an attack hits or misses, anything else has one result. */
 function outcomes(ctx: Ctx, s: GameState, c: Cand): Array<[number, GameState]> {
   ctx.steps += 1;
-  if (c.chance === undefined) return [[1, applyAction(s, c.action)]];
+  if (c.chance === undefined) return [[1, settle(applyAction(s, c.action))]];
   const out: Array<[number, GameState]> = [];
-  if (c.chance > 0.001) out.push([c.chance, applyAction({ ...s, seed: HIT_SEED }, c.action)]);
-  if (c.chance < 0.999) out.push([1 - c.chance, applyAction({ ...s, seed: missSeed(c.dice ?? 1) }, c.action)]);
+  if (c.chance > 0.001) out.push([c.chance, settle(applyAction({ ...s, seed: HIT_SEED }, c.action))]);
+  if (c.chance < 0.999) out.push([1 - c.chance, settle(applyAction({ ...s, seed: missSeed(c.dice ?? 1) }, c.action))]);
   ctx.steps += out.length - 1;
   return out;
 }

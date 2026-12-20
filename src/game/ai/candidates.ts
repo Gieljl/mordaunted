@@ -9,6 +9,7 @@ import {
   GameState,
   Unit,
   actingUnit,
+  activeUnits,
   attackOdds,
   blastTargets,
   cardOptions,
@@ -116,7 +117,7 @@ export function candidates(state: GameState, side: Side): Cand[] {
 /** The orders one card offers. */
 export function cardCandidates(state: GameState, side: Side, card: Card): Cand[] {
   const sc = scenarioOf(state);
-  const foes = liveUnits(state, other(side));
+  const foes = activeUnits(state, other(side));
   const out: Cand[] = [];
   const add = (action: PlayAction, prior: number, extra: Partial<Cand> = {}) =>
     out.push({ action, prior, key: keyOf(action, card.type), ...extra });
@@ -192,10 +193,13 @@ export function cardCandidates(state: GameState, side: Side, card: Card): Cand[]
           const left = strength(state, target.side, target.id);
           const lastInfantry =
             kindOf(target.id) === "rifles" && left <= 1 && foes.filter((f) => kindOf(f.id) === "rifles").length === 1;
+          // A routed unit with no card left only gets driven back.
           const value =
             option.act === "suppress"
               ? 12 + (kindOf(target.id) === "rifles" ? 6 : 0)
-              : 26 + (left <= 1 ? 22 : 0) + (kindOf(target.id) === "rifles" ? 8 : 0) + (lastInfantry ? 40 : 0);
+              : target.routed && left === 0
+                ? 3
+                : 26 + (left <= 1 ? 22 : 0) + (kindOf(target.id) === "rifles" ? 8 : 0) + (lastInfantry ? 40 : 0);
           add({ ...base, target: id }, odds.chance * value, { chance: odds.chance, dice: odds.dice });
         }
         break;

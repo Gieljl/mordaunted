@@ -47,6 +47,22 @@ describe("online match", () => {
     expect(() => createMatch({ id: "ruled2", scenarioId: "crossroads", clock: "async", hostSide: 0, hostToken: "h", invite: "i", seed: 1, now: T0, control: "chess" as never })).toThrow(/control rule/);
   });
 
+  it("plays the Stalingrad rule online: routed units are driven back through the same actions, and the history replays them", () => {
+    let drives = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const m = createMatch({ id: `stal${seed}`, scenarioId: "walledtown", clock: "async", hostSide: 0, hostToken: "host", invite: "inv", seed, now: T0, control: "stalingrad" });
+      joinMatch(m, "inv", "guest", T0);
+      let now = T0;
+      for (let i = 0; i < 3000 && !m.result; i++) step(m, (now += 1000));
+      expect(m.result?.by).toBe("victory");
+      drives += m.actions.filter((a) => a.t === "drive").length;
+      // The history is rebuilt from the actions, drives included, and ends where the battle did.
+      const history = historyOf(m, 0)!;
+      expect(history.at(-1)!.winner).toBe(m.state.winner);
+    }
+    expect(drives).toBeGreaterThan(0);
+  });
+
   it("uses an invite only once and knows players by their token", () => {
     const m = started();
     expect(() => joinMatch(m, "inv", "intruder", T0)).toThrow(/already been used/);

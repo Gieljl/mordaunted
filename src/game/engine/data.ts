@@ -540,12 +540,15 @@ const TERRAIN_CHARS: Record<string, Terrain> = {
 
 /**
  * Which Undaunted rule decides when infantry may capture an objective with enemy units on it.
- * "normandy": the original rule of Undaunted: Normandy: never while an enemy unit stands on it.
- * "northafrica": the rule of North Africa, also in Reinforcements, Stalingrad and Callisto: only not while the enemy
- * controls it and has a unit there. Stalingrad's routed units do not hold a tile, but Mordaunted has none: a hit on a
- * unit with no card left takes it off the board, as in Normandy. So any enemy unit counts, under both rules.
+ * "normandy": the original rule of Undaunted: Normandy: never while an enemy unit stands on it. A hit on a unit
+ * with no card left takes it off the board.
+ * "northafrica": the rule of North Africa and Reinforcements: only not while the enemy controls it and has a unit
+ * there. A hit on a unit with no card left takes it off the board, as in Normandy.
+ * "stalingrad": the rule of Stalingrad (2200: Callisto decides control the same way): as North Africa, but a hit on
+ * a unit with no card left routs it instead. A routed unit stays where it stands, inactive: it does not hold a tile,
+ * and the attacker may drive it back. Reinforce, or playing a card it still has, rallies it (see `Unit.routed`).
  */
-export type ControlRule = "normandy" | "northafrica";
+export type ControlRule = "normandy" | "northafrica" | "stalingrad";
 
 export const DEFAULT_CONTROL: ControlRule = "normandy";
 
@@ -553,18 +556,27 @@ export const CONTROL_RULES: Record<ControlRule, { name: string; games: string; t
   normandy: {
     name: "Normandy",
     games: "Undaunted: Normandy",
-    text: "Your infantry cannot capture an objective while an enemy unit stands on it, whoever controls it: drive every enemy unit off first.",
+    text: "Your infantry cannot capture an objective while an enemy unit stands on it, whoever controls it: drive every enemy unit off first. A unit hit with no card left to lose leaves the map.",
     short: "No capture while an enemy unit stands on the objective.",
   },
   northafrica: {
-    name: "North Africa & Stalingrad",
-    games: "Undaunted: North Africa, Reinforcements, Stalingrad and 2200: Callisto",
-    text: "Your infantry can capture an objective with enemy units on it, unless the enemy controls it: an objective the enemy controls cannot be captured while one of its units stands there.",
+    name: "North Africa",
+    games: "Undaunted: North Africa and Reinforcements",
+    text: "Your infantry can capture an objective with enemy units on it, unless the enemy controls it: an objective the enemy controls cannot be captured while one of its units stands there. A unit hit with no card left to lose leaves the map.",
     short: "No capture of an enemy objective while an enemy unit stands on it.",
+  },
+  stalingrad: {
+    name: "Stalingrad",
+    games: "Undaunted: Stalingrad",
+    text: "As North Africa, but a unit hit with no card left to lose is routed instead of leaving the map. A routed unit stays where it stands, turned grey: it cannot act, does not keep the enemy off an objective, and its attacker may drive it back 1 hex. Reinforce, or playing a card it still has, rallies it where it stands.",
+    short: "As North Africa, and a unit hit with no card left is routed: it stays, inactive, and holds no objective.",
   },
 };
 
-export const CONTROL_ORDER: ControlRule[] = ["normandy", "northafrica"];
+export const CONTROL_ORDER: ControlRule[] = ["normandy", "northafrica", "stalingrad"];
+
+/** Under this rule a hit on a unit with no card left routs it, instead of taking it off the board. */
+export const routs = (rule: ControlRule): boolean => rule === "stalingrad";
 
 /** How far a battlefield is along: played and balanced, or new and still being tested. */
 export type MapStatus = "tested" | "beta";

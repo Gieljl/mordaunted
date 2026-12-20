@@ -7,7 +7,7 @@
 // the worth of the average card drawn, which Dread and spare cards dilute.
 
 import { CARD_TYPES, CardType, Scenario, Side, TERRAIN, UnitKind, distance, goalOf, kindOf, neighbors, other } from "../engine/data";
-import { GameState, Unit, aimOf, attackOdds, captureBlocked, liveUnits, onPath, scenarioOf } from "../engine/engine";
+import { GameState, Unit, activeUnits, aimOf, attackOdds, captureBlocked, onPath, scenarioOf } from "../engine/engine";
 
 export interface Weights {
   /** Per victory point a side controls. */
@@ -114,7 +114,7 @@ interface SideInfo {
   vul: Record<CardType, number>;
   units: Unit[];
   inf: Unit[];
-  /** Infantry off the board that still has cards: playing one brings it back. */
+  /** Infantry off the board or routed that still has cards: playing one brings it back, or rallies it. */
   returnable: number;
 }
 
@@ -135,9 +135,10 @@ function sideInfo(state: GameState, side: Side): SideInfo {
   }
   let total = 0;
   for (const t of CARD_TYPES) total += own[t];
-  const units = liveUnits(state, side);
+  // Routed units (the Stalingrad rule) stand on the board but fight and hold nothing until they rally.
+  const units = activeUnits(state, side);
   const inf = units.filter((u) => kindOf(u.id) === "rifles");
-  const returnable = state.units.filter((u) => u.side === side && u.hex < 0 && kindOf(u.id) === "rifles" && own[u.id] > 0).length;
+  const returnable = state.units.filter((u) => u.side === side && (u.hex < 0 || u.routed) && kindOf(u.id) === "rifles" && own[u.id] > 0).length;
   return { total, own, vul, units, inf, returnable };
 }
 

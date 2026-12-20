@@ -445,10 +445,11 @@ export function DiceLesson() {
 }
 
 /** What became of the player's attack, after the number needed. */
-const ROLL_OUTCOME: Record<"miss" | "hit" | "eliminated" | "cover", [string, string]> = {
+const ROLL_OUTCOME: Record<"miss" | "hit" | "eliminated" | "routed" | "cover", [string, string]> = {
   miss: ["a miss", "Nearer targets are easier to hit."],
   hit: ["a hit", "The target lost one card."],
   eliminated: ["a hit", "The target had no card left and left the map."],
+  routed: ["a hit", "The target had no card left and is routed: it stays, inactive, until it rallies."],
   cover: ["a hit", "The target took cover: its next card must Regroup."],
 };
 
@@ -744,6 +745,7 @@ const CHAPTERS: [string, string][] = [
   ["rb-cards", "Cards and actions"],
   ["rb-host", "Your host"],
   ["rb-control", "Control"],
+  ["rb-routed", "Routed units"],
   ["rb-end", "End of the battle"],
   ["rb-paths", "Paths"],
   ["rb-attacks", "Attacks"],
@@ -820,11 +822,32 @@ export function Rules({ control }: { control?: ControlRule } = {}) {
         ))}
       </ul>
       <p>
-        Any unit counts, with or without cards left, and a unit taking cover too. Against the computer and in pass and play you can change the rule during a battle, in Settings: it holds from the next order on and shows in the log. An online battle keeps the rule its host chose; the invite shows it. The tutorial is played by the Normandy rule.
+        Any unit counts, with or without cards left, and a unit taking cover too: only a routed unit does not. Against the computer and in pass and play you can change the rule during a battle, in Settings: it holds from the next order on and shows in the log. Routed units leave the map when the battle leaves the Stalingrad rule. An online battle keeps the rule its host chose; the invite shows it. The tutorial is played by the Normandy rule.
       </p>
-      <p className="md-muted">
-        Undaunted: Stalingrad lets a routed unit (one hit with no card left to lose) stand on a tile without holding it. Mordaunted has no routed units: such a hit takes the unit off the map, as in Undaunted: Normandy.
-      </p>
+      <p className="md-muted">2200: Callisto decides control as Stalingrad does.</p>
+      <h4 id="rb-routed">Routed units (the Stalingrad rule)</h4>
+      <figure className="md-fig">
+        <svg viewBox="0 0 340 116" className="md-fig-svg md-fig-token" role="img" aria-label="A routed token: grey, with the word ROUTED above it and no dots.">
+          <g transform="translate(150 66) scale(2.2)">
+            <TokenArt side={1} id="riflesA" cards={0} routed />
+          </g>
+        </svg>
+        <figcaption>A routed unit: grey, inactive, until it rallies.</figcaption>
+      </figure>
+      <ul>
+        <li>
+          <b>Routed.</b> Under the Stalingrad rule a unit hit with no card left to lose does not leave the map: it is routed. Its token turns grey and stays where it stands.
+        </li>
+        <li>
+          <b>Inactive.</b> A routed unit does not keep the enemy off an objective, even one its side controls, and routed infantry does not save its side from being pinned. It cannot be guided.
+        </li>
+        <li>
+          <b>Driven back.</b> Its attacker may move it 1 hex at once, to a hex next to it that its own side controls or has a path on, or leave it where it stands. A routed unit can still be attacked: a hit that finds no card to take lets the attacker drive it back again.
+        </li>
+        <li>
+          <b>Rallying.</b> A {bothAct("captain", "reinforce")} that brings in one of its cards rallies it at once, where it stands. So does playing a card it still has (one played this round, back in your hand later) for one of its actions: it rallies and acts from where it stands.
+        </li>
+      </ul>
       <h4>Starting banners</h4>
       <p>
         On some battlefields each side starts with its banners already raised on the objectives at its own edge, or only the side that defends does<SeeMaps />. They count as your victory points from the first round, and they are held like any other: the enemy takes them by capturing them with its infantry, and the points go with them.
@@ -836,7 +859,7 @@ export function Rules({ control }: { control?: ControlRule } = {}) {
       <p>The battle ends in one of two ways, at once, in the middle of a round if need be:</p>
       <ul>
         <li><b>The goal.</b> Your victory points are the values of the objectives you control right now (the numbers on their pennants), the banners you started with included. As soon as you control the goal or more, you win at once, without completing the round.</li>
-        <li><b>Pinning the enemy.</b> If your opponent has no infantry ({look("rifles")}) on the board, you have pinned the enemy and you win at once, whoever's turn it is: lose your own last infantry in your own turn and the battle is over too. If both sides are pinned but neither has won, the side with the most victory points wins; on a tie, the holder of the initiative.</li>
+        <li><b>Pinning the enemy.</b> If your opponent has no infantry ({look("rifles")}) on the board (routed infantry does not count), you have pinned the enemy and you win at once, whoever's turn it is: lose your own last infantry in your own turn and the battle is over too. If both sides are pinned but neither has won, the side with the most victory points wins; on a tie, the holder of the initiative.</li>
       </ul>
       <p>The battle goes on until one of the two happens, unless the battlefield sets a last round (see below).</p>
       {SCENARIOS.some((sc) => sc.targets) && (
@@ -858,7 +881,7 @@ export function Rules({ control }: { control?: ControlRule } = {}) {
       <ChanceTable />
       <h4>What a hit takes</h4>
       <p>
-        A hit removes one of the target's cards for good: from its owner's hand if one is there, otherwise from the discard pile, otherwise from the deck. Cards played this round for an action are safe: they only reach the discard pile at the end of the round. Bid cards are not: they go to the discard pile at once, so a hit can take the card you just bid. If no card can be taken, the unit leaves the board, but the cards it still has stay yours: once one of them is back in your hand, play it for one of its actions: the unit comes back at its camp and carries out that action from there (Discard and Fall Back do not bring it back). Only when all its cards are lost must a {bothAct("captain", "reinforce")} action bring one in from the reserve first. The dots along the bottom of a token's rim show how many cards it has, cards played this round included: a unit whose only card is already on the table shows a dot, yet leaves the board when hit. {bothAct("heavyA", "suppress")} takes no card: a hit drives the target into cover.
+        A hit removes one of the target's cards for good: from its owner's hand if one is there, otherwise from the discard pile, otherwise from the deck. Cards played this round for an action are safe: they only reach the discard pile at the end of the round. Bid cards are not: they go to the discard pile at once, so a hit can take the card you just bid. If no card can be taken, the unit leaves the board, but the cards it still has stay yours: once one of them is back in your hand, play it for one of its actions: the unit comes back at its camp and carries out that action from there (Discard and Fall Back do not bring it back). Only when all its cards are lost must a {bothAct("captain", "reinforce")} action bring one in from the reserve first. The dots along the bottom of a token's rim show how many cards it has, cards played this round included: a unit whose only card is already on the table shows a dot, yet leaves the board when hit. {bothAct("heavyA", "suppress")} takes no card: a hit drives the target into cover. Under the Stalingrad rule a unit with no card to take is routed instead of leaving the board (see Routed units).
       </p>
       <SiegeRules />
       <h3 id="rb-hills">Hill cover bonus</h3>

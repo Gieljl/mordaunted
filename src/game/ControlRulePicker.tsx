@@ -1,4 +1,4 @@
-// The choice of control rule: the two Undaunted rules for capturing an
+// The choice of control rule: the three Undaunted rules for capturing an
 // objective with enemy units on it. Offered when a battle starts, and in the
 // settings during a battle (read-only where it cannot change: online and in
 // the tutorial).
@@ -26,7 +26,7 @@ export function storeControl(rule: ControlRule) {
   }
 }
 
-/** The two rules side by side, and what the chosen one says. Without `set` it only shows the rule. */
+/** The rules side by side, and what the chosen one says. Without `set` it only shows the rule. */
 export function ControlRulePicker({ value, set, note }: { value: ControlRule; set?: (rule: ControlRule) => void; note?: React.ReactNode }) {
   const rule = CONTROL_RULES[value];
   return (

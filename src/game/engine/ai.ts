@@ -8,6 +8,7 @@ import {
   GameState,
   Unit,
   actingUnit,
+  activeUnits,
   attackOdds,
   blastTargets,
   cardOptions,
@@ -65,7 +66,7 @@ function blastValue(state: GameState, side: Side, engine: Unit, units: Unit[]): 
 
 function scoreCard(state: GameState, side: Side, card: Card): Scored[] {
   const sc = scenarioOf(state);
-  const foes = liveUnits(state, other(side));
+  const foes = activeUnits(state, other(side));
   const out: Scored[] = [];
   const cardBase = { t: "play" as const, side, cardId: card.id };
   const wanted = Object.keys(sc.objectives)
@@ -138,10 +139,13 @@ function scoreCard(state: GameState, side: Side, card: Card): Scored[] {
           // Taking out the enemy's last infantry on the board pins them.
           const lastInfantry =
             kindOf(target.id) === "rifles" && left === 1 && foes.filter((f) => kindOf(f.id) === "rifles").length === 1;
+          // A routed unit with no card left only gets driven back.
           const value =
             act === "suppress"
               ? 12
-              : 26 + (left === 1 ? 22 : 0) + (kindOf(target.id) === "rifles" ? 6 : 0) + (lastInfantry ? 25 : 0);
+              : target.routed && left === 0
+                ? 3
+                : 26 + (left === 1 ? 22 : 0) + (kindOf(target.id) === "rifles" ? 6 : 0) + (lastInfantry ? 25 : 0);
           out.push({ action: { ...base, act: option.act, target: id }, score: odds.chance * value });
         }
         break;
@@ -196,7 +200,32 @@ function scoreCard(state: GameState, side: Side, card: Card): Scored[] {
 const best = (items: Scored[]): Scored => items.reduce((a, b) => (b.score > a.score ? b : a));
 
 /** The AI's next action for `side`, or null if it has nothing to do. */
+/**
+ * The Stalingrad rule: where the side drives the first waiting routed unit, or undefined to leave it where it
+ * stands. An enemy unit is driven off an objective, else further from the objectives, where it holds less once it
+ * rallies. The side's own unit (hit by its own Blast) is left where it stands.
+ */
+export function retreatChoice(state: GameState, side: Side): number | undefined {
+  const r = state.retreat?.[0];
+  if (!r || r.side === side) return undefined;
+  const sc = scenarioOf(state);
+  const objectives = Object.keys(sc.objectives).map(Number);
+  const far = (hex: number) => (objectives.length ? Math.min(...objectives.map((o) => distance(sc, hex, o))) : 0);
+  const here = far(unitOf(state, r.side, r.unit).hex);
+  const best = [...r.hexes].sort((a, b) => far(b) - far(a) || a - b)[0];
+  return best !== undefined && far(best) > here ? best : undefined;
+}
+
+/** The Stalingrad rule: the order to deal with a routed unit waiting to be driven back, if the side must. */
+export function driveAction(state: GameState, side: Side): Action | null {
+  if (state.phase !== "play" || state.active !== side || !state.retreat?.length) return null;
+  const hex = retreatChoice(state, side);
+  return hex === undefined ? { t: "drive", side } : { t: "drive", side, hex };
+}
+
 export function aiAction(state: GameState, side: Side): Action | null {
+  const drive = driveAction(state, side);
+  if (drive) return drive;
   const hand = state.players[side].hand;
   if (state.phase === "bid") {
     if (state.bidReady[side] || !hand.length) return null;

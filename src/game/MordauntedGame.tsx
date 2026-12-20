@@ -428,6 +428,7 @@ function ForcesTable({ game, viewer, onInfo }: { game: GameState; viewer: Side; 
                   // A card this army has never had (such as the siege engine in a battle begun before it came): no row.
                   if (!inPlay && !p.reserve[type] && !p.lost[type]) return null;
                   const off = CARDS[type].role === "unit" && unitOf(game, side, type as UnitId).hex < 0;
+                  const routed = CARDS[type].role === "unit" && !!unitOf(game, side, type as UnitId).routed;
                   return (
                     <tr key={type} className={off ? "md-off" : undefined} onClick={() => onInfo(type, side)}>
                       <td>
@@ -439,6 +440,7 @@ function ForcesTable({ game, viewer, onInfo }: { game: GameState; viewer: Side; 
                       <td>
                         {inPlay}
                         {off && <span className="md-off-tag" title="Off the board: play one of its cards, or reinforce it, to return at the camp">off</span>}
+                        {routed && <span className="md-off-tag" title="Routed: play one of its cards, or reinforce it, to rally it where it stands">routed</span>}
                       </td>
                       <td className={p.reserve[type] > 0 ? "md-reserve" : undefined}>
                         {p.reserve[type]}
@@ -492,7 +494,7 @@ function AttackRow({ ev, sc }: { ev: Extract<GameEvent, { kind: "attack" }>; sc:
       window.clearTimeout(stop);
     };
   }, [rolling, ev.rolls]);
-  const label = { miss: "Miss", hit: "Hit: card removed", eliminated: "Hit: unit off the board", cover: "Hit: takes cover" }[ev.result];
+  const label = { miss: "Miss", hit: "Hit: card removed", eliminated: "Hit: unit off the board", routed: "Hit: unit routed", cover: "Hit: takes cover" }[ev.result];
   const ground = sc.terrain[ev.to];
   const armour = ARMOR[ev.target];
   const cover = ground ? coverOf(sc, ev.to, ev.from) : 0;
@@ -591,6 +593,11 @@ function ReinforceDialog({
                 {CARDS[type].role === "unit" && unitOf(game, side, type as UnitId).hex < 0 && (
                   <span className="md-return">
                     Off the board: returns at your camp
+                  </span>
+                )}
+                {CARDS[type].role === "unit" && !!unitOf(game, side, type as UnitId).routed && (
+                  <span className="md-return">
+                    Routed: rallies where it stands
                   </span>
                 )}
               </div>
@@ -1521,7 +1528,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     const step = TUTORIAL[tut.step];
     if (!step || !(step.expect || step.when)) return;
     const fresh = saved.actions.slice(tut.mark);
-    const did = !!step.expect && fresh.some((a) => step.expect!(a, cardTypeOf(saved.game, a.side, a.cardId)));
+    const did = !!step.expect && fresh.some((a) => a.t !== "drive" && step.expect!(a, cardTypeOf(saved.game, a.side, a.cardId)));
     const next = () => setSaved((prev) => (prev?.tutorial ? { ...prev, tutorial: { ...prev.tutorial, step: prev.tutorial.step + 1, mark: prev.actions.length } } : prev));
     if (did) next();
     else if (step.when?.(saved.game)) {
@@ -1866,6 +1873,15 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const pendingTargets = coachHexes && allTargets.some((h) => coachHexes.includes(h)) ? allTargets.filter((h) => coachHexes.includes(h)) : allTargets;
   /** The order can be given as chosen: a hex is chosen that it may go to (in the tutorial: where the coach leads it). */
   const canConfirm = chosenHex !== null && pendingTargets.includes(chosenHex);
+  /** The Stalingrad rule: a routed unit waiting for its attacker to drive it back 1 hex, or leave it. */
+  const retreat = !inReplay && game.phase === "play" ? (game.retreat?.[0] ?? null) : null;
+  /** It is the player who drives it back. */
+  const driving = !!retreat && myTurn;
+  const routedUnit = retreat ? unitOf(game, retreat.side, retreat.unit) : null;
+  const drive = (hex?: number) => {
+    if (!driving) return;
+    dispatch(hex === undefined ? { t: "drive", side: viewer } : { t: "drive", side: viewer, hex });
+  };
 
   const pickOption = (o: Option) => {
     if (!selCard) return;
@@ -1889,6 +1905,11 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const onHexTap = (hex: number) => {
     if (inReplay) {
       setInspect(hex === inspect ? null : hex);
+      return;
+    }
+    if (driving) {
+      if (retreat!.hexes.includes(hex)) setChosenHex(hex);
+      else setInspect(hex === inspect ? null : hex);
       return;
     }
     if (pending && pendingTargets.includes(hex)) {
@@ -1927,7 +1948,12 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     prompt = myTurn
       ? easy ? "Both armies bid at once: pick a card for initiative" : "Bid a card · both bid at once"
       : easy ? `Your bid is in. Waiting for ${foeCall}'s bid` : `Waiting for ${foeCall}'s bid`;
+  else if (retreat && !myTurn)
+    prompt = easy ? `${SIDES[game.active].name} decides where the routed ${cardDef(retreat.unit, retreat.side).name} goes…` : `${SIDES[game.active].name} drives back…`;
   else if (!myTurn) prompt = easy ? `${SIDES[game.active].name} is giving orders…` : `${SIDES[game.active].name} gives orders…`;
+  else if (driving && chosenHex === null)
+    prompt = easy ? `Routed: drive the ${cardDef(retreat!.unit, retreat!.side).name} back 1 hex, or leave them` : "Drive back or leave";
+  else if (driving) prompt = easy ? "Drive back: confirm or pick another hex" : "Drive back: confirm";
   else if (pending && chosenHex === null)
     prompt = dash
       ? easy ? `${pending.spec.name}: tap the first hex, then the second` : `${pending.spec.name}: tap a hex`
@@ -1978,7 +2004,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           </>
         );
       } else if (ev.kind === "move") {
-        if (ev.side !== viewer || inReplay) row = `${SIDES[ev.side].name} ${cardDef(ev.unit, ev.side).name} moves.`;
+        if (ev.by !== undefined) row = `${SIDES[ev.by].name} drives the routed ${SIDES[ev.side].name} ${cardDef(ev.unit, ev.side).name} back.`;
+        else if (ev.side !== viewer || inReplay) row = `${SIDES[ev.side].name} ${cardDef(ev.unit, ev.side).name} moves.`;
       } else if (ev.kind === "capture") {
         row = `${SIDES[ev.side].name} ${cardDef(ev.unit, ev.side).name} raises the banner on an objective worth ${sc.objectives[ev.to]} VP.`;
       } else {
@@ -2030,6 +2057,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               {" "}
               {easy ? `armour ${ARMOR[unit.id]} · ${strength(shown, unit.side, unit.id)} card(s) left` : <>{strength(shown, unit.side, unit.id)} <CardIcon /></>}
               {unit.takingCover ? " · taking cover" : ""}
+              {unit.routed ? " · routed" : ""}
             </span>
             {easy && <span className="md-inspect-acts">{cardDef(unit.id, unit.side).actions.map((a) => a.name).join(" · ")}</span>}
           </button>
@@ -2040,7 +2068,38 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
 
   // ---- action panel for the selected card: name, actions as buttons, details on demand (ⓘ)
   let panel: React.ReactNode = null;
-  if (selCard && selDef) {
+  if (driving && routedUnit) {
+    // The Stalingrad rule: the routed unit first, before any other card.
+    const name = `${retreat!.side === viewer ? "your own " : ""}${cardDef(routedUnit.id, routedUnit.side).name}`;
+    panel = (
+      <div className="md-panel md-panel-slim">
+        <div className="md-confirm">
+          <p>
+            <b className="md-confirm-act">Drive back</b> the routed <b style={{ color: sideInk(routedUnit.side) }}>{name}</b>
+            {chosenHex !== null ? (
+              <>
+                {" "}→ <b>{TERRAIN[sc.terrain[chosenHex]!].name}</b>
+              </>
+            ) : (
+              <span className="md-muted">
+                {easy
+                  ? `: tap a highlighted hex next to them, one the ${SIDES[routedUnit.side].name} control${routedUnit.side === viewer ? "" : "s"} or ${routedUnit.side === viewer ? "have" : "has"} a path on, or leave them where they stand.`
+                  : ": tap a hex, or leave them."}
+              </span>
+            )}
+          </p>
+          <div className="md-row">
+            <button className="md-btn" onClick={() => drive()} title="Leave the routed unit where it stands">
+              Leave them
+            </button>
+            <button className="md-btn md-primary" disabled={chosenHex === null} onClick={() => chosenHex !== null && drive(chosenHex)} title="Drive the routed unit back to the chosen hex">
+              Confirm
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  } else if (selCard && selDef) {
     let body: React.ReactNode;
     if (pending) {
       let detail: React.ReactNode = (
@@ -2267,6 +2326,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               </span>
             )}
             {selUnit?.takingCover && <span className="md-pinned">taking cover</span>}
+            {selUnit?.routed && <span className="md-pinned" title="Playing this card for an action rallies it where it stands">routed</span>}
           </div>
           <button className="md-icon md-info-btn" onClick={() => setInfo({ type: selCard.type, side: viewer })} aria-label={`About ${selDef.name}`} title={`About ${selDef.name}: what each of its actions does`}>
             i
@@ -2468,11 +2528,11 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         <MapView
           state={shown}
           scenario={sc}
-          targets={inReplay ? [] : pendingTargets}
-          targetKind={pending && !inReplay ? (isAttack || isAim || isBlast ? "attack" : "move") : null}
+          targets={inReplay ? [] : driving ? retreat!.hexes : pendingTargets}
+          targetKind={driving ? "move" : pending && !inReplay ? (isAttack || isAim || isBlast ? "attack" : "move") : null}
           chosenHex={inReplay ? null : chosenHex}
-          route={!inReplay && route ? [actor!.hex, ...route] : undefined}
-          focusHex={!inReplay && actor && actor.hex >= 0 ? actor.hex : null}
+          route={!inReplay && !driving && route ? [actor!.hex, ...route] : undefined}
+          focusHex={driving ? routedUnit!.hex : !inReplay && actor && actor.hex >= 0 ? actor.hex : null}
           // In the tutorial the coach's spotlight shows the way: the map holds still under it.
           followFocus={myTurn && !tutStep}
           inspectHex={inspect}
@@ -2661,7 +2721,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               deal={cues.dealt.get(card.id)}
               dim={!tutAllows(card)}
               onClick={() => {
-                if (!tutAllows(card)) return;
+                if (!tutAllows(card) || driving) return;
                 clearChoice();
                 setInspect(null);
                 setLogOpen(false);

@@ -849,8 +849,15 @@ function townGroups(sc: Scenario): number[][] {
  * colour (round for the Alliance, a tile with cut corners for the Shadow),
  * the emblem, company letter and armour, and one dot per card.
  */
-export function TokenArt({ side, id, cards, takingCover }: { side: Side; id: UnitId; cards: number; takingCover?: boolean }) {
-  const look = SIDES[side];
+/** A routed unit's counter (the Stalingrad rule): greyed, as if turned over, until it rallies. */
+const ROUTED_FACE = "#cfc8ba";
+const ROUTED_RIM = "#8a8378";
+const ROUTED_INK = "#5e584f";
+
+/** A unit counter. `routed`: inactive under the Stalingrad rule, drawn grey with a ROUTED mark. */
+export function TokenArt({ side, id, cards, takingCover, routed }: { side: Side; id: UnitId; cards: number; takingCover?: boolean; routed?: boolean }) {
+  const look = routed ? { ...SIDES[side], color: ROUTED_RIM, ink: ROUTED_INK } : SIDES[side];
+  const face = routed ? ROUTED_FACE : VELLUM;
   const squad = CARDS[id].squad;
   return (
     <>
@@ -860,12 +867,12 @@ export function TokenArt({ side, id, cards, takingCover }: { side: Side; id: Uni
       {side === 0 ? (
         <>
           <circle cy="1.8" r={TOKEN_R + RIM / 2 + 0.5} fill="#241a10" fillOpacity="0.3" />
-          <circle r={TOKEN_R} fill={VELLUM} stroke={look.color} strokeWidth={RIM} />
+          <circle r={TOKEN_R} fill={face} stroke={look.color} strokeWidth={RIM} />
         </>
       ) : (
         <>
           <path d={chamfer(TOKEN_H + RIM / 2 + 0.5, 5.4)} transform="translate(0 1.8)" fill="#241a10" fillOpacity="0.3" />
-          <path d={chamfer(TOKEN_H, 5)} fill={VELLUM} stroke={look.color} strokeWidth={RIM} strokeLinejoin="round" />
+          <path d={chamfer(TOKEN_H, 5)} fill={face} stroke={look.color} strokeWidth={RIM} strokeLinejoin="round" />
         </>
       )}
       {/* The emblem on the top half; company letter and armour below. */}
@@ -898,7 +905,15 @@ export function TokenArt({ side, id, cards, takingCover }: { side: Side; id: Uni
           </text>
         </g>
       )}
-      <title>{`${look.name} ${cardDef(id, side).name}`}</title>
+      {routed && (
+        <g>
+          <rect x="-42" y="-29" width="42" height="12" rx="3" fill="#ece6da" stroke="#111" />
+          <text x="-21" y="-19.6" textAnchor="middle" className="md-pin">
+            ROUTED
+          </text>
+        </g>
+      )}
+      <title>{`${look.name} ${cardDef(id, side).name}${routed ? " (routed)" : ""}`}</title>
     </>
   );
 }
@@ -1149,7 +1164,7 @@ const Trail = React.memo(function Trail({ sc, events }: { sc: Scenario; events: 
   if (!ev || (ev.kind !== "move" && ev.kind !== "attack")) return null;
   const way = [ev.from, ...(ev.kind === "move" && ev.via !== undefined ? [ev.via] : []), ev.to].map((hex) => hexCenter(sc, hex));
   const b = way[way.length - 1];
-  const colour = ev.kind === "attack" ? "#c21f1f" : SIDES[ev.side].dark;
+  const colour = ev.kind === "attack" ? "#c21f1f" : SIDES[ev.kind === "move" && ev.by !== undefined ? ev.by : ev.side].dark;
   return (
     <g key={ev.n} pointerEvents="none">
       <polyline
@@ -1180,7 +1195,7 @@ const Tokens = React.memo(function Tokens({ state, sc, layouts, byHex }: { state
           const y = c.y + at.y;
           return (
             <g key={`${u.side}-${u.id}`} className="md-token" style={{ transform: `translate(${x}px, ${y}px) scale(${at.s})` }}>
-              <TokenArt side={u.side} id={u.id} cards={strength(state, u.side, u.id)} takingCover={u.takingCover} />
+              <TokenArt side={u.side} id={u.id} cards={strength(state, u.side, u.id)} takingCover={u.takingCover} routed={!!u.routed} />
             </g>
           );
         })}

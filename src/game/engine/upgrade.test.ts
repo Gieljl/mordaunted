@@ -67,6 +67,16 @@ describe("battles saved by an older version", () => {
     // A battle that has a rule keeps it.
     const na = newGame("walledtown", 5, { control: "northafrica" });
     expect(upgradeState(na)).toBe(na);
+    const st = newGame("walledtown", 5, { control: "stalingrad" });
+    expect(upgradeState(st)).toBe(st);
+  });
+
+  it("an older battle has no routed units and none waiting to be driven back, and needs none", () => {
+    for (const map of MAPS) {
+      const up = upgradeState(old(map));
+      expect(up.retreat).toBeUndefined();
+      expect(up.units.some((u) => u.routed)).toBe(false);
+    }
   });
 
   it("leaves a battle of this version as it is", () => {

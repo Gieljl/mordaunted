@@ -12,6 +12,7 @@
 
 import { CARDS, Side } from "../engine/data";
 import { Action, GameState, viewFor } from "../engine/engine";
+import { driveAction } from "../engine/ai";
 import { chooseBid } from "./bid";
 import { PlayAction } from "./candidates";
 import { Plan, planTurn, SearchCfg } from "./planner";
@@ -55,6 +56,8 @@ export function computerAction(state: GameState, side: Side, cfg: AiConfig = STA
   const rng = makeRng(seed);
   const hand = view.players[side].hand;
   if (view.phase === "bid") return view.bidReady[side] || !hand.length ? null : bidFor(view, side, cfg, rng);
+  // The Stalingrad rule: a routed unit to drive back comes first.
+  if (view.retreat?.length) return driveAction(view, side);
   if (view.phase !== "play" || view.active !== side || !hand.length) return null;
   return chooseOrder(planTurn(view, side, cfg.weights, cfg.search, rng), cfg, rng);
 }

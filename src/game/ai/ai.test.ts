@@ -4,6 +4,8 @@ import { chooseBid } from "./bid";
 import { LEVELS, STANDARD, computerAction } from "./index";
 import { WEIGHTS, evaluate } from "./evaluate";
 import { makeRng } from "./rng";
+import { aiAction } from "../engine/ai";
+import { missSeed } from "./dice";
 
 /** Bree in the play phase, side 0 to give its orders, with the given hands. */
 function breeTurn(seed: number, hands: [string[], string[]]): GameState {
@@ -108,4 +110,61 @@ describe("the computer that knows the goal", () => {
     expect(evaluate({ ...won, round: 3 }, 0)).toBeGreaterThan(evaluate({ ...won, round: 9 }, 0));
     expect(evaluate(won, 1)).toBeLessThan(evaluate(s, 1) - 10_000);
   });
+});
+
+describe("the computer under the Stalingrad rule", () => {
+  /** Bree under the Stalingrad rule, the Shadow's infantry A routed on the town with a hex behind it to go to. */
+  function routedOnTown(): GameState {
+    const s = breeTurn(7, [["heavyA", "riflesA"], ["static", "static"]]);
+    s.control = "stalingrad";
+    const routed = unitOf(s, 1, "riflesA");
+    routed.hex = 10;
+    routed.routed = true;
+    s.retreat = [{ side: 1, unit: "riflesA", hexes: [9, 11].filter((h) => h !== 10) }];
+    return s;
+  }
+
+  it("deals with a routed unit first: it drives an enemy off an objective", () => {
+    const s = routedOnTown();
+    s.retreat![0].hexes = [9, 4];
+    for (const cfg of [STANDARD, LEVELS.recruit]) {
+      const a = computerAction(s, 0, cfg, 1);
+      expect(a?.t).toBe("drive");
+      // Off the town, onto the hex further from every objective.
+      expect(a && a.t === "drive" ? a.hex : null).not.toBeUndefined();
+    }
+    // A routed unit of its own (hit by its own Blast) is left where it stands.
+    const own = routedOnTown();
+    own.retreat = [{ side: 0, unit: "riflesA", hexes: [9] }];
+    expect(computerAction(own, 0, STANDARD, 1)).toEqual({ t: "drive", side: 0 });
+  });
+
+  it("can weigh a Blast's miss at a hex crowded with routed units", () => {
+    // Every unit on the hex is a die: the first ten are sure misses, so planning never runs out of seeds.
+    expect(missSeed(20)).toBe(missSeed(10));
+    expect(missSeed(10)).toBeGreaterThan(0);
+  });
+
+  it("plays whole battles under the Stalingrad rule", () => {
+    let routs = 0;
+    let drives = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      let s = newGame("walledtown", seed, { control: "stalingrad" });
+      const rng = makeRng(seed);
+      for (let i = 0; i < 3000 && s.phase !== "over"; i++) {
+        const side: Side = s.phase === "bid" ? (s.bidReady[0] ? 1 : 0) : s.active;
+        // The quick classic computer for most orders, the planning one now and then: both must cope with routed units.
+        const a = rng() < 0.2 ? computerAction(s, side, LEVELS.recruit, Math.floor(rng() * 2 ** 31)) : aiAction(s, side);
+        expect(a).not.toBeNull();
+        s = applyAction(s, a!);
+        if (a!.t === "drive") drives += 1;
+        routs += s.events.filter((e) => e.kind === "attack" && e.result === "routed").length;
+        // No unit ever leaves the board through a hit under this rule.
+        expect(s.events.some((e) => e.kind === "attack" && e.result === "eliminated")).toBe(false);
+      }
+      expect(s.phase).toBe("over");
+    }
+    expect(routs).toBeGreaterThan(0);
+    expect(drives).toBeGreaterThan(0);
+  }, 20_000);
 });

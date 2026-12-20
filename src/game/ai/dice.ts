@@ -25,7 +25,15 @@ function find(test: (r: number[]) => boolean, n: number): number {
 export const HIT_SEED = find((r) => r[0] === 0, 1);
 
 const missSeeds: number[] = [];
-/** The first n rolls all 1s: a miss, as every defence is at least 4. */
+/** The most rolls a miss seed covers: beyond it the later rolls of a Blast at a crowded hex come as they come. */
+const MISS_MAX = 10;
+/**
+ * The first n rolls all miss, as every defence is at least 4: 1s for up to 6
+ * rolls, beyond that anything from 1 to 3 (all 1s would take too long to
+ * find). A Blast rolls a die at every unit on its hex, and under the
+ * Stalingrad rule routed units crowd a hex: only the first MISS_MAX are sure misses.
+ */
 export function missSeed(n: number): number {
-  return (missSeeds[n] ??= find((r) => r.every((x) => x === 1), n));
+  const k = Math.min(n, MISS_MAX);
+  return (missSeeds[k] ??= find((r) => r.every((x) => (k <= 6 ? x === 1 : x >= 1 && x <= 3)), k));
 }
