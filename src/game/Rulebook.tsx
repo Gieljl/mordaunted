@@ -836,7 +836,7 @@ export function Rules({ control }: { control?: ControlRule } = {}) {
       </figure>
       <ul>
         <li>
-          <b>Routed.</b> Under the Stalingrad rule a unit hit with no card left to lose does not leave the map: it is routed. Its token turns grey, rim and all, a band across it reads ROUTED, and it stays where it stands.
+          <b>Routed.</b> Under the Stalingrad rule a unit hit with no card left to lose does not leave the map: it is routed. Its token turns grey, a band across it reads ROUTED, and it stays where it stands.
         </li>
         <li>
           <b>Inactive.</b> A routed unit does not keep the enemy off an objective, even one its side controls, and routed infantry does not save its side from being pinned. It cannot be guided.
@@ -897,7 +897,7 @@ export function Rules({ control }: { control?: ControlRule } = {}) {
       {SCENARIOS.some(ownCamps) && <CompanyCamps />}
       <h3 id="rb-dread">Taking cover and Dread</h3>
       <figure className="md-fig">
-        <svg viewBox="0 0 340 116" className="md-fig-svg md-fig-token" role="img" aria-label="A token taking cover: greyed out inside its rim, with its card dots.">
+        <svg viewBox="0 0 340 116" className="md-fig-svg md-fig-token" role="img" aria-label="A token taking cover: greyed out, rim and card dots too.">
           <g transform="translate(170 60) scale(2.2)">
             <TokenArt side={0} id="riflesA" cards={2} takingCover />
           </g>

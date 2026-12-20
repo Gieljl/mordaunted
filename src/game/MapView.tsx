@@ -853,8 +853,9 @@ function townGroups(sc: Scenario): number[][] {
 const GREY_FACE = "#dcd7cd";
 const GREY_INK = "#948e84";
 const GREY_LETTER = "#b5afa5";
-/** A routed unit's rim and dots are grey too: as if turned over. A unit taking cover keeps its side's rim. */
-const ROUTED_RIM = "#a39d92";
+const GREY_RIM = "#a39d92";
+/** Darker than the rim, so a greyed-out unit's cards can still be counted. */
+const GREY_DOT = "#77726a";
 const ROUTED_BAND = "#4a4038";
 
 /** The band across a routed unit's token, inside its rim. `clip` is the id of the token's own shape. */
@@ -871,10 +872,10 @@ function RoutedBand({ clip }: { clip: string }) {
   );
 }
 
-/** A unit counter. Taking cover greys it out; routed greys it out with its rim, and puts a ROUTED band across it. */
+/** A unit counter. Taking cover greys the whole of it out, rim and dots too; routed also puts a ROUTED band across it. */
 export function TokenArt({ side, id, cards, takingCover, routed }: { side: Side; id: UnitId; cards: number; takingCover?: boolean; routed?: boolean }) {
   const grey = routed || takingCover;
-  const look = { ...SIDES[side], ...(routed ? { color: ROUTED_RIM } : {}), ...(grey ? { ink: GREY_INK } : {}) };
+  const look = grey ? { ...SIDES[side], color: GREY_RIM, ink: GREY_INK } : SIDES[side];
   const face = grey ? GREY_FACE : VELLUM;
   const squad = CARDS[id].squad;
   const clip = `md-tok-${React.useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
@@ -918,7 +919,7 @@ export function TokenArt({ side, id, cards, takingCover, routed }: { side: Side;
       </g>
       {/* One dot per card, just inside the bottom of the rim. */}
       {cardDots(side, cards).map(([cx, cy], i) => (
-        <circle key={i} cx={cx} cy={cy} r="1.35" fill={look.color} />
+        <circle key={i} cx={cx} cy={cy} r="1.35" fill={grey ? GREY_DOT : look.color} />
       ))}
       {routed && <RoutedBand clip={clip} />}
       <title>{`${look.name} ${cardDef(id, side).name}${routed ? " (routed)" : ""}${takingCover ? " (taking cover)" : ""}`}</title>
