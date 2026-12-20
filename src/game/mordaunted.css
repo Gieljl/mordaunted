@@ -3514,3 +3514,30 @@ a.md-btn {
   vertical-align: -5px;
   margin: 0 1px;
 }
+
+/* ---------- a phone on its side: the tutorial's coach beside the map, not above the hand
+   (stacked, coach and hand took the whole height and left no map at all) */
+@media (orientation: landscape) and (max-height: 520px) {
+  .md-game {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "top top" "prompt prompt" "main coach" "bottom bottom";
+  }
+  /* The footer's two parts take their own places in the game's grid. */
+  .md-bottom {
+    display: contents;
+  }
+  .md-bottom > .md-coach {
+    grid-area: coach;
+    width: min(320px, 44vw);
+    min-height: 0;
+    max-height: none;
+    border-bottom: 0;
+    border-top: 1px solid var(--ink);
+  }
+  .md-bottom > .md-hand {
+    grid-area: bottom;
+    border-top: 1px solid var(--ink);
+    background-color: var(--vellum);
+    background-image: var(--texture);
+  }
+}

@@ -33,6 +33,14 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-20d",
+    title: "The tutorial in landscape",
+    date: "20 December 2026",
+    items: [
+      { tag: "fixed", text: "With a phone on its side, the tutorial's coach and your hand left no room for the map. The coach now stands beside the map." },
+    ],
+  },
+  {
     id: "2026-12-20c",
     title: "Turning your phone",
     date: "20 December 2026",
