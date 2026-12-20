@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { HISTORY_SHOWN, NEWS_TAG_NAME, RELEASES, Release, latestReleases, markNewsSeen, newsOnOpening, unseenReleases } from "./news";
 
 const rel = (id: string): Release => ({ id, title: id, date: id, items: [] });

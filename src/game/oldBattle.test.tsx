@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // A battle saved by an older version must open on screen, not only play on in
 // the engine: before this test, a battle begun before the siege engines came
 // opened on an empty screen (the forces table looked for a unit the battle did
