@@ -38,13 +38,17 @@ jobs:
     steps:
       - name: Checkout
         if: env.CLOUDFLARE_API_TOKEN != ''
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup Node.js
         if: env.CLOUDFLARE_API_TOKEN != ''
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: '22'
+          cache: 'yarn'
+          cache-dependency-path: |
+            yarn.lock
+            server/yarn.lock
 
       - name: Install, test and deploy
         if: env.CLOUDFLARE_API_TOKEN != ''
