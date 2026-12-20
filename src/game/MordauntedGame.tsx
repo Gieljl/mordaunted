@@ -126,7 +126,7 @@ import { About } from "./About";
 import { useAudioUnlock, useBattleMusic, useEndSound, useEventSounds, useRoundCues } from "./battleSound";
 import { ControlRulePicker, storeControl, storedControl } from "./ControlRulePicker";
 
-type Mode = "ai" | "hotseat" | "online";
+export type Mode = "ai" | "hotseat" | "online";
 
 /** What starting a battle asks for; clock and side only matter online, the level only against the computer. */
 interface StartChoice {
@@ -139,7 +139,8 @@ interface StartChoice {
   control: ControlRule;
 }
 
-interface Saved {
+/** A battle on this device, as kept in localStorage (STORAGE_KEY). The next version opens it again: see CLAUDE.md. */
+export interface Saved {
   mode: Mode;
   /** Position before the first action; with `actions` it rebuilds any earlier position. */
   start: GameState;

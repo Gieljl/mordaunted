@@ -2,14 +2,17 @@
 // A battle saved by an older version must open on screen, not only play on in
 // the engine: before this test, a battle begun before the siege engines came
 // opened on an empty screen (the forces table looked for a unit the battle did
-// not have). This opens each saved battle of the fixture in the whole game,
-// as a player who comes back after an update would.
+// not have). This opens every battle an older version saved (the fixtures,
+// and with PREVIOUS_SAVES the version before this change: see
+// fixtures/sources.ts) in the whole game, as a player who comes back after an
+// update would. savedBattles.test.ts plays them on in the engine and on the server.
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 import { act } from "react";
-import battles from "./fixtures/battles-before-siege-engines.json";
 import { MordauntedGame } from "./MordauntedGame";
 import { RELEASES } from "./news";
+import { upgradeState } from "./engine/engine";
+import { PREVIOUS_NAME, SOURCES } from "./fixtures/sources";
 
 // What jsdom lacks and the game uses.
 beforeAll(() => {
@@ -24,38 +27,52 @@ beforeAll(() => {
   Element.prototype.scrollIntoView ??= () => {};
 });
 
-describe("a battle saved by an older version", () => {
-  for (const map of Object.keys(battles) as (keyof typeof battles)[]) {
-    it(`opens on screen: ${map}`, async () => {
-      localStorage.clear();
-      localStorage.setItem("mordaunted:v1", JSON.stringify(battles[map]));
-      localStorage.setItem("mordaunted:tutorial-done", "1");
-      localStorage.setItem("mordaunted:news-seen", RELEASES[0].id);
-      const errors: unknown[] = [];
-      const onError = (e: ErrorEvent) => errors.push(e.error ?? e.message);
-      window.addEventListener("error", onError);
-      const spy = vi.spyOn(console, "error").mockImplementation((...args) => errors.push(args[0]));
-      const root = document.createElement("div");
-      document.body.appendChild(root);
-      const app = createRoot(root);
-      try {
-        await act(async () => app.render(<MordauntedGame onExit={() => {}} />));
-        // The start screen offers the battle in progress: continue it.
-        const resume = [...root.querySelectorAll("button")].find((b) => /Continue|Resume/.test(b.textContent ?? ""));
-        expect(resume).toBeDefined();
-        await act(async () => resume!.click());
-        await act(async () => new Promise((r) => setTimeout(r, 50)));
-        expect(errors).toEqual([]);
-        // The battle screen, with its map and the forces of both sides.
-        expect(root.querySelector(".md-forces")).not.toBeNull();
-        expect(root.querySelectorAll(".md-forces section")).toHaveLength(2);
-        expect(root.querySelector(".md-round")?.textContent).toContain("3");
-      } finally {
-        await act(async () => app.unmount());
-        root.remove();
-        spy.mockRestore();
-        window.removeEventListener("error", onError);
-      }
-    });
-  }
-});
+for (const source of SOURCES)
+  describe(`a battle saved by ${source.name === PREVIOUS_NAME ? PREVIOUS_NAME : `an older version, ${source.name}`} (${source.from})`, () => {
+    for (const [name, saved] of source.battles) {
+      const over = saved.game.phase === "over";
+      it(over ? `${name}: the start screen opens` : `opens on screen: ${name}`, async () => {
+        localStorage.clear();
+        localStorage.setItem("mordaunted:v1", JSON.stringify(saved));
+        localStorage.setItem("mordaunted:tutorial-done", "1");
+        localStorage.setItem("mordaunted:news-seen", RELEASES[0].id);
+        const errors: unknown[] = [];
+        const onError = (e: ErrorEvent) => errors.push(e.error ?? e.message);
+        window.addEventListener("error", onError);
+        const spy = vi.spyOn(console, "error").mockImplementation((...args) => errors.push(args[0]));
+        const root = document.createElement("div");
+        document.body.appendChild(root);
+        const app = createRoot(root);
+        try {
+          await act(async () => app.render(<MordauntedGame onExit={() => {}} />));
+          // The start screen offers the battle in progress (not one that is over): continue it.
+          const resume = [...root.querySelectorAll("button")].find((b) => /Continue/.test(b.textContent ?? ""));
+          if (over) {
+            expect(resume).toBeUndefined();
+            expect(errors).toEqual([]);
+            return;
+          }
+          expect(resume).toBeDefined();
+          await act(async () => resume!.click());
+          await act(async () => new Promise((r) => setTimeout(r, 50)));
+          expect(errors).toEqual([]);
+          // The battle screen, with its map and the forces of both sides.
+          expect(root.querySelector(".md-map, svg")).not.toBeNull();
+          expect(root.querySelector(".md-forces")).not.toBeNull();
+          expect(root.querySelectorAll(".md-forces section")).toHaveLength(2);
+          expect(root.querySelector(".md-round")?.textContent).toContain(String(saved.game.round));
+          // What the game keeps (and saves again) is the battle brought up to this version, the computer's
+          // order included when it was its turn to bid.
+          const kept = JSON.parse(localStorage.getItem("mordaunted:v1")!) as typeof saved;
+          expect(upgradeState(kept.game)).toBe(kept.game);
+          expect(upgradeState(kept.start)).toBe(kept.start);
+          expect(kept.actions.slice(0, saved.actions.length)).toEqual(saved.actions);
+        } finally {
+          await act(async () => app.unmount());
+          root.remove();
+          spy.mockRestore();
+          window.removeEventListener("error", onError);
+        }
+      });
+    }
+  });

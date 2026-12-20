@@ -24,12 +24,19 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # The version before this change too (HEAD^1): it saves the battles in progress that this one must open.
+          fetch-depth: 2
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: 'yarn'
+          # Both lockfiles: the server's packages are cached too.
+          cache-dependency-path: |
+            yarn.lock
+            server/yarn.lock
 
       - name: Install dependencies
         run: yarn install --frozen-lockfile
@@ -45,6 +52,13 @@ jobs:
         env:
           CI: true
 
+      # CLAUDE.md: battles in progress must survive every update. The version before this change
+      # plays battles on the device and on the server; this one opens them and plays on.
+      - name: Battles in progress open in this version
+        run: yarn test:saves --ref HEAD^1
+        env:
+          CI: true
+
   build:
     name: Build
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
@@ -52,6 +66,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -64,6 +80,12 @@ jobs:
 
       - name: Run tests
         run: yarn test --run
+        env:
+          CI: true
+
+      # Not deployed when battles that players have in progress would not open in it.
+      - name: Battles in progress open in this version
+        run: yarn test:saves --ref HEAD^1
         env:
           CI: true
 
