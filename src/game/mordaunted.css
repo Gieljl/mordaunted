@@ -1496,6 +1496,17 @@
   overscroll-behavior: contain;
   touch-action: pan-y;
 }
+/* A dialog's buttons, kept at its foot while its body scrolls (the body's padding is 16px). */
+.md-modal-foot {
+  position: sticky;
+  bottom: -16px;
+  z-index: 1;
+  margin: 12px -16px -16px;
+  padding: 10px 16px 12px;
+  border-top: 1px solid var(--ink);
+  background-color: var(--vellum);
+  background-image: var(--texture);
+}
 .md-modal-body > p + p {
   margin-top: 8px;
 }
@@ -1695,8 +1706,15 @@
   line-height: 1.45;
   font-size: 14.5px;
 }
-.md-coach .md-row {
-  margin-top: 0;
+/* Next (or what to do to go on) stays at the foot of the coach while a long step scrolls above it: on a short phone
+   it would otherwise sit below the hand, out of reach. The margins undo the coach's padding. */
+.md-coach > .md-row {
+  position: sticky;
+  bottom: -10px;
+  margin: 0 -14px -10px;
+  padding: 4px 14px 10px;
+  background-color: var(--paper);
+  background-image: var(--texture);
 }
 .md-coach em {
   margin-right: auto;
@@ -1706,6 +1724,11 @@
   .md-coach {
     padding: 6px 12px;
     max-height: 38vh;
+  }
+  .md-coach > .md-row {
+    bottom: -6px;
+    margin: 0 -12px -6px;
+    padding: 4px 12px 6px;
   }
   .md-coach header {
     font-size: 12px;

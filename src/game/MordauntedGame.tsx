@@ -638,7 +638,8 @@ function ReinforceDialog({
           );
         })}
       </div>
-      <div className="md-row">
+      {/* Kept in view at the foot of the dialog: on a short phone the list runs below the screen. */}
+      <div className="md-row md-modal-foot">
         <button className="md-btn" onClick={onClose}>
           Back
         </button>

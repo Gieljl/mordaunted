@@ -33,6 +33,18 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-20b",
+    title: "The tutorial on small phones",
+    date: "20 December 2026",
+    items: [
+      {
+        tag: "fixed",
+        text: "On a small phone, such as an iPhone 13 mini, the tutorial's Next button could slip below your hand on a long step, and you could not go on. It now stays at the foot of the coach while the text scrolls above it.",
+      },
+      { tag: "fixed", text: "When you reinforce, the Add and Back buttons stay in view on a short screen, below the list of cards." },
+    ],
+  },
+  {
     id: "2026-12-20",
     title: "Control by the Undaunted rules",
     date: "20 December 2026",
