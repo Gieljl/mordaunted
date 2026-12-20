@@ -5,7 +5,7 @@
 
 import * as React from "react";
 import { sideInk } from "./theme";
-import { SIDES, Side, getScenario, missionText } from "./engine/data";
+import { CONTROL_RULES, ControlRule, DEFAULT_CONTROL, SIDES, Side, getScenario, missionText } from "./engine/data";
 import { ChatIcon, ClockIcon, MordauntedLogo } from "./Glyph";
 import { OnOff } from "./Settings";
 import {
@@ -367,7 +367,7 @@ export function JoinScreen({
   onAccept,
   onCancel,
 }: {
-  preview: { scenarioId: string; clock: Clock; side: Side; host: string | null; rejoin?: boolean } | null;
+  preview: { scenarioId: string; clock: Clock; side: Side; host: string | null; rejoin?: boolean; control?: ControlRule } | null;
   /** The invite link itself, to copy it into the installed app. */
   link: string | null;
   error: string | null;
@@ -401,6 +401,9 @@ export function JoinScreen({
             <NameField name={name} setName={setName} once />
             <p className="md-muted md-note">
               {CLOCKS[preview.clock].name}: {CLOCKS[preview.clock].text} {missionText(sc)}
+            </p>
+            <p className="md-muted md-note">
+              <b>Control rule: {CONTROL_RULES[preview.control ?? DEFAULT_CONTROL].name}.</b> {CONTROL_RULES[preview.control ?? DEFAULT_CONTROL].text}
             </p>
             <button className="md-btn md-primary md-block" disabled={busy} onClick={onAccept}>
               {busy ? "Joining…" : preview.rejoin ? "Take my seat back" : "Accept and play"}

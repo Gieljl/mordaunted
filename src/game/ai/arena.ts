@@ -4,7 +4,7 @@
 // long a battle would take a person. It is a yardstick for every change to
 // the computer; run it with `ARENA=… npx vitest run src/game/ai/arena.test.ts`.
 
-import { Side, kindOf, UnitId } from "../engine/data";
+import { ControlRule, Side, kindOf, UnitId } from "../engine/data";
 import { Action, GameState, applyAction, newGame } from "../engine/engine";
 import { aiAction as classicAction } from "../engine/ai";
 import { AiConfig, LEVELS, Level, STANDARD, computerAction } from "./index";
@@ -103,7 +103,7 @@ export function cardsOwned(s: GameState, side: Side, type?: string): number {
 }
 
 export function playGame(map: string, seed: number, players: [Player, Player], maxRounds = Number(process.env.ARENA_MAX_ROUNDS ?? 60)): GameResult {
-  let s = newGame(map, seed);
+  let s = newGame(map, seed, { control: process.env.ARENA_CONTROL as ControlRule | undefined });
   const rng = makeRng(seed ^ 0x5bd1e995);
   const res: GameResult = {
     winner: 0,

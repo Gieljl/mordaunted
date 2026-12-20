@@ -33,15 +33,21 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
-    id: "2026-12-19e",
-    title: "Objectives you hold",
-    date: "19 December 2026",
+    id: "2026-12-20",
+    title: "Control by the Undaunted rules",
+    date: "20 December 2026",
     items: [
       {
         tag: "changed",
-        text: "An objective you control cannot be captured while one of your units with cards stands on it: the enemy must drive that unit off first. A unit with no cards left does not hold it. An objective nobody controls can still be captured with enemies on it. This is how control works in Undaunted since North Africa and Reinforcements.",
+        text: "Your infantry can no longer capture an objective while an enemy unit stands on it, whoever controls it: drive every enemy unit off first. This is the control rule of Undaunted: Normandy, now the default.",
       },
-      { tag: "fixed", text: "The tutorial no longer says the Shadow can take Bree back while your units stand there." },
+      {
+        tag: "new",
+        text: "Choose the control rule when you start a battle: Normandy, or North Africa & Stalingrad, where only an objective the enemy controls is closed to you while one of its units stands there. Against the computer and in pass and play you can change it during the battle, in Settings.",
+      },
+      { tag: "new", text: "An online battle is played by the rule its host chose, and the invite shows it." },
+      { tag: "new", text: "The rulebook explains both rules, and which one the battle on screen is played by." },
+      { tag: "fixed", text: "The tutorial no longer lets you capture Bree with an enemy unit on it: you take the town's other hex instead, by the Normandy rule." },
     ],
   },
   {

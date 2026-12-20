@@ -4,8 +4,8 @@
 // keeping them free of Cloudflare APIs lets the rules of online play (invites,
 // clocks, hidden information) be tested with vitest like the engine itself.
 
-import { SCENARIOS, SIDES, Side, other } from "../../src/game/engine/data";
-import { Action, GameState, applyAction, concede, mustAct, newGame, upgradeState, viewFor } from "../../src/game/engine/engine";
+import { CONTROL_RULES, ControlRule, DEFAULT_CONTROL, SCENARIOS, SIDES, Side, other } from "../../src/game/engine/data";
+import { Action, GameState, applyAction, concede, controlRule, mustAct, newGame, upgradeState, viewFor } from "../../src/game/engine/engine";
 
 export type Clock = "realtime" | "async";
 
@@ -148,12 +148,15 @@ export interface CreateOptions {
   invite: string;
   seed: number;
   now: number;
+  /** The control rule, chosen by the host for the whole battle (missing: the default, from an app before the choice). */
+  control?: ControlRule;
 }
 
 export function createMatch(o: CreateOptions): Match {
   if (!SCENARIOS.some((s) => s.id === o.scenarioId)) throw new MatchError("Unknown battlefield.");
   if (!(o.clock in CLOCK_MS)) throw new MatchError("Unknown clock.");
   if (o.hostSide !== 0 && o.hostSide !== 1) throw new MatchError("Unknown side.");
+  if (o.control !== undefined && o.control !== null && !(o.control in CONTROL_RULES)) throw new MatchError("Unknown control rule.");
   const tokens: [string | null, string | null] = [null, null];
   tokens[o.hostSide] = o.hostToken;
   return {
@@ -166,7 +169,7 @@ export function createMatch(o: CreateOptions): Match {
     hostSide: o.hostSide,
     names: o.hostSide === 0 ? [cleanName(o.hostName), null] : [null, cleanName(o.hostName)],
     startedAt: null,
-    state: newGame(o.scenarioId, o.seed),
+    state: newGame(o.scenarioId, o.seed, { control: o.control ?? DEFAULT_CONTROL }),
     actions: [],
     deadlines: [null, null],
     turnKeys: [null, null],
@@ -207,8 +210,9 @@ export function sideOf(m: Match, token: string | null | undefined): Side {
 export function invitePreview(m: Match, invite: string) {
   if (!m.invite || m.invite !== invite) throw new MatchError("This invite has already been used or is not valid.", 410);
   const back = m.reopened ?? null;
-  if (back !== null) return { id: m.id, scenarioId: m.scenarioId, clock: m.clock, side: back, host: namesOf(m)[other(back)], rejoin: true };
-  return { id: m.id, scenarioId: m.scenarioId, clock: m.clock, side: guestSide(m), host: namesOf(m)[m.hostSide] };
+  const control = controlRule(m.state);
+  if (back !== null) return { id: m.id, scenarioId: m.scenarioId, clock: m.clock, control, side: back, host: namesOf(m)[other(back)], rejoin: true };
+  return { id: m.id, scenarioId: m.scenarioId, clock: m.clock, control, side: guestSide(m), host: namesOf(m)[m.hostSide] };
 }
 
 /**
@@ -363,7 +367,8 @@ export function warningNotice(m: Match, side: Side): { title: string; body: stri
 export function historyOf(m: Match, side: Side): GameState[] | null {
   if (m.seed === undefined) return null;
   const steps: GameState[] = [];
-  let s = newGame(m.scenarioId, m.seed);
+  // An online battle keeps the rule it was created with, so it is the rule of every earlier position too.
+  let s = newGame(m.scenarioId, m.seed, { control: controlRule(m.state) });
   for (const action of m.actions) {
     try {
       s = applyAction(s, action);

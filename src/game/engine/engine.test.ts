@@ -1,6 +1,6 @@
-import { ARMOR_BY_KIND, CARDS, CARD_TYPES, SCENARIOS, Side, TERRAIN, cardDef, coverOf, distance, getScenario, mirrorHex, neighbors, startVp } from "./data";
+import { ARMOR_BY_KIND, CARDS, CARD_TYPES, ControlRule, DEFAULT_CONTROL, SCENARIOS, Side, TERRAIN, cardDef, coverOf, distance, getScenario, mirrorHex, neighbors, startVp } from "./data";
 import { aiAction } from "./ai";
-import { GameState, applyAction, attackOdds, cardOptions, isHit, isPinned, newGame, newPaths, reachable, reinforceable, routeOf, spawnHex, strength, unitOf, viewFor, waypoints } from "./engine";
+import { GameState, applyAction, attackOdds, cardOptions, isHit, isPinned, newGame, newPaths, reachable, reinforceable, routeOf, spawnHex, strength, unitOf, viewFor, waypoints, withControlRule } from "./engine";
 
 const play = (state: GameState, maxSteps = 5000) => {
   let steps = 0;
@@ -502,12 +502,12 @@ describe("mordaunted engine", () => {
     expect(s.players[1].vp).toBe(2);
   });
 
-  it("an objective its side controls cannot be captured while one of its units with cards stands on it", () => {
+  describe("control rules", () => {
     const sc = getScenario("crossroads");
     const obj = Number(Object.keys(sc.objectives).find((h) => sc.objectives[Number(h)] === 2));
-    // Both infantry A on the objective; side 1 is to capture.
-    const at = (owner: 0 | null) => {
-      const s = newGame("crossroads", 23);
+    /** Both infantry A on the objective, held by `owner` (or nobody); side 1 is to capture. */
+    const at = (control: ControlRule, owner: 0 | null) => {
+      const s = newGame("crossroads", 23, { control });
       unitOf(s, 0, "riflesA").hex = obj;
       unitOf(s, 1, "riflesA").hex = obj;
       if (owner !== null) s.flags[obj] = owner;
@@ -517,36 +517,71 @@ describe("mordaunted engine", () => {
       return s;
     };
     const capture = (s: GameState) => cardOptions(s, 1, s.players[1].hand[0]).find((o) => o.act === "capture")!;
+    const take = (s: GameState) => applyAction(s, { t: "play", side: 1, cardId: 7601, act: "capture" });
 
-    // Nobody controls it: it can be captured with an enemy on it.
-    expect(capture(at(null)).enabled).toBe(true);
-    expect(applyAction(at(null), { t: "play", side: 1, cardId: 7601, act: "capture" }).flags[obj]).toBe(1);
+    it("a new battle is played by the Normandy rule unless it says otherwise", () => {
+      expect(DEFAULT_CONTROL).toBe("normandy");
+      expect(newGame("crossroads", 1).control).toBe("normandy");
+      expect(newGame("crossroads", 1, { control: "northafrica" }).control).toBe("northafrica");
+      expect(newGame("crossroads", 1, { control: "nonsense" as ControlRule }).control).toBe("normandy");
+    });
 
-    // The enemy controls it and stands on it: no capture, whatever the order says.
-    const blocked = at(0);
-    expect(capture(blocked)).toMatchObject({ enabled: false, reason: expect.stringMatching(/drive it off/) });
-    expect(() => applyAction(blocked, { t: "play", side: 1, cardId: 7601, act: "capture" })).toThrow();
-    // A unit taking cover holds it too.
-    unitOf(blocked, 0, "riflesA").takingCover = true;
-    expect(capture(blocked).enabled).toBe(false);
+    it("Normandy: no capture while an enemy unit stands on the objective, whoever controls it", () => {
+      for (const owner of [null, 0] as const) {
+        const s = at("normandy", owner);
+        expect(capture(s)).toMatchObject({ enabled: false, reason: expect.stringMatching(/enemy unit stands on this objective/) });
+        expect(() => take(s)).toThrow();
+      }
+      // Any unit holds it: scouts, a unit taking cover, a unit with no cards left.
+      const scouts = at("normandy", null);
+      unitOf(scouts, 0, "riflesA").hex = sc.starts.riflesA;
+      unitOf(scouts, 0, "pathA").hex = obj;
+      expect(capture(scouts).enabled).toBe(false);
+      const spent = at("normandy", 0);
+      unitOf(spent, 0, "riflesA").takingCover = true;
+      for (const pile of [spent.players[0].hand, spent.players[0].deck, spent.players[0].discard]) pile.splice(0, pile.length, ...pile.filter((c) => c.type !== "riflesA"));
+      expect(strength(spent, 0, "riflesA")).toBe(0);
+      expect(capture(spent).enabled).toBe(false);
+      // Driven off: the objective can be taken, from its holder too.
+      const left = at("normandy", 0);
+      unitOf(left, 0, "riflesA").hex = sc.starts.riflesA;
+      expect(take(left).flags[obj]).toBe(1);
+    });
 
-    // Any of its units holds it, not only infantry.
-    const scouts = at(0);
-    unitOf(scouts, 0, "riflesA").hex = sc.starts.riflesA;
-    unitOf(scouts, 0, "pathA").hex = obj;
-    expect(capture(scouts).enabled).toBe(false);
+    it("North Africa and Stalingrad: only an objective the enemy controls is kept by its units", () => {
+      // Nobody controls it: it can be taken with an enemy on it.
+      expect(capture(at("northafrica", null)).enabled).toBe(true);
+      expect(take(at("northafrica", null)).flags[obj]).toBe(1);
+      // The enemy controls it and stands on it: no capture.
+      const held = at("northafrica", 0);
+      expect(capture(held)).toMatchObject({ enabled: false, reason: expect.stringMatching(/enemy controls this objective/) });
+      expect(() => take(held)).toThrow();
+      // Any of its units keeps it, with no cards left too: Mordaunted has no routed units.
+      const spent = at("northafrica", 0);
+      for (const pile of [spent.players[0].hand, spent.players[0].deck, spent.players[0].discard]) pile.splice(0, pile.length, ...pile.filter((c) => c.type !== "riflesA"));
+      expect(capture(spent).enabled).toBe(false);
+      // Driven off: it can be taken.
+      const left = at("northafrica", 0);
+      unitOf(left, 0, "riflesA").hex = sc.starts.riflesA;
+      expect(take(left).flags[obj]).toBe(1);
+    });
 
-    // A unit with no cards left (no dots on its token) does not hold it.
-    const spent = at(0);
-    for (const p of [spent.players[0]]) for (const pile of [p.hand, p.deck, p.discard, p.played]) pile.splice(0, pile.length, ...pile.filter((c) => c.type !== "riflesA"));
-    expect(strength(spent, 0, "riflesA")).toBe(0);
-    expect(capture(spent).enabled).toBe(true);
-    expect(applyAction(spent, { t: "play", side: 1, cardId: 7601, act: "capture" }).flags[obj]).toBe(1);
-
-    // Once its units have left, the objective can be taken.
-    const left = at(0);
-    unitOf(left, 0, "riflesA").hex = sc.starts.riflesA;
-    expect(capture(left).enabled).toBe(true);
+    it("the rule can change during a battle: it decides from the next order on and is logged", () => {
+      const s = at("normandy", null);
+      expect(capture(s).enabled).toBe(false);
+      const t = withControlRule(s, "northafrica");
+      expect(t).not.toBe(s);
+      expect(s.control).toBe("normandy");
+      expect(t.control).toBe("northafrica");
+      expect(t.log.at(-1)?.text).toMatch(/North Africa & Stalingrad rule decides control/);
+      expect(t.events).toEqual([]);
+      expect(capture(t).enabled).toBe(true);
+      // The same rule again, or one that does not exist, changes nothing.
+      expect(withControlRule(t, "northafrica")).toBe(t);
+      expect(withControlRule(t, "nonsense" as ControlRule)).toBe(t);
+      // It survives a player's view.
+      expect(viewFor(t, 0).control).toBe("northafrica");
+    });
   });
 
   it("units move onto and through hexes with enemies, with no limit per hex", () => {

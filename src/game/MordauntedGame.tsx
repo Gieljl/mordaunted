@@ -37,6 +37,7 @@ import {
   getScenario,
   kindOf,
   other,
+  ControlRule,
 } from "./engine/data";
 import {
   Action,
@@ -51,6 +52,8 @@ import {
   attackOdds,
   blastTargets,
   cardOptions,
+  controlRule,
+  withControlRule,
   isHit,
   isPinned,
   newGame,
@@ -120,6 +123,7 @@ import { Rules } from "./Rulebook";
 import { NEWS_TAG_NAME, Release, latestReleases, markNewsSeen, newsOnOpening } from "./news";
 import { About } from "./About";
 import { useAudioUnlock, useBattleMusic, useEndSound, useEventSounds, useRoundCues } from "./battleSound";
+import { ControlRulePicker, storeControl, storedControl } from "./ControlRulePicker";
 
 type Mode = "ai" | "hotseat" | "online";
 
@@ -130,6 +134,8 @@ interface StartChoice {
   clock: Clock;
   side: Side | "random";
   level: Level;
+  /** The control rule the battle is played by. */
+  control: ControlRule;
 }
 
 interface Saved {
@@ -145,6 +151,8 @@ interface Saved {
   times?: number[];
   /** The computer opponent that played. */
   ai?: string;
+  /** Changes of control rule during the battle: the rule from the action with index `at` on (for analysis). */
+  rules?: { at: number; control: ControlRule }[];
 }
 
 const commit = (prev: Saved, action: Action): Saved => ({
@@ -726,6 +734,7 @@ function Setup({
   const [level, setLevel] = React.useState<Level>(storedLevel);
   const [clock, setClock] = React.useState<Clock>("realtime");
   const [side, setSide] = React.useState<Side | "random">("random");
+  const [control, setControl] = React.useState<ControlRule>(storedControl);
   const newGameRef = React.useRef<HTMLElement>(null);
   const [feedback, setFeedback] = React.useState(false);
   // "New online battle" from inside a battle: show the new game area right away.
@@ -879,7 +888,9 @@ function Setup({
                   </>
                 )}
                 <BattlefieldPicker scenario={scenario} setScenario={setScenario} />
-                <button className="md-btn md-primary md-block" onClick={() => onStart({ scenario, mode: opponent, clock, side, level })}>
+                <h3>Control rule</h3>
+                <ControlRulePicker value={control} set={setControl} note="You can change it during the battle, in Settings." />
+                <button className="md-btn md-primary md-block" onClick={() => onStart({ scenario, mode: opponent, clock, side, level, control })}>
                   Start skirmish
                 </button>
                 {current && <p className="md-muted md-note">This replaces your {current.tutorial ? "tutorial" : "skirmish"} in progress.</p>}
@@ -892,8 +903,10 @@ function Setup({
                 <h3>Create an invite</h3>
                 <OnlineOptions clock={clock} setClock={setClock} side={side} setSide={setSide} name={name} setName={setName} />
                 <BattlefieldPicker scenario={scenario} setScenario={setScenario} />
+                <h3>Control rule</h3>
+                <ControlRulePicker value={control} set={setControl} note="It holds for the whole battle: your opponent sees it in the invite." />
                 {error && <p className="md-error">{error}</p>}
-                <button className="md-btn md-primary md-block" disabled={busy} onClick={() => onStart({ scenario, mode: "online", clock, side, level })}>
+                <button className="md-btn md-primary md-block" disabled={busy} onClick={() => onStart({ scenario, mode: "online", clock, side, level, control })}>
                   {busy ? "Creating…" : "Create invite"}
                 </button>
               </>
@@ -1229,7 +1242,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     setNetBusy(true);
     setNetError(null);
     try {
-      const res = await api.create(choice.scenario, choice.clock, choice.side, name);
+      const res = await api.create(choice.scenario, choice.clock, choice.side, name, choice.control);
+      storeControl(choice.control);
       const entry: OnlineEntry = { id: res.id, token: res.token, side: res.side, scenarioId: choice.scenario, clock: choice.clock, invite: res.invite, createdAt: Date.now(), status: "waiting" };
       saveGame(entry);
       setOnlineList(sortGames(listGames()));
@@ -1464,7 +1478,10 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     if (net) return netHistory?.id === net.entry.id ? netHistory.steps : [];
     const steps: GameState[] = [];
     let s = session.start;
-    for (const action of session.actions) {
+    const rules = !net && Array.isArray(saved?.rules) ? saved.rules : [];
+    for (const [i, action] of session.actions.entries()) {
+      // A change of control rule during the battle applies from the action it came before.
+      for (const r of rules) if (r.at === i) s = withControlRule(s, r.control);
       try {
         s = applyAction(s, action);
       } catch {
@@ -1515,12 +1532,41 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     }
   }, [saved, inSetup, net, cues.dealDelay]);
 
+  // The control rule of the battle on screen. Offline it can change at any time; online the host chose it for the
+  // whole battle, and the tutorial follows the Normandy rule it was written for.
+  const liveRule = game && !inSetup ? controlRule(game) : null;
+  const ruleFixed = !!net || tutorialBattle || game?.phase === "over";
+  const changeRule = (rule: ControlRule) =>
+    setSaved((prev) =>
+      prev && !prev.tutorial && prev.game.phase !== "over" && controlRule(prev.game) !== rule
+        ? { ...prev, game: withControlRule(prev.game, rule), rules: [...(prev.rules ?? []), { at: prev.actions.length, control: rule }] }
+        : prev,
+    );
+  const rulesSetting = liveRule && (
+    <section>
+      <h3>Control rule</h3>
+      <ControlRulePicker
+        value={liveRule}
+        set={ruleFixed ? undefined : changeRule}
+        note={
+          net
+            ? "Chosen when the battle was created: it holds for both players to the end."
+            : tutorialBattle
+              ? "The tutorial is played by the Normandy rule."
+              : game?.phase === "over"
+                ? "The battle is over."
+                : "A change holds from the next order on, for both sides, and shows in the log."
+        }
+      />
+    </section>
+  );
+
   /** The rulebook and the settings, on the start screen as in a battle. */
   const sharedDialogs = (
     <>
       {dialog === "rules" && (
         <Modal title="Rulebook" onClose={() => setDialog(null)} wide>
-          <Rules />
+          <Rules control={liveRule ?? undefined} />
         </Modal>
       )}
       {dialog === "settings" && (
@@ -1529,6 +1575,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             view={view}
             setView={setView}
             held={viewHeld}
+            rules={rulesSetting || undefined}
             onGuide={() => setDialog("guide")}
             onNews={() => {
               setNews(latestReleases());
@@ -1715,13 +1762,14 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           onAbout={() => setDialog("about")}
           tutorialDone={tutorialDone}
           onTutorial={offerTutorial}
-          onStart={({ scenario, mode: m, clock, side, level }) => {
+          onStart={({ scenario, mode: m, clock, side, level, control }) => {
             if (m === "online") {
-              void createOnline({ scenario, mode: m, clock, side, level });
+              void createOnline({ scenario, mode: m, clock, side, level, control });
               return;
             }
             setNet(null);
-            const start = newGame(scenario, (Math.random() * 2 ** 31) | 0);
+            storeControl(control);
+            const start = newGame(scenario, (Math.random() * 2 ** 31) | 0, { control });
             if (m === "ai") {
               try {
                 localStorage.setItem(LEVEL_KEY, level);

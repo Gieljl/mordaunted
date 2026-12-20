@@ -131,7 +131,7 @@ const squadUnit = (kind: Exclude<UnitKind, "marksman" | "mortar">, squad: Squad)
         actions: [
           { id: "move", name: "Advance", n: 1, text: "Move 1 hex along your paths." },
           { id: "shoot", name: "Attack", dice: 1, text: "Attack any enemy unit with 1 d10." },
-          { id: "capture", name: "Capture", text: "Raise your banner on the objective this company stands on. Not on one the enemy controls while a unit of theirs with cards stands there." },
+          { id: "capture", name: "Capture", text: "Raise your banner on the objective this company stands on, if no enemy unit keeps you off it (see Control in the rulebook)." },
         ],
       };
     case "pathfinder":
@@ -537,6 +537,34 @@ const TERRAIN_CHARS: Record<string, Terrain> = {
   s: "summit",
   k: "fort",
 };
+
+/**
+ * Which Undaunted rule decides when infantry may capture an objective with enemy units on it.
+ * "normandy": the original rule of Undaunted: Normandy: never while an enemy unit stands on it.
+ * "northafrica": the rule of North Africa, also in Reinforcements, Stalingrad and Callisto: only not while the enemy
+ * controls it and has a unit there. Stalingrad's routed units do not hold a tile, but Mordaunted has none: a hit on a
+ * unit with no card left takes it off the board, as in Normandy. So any enemy unit counts, under both rules.
+ */
+export type ControlRule = "normandy" | "northafrica";
+
+export const DEFAULT_CONTROL: ControlRule = "normandy";
+
+export const CONTROL_RULES: Record<ControlRule, { name: string; games: string; text: string; short: string }> = {
+  normandy: {
+    name: "Normandy",
+    games: "Undaunted: Normandy",
+    text: "Your infantry cannot capture an objective while an enemy unit stands on it, whoever controls it: drive every enemy unit off first.",
+    short: "No capture while an enemy unit stands on the objective.",
+  },
+  northafrica: {
+    name: "North Africa & Stalingrad",
+    games: "Undaunted: North Africa, Reinforcements, Stalingrad and 2200: Callisto",
+    text: "Your infantry can capture an objective with enemy units on it, unless the enemy controls it: an objective the enemy controls cannot be captured while one of its units stands there.",
+    short: "No capture of an enemy objective while an enemy unit stands on it.",
+  },
+};
+
+export const CONTROL_ORDER: ControlRule[] = ["normandy", "northafrica"];
 
 /** How far a battlefield is along: played and balanced, or new and still being tested. */
 export type MapStatus = "tested" | "beta";

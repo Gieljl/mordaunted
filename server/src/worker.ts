@@ -8,7 +8,8 @@
 //   GET  /vapid                      { publicKey } for push subscriptions
 //   POST /feedback                   { kind, message, context } → { number, url }: a GitHub issue
 //                                    (503 when no token is set: the app then opens GitHub's own form)
-//   POST /games                      { scenarioId, clock, side, name } → { id, token, side, invite, view }
+//   POST /games                      { scenarioId, clock, side, name, control } → { id, token, side, invite, view }
+//                                    (control: the control rule for the whole battle, "normandy" when left out)
 //   POST /games/status               { games: [{ id, token }] } → { games: [summary | { id, error }] }
 //                                    the state of all of a player's battles in one request
 //   GET  /games/:id/invite/:key      what the invite is for (and who sent it), before accepting it
@@ -31,7 +32,7 @@
 //                                    (404 while no STATS_TOKEN of at least 32 characters is set)
 
 import { DurableObject } from "cloudflare:workers";
-import type { Side } from "../../src/game/engine/data";
+import type { ControlRule, Side } from "../../src/game/engine/data";
 import {
   Clock,
   Match,
@@ -385,7 +386,7 @@ export class GameRoom extends DurableObject<Env> {
       // New match.
       if (parts[0] === "create" && req.method === "POST") {
         if (await this.ctx.storage.get("match")) throw new MatchError("Please try again.", 409);
-        const o = await body<{ scenarioId: string; clock: Clock; side: Side | "random"; name?: string }>(req);
+        const o = await body<{ scenarioId: string; clock: Clock; side: Side | "random"; name?: string; control?: ControlRule }>(req);
         const hostSide: Side = o.side === 0 || o.side === 1 ? o.side : Math.random() < 0.5 ? 0 : 1;
         const token = randomId(24);
         const invite = randomId(12);
@@ -399,6 +400,7 @@ export class GameRoom extends DurableObject<Env> {
           invite,
           seed: crypto.getRandomValues(new Uint32Array(1))[0] | 0,
           now,
+          control: o.control,
         });
         await this.save(m);
         this.track(m, { country: req.headers.get(COUNTRY_HEADER) });

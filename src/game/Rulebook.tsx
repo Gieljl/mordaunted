@@ -9,6 +9,10 @@ import * as React from "react";
 import { sideInk } from "./theme";
 import {
   ARMOR_BY_KIND,
+  CONTROL_ORDER,
+  CONTROL_RULES,
+  ControlRule,
+  DEFAULT_CONTROL,
   ActionId,
   CARDS,
   CARD_TYPES,
@@ -752,7 +756,8 @@ const CHAPTERS: [string, string][] = [
   ["rb-maps", "Appendix: Battlefields"],
 ];
 
-export function Rules() {
+/** The rulebook; `control` is the control rule of the battle on screen, marked in the chapter on control. */
+export function Rules({ control }: { control?: ControlRule } = {}) {
   return (
     <div className="md-rules">
       <section className="md-brief" aria-labelledby="rb-brief">
@@ -765,7 +770,7 @@ export function Rules() {
             <b>Orders.</b> Play your other cards one at a time: march, attack, open paths with your scouts, call up the reserves.
           </li>
           <li>
-            <b>Win.</b> Capture objectives with your infantry, the enemy's banners too. Control the battlefield's goal in victory points and you win at once; an enemy with no infantry left on the board is pinned and loses at once.
+            <b>Win.</b> Capture objectives with your infantry, the enemy's banners too, where no enemy unit keeps you off them. Control the battlefield's goal in victory points and you win at once; an enemy with no infantry left on the board is pinned and loses at once.
           </li>
         </ol>
       </section>
@@ -802,7 +807,24 @@ export function Rules() {
         Tokens are parchment counters with a rim in their side's colour: round for the {SIDES[0].name}, a square with cut corners for the {SIDES[1].name}. The emblem sits on the top half; below it the letter on the coloured disc shows the company and the shield its armour. Companies: {SQUADS.map((q) => `${q} ${SQUAD_COLOR_NAMES[q]}`).join(", ")}.
       </p>
       <h3 id="rb-control">Control</h3>
-      <p>Capturing an objective raises your banner on it: its pennant takes your colour, you control it and its value counts as your victory points. It stays yours when your units leave. The enemy takes control by capturing the hex with its own infantry: the pennant changes colour and you lose those points. But while one of your units that still has cards (a dot on its token) stands on an objective you control, the enemy cannot capture it: it must drive that unit off first. A unit with no cards left does not hold it. An objective nobody controls can be captured even with enemy units on it. Units may move onto and through hexes with enemy units.</p>
+      <p>Capturing an objective raises your banner on it: its pennant takes your colour, you control it and its value counts as your victory points. It stays yours when your units leave. The enemy takes control by capturing the hex with its own infantry: the pennant changes colour and you lose those points. Units may move onto and through hexes with enemy units, but enemy units can keep your infantry from capturing. When, depends on the control rule, chosen when a battle starts:</p>
+      <ul>
+        {CONTROL_ORDER.map((r) => (
+          <li key={r}>
+            <b>
+              {CONTROL_RULES[r].name}
+              {r === DEFAULT_CONTROL ? " (the default)" : ""}.
+            </b>{" "}
+            {CONTROL_RULES[r].text} As in {CONTROL_RULES[r].games}.{control === r ? <i> This battle is played by this rule.</i> : null}
+          </li>
+        ))}
+      </ul>
+      <p>
+        Any unit counts, with or without cards left, and a unit taking cover too. Against the computer and in pass and play you can change the rule during a battle, in Settings: it holds from the next order on and shows in the log. An online battle keeps the rule its host chose; the invite shows it. The tutorial is played by the Normandy rule.
+      </p>
+      <p className="md-muted">
+        Undaunted: Stalingrad lets a routed unit (one hit with no card left to lose) stand on a tile without holding it. Mordaunted has no routed units: such a hit takes the unit off the map, as in Undaunted: Normandy.
+      </p>
       <h4>Starting banners</h4>
       <p>
         On some battlefields each side starts with its banners already raised on the objectives at its own edge, or only the side that defends does<SeeMaps />. They count as your victory points from the first round, and they are held like any other: the enemy takes them by capturing them with its infantry, and the points go with them.

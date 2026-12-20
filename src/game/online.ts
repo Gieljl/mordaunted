@@ -5,7 +5,7 @@
 // their side and an invite link for the opponent, who gets their own token
 // when they accept it. The tokens stay in this browser's localStorage.
 
-import type { Side } from "./engine/data";
+import type { ControlRule, Side } from "./engine/data";
 import { upgradeState } from "./engine/engine";
 import type { Action, GameState } from "./engine/engine";
 
@@ -370,10 +370,12 @@ export function upgradeIn<T>(data: T): T {
 }
 
 export const api = {
-  create: (scenarioId: string, clock: Clock, side: Side | "random", name: string) =>
-    call<{ id: string; token: string; side: Side; invite: string; view: MatchView }>("/games", { body: { scenarioId, clock, side, name } }),
+  create: (scenarioId: string, clock: Clock, side: Side | "random", name: string, control: ControlRule) =>
+    call<{ id: string; token: string; side: Side; invite: string; view: MatchView }>("/games", { body: { scenarioId, clock, side, name, control } }),
   preview: (id: string, invite: string) =>
-    call<{ id: string; scenarioId: string; clock: Clock; side: Side; host: string | null; rejoin?: boolean }>(`/games/${encodeURIComponent(id)}/invite/${encodeURIComponent(invite)}`),
+    call<{ id: string; scenarioId: string; clock: Clock; side: Side; host: string | null; rejoin?: boolean; control?: ControlRule }>(
+      `/games/${encodeURIComponent(id)}/invite/${encodeURIComponent(invite)}`,
+    ),
   join: (id: string, invite: string, name: string) =>
     call<{ token: string; side: Side; view: MatchView }>(`/games/${encodeURIComponent(id)}/join`, { body: { invite, name } }),
   get: (e: Pick<OnlineEntry, "id" | "token">) => call<MatchView>(`/games/${e.id}`, { token: e.token }),

@@ -2,7 +2,7 @@
 // given when it is asked, the computer does what the coach says it did, and
 // every icon in the coach's words exists.
 
-import { Action, GameState, actingUnit, applyAction, cardOptions, reinforceable, strength, unitOf, unitsAt, waypoints } from "./engine/engine";
+import { Action, GameState, actingUnit, applyAction, captureBlocked, cardOptions, reinforceable, strength, unitOf, unitsAt, waypoints } from "./engine/engine";
 import { aiAction } from "./engine/ai";
 import { CARDS } from "./engine/data";
 import { COACH_ICONS, coachParts } from "./Coach";
@@ -103,27 +103,34 @@ describe("the tutorial", () => {
     // The attack figure adds up an attack on a unit that is really there.
     const aim = at("How an attack works").step.aim!;
     expect(unitsAt(at("How an attack works").game, aim.at(at("How an attack works").game)).some((u) => u.side === 1)).toBe(true);
-    // Both strikes go at the Shadow's scouts in Bree, as the coach says, and the first one hits.
-    for (const title of ["Strike", "Strike again"]) {
-      const g = at(title).game;
-      expect(unitOf(g, 1, "pathA").hex, title).toBe(at(title).step.to!(g)[0]);
-    }
+    // The strike goes at the Shadow's scouts in Bree, as the coach says, and hits.
+    const strike = at("Strike").game;
+    expect(unitOf(strike, 1, "pathA").hex).toBe(at("Strike").step.to!(strike)[0]);
     expect(at("Your dice").game.log.some((e) => e.side === 0 && /Strike at .* hits/.test(e.text))).toBe(true);
     // Casualties: the scouts in Bree lost their only card, and stand there with no dots; their Taskmaster brings them a new one.
     const hurt = at("Casualties").game;
     expect([unitOf(hurt, 1, "pathA").hex, strength(hurt, 1, "pathA")]).toEqual([at("Casualties").step.hexes!(hurt)[0], 0]);
-    expect(strength(at("Strike again").game, 1, "pathA")).toBe(1);
-    expect(at("Strike again").game.log.some((e) => e.side === 1 && /Taskmaster A: Summon\. Warg Riders A/.test(e.text))).toBe(true);
-    // Your losses: the infantry in Bree down to four cards, the scouts there to none.
+    // Round 3: the scouts stand in Bree again with a card, and by the Normandy rule they keep your infantry from raising a banner there.
+    const blocked = at("Not while they stand there").game;
+    expect(blocked.control).toBe("normandy");
+    expect([unitOf(blocked, 1, "pathA").hex, strength(blocked, 1, "pathA")]).toEqual([bree, 1]);
+    expect(blocked.log.some((e) => e.side === 1 && /Taskmaster A: Summon\. Warg Riders A/.test(e.text))).toBe(true);
+    expect(unitOf(blocked, 0, "riflesA").hex).toBe(bree);
+    expect(captureBlocked(blocked, 0, bree)).toBe(true);
+    // Bree's other town hex is free: the banner goes up there.
+    const east = TUTORIAL.find((s) => s.title === "Into the town")!.to!(blocked)[0];
+    expect(unitsAt(blocked, east)).toEqual([]);
+    const raise = run.findIndex((r) => r.step.title === "Raise your banner");
+    expect(unitOf(run[raise].game, 0, "riflesA").hex).toBe(east);
+    expect(run[raise].game.players[0].vp).toBe(6);
+    expect(run[raise + 1].game.players[0].vp).toBe(8);
+    expect(run[raise + 1].game.flags[east]).toBe(0);
+    // Your losses: one hit took the Rangers, whose only card was safe, off the map; the banner and the infantry stay.
     const losses = at("Your losses").game;
-    expect([strength(losses, 0, "riflesA"), strength(losses, 0, "pathA")]).toEqual([4, 0]);
-    expect([unitOf(losses, 0, "riflesA").hex, unitOf(losses, 0, "pathA").hex]).toEqual([bree, bree]);
-    // Bree stays yours: the Shadow cannot capture it while your infantry with cards stand there.
-    expect(losses.flags[bree]).toBe(0);
-    expect(losses.log.filter((e) => e.round === 3 && e.side === 1 && /, hits:/.test(e.text))).toHaveLength(2);
-    // Round 3: the infantry in Bree raise the banner.
-    expect(at("Raise your banner").game.players[0].vp).toBe(6);
-    expect(at(TUTORIAL[TUTORIAL.findIndex((s) => s.title === "Raise your banner") + 1].title).game.players[0].vp).toBe(7);
+    expect(losses.log.filter((e) => e.round === 3 && e.side === 1 && /, hits:/.test(e.text))).toHaveLength(1);
+    expect(losses.log.some((e) => e.round === 3 && /Rangers A .*leaves the board/.test(e.text))).toBe(true);
+    expect([unitOf(losses, 0, "pathA").hex, strength(losses, 0, "pathA")]).toEqual([-1, 1]);
+    expect([unitOf(losses, 0, "riflesA").hex, losses.flags[east]]).toEqual([east, 0]);
     // Round 4: two Dread in hand, and scouts to take one out of the game.
     const dread = at("Dread").game.players[0].hand;
     expect(dread.filter((c) => c.type === "static")).toHaveLength(2);

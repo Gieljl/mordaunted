@@ -1,7 +1,7 @@
 // Mordaunted tutorial: a scripted battle for Bree against the computer, four
 // rounds that go through the rules the way the rulebook tells them: the goal
 // and the banners, the troops and their cards, the bid for the initiative,
-// paths and scouts, control, attacks, hills, the camp, Dread and falling
+// paths and scouts, control (by the Normandy rule), attacks, hills, the camp, Dread and falling
 // back. A coach box takes the player through it one step at a time, and a
 // spotlight points at the part of the screen the step is about (a button, a
 // card, or hexes of the map, outlined as hexes). Where the thing itself is too
@@ -75,12 +75,14 @@ export interface TutorialStep {
 
 export const TUTORIAL_SCENARIO = "walledtown";
 /** Raised whenever the script changes: a tutorial saved under another script goes on as a plain battle. */
-export const TUTORIAL_VERSION = 3;
+export const TUTORIAL_VERSION = 4;
 const bree = getScenario(TUTORIAL_SCENARIO);
 const cell = (col: number, row: number) => row * bree.cols + col;
 /** The town hex the Rangers ride into, and the village on the way there. */
 const TOWN = cell(1, 2);
 const LANE = cell(0, 3);
+/** Bree's other town hex, where no enemy stands in round 3: there the banner can go up under the Normandy rule. */
+const EAST = cell(2, 2);
 const hill = TERRAIN.ridge;
 
 /** The tutorial battle: a fixed seed, stacked decks, so that the lesson plays out as written. */
@@ -92,9 +94,11 @@ export const newTutorialGame = (): GameState =>
       // The computer. Round 1: a Dread to bid (a tie: the Shadow keeps the initiative) and orders that bring up its troops.
       ["major", "adjutantA", "adjutantB", "static", "riflesA", "pathA", "pathB", "static"],
     ],
-    // You, when your discard pile is first shuffled into a new deck (round 3): infantry to raise the banner,
-    // their herald, the infantry to strike again; then two Dread and scouts for round 4.
-    restacks: [["riflesA", "adjutantA", "riflesB", "static", "static", "pathB"], []],
+    // You, when your discard pile is first shuffled into a new deck (round 3): scouts to open the way into
+    // Bree's other town hex, the infantry to follow them and raise the banner; then two Dread and scouts for round 4.
+    restacks: [["pathA", "riflesA", "riflesA", "static", "static", "pathB"], []],
+    // The tutorial teaches the default rule, whatever the player picked for their own battles.
+    control: "normandy",
   });
 
 /** The type of a card the player owns, wherever it is now. */
@@ -132,6 +136,7 @@ const theirAttack = (g: GameState) => g.events.flatMap((e) => (e.kind === "attac
 const hills = () => bree.terrain.flatMap((t, hex) => (t === "ridge" ? [hex] : []));
 const camp = (g: GameState) => [spawnHex(g, 0)];
 const town = () => [TOWN];
+const east = () => [EAST];
 
 export const TUTORIAL: TutorialStep[] = [
   {
@@ -290,38 +295,43 @@ export const TUTORIAL: TutorialStep[] = [
     expect: bid,
   },
   {
+    title: "Not while they stand there",
+    hexes: town,
+    text: `Bree is still nobody's, but their ${foe("adjutantA")} brought the ${foe("pathA")} {foe:pathA} a new card, and they stand in it. By the Normandy rule no banner goes up on an objective while an enemy unit stands on it, whoever holds it: drive them off first. Bree's other town hex is free, and worth {vp:2}.`,
+  },
+  {
+    title: "Into the town",
+    card: "pathA",
+    acts: ["move"],
+    to: east,
+    text: `${n("pathA")}: {act:move} ${act("pathA", "move")} one hex, into the free town hex. It becomes your path, for a Dread {dread}.`,
+    expect: played("move", "pathA"),
+  },
+  {
+    title: "Follow them",
+    card: "riflesA",
+    acts: ["move"],
+    to: east,
+    text: `${n("riflesA")}: {act:move} ${act("riflesA", "move")} along the new path, into the town hex.`,
+    expect: played("move", "riflesA"),
+  },
+  {
     title: "Raise your banner",
     card: "riflesA",
     acts: ["capture"],
-    text: `${n("riflesA")} stand in Bree, and you drew their card. {act:capture} ${act("riflesA", "capture")}: the pennant turns blue {ours:1} and you control {vp:7}. Their ${foe("pathA")} {foe:pathA} are there too, but Bree is nobody's yet: enemies only keep you off an objective they control.`,
+    text: `No enemy stands here. {act:capture} ${act("riflesA", "capture")}: the pennant turns blue {ours:2} and you control {vp:8}.`,
     expect: played("capture", "riflesA"),
-  },
-  {
-    title: act("adjutantA", "reinforce"),
-    card: "adjutantA",
-    acts: ["reinforce"],
-    picks: ["riflesA", "riflesA"],
-    text: `The ${SIDES[1].name} will try to take Bree back. ${n("adjutantA")}: {act:reinforce} ${act("adjutantA", "reinforce")} {cards:2} cards of company A: ${n("riflesA")} twice.`,
-    expect: played("reinforce", "adjutantA"),
-  },
-  {
-    title: "Strike again",
-    card: "riflesB",
-    acts: ["shoot"],
-    to: town,
-    text: `Their ${foe("adjutantA")} brought the ${foe("pathA")} a new card: one dot again. ${n("riflesB")}: {act:shoot} ${act("riflesB", "shoot")} again at them in Bree, to take it.`,
-    expect: played("shoot", "riflesB"),
   },
   {
     title: `The ${SIDES[1].name} answers`,
     spot: ["prompt"],
-    text: `The ${SIDES[1].name} strikes back. Bree is yours now: while a unit of yours with cards stands there, they cannot capture it. They must drive your units off first, then take it with their ${lookName("rifles", 1)} {foe:riflesA}.`,
+    text: `The ${SIDES[1].name} strikes back. Your banner stays until they capture the hex with their ${lookName("rifles", 1)} {foe:riflesA}, and they cannot while a unit of yours stands on it.`,
     when: round(4),
   },
   {
     title: "Your losses",
-    hexes: town,
-    text: `Two of their attacks hit. Your ${n("riflesA")} {unit:riflesA} lost a card, four dots left; your ${n("pathA")} {unit:pathA} lost their only one. One more hit and the ${kind("pathfinder")} leave the map. The more cards a unit has, the more hits it can take: reinforce the units in harm's way.`,
+    hexes: camp,
+    text: `One of their attacks hit your ${n("pathA")}. They had no card left to lose: the one they played this round is safe. So they left the map. Play that card later for an action and they come back at your camp {camp}.`,
   },
   {
     title: "Dread",

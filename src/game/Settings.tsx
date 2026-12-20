@@ -66,6 +66,7 @@ export function SettingsPanel({
   onNews,
   onAbout,
   held,
+  rules,
   online,
 }: {
   view: View;
@@ -76,6 +77,8 @@ export function SettingsPanel({
   /** Where the game comes from, and whose it is not. */
   onAbout?: () => void;
   held?: boolean;
+  /** The control rule of the battle in progress: shown, and changed where the battle allows. */
+  rules?: React.ReactNode;
   /** Online play on this device: name, notifications, links and backup. */
   online?: React.ReactNode;
 }) {
@@ -157,6 +160,7 @@ export function SettingsPanel({
         />
         <p className="md-muted md-note">The music plays during a battle. Your phone's silent switch and volume buttons work as usual.</p>
       </section>
+      {rules}
       {online}
       {onGuide && (
         <section>

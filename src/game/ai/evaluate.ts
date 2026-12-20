@@ -7,7 +7,7 @@
 // the worth of the average card drawn, which Dread and spare cards dilute.
 
 import { CARD_TYPES, CardType, Scenario, Side, TERRAIN, UnitKind, distance, goalOf, kindOf, neighbors, other } from "../engine/data";
-import { GameState, Unit, aimOf, attackOdds, held, liveUnits, onPath, scenarioOf } from "../engine/engine";
+import { GameState, Unit, aimOf, attackOdds, captureBlocked, liveUnits, onPath, scenarioOf } from "../engine/engine";
 
 export interface Weights {
   /** Per victory point a side controls. */
@@ -258,8 +258,8 @@ export function evaluate(state: GameState, me: Side, w: Weights = WEIGHTS, parts
         if (r === undefined) continue;
         const steps = r.steps;
         const value = sc.objectives[o];
-        // Held by the enemy with a unit on it: that unit has to be driven off first, a round at least.
-        const guarded = held(state, o);
+        // Enemy units keep it from being captured (see the control rule): they have to be driven off first, a round at least.
+        const guarded = captureBlocked(state, x, o);
         const rounds = (steps + 1 + (u.takingCover ? 1 : 0) + (guarded ? 1 : 0)) / infRate + dashes(o, r.unscouted) / scoutRate;
         options.push({ o, v: value * (state.flags[o] === y ? 2 : 1) * Math.pow(w.gamma, rounds) });
         // Next turn: on the objective it needs one card of its own; a step away, two (or a Push). Not while it is held.

@@ -7,6 +7,9 @@
 // send each player only viewFor(state, side).
 
 import {
+  ControlRule,
+  DEFAULT_CONTROL,
+  CONTROL_RULES,
   goalOf,
   goalsText,
   campKey,
@@ -148,6 +151,8 @@ export interface GameState {
   log: LogEntry[];
   /** The tutorial only: per side, card types to put on top at the side's first reshuffle, in draw order. */
   restack?: [CardType[], CardType[]];
+  /** The control rule this battle is played by (see ControlRule). Battles saved before there was a choice get the default. */
+  control?: ControlRule;
 }
 
 export type Action =
@@ -220,15 +225,24 @@ export const unitOf = (state: GameState, side: Side, id: UnitId): Unit =>
 
 export const unitsAt = (state: GameState, hex: number): Unit[] => state.units.filter((u) => u.hex === hex);
 
+/** The control rule the battle is played by. */
+export const controlRule = (state: GameState): ControlRule => state.control ?? DEFAULT_CONTROL;
+
 /**
- * The side that controls this objective holds it against capture: one of its units that still has cards stands on
- * it. As in Undaunted (the Control action since North Africa and Reinforcements, worded as in Stalingrad, where a
- * routed unit does not hold a tile), the enemy cannot capture it then; a unit with no cards left (no dots on its
- * token) does not hold it. An objective nobody holds can be captured with enemies on it.
+ * Enemy units keep this side's infantry from capturing the objective. Normandy: any enemy unit on it.
+ * North Africa and Stalingrad: an enemy unit on an objective the enemy controls.
  */
-export function held(state: GameState, hex: number): boolean {
-  const owner = state.flags[hex];
-  return owner !== undefined && unitsAt(state, hex).some((u) => u.side === owner && strength(state, owner, u.id) > 0);
+export function captureBlocked(state: GameState, side: Side, hex: number): boolean {
+  if (!unitsAt(state, hex).some((u) => u.side !== side)) return false;
+  return controlRule(state) === "normandy" || state.flags[hex] === other(side);
+}
+
+/** The battle goes on under another control rule, from the next order on (a choice outside the game, so no event). */
+export function withControlRule(prev: GameState, rule: ControlRule): GameState {
+  if (!(rule in CONTROL_RULES) || controlRule(prev) === rule) return prev;
+  const state: GameState = { ...prev, control: rule, events: [], log: [...prev.log] };
+  log(state, null, `From now on the ${CONTROL_RULES[rule].name} rule decides control: ${CONTROL_RULES[rule].short}`);
+  return state;
 }
 
 /**
@@ -239,17 +253,20 @@ export function held(state: GameState, hex: number): boolean {
  *
  * A unit added to the game since the battle began (the siege engine) joins
  * off the board, with no cards and none in the reserve: the battle plays on
- * as it began, without it. Counts and fields added since start empty. A state
- * that already has everything comes back as it is.
+ * as it began, without it. Counts and fields added since start empty. A battle
+ * from before the choice of control rule plays on under the default, Normandy.
+ * A state that already has everything comes back as it is.
  */
 export function upgradeState(state: GameState): GameState {
   const missing: Unit[] = [];
   for (const side of [0, 1] as Side[])
     for (const id of UNIT_IDS) if (!state.units.some((u) => u.side === side && u.id === id)) missing.push({ id, side, hex: -1, takingCover: false });
   const counted = (p: PlayerState) => CARD_TYPES.every((t) => typeof p.reserve?.[t] === "number" && typeof p.lost?.[t] === "number");
-  if (!missing.length && state.players.every(counted) && Array.isArray(state.aims)) return state;
+  const control = state.control && state.control in CONTROL_RULES ? state.control : DEFAULT_CONTROL;
+  if (!missing.length && state.players.every(counted) && Array.isArray(state.aims) && state.control === control) return state;
   return {
     ...state,
+    control,
     units: [...state.units, ...missing],
     players: state.players.map((p) => ({ ...p, reserve: { ...zeroCounts(), ...p.reserve }, lost: { ...zeroCounts(), ...p.lost } })) as [PlayerState, PlayerState],
     aims: Array.isArray(state.aims) ? state.aims : [-1, -1],
@@ -400,6 +417,8 @@ export interface SetupOptions {
   restacks?: [CardType[], CardType[]];
   /** Who holds the initiative token at the start (otherwise the battlefield's choice, or chance). */
   initiative?: Side;
+  /** The control rule (otherwise the default, Normandy). */
+  control?: ControlRule;
 }
 
 /** Move cards of the given types to the top of the deck so they are drawn in that order. */
@@ -436,6 +455,7 @@ export function newGame(scenarioId: string, seed: number, options: SetupOptions 
     events: [],
     eventCount: 0,
     log: [],
+    control: options.control && options.control in CONTROL_RULES ? options.control : DEFAULT_CONTROL,
     ...(options.restacks ? { restack: [[...options.restacks[0]], [...options.restacks[1]]] as [CardType[], CardType[]] } : {}),
   };
   for (const side of [0, 1] as Side[]) {
@@ -697,7 +717,12 @@ function unitOptions(state: GameState, side: Side, unit: Unit, specs: ActionSpec
       case "capture": {
         if (!(unit.hex in sc.objectives)) return off("Not standing on an objective.");
         if (state.flags[unit.hex] === side) return off("You already hold this objective.");
-        if (held(state, unit.hex)) return off("The enemy holds this objective and has a unit with cards on it: drive it off first.");
+        if (captureBlocked(state, side, unit.hex))
+          return off(
+            controlRule(state) === "normandy"
+              ? "An enemy unit stands on this objective: drive every enemy unit off first."
+              : "The enemy controls this objective and has a unit on it: drive it off first.",
+          );
         return { key: "capture", act: "capture", spec, enabled: true, needs: "none" };
       }
       case "fix":

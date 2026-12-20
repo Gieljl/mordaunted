@@ -59,6 +59,16 @@ describe("battles saved by an older version", () => {
     }
   });
 
+  it("plays a battle from before the choice of control rule by the default, Normandy", () => {
+    for (const map of MAPS) {
+      expect(old(map).control).toBeUndefined();
+      expect(upgradeState(old(map)).control).toBe("normandy");
+    }
+    // A battle that has a rule keeps it.
+    const na = newGame("walledtown", 5, { control: "northafrica" });
+    expect(upgradeState(na)).toBe(na);
+  });
+
   it("leaves a battle of this version as it is", () => {
     const g = newGame("amonsul", 3);
     expect(upgradeState(g)).toBe(g);

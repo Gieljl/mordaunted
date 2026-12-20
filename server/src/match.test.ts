@@ -32,6 +32,21 @@ describe("online match", () => {
     expect(viewOf(m, 1).status).toBe("playing");
   });
 
+  it("plays by the control rule the host picked, shown in the invite and kept in the history", () => {
+    expect(fresh().state.control).toBe("normandy");
+    expect(invitePreview(fresh(), "inv").control).toBe("normandy");
+    const m = createMatch({ id: "ruled1", scenarioId: "crossroads", clock: "async", hostSide: 0, hostToken: "host", invite: "inv", seed: 42, now: T0, control: "northafrica" });
+    expect(m.state.control).toBe("northafrica");
+    expect(invitePreview(m, "inv")).toMatchObject({ control: "northafrica", side: 1 });
+    joinMatch(m, "inv", "guest", T0);
+    expect(viewOf(m, 1).game.control).toBe("northafrica");
+    let now = T0;
+    for (let i = 0; i < 40 && !m.result; i++) step(m, (now += 1000));
+    // The history is rebuilt under the same rule, so every action still fits.
+    expect(historyOf(m, 0)!.every((g) => g.control === "northafrica")).toBe(true);
+    expect(() => createMatch({ id: "ruled2", scenarioId: "crossroads", clock: "async", hostSide: 0, hostToken: "h", invite: "i", seed: 1, now: T0, control: "chess" as never })).toThrow(/control rule/);
+  });
+
   it("uses an invite only once and knows players by their token", () => {
     const m = started();
     expect(() => joinMatch(m, "inv", "intruder", T0)).toThrow(/already been used/);
