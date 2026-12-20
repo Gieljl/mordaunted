@@ -33,6 +33,17 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-20c",
+    title: "Turning your phone",
+    date: "20 December 2026",
+    items: [
+      {
+        tag: "fixed",
+        text: "After turning an iPhone to landscape and back, buttons such as the menu and the rulebook could stop answering: the page stayed shifted under the game. It now settles back after every turn, and its text no longer grows in landscape.",
+      },
+    ],
+  },
+  {
     id: "2026-12-20b",
     title: "The tutorial on small phones",
     date: "20 December 2026",

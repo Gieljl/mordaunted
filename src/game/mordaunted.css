@@ -1,3 +1,14 @@
+/* The play page (the only one with this stylesheet): the game fills the screen, and the page under it neither scrolls nor grows its text when an
+   iPhone turns to landscape (Safari would enlarge it, and the page could stay shifted after turning back). */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 /* Mordaunted, the game: the same leaf of a war chronicle as the homepage.
    Rough vellum, iron-gall ink, a red rubric now and then, flat ruled edges,
    banner-cut buttons. The map is an inked campaign map on that page. */
