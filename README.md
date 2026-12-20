@@ -4,6 +4,45 @@ A deck-building battle for two on a hex map: the Alliance of Elves and Men again
 
 Play it at **https://gieljl.github.io/mordaunted/**.
 
+## Tech stack
+
+**The app**
+- React 18 and TypeScript 6, with no other runtime libraries: no UI kit, state library or router.
+- Vite 8 builds three pages: the homepage (`index.html`), the game (`play/`) and the statistics page (`stats/`).
+- Plain CSS (`mordaunted.css`, `home.css`), with CSS variables for the light and dark themes. Fonts: Almendra and Brygada 1918.
+- The map, tiles, counters and icons are hand-made SVG in React components (`MapView.tsx`, `Glyph.tsx`).
+- A web app manifest and a service worker (`public/sw.js`): Add to Home Screen, push notifications and a badge on the app icon.
+- Battles and settings are kept in the browser (localStorage). There are no accounts.
+
+**Rules and the computer opponent**
+- The rules engine (`src/game/engine/`) is plain TypeScript: a pure reducer (`applyAction`) with a seeded RNG. The server runs the very same code, so the rules are the same everywhere.
+- Two computer opponents:
+  - the simple one (`engine/ai.ts`), which the tutorial plays;
+  - the planner (`src/game/ai/`), at three levels (Recruit, Veteran, Commander). It thinks in a Web Worker, so the page does not stall.
+
+**Online server** (`server/`)
+- A Cloudflare Worker, deployed with wrangler 4.
+- Durable Objects backed by SQLite:
+  - one per match (`GameRoom`);
+  - one that limits feedback;
+  - one for the statistics.
+- Live updates over a WebSocket. Web Push with VAPID keys for notifications.
+- Feedback sent from the game becomes an issue in this repository.
+
+**Hosting and CI**
+- The site is on GitHub Pages, at the custom domain mordaunted.yasat.nl.
+- GitHub Actions:
+  - every push to main runs typecheck, tests and build, then deploys to Pages;
+  - a separate workflow deploys the server, only when something in `server/` changes.
+- yarn, Node 22.12 or later.
+
+**Tests**
+- Vitest 5 with jsdom, for:
+  - the rules engine, the computer opponent and the battlefields;
+  - online play and the server.
+- Two tests open battles saved by an older version (`src/game/fixtures/`), in the engine and in the whole game on screen. See `CLAUDE.md`.
+- The arena (`src/game/ai/arena.test.ts`, skipped unless `ARENA` is set) has the computer play itself many times, to measure a battlefield's balance.
+
 ## Project
 
 | Path | What |
