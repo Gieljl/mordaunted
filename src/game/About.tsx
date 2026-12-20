@@ -3,7 +3,6 @@
  * not affiliated with the publisher of Undaunted or with the Tolkien Estate.
  * Shown in the game (start screen, menu, Settings) and on the homepage.
  */
-import * as React from "react";
 
 /** Undaunted: Normandy on BoardGameGeek. */
 export const UNDAUNTED_URL = "https://boardgamegeek.com/boardgame/268864/undaunted-normandy";

@@ -3,7 +3,6 @@
 // opened on an empty screen (the forces table looked for a unit the battle did
 // not have). This opens each saved battle of the fixture in the whole game,
 // as a player who comes back after an update would.
-import * as React from "react";
 import { createRoot } from "react-dom/client";
 import { act } from "react";
 import battles from "./fixtures/battles-before-siege-engines.json";

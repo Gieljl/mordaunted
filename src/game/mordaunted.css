@@ -310,17 +310,6 @@ body {
 .md-menu button:hover {
   color: var(--rubric);
 }
-/* a quieter last option: rarely needed */
-.md-menu button.md-menu-quiet {
-  padding-top: 9px;
-  padding-bottom: 9px;
-  font-family: inherit;
-  font-size: 14px;
-  color: var(--faded);
-}
-.md-menu button.md-menu-quiet:hover {
-  color: var(--rubric);
-}
 
 /* prompt: the step of the round and what to do now */
 .md-prompt {
@@ -609,13 +598,6 @@ body {
 }
 .md-tools-left button:first-child {
   color: var(--rubric);
-}
-.md-view-btn svg {
-  display: block;
-}
-.md-tool-ico {
-  font-size: 17px;
-  line-height: 1;
 }
 .md-zoom {
   position: absolute;

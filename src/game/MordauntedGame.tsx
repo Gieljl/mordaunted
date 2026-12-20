@@ -2,20 +2,12 @@ import * as React from "react";
 import { sideInk, useThemeChoice } from "./theme";
 import "./mordaunted.css";
 import {
-  ActionId,
-  ActionSpec,
   CARDS,
   ARMOR,
   CARD_TYPES,
-  KIND_NAME,
-  SQUAD_COLOR_NAMES,
-  SQUADS,
   actName,
   cardDef,
   lookName,
-  START_DECK,
-  START_RESERVE,
-  STATIC_TOTAL,
   CardType,
   coverLabel,
   coverOf,
@@ -31,7 +23,6 @@ import {
   SIDES,
   Side,
   TERRAIN,
-  UNIT_IDS,
   UnitId,
   distance,
   getScenario,
@@ -94,7 +85,6 @@ import {
   forgetGame,
   gameFromUrl,
   inviteUrl,
-  isStandalone,
   lastFoeChat,
   linkFromUrl,
   listGames,
@@ -590,7 +580,6 @@ function ReinforceDialog({
   const [picks, setPicks] = React.useState<CardType[]>(fixed ?? []);
   const types = fixed ? [...new Set(fixed)] : open;
   const count = (t: CardType) => picks.filter((x) => x === t).length;
-  const isOff = (t: CardType) => CARDS[t].role === "unit" && unitOf(game, side, t as UnitId).hex < 0;
   return (
     <Modal title={`${title}: pick up to ${max}`} onClose={onClose} wide>
       {fixed && <p className="md-why">Tutorial: the coach has picked these cards for you. Press Add.</p>}
