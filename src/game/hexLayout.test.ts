@@ -3,19 +3,19 @@ import { HexContent, boxesOverlap, layoutBoxes, layoutHex, printBoxes, wallBoxes
 
 const unitSets: HexContent["units"][] = [
   [],
-  [{ side: 0, takingCover: false }],
-  [{ side: 1, takingCover: true }],
-  [{ side: 0, takingCover: false }, { side: 0, takingCover: false }],
-  [{ side: 0, takingCover: false }, { side: 0, takingCover: false }, { side: 0, takingCover: false }],
-  [{ side: 0, takingCover: false }, { side: 1, takingCover: false }],
-  [{ side: 0, takingCover: false }, { side: 0, takingCover: true }, { side: 1, takingCover: false }],
+  [{ side: 0 }],
+  [{ side: 1 }],
+  [{ side: 0 }, { side: 0 }],
+  [{ side: 0 }, { side: 0 }, { side: 0 }],
+  [{ side: 0 }, { side: 1 }],
+  [{ side: 0 }, { side: 0 }, { side: 1 }],
   [
-    { side: 0, takingCover: false },
-    { side: 0, takingCover: false },
-    { side: 0, takingCover: false },
-    { side: 1, takingCover: false },
-    { side: 1, takingCover: false },
-    { side: 1, takingCover: false },
+    { side: 0 },
+    { side: 0 },
+    { side: 0 },
+    { side: 1 },
+    { side: 1 },
+    { side: 1 },
   ],
 ];
 const pathSets: Side[][] = [[], [0], [1], [0, 1]];
@@ -51,7 +51,7 @@ describe("hex layout", () => {
   });
 
   it("keeps a lone unit large on a quiet hex", () => {
-    const l = layoutHex({ units: [{ side: 0, takingCover: false }], objective: false, cover: 0, camps: 0, paths: [0] });
+    const l = layoutHex({ units: [{ side: 0 }], objective: false, cover: 0, camps: 0, paths: [0] });
     expect(l.units[0].s).toBeGreaterThan(0.7);
   });
 });

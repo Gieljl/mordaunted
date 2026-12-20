@@ -47,10 +47,14 @@ export const RELEASES: Release[] = [
       },
       {
         tag: "new",
-        text: "Under the Stalingrad rule a unit hit with no card left is routed instead of leaving the map: its token turns grey and stays, holds no objective, and its attacker may drive it back 1 hex. Reinforce, or playing a card it still has, rallies it where it stands.",
+        text: "Under the Stalingrad rule a unit hit with no card left is routed instead of leaving the map: its token turns grey, a dark band across it reads ROUTED, and it stays, holds no objective, and its attacker may drive it back 1 hex. Reinforce, or playing a card it still has, rallies it where it stands.",
       },
       { tag: "new", text: "An online battle is played by the rule its host chose, and the invite shows it." },
       { tag: "new", text: "The rulebook explains the three rules and routed units, and which rule the battle on screen is played by." },
+      {
+        tag: "improved",
+        text: "A unit taking cover carries a green band that reads COVER across its token, in place of the yellow ring and tag around it: its token no longer takes extra room on a crowded hex.",
+      },
       { tag: "fixed", text: "The tutorial no longer lets you capture Bree with an enemy unit on it: you take the town's other hex instead, by the Normandy rule." },
     ],
   },

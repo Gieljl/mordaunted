@@ -849,20 +849,50 @@ function townGroups(sc: Scenario): number[][] {
  * colour (round for the Alliance, a tile with cut corners for the Shadow),
  * the emblem, company letter and armour, and one dot per card.
  */
-/** A routed unit's counter (the Stalingrad rule): greyed, as if turned over, until it rallies. */
-const ROUTED_FACE = "#cfc8ba";
-const ROUTED_RIM = "#8a8378";
-const ROUTED_INK = "#5e584f";
+/** A routed unit's counter (the Stalingrad rule): greyed out, as if turned over, until it rallies. */
+const ROUTED_FACE = "#dcd7cd";
+const ROUTED_RIM = "#a39d92";
+const ROUTED_INK = "#948e84";
+/** The bands across a token: ash for a routed unit, moss for one taking cover. */
+const BANDS = {
+  routed: { fill: "#4a4038", text: "ROUTED" },
+  cover: { fill: "#4f6136", text: "COVER" },
+} as const;
 
-/** A unit counter. `routed`: inactive under the Stalingrad rule, drawn grey with a ROUTED mark. */
+/**
+ * A band across the token, inside its rim: what state the unit is in. Two bands (routed and in cover) lie side by
+ * side. `clip` is the id of the token's own shape.
+ */
+function TokenBands({ bands, clip }: { bands: (keyof typeof BANDS)[]; clip: string }) {
+  return (
+    <g clipPath={`url(#${clip})`}>
+      {bands.map((b, i) => (
+        <g key={b} transform={`rotate(28) translate(0 ${(i - (bands.length - 1) / 2) * 9.6})`}>
+          <rect x="-30" y="-4.4" width="60" height="8.8" fill={BANDS[b].fill} stroke="#241a10" strokeWidth="0.6" />
+          <text y="2.3" textAnchor="middle" className="md-tok-band">
+            {BANDS[b].text}
+          </text>
+        </g>
+      ))}
+    </g>
+  );
+}
+
+/** A unit counter. `takingCover` and `routed` (inactive under the Stalingrad rule, drawn grey) put a band across it. */
 export function TokenArt({ side, id, cards, takingCover, routed }: { side: Side; id: UnitId; cards: number; takingCover?: boolean; routed?: boolean }) {
   const look = routed ? { ...SIDES[side], color: ROUTED_RIM, ink: ROUTED_INK } : SIDES[side];
   const face = routed ? ROUTED_FACE : VELLUM;
   const squad = CARDS[id].squad;
+  const clip = `md-tok-${React.useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const bands = [...(routed ? (["routed"] as const) : []), ...(takingCover ? (["cover"] as const) : [])];
   return (
     <>
-      {takingCover && <circle r="25" fill="none" stroke="#111" strokeWidth="5" strokeDasharray="5 5" />}
-      {takingCover && <circle r="25" fill="none" stroke="#ffd84a" strokeWidth="3" strokeDasharray="5 5" />}
+      {bands.length > 0 && (
+        <defs>
+          {/* The face inside the rim: the rim stays whole around the band. */}
+          <clipPath id={clip}>{side === 0 ? <circle r={TOKEN_R - RIM / 2} /> : <path d={chamfer(TOKEN_H - RIM / 2, 5 - (RIM / 2) * (2 - Math.SQRT2))} />}</clipPath>
+        </defs>
+      )}
       {/* A plain shape below the counter is its shadow: much cheaper to draw than a filter. */}
       {side === 0 ? (
         <>
@@ -880,8 +910,8 @@ export function TokenArt({ side, id, cards, takingCover, routed }: { side: Side;
         <GlyphShape type={id} side={side} noTag />
       </g>
       {squad && (
-        <g>
-          <circle cx="-5" cy="7" r="3.9" fill={SQUAD_COLORS[squad]} />
+        <g opacity={routed ? 0.55 : undefined}>
+          <circle cx="-5" cy="7" r="3.9" fill={routed ? "#b5afa5" : SQUAD_COLORS[squad]} />
           <text x="-5" y="9.03" textAnchor="middle" className="md-tok-letter">
             {squad}
           </text>
@@ -897,23 +927,8 @@ export function TokenArt({ side, id, cards, takingCover, routed }: { side: Side;
       {cardDots(side, cards).map(([cx, cy], i) => (
         <circle key={i} cx={cx} cy={cy} r="1.35" fill={look.color} />
       ))}
-      {takingCover && (
-        <g>
-          <rect x="2" y="-29" width="36" height="12" rx="3" fill="#ffd84a" stroke="#111" />
-          <text x="20" y="-19.6" textAnchor="middle" className="md-pin">
-            COVER
-          </text>
-        </g>
-      )}
-      {routed && (
-        <g>
-          <rect x="-42" y="-29" width="42" height="12" rx="3" fill="#ece6da" stroke="#111" />
-          <text x="-21" y="-19.6" textAnchor="middle" className="md-pin">
-            ROUTED
-          </text>
-        </g>
-      )}
-      <title>{`${look.name} ${cardDef(id, side).name}${routed ? " (routed)" : ""}`}</title>
+      {bands.length > 0 && <TokenBands bands={bands} clip={clip} />}
+      <title>{`${look.name} ${cardDef(id, side).name}${routed ? " (routed)" : ""}${takingCover ? " (taking cover)" : ""}`}</title>
     </>
   );
 }
@@ -1563,7 +1578,7 @@ export const MapView = React.memo(function MapView(props: MapProps) {
       layouts.set(
         hex,
         layoutHex({
-          units: (byHex.get(hex) ?? []).map((u) => ({ side: u.side, takingCover: !!u.takingCover })),
+          units: (byHex.get(hex) ?? []).map((u) => ({ side: u.side })),
           objective: value !== undefined,
           cover: TERRAIN[terrain].cover,
           hill: TERRAIN[terrain].hill !== undefined,

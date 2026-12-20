@@ -827,16 +827,16 @@ export function Rules({ control }: { control?: ControlRule } = {}) {
       <p className="md-muted">2200: Callisto decides control as Stalingrad does.</p>
       <h4 id="rb-routed">Routed units (the Stalingrad rule)</h4>
       <figure className="md-fig">
-        <svg viewBox="0 0 340 116" className="md-fig-svg md-fig-token" role="img" aria-label="A routed token: grey, with the word ROUTED above it and no dots.">
-          <g transform="translate(150 66) scale(2.2)">
+        <svg viewBox="0 0 340 116" className="md-fig-svg md-fig-token" role="img" aria-label="A routed token: grey, with no dots and a dark band across it that reads ROUTED.">
+          <g transform="translate(170 60) scale(2.2)">
             <TokenArt side={1} id="riflesA" cards={0} routed />
           </g>
         </svg>
-        <figcaption>A routed unit: grey, inactive, until it rallies.</figcaption>
+        <figcaption>A routed unit: grey, with a band across it, inactive until it rallies.</figcaption>
       </figure>
       <ul>
         <li>
-          <b>Routed.</b> Under the Stalingrad rule a unit hit with no card left to lose does not leave the map: it is routed. Its token turns grey and stays where it stands.
+          <b>Routed.</b> Under the Stalingrad rule a unit hit with no card left to lose does not leave the map: it is routed. Its token turns grey, a band across it reads ROUTED, and it stays where it stands.
         </li>
         <li>
           <b>Inactive.</b> A routed unit does not keep the enemy off an objective, even one its side controls, and routed infantry does not save its side from being pinned. It cannot be guided.
@@ -896,7 +896,15 @@ export function Rules({ control }: { control?: ControlRule } = {}) {
       <p>Each side has a camp (the tent mark) at its edge of the map. A unit that is off the board returns there when you play one of its cards for an action, or reinforce it, even when enemy units stand on the camp. You lose when you have no units on the board and none can return.</p>
       {SCENARIOS.some(ownCamps) && <CompanyCamps />}
       <h3 id="rb-dread">Taking cover and Dread</h3>
-      <p>A unit hit by {bothAct("heavyA", "suppress")} takes cover: it must spend its next card to regroup. With the standard forces each side has {STATIC_TOTAL} Dread cards: {START_DECK.static} in the starting deck and {START_RESERVE.static} in the supply. Dread has no unit and no actions: it clogs your deck when your own scouts mark new paths, or when enemy scouts sow it ({bothAct("pathA", "conceal")}). You can only bid it (initiative 1) or discard it, or remove it from your hand with your scouts' {bothAct("pathA", "fix")}: it then leaves the game for good.</p>
+      <figure className="md-fig">
+        <svg viewBox="0 0 340 116" className="md-fig-svg md-fig-token" role="img" aria-label="A token taking cover: a green band across it reads COVER.">
+          <g transform="translate(170 60) scale(2.2)">
+            <TokenArt side={0} id="riflesA" cards={2} takingCover />
+          </g>
+        </svg>
+        <figcaption>A unit taking cover: a green band across it, until it regroups.</figcaption>
+      </figure>
+      <p>A unit hit by {bothAct("heavyA", "suppress")} takes cover: a band across its token reads COVER, and it must spend its next card to regroup. With the standard forces each side has {STATIC_TOTAL} Dread cards: {START_DECK.static} in the starting deck and {START_RESERVE.static} in the supply. Dread has no unit and no actions: it clogs your deck when your own scouts mark new paths, or when enemy scouts sow it ({bothAct("pathA", "conceal")}). You can only bid it (initiative 1) or discard it, or remove it from your hand with your scouts' {bothAct("pathA", "fix")}: it then leaves the game for good.</p>
       <h3 id="rb-terrain">Terrain</h3>
       <TerrainTiles />
       <p className="md-muted">Streams and their old bridges, and roads, are decoration only: streams can be crossed anywhere and give no cover. The walls along a hill fort are part of its tile and give no cover of their own; units pass them anywhere, not only at the gates. A walled town can span several hexes; each is a hex of its own. Any number of units can share a hex, enemies included. Enemy units never stop a move or block an attack.</p>

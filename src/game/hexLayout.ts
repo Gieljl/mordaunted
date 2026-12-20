@@ -12,8 +12,8 @@ import type { HexEdge, Side } from "./engine/data";
  */
 
 export interface HexContent {
-  /** Units on the hex, in drawing order. */
-  units: { side: Side; takingCover: boolean }[];
+  /** Units on the hex, in drawing order. Every token takes the same room: what state a unit is in shows inside it. */
+  units: { side: Side }[];
   /** An objective: a pennant with its value hangs at the top of the tile. */
   objective: boolean;
   /** Cover bonus of the terrain: a shield printed at the bottom (0 if none). */
@@ -64,10 +64,8 @@ const HILL_BOX: Box = [
   HILL_SHIELDS.y + 7.3 * HILL_SHIELDS.s,
 ];
 
-/** Unit token at scale 1: a 40-wide counter (its card dots sit inside the rim). */
+/** Unit token at scale 1: a 40-wide counter (its card dots and the band of a unit taking cover or routed sit inside the rim). */
 const UNIT_BOX: Box = [-20, -20, 20, 20];
-/** Taking cover adds a dashed ring and the COVER tag at the top right. */
-const UNIT_COVER_BOX: Box = [-27.5, -29.5, 38.5, 28];
 const PATH_BOX: Box = [-6.8, -6.8, 6.8, 6.8];
 const CAMP_BOX: Box = [-7.9, -8.2, 7.9, 7.9];
 /** A target marker, drawn at 0.9 (see MapView). */
@@ -174,10 +172,10 @@ function startScale(units: HexContent["units"]): number {
 /** Lay the unit rows out as a block centred on (cx, cy) at scale s. */
 function unitBlock(content: HexContent, layout: number[][], s: number, cx: number, cy: number) {
   const gap = 2.5;
-  const box = (i: number) => (content.units[i].takingCover ? UNIT_COVER_BOX : UNIT_BOX);
+  const b = UNIT_BOX;
   const rowSize = layout.map((row) => ({
-    w: row.reduce((sum, i) => sum + (box(i)[2] - box(i)[0]) * s, 0) + gap * (row.length - 1),
-    h: Math.max(...row.map((i) => (box(i)[3] - box(i)[1]) * s)),
+    w: row.length * (b[2] - b[0]) * s + gap * (row.length - 1),
+    h: (b[3] - b[1]) * s,
   }));
   const height = rowSize.reduce((sum, r) => sum + r.h, 0) + gap * (layout.length - 1);
   const spots: Spot[] = new Array(content.units.length);
@@ -186,7 +184,6 @@ function unitBlock(content: HexContent, layout: number[][], s: number, cx: numbe
   layout.forEach((row, r) => {
     let left = cx - rowSize[r].w / 2;
     for (const i of row) {
-      const b = box(i);
       const x = left - b[0] * s;
       const y = top + (rowSize[r].h - (b[3] - b[1]) * s) / 2 - b[1] * s;
       spots[i] = { x, y, s };
@@ -252,7 +249,7 @@ export function layoutHex(content: HexContent): HexLayout {
 /** For tests: every box of a laid-out hex. */
 export function layoutBoxes(content: HexContent, l: HexLayout): Box[] {
   const out: Box[] = [];
-  content.units.forEach((u, i) => out.push(place(u.takingCover ? UNIT_COVER_BOX : UNIT_BOX, l.units[i].x, l.units[i].y, l.units[i].s)));
+  content.units.forEach((_, i) => out.push(place(UNIT_BOX, l.units[i].x, l.units[i].y, l.units[i].s)));
   for (const c of l.camps) out.push(place(CAMP_BOX, c.x, c.y, c.s));
   for (const p of l.paths) out.push(place(PATH_BOX, p.x, p.y, p.s));
   for (const a of l.aims) out.push(place(AIM_BOX, a.x, a.y, a.s));

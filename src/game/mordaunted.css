@@ -462,9 +462,12 @@
   font: 700 9px var(--book);
   pointer-events: none;
 }
-.md-pin {
-  font: 800 8px system-ui, sans-serif;
-  fill: var(--ink);
+/* The word on a band across a token (taking cover, routed). */
+.md-tok-band {
+  font: 700 6.6px var(--display);
+  letter-spacing: 0.45px;
+  fill: #efe3c0;
+  pointer-events: none;
 }
 .md-hl {
   fill: none;
