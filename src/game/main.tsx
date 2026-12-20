@@ -1,5 +1,6 @@
 import * as React from "react";
 import { createRoot } from "react-dom/client";
+import { ErrorBoundary } from "./ErrorBoundary";
 import { MordauntedGame } from "./MordauntedGame";
 
 // "Back to the homepage" leaves the game for the site's front page.
@@ -23,6 +24,8 @@ window.addEventListener("scroll", settle, { passive: true });
 
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <MordauntedGame onExit={home} />
+    <ErrorBoundary>
+      <MordauntedGame onExit={home} />
+    </ErrorBoundary>
   </React.StrictMode>,
 );
