@@ -4,7 +4,7 @@ import { CampStyle, useCampStyle } from "./campStyle";
 
 /**
  * Faction symbols drawn in a 24x24 box using currentColor. Each side has its
- * own look per unit kind (the Alliance a shield and spear, the Shadow an axe,
+ * own look per unit kind (the Alliance a shield and spear, the Shadow an orc's head,
  * and so on); the company letter in the corner tells the companies apart.
  */
 /** A small company letter in the bottom-right corner of a glyph. */
@@ -155,11 +155,15 @@ function ShadowShape({ type, tag }: { type: CardType; tag: React.ReactNode }) {
   const def = CARDS[type];
   switch (def.kind) {
     case "rifles":
-      // Orc Warband: a crude axe.
+      // Orc Warband: an orc's head, pointed ears, a scowl and two tusks. It moves up and in to make room for the letter.
       return (
         <g>
-          <path {...line} strokeWidth={2.4} d="M4 21L15.5 5.5" />
-          <path {...solid} d="M11.3 8.2L8.6 4.6c2.9-3.1 8.9-3.6 12.4-1.6.5 4.5-1.5 9-6 11.5l-1.8-3.7z" />
+          <path
+            {...solid}
+            fillRule="evenodd"
+            transform={tag ? "translate(-0.6 -1.8) scale(0.88)" : undefined}
+            d="M12 2.5C8.6 2.5 6.4 4.4 5.8 7.4L.8 5.2c.4 3.6 2 6.2 4.8 7.2.1 2-.6 3-.4 4.8.4 2.8 3.2 4.6 6.8 4.6s6.4-1.8 6.8-4.6c.2-1.8-.5-2.8-.4-4.8 2.8-1 4.4-3.6 4.8-7.2l-5 2.2c-.6-3-2.8-4.9-6.2-4.9zM6.9 8.6L11 11c-.6 1.6-3.4 1.4-4.1-2.4zm10.2 0L13 11c.6 1.6 3.4 1.4 4.1-2.4zM7.4 18.4l.8-5.4 1.8 4.2h4l1.8-4.2.8 5.4c-1.6 1-7.6 1-9.2 0z"
+          />
           {tag}
         </g>
       );
