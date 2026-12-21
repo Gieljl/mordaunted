@@ -277,7 +277,36 @@ const pct = (x: number) => `${Math.min(99, Math.max(1, Math.round(x * 100)))}%`;
 
 // ------------------------------------------------------------ small parts
 
+/**
+ * Escape closes what lies on top: the newest dialog first, then the menu, a panel or a choice on the map.
+ * Each layer that Escape can close registers here while it is on screen; the last one registered answers.
+ */
+const escapeStack: React.MutableRefObject<(() => boolean) | undefined>[] = [];
+if (typeof window !== "undefined")
+  window.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || e.defaultPrevented) return;
+    for (let i = escapeStack.length - 1; i >= 0; i--) {
+      if (escapeStack[i].current?.()) {
+        e.preventDefault();
+        return;
+      }
+    }
+  });
+/** Let Escape call close (which says whether it closed anything) while this component is on screen. */
+export function useEscape(close: (() => boolean) | undefined) {
+  const ref = React.useRef(close);
+  ref.current = close;
+  React.useEffect(() => {
+    escapeStack.push(ref);
+    return () => {
+      const i = escapeStack.indexOf(ref);
+      if (i >= 0) escapeStack.splice(i, 1);
+    };
+  }, []);
+}
+
 function Modal({ title, onClose, children, wide }: { title: string; onClose?: () => void; children: React.ReactNode; wide?: boolean }) {
+  useEscape(onClose && (() => (onClose(), true)));
   return (
     <div className="md-backdrop" onClick={onClose}>
       <div className={wide ? "md-modal md-modal-wide" : "md-modal"} role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
@@ -1384,6 +1413,18 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     setReinforce(null);
     setWhy(null);
   };
+  // Escape, once no dialog is open: the menu, a panel, the log or chat, the choice on the map, then the chosen card.
+  useEscape(() => {
+    if (menu) setMenu(false);
+    else if (drawer) setDrawer(false);
+    else if (logOpen) setLogOpen(false);
+    else if (chatOpen) setChatOpen(false);
+    else if (inspect !== null) setInspect(null);
+    else if (pending) clearChoice();
+    else if (sel !== null) setSel(null);
+    else return false;
+    return true;
+  });
 
   /** Start the tutorial from its first step; the battle saved on this device makes way. */
   const startTutorial = () => {
@@ -2482,6 +2523,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             ⚔{othersWaiting > 0 && <span className="md-badge">{othersWaiting}</span>}
           </button>
         )}
+        {menu && <div className="md-menu-scrim" onClick={() => setMenu(false)} aria-hidden="true" />}
         {menu && (
           <div className="md-menu" onClick={() => setMenu(false)}>
             <button onClick={onExit}>← Back to the homepage</button>
@@ -2571,13 +2613,11 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <button className="md-icon" onClick={() => setNetError(null)} aria-label="Dismiss" title="Dismiss">✕</button>
           </div>
         )}
-        <div className={`md-tools md-tools-left${easy ? " md-tools-easy" : ""}`}>
-          <button onClick={() => setDrawer(true)} aria-label="Forces" title="Forces: every unit's cards, in play, in reserve and lost" data-tut="forces">
-            <FactionMark side={viewer} size={20} />
-            {easy && <span>Forces</span>}
-          </button>
-        </div>
         <div className={`md-tools${easy ? " md-tools-easy" : ""}`} data-tut="tools">
+          <button className="md-forces-btn" onClick={() => setDrawer(true)} aria-label="Forces" title="Forces: every unit's cards, in play, in reserve and lost" data-tut="forces">
+            <FactionMark side={viewer} size={20} />
+            <span>Forces</span>
+          </button>
           <button
             onClick={() => {
               setSel(null);
@@ -2593,7 +2633,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             title={inReplay ? "Back to the live game" : "Analyse: step back through earlier positions"}
           >
             <AnalyseIcon />
-            {easy && <span>{analyseBusy ? "Loading" : "Analyse"}</span>}
+            <span>{analyseBusy ? "Loading" : "Analyse"}</span>
           </button>
           <button
             onClick={() => {
@@ -2607,7 +2647,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             title="Battle log: everything that happened"
           >
             <LogIcon />
-            {easy && <span>Log</span>}
+            <span>Log</span>
           </button>
           {net && (
             <button
@@ -2623,7 +2663,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               title="Chat with your opponent"
             >
               <ChatIcon />
-              {easy && <span>Chat</span>}
+              <span>Chat</span>
               {chatUnread && <i className="md-dot" aria-hidden="true" />}
             </button>
           )}

@@ -283,6 +283,12 @@ body {
     opacity: 0.55;
   }
 }
+/* behind the open menu: a tap anywhere else closes it */
+.md-menu-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 29;
+}
 .md-menu {
   position: absolute;
   top: calc(100% + 4px);
@@ -541,7 +547,7 @@ body {
   font: 700 5.2px var(--book);
 }
 
-/* map tools: Forces and the view switch on the left, Replay and Log on the right, zoom below */
+/* map tools: Forces, Analyse, Log and Chat in one column on the right, zoom below */
 .md-tools {
   position: absolute;
   top: 8px;
@@ -550,10 +556,6 @@ body {
   display: flex;
   flex-direction: column;
   gap: 6px;
-}
-.md-tools-left {
-  right: auto;
-  left: 8px;
 }
 .md-tools button,
 .md-zoom button {
@@ -574,9 +576,25 @@ body {
   gap: 3px;
   font: 600 11px/1 var(--book);
 }
+/* The name under the icon: in the beginner view, and wherever the screen is wide enough to spare it. */
+.md-tools button span {
+  display: none;
+}
 .md-tools-easy button {
   width: 58px;
   height: 58px;
+}
+.md-tools-easy button span {
+  display: block;
+}
+@media (min-width: 700px) {
+  .md-tools button {
+    width: 58px;
+    height: 58px;
+  }
+  .md-tools button span {
+    display: block;
+  }
 }
 .md-tools button svg {
   display: block;
@@ -596,7 +614,7 @@ body {
   background: var(--bark);
   color: var(--vellum);
 }
-.md-tools-left button:first-child {
+.md-tools .md-forces-btn {
   color: var(--rubric);
 }
 .md-zoom {
@@ -613,6 +631,16 @@ body {
   height: 44px;
   font-size: 22px;
   line-height: 1;
+}
+/* On a touch screen fingers zoom: only "whole map" stays. */
+@media (pointer: coarse) {
+  .md-zoom .md-zoom-step {
+    display: none;
+  }
+}
+/* A panel over the bottom of the map: the zoom makes way rather than lie half under it. */
+.md-main:has(> .md-slide-bottom.md-slide-open) .md-zoom {
+  visibility: hidden;
 }
 
 /* what just happened: a slip of paper laid on the map */
@@ -1325,7 +1353,7 @@ body {
 .md-side {
   position: absolute;
   inset: 0 auto 0 0;
-  z-index: 40;
+  z-index: 47; /* over the top bar: its title and close button stay in reach */
   width: min(370px, 92vw);
   overflow-y: auto;
   padding: 12px 16px 20px;
@@ -1357,7 +1385,7 @@ body {
 .md-scrim {
   position: absolute;
   inset: 0;
-  z-index: 35;
+  z-index: 46;
   background: #241a1055;
   opacity: 0;
   pointer-events: none;
