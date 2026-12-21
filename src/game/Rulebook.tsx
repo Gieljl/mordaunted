@@ -47,7 +47,6 @@ import {
   sameCounts,
   sameForces,
   setupOf,
-  PIN_BOTH_TEXT,
 } from "./engine/data";
 import { isHit, newGame } from "./engine/engine";
 import { DefenceSum, Dice, DieFaces } from "./Dice";
@@ -683,11 +682,6 @@ function Battlefields() {
                   <b>Sides:</b> the {SIDES[0].name} {sc.fronts[0]}, the {SIDES[1].name} {sc.fronts[1]}, each with a setup of its own.
                 </li>
               )}
-              {sc.pinBoth && (
-                <li>
-                  <b>Pinning:</b> {PIN_BOTH_TEXT}
-                </li>
-              )}
               <li>
                 <b>Initiative at the start:</b> {sc.initiative !== undefined ? `the ${SIDES[sc.initiative].name}.` : "chance decides."}
               </li>
@@ -908,7 +902,7 @@ export function Rules({ control, battle }: { control?: ControlRule; battle?: { s
       <p>The battle ends in one of two ways, at once, in the middle of a round if need be:</p>
       <ul>
         <li><b>The goal.</b> Your victory points are the values of the objectives you control right now (the numbers on their pennants), the banners you started with included. As soon as you control the goal or more, you win at once, without completing the round.</li>
-        <li><b>Pinning the enemy.</b> If your opponent has no infantry ({look("rifles")}) on the board (routed infantry does not count), you have pinned the enemy and you win at once, whoever's turn it is: lose your own last infantry in your own turn and the battle is over too. If both sides are pinned but neither has won, the side with the most victory points wins; on a tie, the holder of the initiative. On {SCENARIOS.filter((sc) => sc.pinBoth).map((sc) => sc.name).join(", ")} a pinned side plays on: there only both sides pinned ends the battle.</li>
+        <li><b>Pinning the enemy.</b> If your opponent has no infantry ({look("rifles")}) on the board (routed infantry does not count), you have pinned the enemy and you win at once, whoever's turn it is: lose your own last infantry in your own turn and the battle is over too. If both sides are pinned but neither has won, the side with the most victory points wins; on a tie, the holder of the initiative.</li>
       </ul>
       <p>The battle goes on until one of the two happens, unless the battlefield sets a last round (see below).</p>
       {SCENARIOS.some((sc) => sc.targets) && (

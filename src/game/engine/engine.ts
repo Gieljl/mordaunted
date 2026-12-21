@@ -1013,8 +1013,6 @@ function pinnedEnd(state: GameState): boolean {
     );
     return true;
   }
-  // On some battlefields a pinned side plays on: only both pinned ends the battle.
-  if (scenarioOf(state).pinBoth) return false;
   for (const side of [0, 1] as Side[]) {
     if (pin[side]) {
       finish(state, other(side), `${SIDES[side].name} is pinned: no ${lookName("rifles", side)} left on the board${routs(controlRule(state)) ? " that are not routed" : ""}.`);

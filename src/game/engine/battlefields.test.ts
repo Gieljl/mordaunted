@@ -250,22 +250,16 @@ describe("extra battlefields", () => {
       expect(reserve(1)).toEqual({ riflesA: 4, riflesB: 4, pathA: 2, pathB: 2, heavyA: 2, heavyB: 2, static: 8 });
     });
 
-    it("plays on when one side is pinned, and ends when both are, the most victory points winning", () => {
+    it("ends when both sides are pinned, the most victory points winning", () => {
       let s = newGame("brandywine", 3);
       s.phase = "play";
       s.active = 0;
-      for (const id of ["riflesA", "riflesB"] as const) unitOf(s, 1, id).hex = -1;
-      s.players[0].hand = [{ id: 9501, type: "static" }, { id: 9502, type: "static" }];
+      for (const side of [0, 1] as const) for (const id of ["riflesA", "riflesB"] as const) unitOf(s, side, id).hex = -1;
+      s.players[0].hand = [{ id: 9501, type: "static" }];
       s = applyAction(s, { t: "play", side: 0, cardId: 9501, act: "hold" });
-      expect(s.phase).not.toBe("over");
-      for (const id of ["riflesA", "riflesB"] as const) unitOf(s, 0, id).hex = -1;
-      s.active = 0;
-      s.players[0].hand = [{ id: 9503, type: "static" }];
-      s = applyAction(s, { t: "play", side: 0, cardId: 9503, act: "hold" });
       expect(s.phase).toBe("over");
       expect(s.winner).toBe(1);
       expect(s.log[s.log.length - 1].text).toContain("Both sides are pinned");
-      expect(missionText(sc)).toContain("the battle ends only when neither side has infantry on the board");
     });
 
     it("plays to the end between two computer players", () => {

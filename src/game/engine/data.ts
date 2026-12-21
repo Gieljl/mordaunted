@@ -623,12 +623,6 @@ export interface Scenario {
   roundCap?: number;
   /** Who wins when the last round ends without a winner (when not set: who controls the most victory points). */
   capWinner?: Side;
-  /**
-   * Pinning one side does not end the battle here: a side with no infantry on
-   * the board plays on and can bring infantry back. Only when both sides are
-   * pinned at once does the battle end, and the most victory points win.
-   */
-  pinBoth?: boolean;
   /** Each side's starting deck on this battlefield (side 1's own where side1 gives one: read either side's with setupOf). */
   deck: CardCounts;
   /** Each side's reserve on this battlefield, with the Dread supply (side 1's own where side1 gives one). */
@@ -747,7 +741,6 @@ function makeScenario(def: {
   targets?: [number | null, number | null];
   roundCap?: number;
   capWinner?: Side;
-  pinBoth?: boolean;
   deck?: CardCounts;
   reserve?: CardCounts;
   initiative?: Side;
@@ -798,7 +791,6 @@ function makeScenario(def: {
     targets: def.targets,
     roundCap: def.roundCap,
     capWinner: def.capWinner,
-    pinBoth: def.pinBoth,
     deck: def.deck ?? START_DECK,
     reserve: def.reserve ?? START_RESERVE,
     initiative: def.initiative,
@@ -1051,8 +1043,6 @@ export const SCENARIOS: Scenario[] = [
     },
     fronts: ["at the top, in the north, with the Wizard in the south", "on the river in the middle"],
     target: 5,
-    // The battle ends when every Spearmen and every Orc Warband has left the board: then the most victory points win.
-    pinBoth: true,
     initiative: 0,
     roads: [
       // From the estate and the farmstead down to the bridge, and on to Brandy Hall.
@@ -1192,11 +1182,8 @@ export function missionText(sc: Scenario): string {
   let text = goals ?? `Control ${sc.target} victory points to win`;
   if (banners) text += goals ? ` ${banners[0].toUpperCase()}${banners.slice(1)}.` : `; ${banners}.`;
   else if (!goals) text += ".";
-  return text + (sc.initiative !== undefined ? ` The ${SIDES[sc.initiative].name} holds the initiative at the start.` : "") + (sc.pinBoth ? ` ${PIN_BOTH_TEXT}` : "");
+  return text + (sc.initiative !== undefined ? ` The ${SIDES[sc.initiative].name} holds the initiative at the start.` : "");
 }
-
-/** Pinning on a battlefield where a pinned side plays on (Scenario.pinBoth). */
-export const PIN_BOTH_TEXT = "A side with no infantry on the board is not beaten here: the battle ends only when neither side has infantry on the board, and then the most victory points win.";
 
 /** The victory points the sides start with, in words ("each side starts with 6 on its own banners"); empty when none. */
 export function startBannersText(sc: Scenario): string {

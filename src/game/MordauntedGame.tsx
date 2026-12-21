@@ -3038,12 +3038,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <b style={{ color: sideInk(dialog.pinned) }}>{SIDES[dialog.pinned].name}</b> has no {lookName("rifles", dialog.pinned)} on the board.
           </p>
           <ul className="md-bullets">
-            {sc.pinBoth ? (
-              <li>On this battlefield a pinned side plays on: it loses nothing yet.</li>
-            ) : (
-              <li>At the end of the round a pinned side loses.</li>
-            )}
-            <li>Reinforce brings infantry back at the camp{sc.pinBoth ? "" : " before then"}.</li>
+            <li>At the end of the round a pinned side loses.</li>
+            <li>Reinforce brings infantry back at the camp before then.</li>
             <li>Both sides pinned: most victory points win; on a tie, the initiative.</li>
           </ul>
         </Modal>
