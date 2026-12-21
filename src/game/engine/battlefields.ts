@@ -20,6 +20,8 @@ export interface BattlefieldDefinition {
   /** The last round, and who wins when it ends with no winner (see Scenario.roundCap and capWinner). */
   roundCap?: number;
   capWinner?: Side;
+  /** Pinning is a goal on this battlefield (see Scenario.pinWins). */
+  pinWins?: boolean;
 }
 
 export const EXTRA_BATTLEFIELDS: BattlefieldDefinition[] = [
@@ -66,6 +68,7 @@ export const EXTRA_BATTLEFIELDS: BattlefieldDefinition[] = [
     targets: [2, null],
     roundCap: 15,
     capWinner: 1,
+    pinWins: true,
   },
   {
     id: "moria",
@@ -90,6 +93,7 @@ export const EXTRA_BATTLEFIELDS: BattlefieldDefinition[] = [
     targets: [2, null],
     roundCap: 15,
     capWinner: 1,
+    pinWins: true,
   },
   {
     id: "rivendell",
