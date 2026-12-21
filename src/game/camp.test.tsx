@@ -1,0 +1,71 @@
+// The camp: where every battle starts and the one way back out of a battle.
+import { createRoot, type Root } from "react-dom/client";
+import { act } from "react";
+import { MordauntedGame } from "./MordauntedGame";
+import { RELEASES } from "./news";
+
+beforeAll(() => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  window.matchMedia ??= ((query: string) => ({ matches: false, media: query, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false })) as typeof window.matchMedia;
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+  window.scrollTo = () => {};
+  Element.prototype.scrollIntoView ??= () => {};
+});
+
+let root: HTMLDivElement;
+let app: Root;
+const buttons = () => [...root.querySelectorAll("button")];
+const button = (text: string | RegExp) => buttons().find((b) => (typeof text === "string" ? b.textContent?.trim() === text : text.test(b.textContent ?? "")));
+const selectedTab = () => root.querySelector('[role=tab][aria-selected="true"]')?.textContent?.trim();
+const click = async (b: HTMLElement | undefined) => {
+  expect(b).toBeDefined();
+  await act(async () => b!.click());
+  await act(async () => new Promise((r) => setTimeout(r, 30)));
+};
+
+beforeEach(async () => {
+  localStorage.clear();
+  localStorage.setItem("mordaunted:tutorial-done", "1");
+  localStorage.setItem("mordaunted:news-seen", RELEASES[0].id);
+  root = document.createElement("div");
+  document.body.appendChild(root);
+  app = createRoot(root);
+  await act(async () => app.render(<MordauntedGame onExit={() => {}} />));
+});
+afterEach(async () => {
+  await act(async () => app.unmount());
+  root.remove();
+});
+
+describe("the camp", () => {
+  it("opens on a new skirmish when no battle is in progress, with every battlefield to pick", async () => {
+    expect(root.querySelector("h1")?.textContent).toContain("Camp");
+    expect(selectedTab()).toBe("Skirmish");
+    expect(button("Start skirmish")).toBeDefined();
+    const tiles = root.querySelectorAll(".md-field-tile");
+    expect(tiles.length).toBeGreaterThan(1);
+    await click(tiles[1] as HTMLElement);
+    expect(tiles[1].getAttribute("aria-checked")).toBe("true");
+    expect(tiles[0].getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("leads back from a battle to its Battles tab, where the battle goes on", async () => {
+    await click(button("Start skirmish"));
+    expect(root.querySelector(".md-menu-btn")).not.toBeNull();
+    await click(root.querySelector<HTMLElement>(".md-menu-btn")!);
+    expect(button(/homepage/i)).toBeUndefined();
+    await click(button(/Back to camp/));
+    expect(selectedTab()).toBe("Battles");
+    await click(button(/Continue/));
+    expect(root.querySelector(".md-menu-btn")).not.toBeNull();
+  });
+
+  it("has no bare text links: every way on is a button", async () => {
+    expect(root.querySelectorAll(".md-setup a").length).toBe(0);
+    expect(button("← Homepage")).toBeDefined();
+  });
+});

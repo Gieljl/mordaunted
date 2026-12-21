@@ -33,6 +33,18 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-21b",
+    title: "The camp",
+    date: "21 December 2026",
+    items: [
+      { tag: "changed", text: "The start screen is now the camp, in three tabs: Battles (those in progress, here and online), Skirmish and Online. Each fits on about one screen of a phone." },
+      { tag: "changed", text: "From a battle there is one way out: Back to camp. It is in the menu, on the ⚔ button and on the screen at the end of a battle." },
+      { tag: "improved", text: "Choose a battlefield from a row of small maps; on a wide screen the chosen one shows large beside the form. The control rule waits under More options." },
+      { tag: "changed", text: "The homepage is only the introduction now: enter the camp, play the tutorial, read About." },
+      { tag: "improved", text: "The camp's links are buttons now." },
+    ],
+  },
+  {
     id: "2026-12-21a",
     title: "The goal beside the score",
     date: "21 December 2026",
