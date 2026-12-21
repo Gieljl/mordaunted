@@ -43,7 +43,7 @@ import {
 } from "./engine/data";
 import { isHit, newGame } from "./engine/engine";
 import { DefenceSum, Dice, DieFaces } from "./Dice";
-import { ActChip, AimMark, ActIcon, ActIconKind, CampMark, CardIcon, DieIcon, GlyphShape, HexIcon, HourglassIcon, PathMark, PennantIcon } from "./Glyph";
+import { ActChip, AimMark, ActIcon, ActIconKind, CampMark, CardIcon, DieIcon, FactionShape, GlyphShape, HexIcon, HourglassIcon, PathMark, PennantIcon } from "./Glyph";
 import { HexTile, MapView, TokenArt } from "./MapView";
 import { ButtonGuide } from "./Settings";
 
@@ -108,6 +108,7 @@ function SymbolKey() {
     [<DieIcon />, "Dice to roll"],
     [<HexIcon />, "Hexes"],
     [<CardIcon />, "Cards"],
+    [<HillIcon />, "Hill"],
     [<PennantIcon value={2} size={22} />, "Objective, its points"],
     [<><PathIco side={0} /><PathIco side={1} /></>, "Paths"],
     [<><Mark><CampMark side={0} /></Mark><Mark><CampMark side={1} /></Mark></>, "Camps"],
@@ -344,6 +345,106 @@ function ActionOverview() {
     </>
   );
 }
+
+/** A card in a picture of the round: its initiative in the corner and its emblem; face down without a type. */
+const RoundCard = ({ x, y = 4, side, type, faded = false }: { x: number; y?: number; side: Side; type?: CardType; faded?: boolean }) => (
+  <g transform={`translate(${x} ${y})`} opacity={faded ? 0.35 : undefined}>
+    <rect width="26" height="36" rx="2.5" className="md-pile" />
+    <rect width="26" height="4" rx="1.5" fill={SIDES[side].color} />
+    {type ? (
+      <>
+        <text x="4" y="14.5" className="md-fig-label md-fig-strong">
+          {CARDS[type].initiative}
+        </text>
+        <g transform="translate(5.5 15) scale(0.72)" color={sideInk(side)}>
+          <GlyphShape type={type} side={side} noTag />
+        </g>
+      </>
+    ) : (
+      <rect x="4" y="8" width="18" height="24" rx="1.5" fill={SIDES[side].color} fillOpacity="0.3" />
+    )}
+  </g>
+);
+
+/** A round from first to last: draw, bid, the higher bid's orders, then the other side's, and the cards away. */
+function RoundSteps() {
+  // The example: the Alliance bids its Ruler, the Shadow its infantry.
+  const hands: Record<Side, CardType[]> = { 0: ["major", "riflesA", "pathA", "heavyA"], 1: ["riflesA", "pathA", "marksman", "static"] };
+  const row = (side: Side) => hands[side].slice(1).map((t, i) => <RoundCard key={t} x={24 + i * 30} side={side} type={t} />);
+  const flag = (side: Side) => (
+    <g transform="translate(1 13) scale(0.75)" color={sideInk(side)}>
+      <FactionShape side={side} />
+    </g>
+  );
+  const steps: { name: string; text: React.ReactNode; art: React.ReactNode }[] = [
+    {
+      name: "Draw",
+      text: "Both sides draw 4 cards.",
+      art: hands[0].map((t, i) => <RoundCard key={t} x={i * 30} side={0} type={t} />),
+    },
+    {
+      name: "Bid",
+      text: "Each secretly picks 1 card; both turn over. The higher number goes first.",
+      art: (
+        <>
+          <RoundCard x={14} side={0} type={hands[0][0]} />
+          <text x="58" y="29" textAnchor="middle" className="md-round-more">
+            &gt;
+          </text>
+          <RoundCard x={76} side={1} type={hands[1][0]} />
+        </>
+      ),
+    },
+    {
+      name: "First side's orders",
+      text: "It plays its other 3 cards one by one, one action each.",
+      art: <>{flag(0)}{row(0)}</>,
+    },
+    {
+      name: "Other side's orders",
+      text: "Then the other side plays its 3.",
+      art: <>{flag(1)}{row(1)}</>,
+    },
+    {
+      name: "Next round",
+      text: "Played cards go to the discard pile. Draw 4 again.",
+      art: (
+        <>
+          {hands[0].slice(1).map((t, i) => (
+            <RoundCard key={t} x={i * 9} side={0} type={t} faded={i < 2} />
+          ))}
+          <path d="M52 22H74" className="md-cycle-arrow" />
+          <path d="M80 22l-8 -4.5v9z" className="md-fig-arrowhead" />
+          <RoundCard x={90} y={2} side={0} />
+          <RoundCard x={87} y={5} side={0} />
+        </>
+      ),
+    },
+  ];
+  return (
+    <ol className="md-round">
+      {steps.map((step, i) => (
+        <li key={step.name}>
+          <span className="md-step-no">{i + 1}</span>
+          <svg viewBox="-1 0 118 44" aria-hidden="true">
+            {step.art}
+          </svg>
+          <span>
+            <b>{step.name}</b> {step.text}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Hills, as a symbol. */
+const HillIcon = ({ size = 18 }: { size?: number }) => (
+  <svg viewBox="0 0 18 14" width={size} height={(size * 14) / 18} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" style={{ flex: "none" }}>
+    <path d="M1 12.5C3.4 7 5 3 7 3s3.6 4 6 9.5z" fill="currentColor" fillOpacity=".25" />
+    <path d="M10 6.8C11 5.7 11.6 5.2 12.4 5.2c1.6 0 3 3.6 4.6 7.3h-4" />
+  </svg>
+);
 
 /** The way of a card: deck, hand, discard pile and round again, with the reserve and the Dread supply feeding it. */
 function CardCycle() {
@@ -1030,7 +1131,9 @@ function TerrainTiles() {
                   <svg viewBox="-36 -41 72 82" aria-hidden="true">
                     <HexTile terrain={t} x={0} y={0} />
                   </svg>
-                  {TERRAIN[t].name}
+                  <span>
+                    {TERRAIN[t].hill !== undefined && <HillIcon size={14} />} {TERRAIN[t].name}
+                  </span>
                 </li>
               ))}
           </ul>
@@ -1049,6 +1152,7 @@ const CHAPTERS: [string, string, React.ReactNode][] = [
   ["rb-tokens", "Units", <ActIcon act="recover" size={16} />],
   ["rb-paths", "Paths", <ActIcon act="move" size={16} />],
   ["rb-attacks", "Attacks", <ActIcon act="shoot" size={16} />],
+  ["rb-hills", "Hills", <HillIcon size={16} />],
   ["rb-siege", "Siege engine", <ActIcon act="aim" size={16} />],
   ["rb-terrain", "Terrain", <HexIcon />],
   ["rb-control", "Control", <ActIcon act="capture" size={16} />],
@@ -1121,7 +1225,7 @@ export function Rules({ control, battle }: { control?: ControlRule; battle?: { s
       <SymbolKey />
 
       <h3 id="rb-round">Each round</h3>
-      <CardCycle />
+      <RoundSteps />
       <Fine>
         <ul>
           <li>On an equal bid, the holder of the initiative goes first and keeps it. Otherwise the higher bid takes it.</li>
@@ -1136,6 +1240,8 @@ export function Rules({ control, battle }: { control?: ControlRule; battle?: { s
         Play a card for <b>one</b> of its actions. Names read {SIDES[0].name} | {SIDES[1].name}; both sides play by the same rules.
       </p>
       <ActionOverview />
+      <h4>Where your cards go</h4>
+      <CardCycle />
 
       <h3 id="rb-tokens">Units</h3>
       <TokenGuide />
@@ -1174,8 +1280,6 @@ export function Rules({ control, battle }: { control?: ControlRule; battle?: { s
       <h3 id="rb-attacks">Attacks</h3>
       <p>Attack any enemy unit on the map: nothing blocks it, but distance makes it harder.</p>
       <AttackGuide />
-      <h4 id="rb-hills">Hill against hill</h4>
-      <HillGuide />
       <h4>Your chance to hit</h4>
       <ChanceTable />
       <h4>A hit takes 1 card for good</h4>
@@ -1188,13 +1292,22 @@ export function Rules({ control, battle }: { control?: ControlRule; battle?: { s
         </ul>
       </Fine>
 
+      <h3 id="rb-hills" className="md-h-ico">
+        <HillIcon size={26} /> Hills
+      </h3>
+      <p>
+        A unit on a hill has cover <span className="md-ico"><span className="md-shieldbox md-coverbox">{TERRAIN.ridge.cover}</span></span>, but only{" "}
+        <span className="md-ico"><span className="md-shieldbox md-coverbox">{TERRAIN.ridge.hill}</span></span> when its attacker stands on a hill too.
+      </p>
+      <HillGuide />
+
       <h3 id="rb-siege">Siege engine</h3>
       <SiegeGuide />
 
       <h3 id="rb-terrain">Terrain and cover</h3>
       <TerrainTiles />
       <p className="md-muted">
-        Hills, hilltop ruins and hill forts give only +{TERRAIN.ridge.hill} against an attacker on a hill. Streams, bridges, roads and walls change nothing.
+        <HillIcon size={16} /> counts as a hill: cover {TERRAIN.ridge.hill} against an attacker on a hill. Streams, bridges, roads and walls change nothing.
       </p>
 
       <h3 id="rb-control">Control</h3>
