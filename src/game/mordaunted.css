@@ -3718,19 +3718,20 @@ a.md-btn {
 /* the battlefields: a row of small maps, swiped sideways */
 .md-fields {
   display: flex;
-  gap: 10px;
+  gap: 14px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
-  padding: 5px 5px 8px;
-  margin: 0 -5px;
+  scroll-padding-inline: 6px;
+  padding: 6px 6px 8px;
+  margin-top: 4px;
 }
 .md-field-tile {
   flex: none;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
-  width: 136px;
+  gap: 12px;
+  width: 176px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -3742,7 +3743,7 @@ a.md-btn {
   position: relative;
   display: block;
   width: 100%;
-  height: 104px;
+  height: 136px;
   border: 1px solid var(--ink);
   outline: 3px solid transparent;
   background-color: var(--umber);
@@ -3756,8 +3757,17 @@ a.md-btn {
 .md-field-tile b {
   font: 700 15px/1.15 var(--display);
 }
+.md-field-tile {
+  position: relative;
+}
+/* Beta sits on the map's corner, so a beta battlefield's tile is no taller than the rest */
 .md-field-tile .md-beta {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  margin: 0;
   font-size: 11px;
+  background: var(--paper);
 }
 .md-field-tile-on .md-field-map {
   outline-color: var(--rubric);
@@ -3779,6 +3789,10 @@ a.md-btn {
 }
 .md-field-big {
   display: none;
+}
+/* the goal close under the row of maps */
+.md-field-note.md-field-goal {
+  margin-top: 0 !important;
 }
 /* More options: the control rule, folded away */
 .md-more {
