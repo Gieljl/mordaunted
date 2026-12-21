@@ -1,5 +1,6 @@
 import * as React from "react";
 import { ActionId, ActionSpec, CARDS, CampKey, CardType, SIDES, SQUAD_COLORS, Side } from "./engine/data";
+import { CampStyle, useCampStyle } from "./campStyle";
 
 /**
  * Faction symbols drawn in a 24x24 box using currentColor. Each side has its
@@ -578,29 +579,61 @@ export function AimMark({ side }: { side: Side }) {
 }
 
 /**
- * Camp: a tent on a parchment disc, where the side's reinforced units return
- * to the board. Where each company has a camp of its own, the tent carries
- * the company's letter in its colour, and the hero's camp shows the hero.
+ * Camp: a small square where the side's reinforced units return to the
+ * board, in the style the player chose in Settings (see campStyle.ts). Where
+ * each company has a camp of its own, the mark carries the company's letter
+ * in its colour; the hero's and the siege engine's camps show their figure.
  */
-export function CampMark({ side, camp }: { side: Side; camp?: CampKey }) {
+export function CampMark({ side, camp, style }: { side: Side; camp?: CampKey; style?: CampStyle }) {
+  const chosen = useCampStyle();
+  const look = style ?? chosen;
+  const figure = camp === "hero" || camp === "siege";
+  const company = camp && !figure ? camp : undefined;
+  const glyph = (scale: number, color: string) => (
+    <g transform={`translate(${-12 * scale} ${-12 * scale}) scale(${scale})`} color={color}>
+      <GlyphShape type={camp === "hero" ? "marksman" : "mortar"} side={side} noTag />
+    </g>
+  );
+  const tent = (k: number, fill: string, door: string) => (
+    <g transform={`scale(${k})`}>
+      <path d="M-5.6 4.4L0 -5.2L5.6 4.4Z" fill={fill} strokeLinejoin="round" />
+      <path d="M-1.4 4.4L0 1.2L1.4 4.4Z" fill={door} />
+    </g>
+  );
+  if (look === "letter")
+    return (
+      <>
+        <rect x="-5.8" y="-5.8" width="11.6" height="11.6" rx="1.4" fill={company ? SQUAD_COLORS[company] : VELLUM} stroke={SIDES[side].color} strokeWidth="1.6" />
+        {figure ? (
+          glyph(0.4, SIDES[side].ink)
+        ) : company ? (
+          <text y="3.4" textAnchor="middle" className="md-tok-letter md-camp-letter md-camp-big">
+            {company}
+          </text>
+        ) : (
+          tent(0.75, SIDES[side].ink, VELLUM)
+        )}
+      </>
+    );
+  const solid = look === "solid";
   return (
     <>
-      <circle r="9" fill={VELLUM} stroke={SIDES[side].color} strokeWidth="1.2" />
-      {camp === "hero" || camp === "siege" ? (
-        <g transform="translate(-6.6 -6.6) scale(0.55)" color={SIDES[side].ink}>
-          <GlyphShape type={camp === "hero" ? "marksman" : "mortar"} side={side} noTag />
-        </g>
-      ) : (
-        <>
-          <path d="M-5.6 4.4L0 -5.2L5.6 4.4Z" fill={SIDES[side].ink} strokeLinejoin="round" />
-          <path d="M-1.4 4.4L0 1.2L1.4 4.4Z" fill={VELLUM} />
-        </>
-      )}
-      {camp && camp !== "hero" && camp !== "siege" && (
-        <g transform="translate(6.4 5.6)">
-          <circle r="4.3" fill={SQUAD_COLORS[camp]} stroke={VELLUM} strokeWidth="0.8" />
-          <text y="2.15" textAnchor="middle" className="md-tok-letter md-camp-letter">
-            {camp}
+      <rect
+        x="-6.4"
+        y="-6.4"
+        width="12.8"
+        height="12.8"
+        rx="1.8"
+        fill={solid ? SIDES[side].color : VELLUM}
+        stroke={solid ? SIDES[side].dark : SIDES[side].color}
+        strokeWidth={solid ? 0.9 : 1.2}
+      />
+      {figure ? glyph(0.44, solid ? VELLUM : SIDES[side].ink) : tent(0.82, solid ? VELLUM : SIDES[side].ink, solid ? SIDES[side].color : VELLUM)}
+      {company && (
+        <g transform="translate(5.6 5.6)">
+          <circle r="3.4" fill={SQUAD_COLORS[company]} stroke={VELLUM} strokeWidth="0.7" />
+          <text y="1.7" textAnchor="middle" className="md-tok-letter md-camp-letter">
+            {company}
           </text>
         </g>
       )}
