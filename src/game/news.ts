@@ -38,7 +38,8 @@ export const RELEASES: Release[] = [
     date: "21 December 2026",
     items: [
       { tag: "new", text: "A new battlefield: Brandywine Bridge – The Bridge of Stonebows. The Shadow holds the old bridge and both banks of the river; the Alliance comes down from the estate and the farmstead, its Wizard already behind the enemy lines by Brandy Hall. The Alliance holds the initiative; control 5 of the 8 victory points to win." },
-      { tag: "new", text: "Here each side has its own cards: the Alliance brings three Wizard cards and no archers, the Shadow its Great Orcs. A pinned side plays on: the battle ends only when neither side has infantry on the board, and then the most victory points win." },
+      { tag: "new", text: "Here each side has its own cards: the Alliance brings three Wizard cards and no archers, the Shadow its Great Orcs." },
+      { tag: "changed", text: "Pinning works as in Undaunted: a side with no infantry on the board no longer loses at once, but plays on and can bring infantry back. Only Amon Sûl, Minas Tirith and Moria name pinning as a goal, and there it still wins at once. On every battlefield, when neither side has infantry on the board the battle ends and the most victory points win; on a tie, the initiative. Battles under way play by the new rule too." },
       { tag: "new", text: "New ground: hedged fields, ploughed land and meadows between hedgerows. Cover +2." },
     ],
   },

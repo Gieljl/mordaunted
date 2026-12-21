@@ -357,6 +357,6 @@ export const TUTORIAL: TutorialStep[] = [
   {
     title: "You are ready",
     spot: ["vp"],
-    text: `Play on and win: control {vp:${bree.target}}, or leave the ${SIDES[1].name} without ${lookName("rifles", 1)} {foe:riflesA} on the map: then it is pinned and loses at once. Tap a card's i to read all its actions.`,
+    text: `Play on and win: control {vp:${bree.target}}. A side without ${lookName("rifles", 1)} {foe:riflesA} on the map plays on; when neither side has infantry left, the most victory points win. Tap a card's i to read all its actions.`,
   },
 ];

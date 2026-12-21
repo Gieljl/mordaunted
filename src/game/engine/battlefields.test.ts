@@ -265,7 +265,7 @@ describe("extra battlefields", () => {
       expect(s.phase).toBe("over");
       expect(s.winner).toBe(1);
       expect(s.log[s.log.length - 1].text).toContain("Both sides are pinned");
-      expect(missionText(sc)).toContain("the battle ends only when neither side has infantry on the board");
+      expect(sc.pinWins).toBeUndefined();
     });
 
     it("plays to the end between two computer players", () => {

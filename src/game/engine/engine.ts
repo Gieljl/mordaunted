@@ -996,8 +996,8 @@ function drive(state: GameState, action: Extract<Action, { t: "drive" }>): GameS
 }
 
 /**
- * Pinning ends the battle at once: a side with no infantry on the board loses,
- * whoever's order it was. Both pinned: the most victory points win, and on a
+ * Where pinning is a goal (Scenario.pinWins), it ends the battle at once: a
+ * side with no infantry on the board loses, whoever's order it was. Both pinned, on every battlefield: the most victory points win, and on a
  * tie the holder of the initiative. Returns true when the battle is over.
  */
 function pinnedEnd(state: GameState): boolean {
@@ -1013,8 +1013,8 @@ function pinnedEnd(state: GameState): boolean {
     );
     return true;
   }
-  // On some battlefields a pinned side plays on: only both pinned ends the battle.
-  if (scenarioOf(state).pinBoth) return false;
+  // As in Undaunted, a pinned side plays on unless the battlefield makes pinning a goal.
+  if (!scenarioOf(state).pinWins) return false;
   for (const side of [0, 1] as Side[]) {
     if (pin[side]) {
       finish(state, other(side), `${SIDES[side].name} is pinned: no ${lookName("rifles", side)} left on the board${routs(controlRule(state)) ? " that are not routed" : ""}.`);

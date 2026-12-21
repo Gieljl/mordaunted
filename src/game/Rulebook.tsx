@@ -47,7 +47,7 @@ import {
   sameCounts,
   sameForces,
   setupOf,
-  PIN_BOTH_TEXT,
+  pinText,
 } from "./engine/data";
 import { isHit, newGame } from "./engine/engine";
 import { DefenceSum, Dice, DieFaces } from "./Dice";
@@ -683,11 +683,9 @@ function Battlefields() {
                   <b>Sides:</b> the {SIDES[0].name} {sc.fronts[0]}, the {SIDES[1].name} {sc.fronts[1]}, each with a setup of its own.
                 </li>
               )}
-              {sc.pinBoth && (
-                <li>
-                  <b>Pinning:</b> {PIN_BOTH_TEXT}
-                </li>
-              )}
+              <li>
+                <b>Pinning:</b> {pinText(sc)}
+              </li>
               <li>
                 <b>Initiative at the start:</b> {sc.initiative !== undefined ? `the ${SIDES[sc.initiative].name}.` : "chance decides."}
               </li>
@@ -821,7 +819,7 @@ export function Rules({ control, battle }: { control?: ControlRule; battle?: { s
             <b>Orders.</b> Play your other cards one at a time: march, attack, open paths with your scouts, call up the reserves.
           </li>
           <li>
-            <b>Win.</b> Capture objectives with your infantry, the enemy's banners too, where no enemy unit keeps you off them. Control the battlefield's goal in victory points and you win at once; an enemy with no infantry left on the board is pinned and loses at once.
+            <b>Win.</b> Capture objectives with your infantry, the enemy's banners too, where no enemy unit keeps you off them. Control the battlefield's goal in victory points and you win at once. When neither side has infantry left on the board, the most victory points win; on some battlefields an enemy with no infantry left is pinned and loses at once.
           </li>
         </ol>
       </section>
@@ -908,12 +906,12 @@ export function Rules({ control, battle }: { control?: ControlRule; battle?: { s
       <p>The battle ends in one of two ways, at once, in the middle of a round if need be:</p>
       <ul>
         <li><b>The goal.</b> Your victory points are the values of the objectives you control right now (the numbers on their pennants), the banners you started with included. As soon as you control the goal or more, you win at once, without completing the round.</li>
-        <li><b>Pinning the enemy.</b> If your opponent has no infantry ({look("rifles")}) on the board (routed infantry does not count), you have pinned the enemy and you win at once, whoever's turn it is: lose your own last infantry in your own turn and the battle is over too. If both sides are pinned but neither has won, the side with the most victory points wins; on a tie, the holder of the initiative. On {SCENARIOS.filter((sc) => sc.pinBoth).map((sc) => sc.name).join(", ")} a pinned side plays on: there only both sides pinned ends the battle.</li>
+        <li><b>Pinning the enemy.</b> If your opponent has no infantry ({look("rifles")}) on the board (routed infantry does not count), you have pinned the enemy. As in Undaunted, that wins only where the battlefield names pinning as a goal ({SCENARIOS.filter((sc) => sc.pinWins).map((sc) => sc.name).join(", ")}): there you win at once, whoever's turn it is, and losing your own last infantry in your own turn ends the battle too. Everywhere else a pinned side plays on and can bring infantry back with Reinforce. If both sides are pinned at once but neither has won, the battle ends: the side with the most victory points wins; on a tie, the holder of the initiative.</li>
       </ul>
       <p>The battle goes on until one of the two happens, unless the battlefield sets a last round (see below).</p>
       {SCENARIOS.some((sc) => sc.targets) && (
         <p>
-          Some battlefields give the two sides different goals<SeeMaps />. On some one side has a goal in victory points and a number of rounds to reach it; if it has not by the end of the last round, the other side holds out and wins. On others the side with no goal in victory points can only win by pinning the enemy. Pinning always wins for either side.
+          Some battlefields give the two sides different goals<SeeMaps />. On some one side has a goal in victory points and a number of rounds to reach it; if it has not by the end of the last round, the other side holds out and wins. On others the side with no goal in victory points can only win by pinning the enemy. On these battlefields pinning wins for either side.
         </p>
       )}
       <h3 id="rb-paths">Paths</h3>
