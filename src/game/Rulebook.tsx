@@ -618,7 +618,7 @@ const countsText = (c: CardCounts) =>
  */
 function CompanyCamps() {
   const names = SCENARIOS.filter(ownCamps).map((sc) => sc.name);
-  const mark = (side: Side, camp: "A" | "B" | "C" | "hero") => (
+  const mark = (side: Side, camp: "A" | "B" | "C" | "hero" | "siege") => (
     <svg viewBox="-11 -11 22 22" width="22" height="22" aria-hidden="true" className="md-camp-ico">
       <CampMark side={side} camp={camp} />
     </svg>
@@ -628,8 +628,9 @@ function CompanyCamps() {
       <p>
         On some battlefields each company has a camp of its own<SeeMaps />: a tent with the company's letter in its colour ({mark(0, "A")}
         {mark(0, "B")}
-        {mark(0, "C")}), and the {look("marksman")} has its own mark ({mark(0, "hero")}
-        {mark(1, "hero")}). There a unit returns only at its own camp: infantry, scouts and archers at the tent of their company, the {look("marksman")} at its mark, and the {look("mortar")}, which belongs to no company either, at the hero's mark too. Everything else about the camp stays the same.
+        {mark(0, "C")}), and the {look("marksman")} and the {look("mortar")}, which belong to no company, each have a mark of their own ({mark(0, "hero")}
+        {mark(1, "hero")}, {mark(0, "siege")}
+        {mark(1, "siege")}). There a unit returns only at its own camp: infantry, scouts and archers at the tent of their company, the {look("marksman")} and the {look("mortar")} at their marks. Everything else about the camp stays the same.
       </p>
       <p className="md-muted">Battlefields with a camp per company: {names.join(", ")}.</p>
     </>
@@ -692,7 +693,7 @@ function Battlefields() {
               <li>
                 <b>Units on the map:</b> those with a card in the starting deck, {together ? "all together on one hex" : "each company on a hex of its own"}.{" "}
                 {own
-                  ? `The others join at their own camp when they are reinforced: each company has a tent with its letter, the ${look("marksman")} a mark of its own, which the ${look("mortar")} shares.`
+                  ? `The others join at their own camp when they are reinforced: each company has a tent with its letter, the ${look("marksman")} and the ${look("mortar")} each a mark of their own.`
                   : "The others join at the camp (the tent mark) when they are reinforced."}
               </li>
               <li>

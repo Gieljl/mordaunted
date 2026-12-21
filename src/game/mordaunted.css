@@ -646,7 +646,10 @@ body {
   fill: var(--ink);
 }
 .md-tok-letter.md-camp-letter {
-  font-size: 6.4px;
+  font-size: 5.6px;
+}
+.md-tok-letter.md-camp-letter.md-camp-big {
+  font-size: 9.5px;
 }
 .md-tok-armor {
   font: 700 5.2px var(--book);
@@ -3851,4 +3854,10 @@ a.md-btn {
   .md-root button:active:not(:disabled) {
     opacity: 0.75;
   }
+}
+.md-camp-choice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }

@@ -4,9 +4,10 @@
 
 import * as React from "react";
 import { ThemeChoice, setThemeChoice, useThemeChoice } from "./theme";
+import { CampStyle, setCampStyle, useCampStyle } from "./campStyle";
 import { SIDES } from "./engine/data";
 import { HISTORY_SHOWN } from "./news";
-import { AnalyseIcon, ChatIcon, FactionMark, LogIcon } from "./Glyph";
+import { AnalyseIcon, CampMark, ChatIcon, FactionMark, LogIcon } from "./Glyph";
 import { isStandalone } from "./device";
 import { playSfx, setSoundSettings, unlockAudio, useSoundSettings } from "./audio";
 
@@ -88,6 +89,12 @@ export function SettingsPanel({
 }) {
   const s = useSoundSettings();
   const theme = useThemeChoice();
+  const campLook = useCampStyle();
+  const camps: [CampStyle, string][] = [
+    ["light", "Light"],
+    ["solid", "Filled"],
+    ["letter", "Letter"],
+  ];
   const themes: [ThemeChoice, string][] = [
     ["light", "Light"],
     ["dark", "Dark"],
@@ -125,6 +132,27 @@ export function SettingsPanel({
         </div>
         <p className="md-muted md-note">
           {theme === "device" ? "Light or dark, as your device is set." : theme === "dark" ? "Dark: easy on the eyes at night." : "Light: the parchment page."}
+        </p>
+      </section>
+      <section>
+        <h3>Camp marks</h3>
+        <div className="md-seg" role="group" aria-label="Camp marks">
+          {camps.map(([c, label]) => (
+            <button key={c} aria-pressed={campLook === c} className={campLook === c ? "md-seg-on md-camp-choice" : "md-camp-choice"} onClick={() => setCampStyle(c)}>
+              <svg viewBox="-8 -8 16 16" width="20" height="20" aria-hidden="true">
+                <CampMark side={0} camp="A" style={c} />
+              </svg>
+              {label}
+            </button>
+          ))}
+        </div>
+        <p className="md-muted md-note">
+          {campLook === "solid"
+            ? "Filled: the camp in its side's colour, easy to spot."
+            : campLook === "letter"
+              ? "Letter: the company's letter in its colour, without the tent."
+              : "Light: a small parchment square with the tent and the company's letter."}{" "}
+          Where reinforced units return to the board.
         </p>
       </section>
       <section>

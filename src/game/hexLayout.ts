@@ -67,7 +67,8 @@ const HILL_BOX: Box = [
 /** Unit token at scale 1: a 40-wide counter (its card dots, and the band of a routed unit, sit inside the rim). */
 const UNIT_BOX: Box = [-20, -20, 20, 20];
 const PATH_BOX: Box = [-6.8, -6.8, 6.8, 6.8];
-const CAMP_BOX: Box = [-7.9, -8.2, 7.9, 7.9];
+/** A camp mark: a small square, in each of the styles a player can choose. */
+const CAMP_BOX: Box = [-7, -7, 7, 7];
 /** A target marker, drawn at 0.9 (see MapView). */
 const AIM_BOX: Box = [-7.9, -7.9, 7.9, 7.9];
 
