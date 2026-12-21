@@ -1,4 +1,3 @@
-import * as React from "react";
 import "./home.css";
 import { SCENARIOS, SIDES, Side, UnitKind, lookName, missionText } from "../game/engine/data";
 import type { CardType } from "../game/engine/data";

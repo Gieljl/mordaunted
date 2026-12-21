@@ -6,7 +6,6 @@
 // and with PREVIOUS_SAVES the version before this change: see
 // fixtures/sources.ts) in the whole game, as a player who comes back after an
 // update would. savedBattles.test.ts plays them on in the engine and on the server.
-import * as React from "react";
 import { createRoot } from "react-dom/client";
 import { act } from "react";
 import { MordauntedGame } from "./MordauntedGame";

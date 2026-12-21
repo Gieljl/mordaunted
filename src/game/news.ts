@@ -33,6 +33,17 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-20e",
+    title: "A way back when something goes wrong",
+    date: "20 December 2026",
+    items: [
+      {
+        tag: "improved",
+        text: "Should the game ever fail to draw a screen, you no longer face an empty page: it says so and takes you back to the menu. A battle that will not open can be put aside, kept on your device, so that the game starts afresh.",
+      },
+    ],
+  },
+  {
     id: "2026-12-20d",
     title: "The tutorial in landscape",
     date: "20 December 2026",

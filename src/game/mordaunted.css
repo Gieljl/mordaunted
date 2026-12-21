@@ -310,17 +310,6 @@ body {
 .md-menu button:hover {
   color: var(--rubric);
 }
-/* a quieter last option: rarely needed */
-.md-menu button.md-menu-quiet {
-  padding-top: 9px;
-  padding-bottom: 9px;
-  font-family: inherit;
-  font-size: 14px;
-  color: var(--faded);
-}
-.md-menu button.md-menu-quiet:hover {
-  color: var(--rubric);
-}
 
 /* prompt: the step of the round and what to do now */
 .md-prompt {
@@ -609,13 +598,6 @@ body {
 }
 .md-tools-left button:first-child {
   color: var(--rubric);
-}
-.md-view-btn svg {
-  display: block;
-}
-.md-tool-ico {
-  font-size: 17px;
-  line-height: 1;
 }
 .md-zoom {
   position: absolute;
@@ -3540,4 +3522,44 @@ a.md-btn {
     background-color: var(--vellum);
     background-image: var(--texture);
   }
+}
+
+/* ---------- the safety net: what the player sees when the screen could not be drawn */
+.md-root.md-crash {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+  background-color: var(--vellum);
+  background-image: var(--texture);
+}
+.md-crash-card {
+  width: min(460px, 100%);
+  padding: 20px 22px;
+  border: 1px solid var(--ink);
+  background-color: var(--paper);
+  box-shadow: 0 0 0 4px var(--paper), 0 0 0 5px var(--ink);
+}
+.md-crash-card h1 {
+  margin: 0 0 8px;
+  font: 700 28px var(--display);
+  color: var(--rubric);
+}
+.md-crash-card p {
+  margin: 12px 0 0;
+  line-height: 1.45;
+}
+.md-crash-card .md-row {
+  justify-content: flex-start;
+}
+.md-crash-card details {
+  margin-top: 16px;
+  font-size: 14px;
+}
+.md-crash-card pre {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 12.5px;
 }

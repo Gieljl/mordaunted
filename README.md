@@ -32,7 +32,7 @@ Play it at **https://gieljl.github.io/mordaunted/**.
 **Hosting and CI**
 - The site is on GitHub Pages, at the custom domain mordaunted.yasat.nl.
 - GitHub Actions:
-  - every pull request runs typecheck, tests and `yarn test:saves`;
+  - every pull request runs typecheck, tests, `yarn test:saves` and build;
   - every push to main runs tests, `yarn test:saves` and build, then deploys to Pages;
   - a separate workflow deploys the server, only when something in `server/` changes.
 - yarn, Node 22.12 or later.
