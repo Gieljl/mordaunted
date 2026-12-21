@@ -30,12 +30,13 @@ describe("mordaunted hex grid", () => {
     for (const s of SCENARIOS) expect(s.rows % 2).toBe(1);
     for (const s of SCENARIOS) {
       for (let h = 0; h < s.cols * s.rows; h++) {
-        // A battlefield where each side has a setup of its own (Brandywine Bridge) need not look the same upside down.
+        // A battlefield where each side has a setup of its own (Brandywine Bridge, Osgiliath) need not look the same upside down.
         if (mirrored(s)) {
           expect(s.terrain[mirrorHex(s, h)]).toBe(s.terrain[h]);
           expect(s.objectives[mirrorHex(s, h)]).toBe(s.objectives[h]);
         }
-        if (!s.terrain[h] || !s.terrain[mirrorHex(s, h)]) continue;
+        // Neighbours mirror only where the map does: elsewhere a missing hex on one side changes them.
+        if (!mirrored(s) || !s.terrain[h]) continue;
         expect(neighbors(s, mirrorHex(s, h)).sort()).toEqual(neighbors(s, h).map((n) => mirrorHex(s, n)).sort());
       }
     }
