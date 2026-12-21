@@ -179,8 +179,11 @@ const STORAGE_KEY = "mordaunted:v1";
 const VIEW_KEY = "mordaunted:view";
 
 /** True on a screen less than 720 CSS px high (a small phone, or a phone browser with its bars showing). */
-function useShortScreen() {
-  const query = "(max-height: 720px)";
+const useShortScreen = () => useMedia("(max-height: 720px)");
+/** A wide screen (a desktop or a big tablet held sideways): Forces and the log get a column of their own beside the map. */
+const WIDE = "(min-width: 1100px) and (min-height: 600px)";
+
+function useMedia(query: string) {
   const [short, setShort] = React.useState(() => typeof window !== "undefined" && !!window.matchMedia?.(query).matches);
   React.useEffect(() => {
     const mq = window.matchMedia?.(query);
@@ -189,7 +192,7 @@ function useShortScreen() {
     update();
     mq.addEventListener("change", update);
     return () => mq.removeEventListener("change", update);
-  }, []);
+  }, [query]);
   return short;
 }
 
@@ -243,6 +246,8 @@ const loadTutorialDone = () => {
 
 /** Opened as …/play/?tutorial, the homepage's tutorial link: go straight into the tutorial. */
 const OPENED_FOR_TUTORIAL = typeof location !== "undefined" && new URLSearchParams(location.search).has("tutorial");
+/** Opened as …/play/?continue, the homepage's "Continue your battle": straight into the battle in progress. */
+const OPENED_TO_CONTINUE = typeof location !== "undefined" && new URLSearchParams(location.search).has("continue");
 /** Text shared to the app (Android's share sheet) that holds no invite: say so on the online tab. */
 const SHARED_NO_LINK = typeof location !== "undefined" && onlineAvailable && sharedToApp() && !linkFromUrl();
 
@@ -266,6 +271,7 @@ const inTutorial = (s: Saved | null) => !!s?.tutorial && s.tutorial.step < TUTOR
  */
 function opening(): { saved: Saved | null; inSetup: boolean; askTutorial: boolean } {
   const saved = loadSaved();
+  if (OPENED_TO_CONTINUE && saved && saved.game.phase !== "over") return { saved, inSetup: false, askTutorial: false };
   if (!OPENED_FOR_TUTORIAL) return { saved, inSetup: true, askTutorial: false };
   if (inTutorial(saved)) return { saved, inSetup: false, askTutorial: false };
   if (saved && saved.game.phase !== "over") return { saved, inSetup: true, askTutorial: true };
@@ -1088,9 +1094,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   React.useEffect(() => {
     if (dialog === "news") markNewsSeen();
   }, [dialog]);
-  // The tutorial link (or shared text without an invite) has done its work: a reload shows the game as it is.
+  // The tutorial or continue link (or shared text without an invite) has done its work: a reload shows the game as it is.
   React.useEffect(() => {
-    if (OPENED_FOR_TUTORIAL || SHARED_NO_LINK) clearUrl();
+    if (OPENED_FOR_TUTORIAL || OPENED_TO_CONTINUE || SHARED_NO_LINK) clearUrl();
   }, []);
   const [view, setView] = React.useState<View>(loadView);
   React.useEffect(() => {
@@ -1107,6 +1113,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const [overSeen, setOverSeen] = React.useState(false);
   const [chosenTarget, setChosenTarget] = React.useState<UnitId | null>(null);
   const [logOpen, setLogOpen] = React.useState(false);
+  /** On a wide screen: which tab the column beside the map shows. */
+  const wide = useMedia(WIDE);
   const [chatOpen, setChatOpen] = React.useState(false);
   /** The opponent's newest line, shown briefly over the map while the chat is closed. */
   const [chatToast, setChatToast] = React.useState<ChatMessage | null>(null);
@@ -1466,6 +1474,41 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     setReinforce(null);
     setWhy(null);
   };
+  // Keys on a keyboard: 1 to 9 pick a card of the hand, Enter carries out the order (or the bid), F Forces,
+  // L the log, ? the rulebook. They go through the same buttons as a tap, so they follow the same rules.
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t?.closest?.("input, textarea, select, [contenteditable]")) return;
+      if (document.querySelector(".md-backdrop")) return;
+      const click = (selector: string) => {
+        const el = document.querySelector<HTMLButtonElement>(selector);
+        if (!el || el.disabled) return false;
+        el.click();
+        return true;
+      };
+      let done = false;
+      if (/^[1-9]$/.test(e.key)) {
+        const cards = [...document.querySelectorAll<HTMLButtonElement>(".md-game .md-hand .md-card[aria-pressed]")];
+        const card = cards[Number(e.key) - 1];
+        if (card) (card.click(), (done = true));
+      } else if (e.key === "Enter") {
+        // A focused button answers Enter itself.
+        if (t?.closest?.("button")) return;
+        done = click('.md-game [data-tut="confirm"]') || click('.md-game [data-tut="bid"]');
+      } else if (e.key === "f" || e.key === "F") {
+        done = click('.md-game .md-forces-btn') || click('.md-game .md-dock-tabs [role="tab"]:first-child');
+      } else if (e.key === "l" || e.key === "L") {
+        done = click('.md-game .md-log-btn');
+      } else if (e.key === "?") {
+        done = click('.md-game [data-tut="rulebook"]');
+      }
+      if (done) e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   // Escape, once no dialog is open: the menu, a panel, the log or chat, the choice on the map, then the chosen card.
   useEscape(() => {
     if (menu) setMenu(false);
@@ -2526,6 +2569,27 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       </button>
     );
   };
+  const chatPanel = net ? (
+    <ChatPanel
+                view={net.view}
+                now={now}
+                onSend={async (text) => takeView(await api.chat(net.entry, text))}
+                onMute={async (muted) => takeView(await api.mute(net.entry, muted))}
+                notify={
+                  pushSupport() === "ok" && Notification.permission === "granted"
+                    ? {
+                        on: !netStored?.quiet,
+                        set: async (on) => {
+                          const view = await setBattleQuiet(net.entry, !on);
+                          setOnlineList(sortGames(listGames()));
+                          if (view) takeView(view);
+                        },
+                      }
+                    : undefined
+                }
+                onClose={() => setChatOpen(false)}
+              />
+  ) : null;
   const exitReplay = () => setReplay(null);
   /** Step back through earlier positions; online, fetch them first (again only when the battle moved on). */
   const startAnalyse = async () => {
@@ -2574,7 +2638,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const barAway = !!spot?.includes(".md-hex") || picking || bannerGone.current === shown.events;
 
   return (
-    <div className="md-root md-game">
+    <div className={`md-root md-game${wide ? " md-game-wide" : ""}`}>
       <header className="md-top">
         <button className="md-icon md-menu-btn" onClick={() => setMenu((m) => !m)} aria-label="Menu" aria-expanded={menu} title="Menu" data-tut="menu">☰</button>
         <div className="md-score" aria-label="Victory points" data-tut="score">
@@ -2712,10 +2776,10 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           </div>
         )}
         <div className={`md-tools${easy ? " md-tools-easy" : ""}`} data-tut="tools">
-          <button className="md-forces-btn" onClick={() => setDrawer(true)} aria-label="Forces" title="Forces: every unit's cards, in play, in reserve and lost" data-tut="forces">
+          {!wide && <button className="md-forces-btn" onClick={() => setDrawer(true)} aria-label="Forces" title="Forces: every unit's cards, in play, in reserve and lost" data-tut="forces">
             <FactionMark side={viewer} size={20} />
             <span>Forces</span>
-          </button>
+          </button>}
           <button
             onClick={() => {
               setSel(null);
@@ -2740,6 +2804,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               setChatOpen(false);
               setLogOpen((o) => !o);
             }}
+            className="md-log-btn"
             aria-pressed={logOpen}
             aria-label="Battle log"
             title="Battle log: everything that happened"
@@ -2767,10 +2832,10 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           )}
         </div>
 
-        <Slide show={!!panel && !inReplay && !logOpen && !chatOpen} from="bottom">
+        <Slide show={!!panel && !inReplay && (wide || (!logOpen && !chatOpen))} from="bottom">
           {panel}
         </Slide>
-        <Slide show={logOpen} from="bottom" className="md-sheet-tall">
+        <Slide show={logOpen && !wide} from="bottom" className="md-sheet-tall">
           <div className="md-panel">
             <header>
               <b className="md-sheet-title">Battle log</b>
@@ -2780,26 +2845,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           </div>
         </Slide>
         {net && (
-          <Slide show={chatOpen} from="bottom" className="md-sheet-tall">
-            <ChatPanel
-              view={net.view}
-              now={now}
-              onSend={async (text) => takeView(await api.chat(net.entry, text))}
-              onMute={async (muted) => takeView(await api.mute(net.entry, muted))}
-              notify={
-                pushSupport() === "ok" && Notification.permission === "granted"
-                  ? {
-                      on: !netStored?.quiet,
-                      set: async (on) => {
-                        const view = await setBattleQuiet(net.entry, !on);
-                        setOnlineList(sortGames(listGames()));
-                        if (view) takeView(view);
-                      },
-                    }
-                  : undefined
-              }
-              onClose={() => setChatOpen(false)}
-            />
+          <Slide show={chatOpen && !wide} from="bottom" className="md-sheet-tall">
+            {chatPanel}
           </Slide>
         )}
         {chatToast && !chatOpen && (
@@ -2814,7 +2861,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <b style={{ color: sideInk(chatToast.side) }}>{chatName(net!.view, chatToast.side)}</b> {chatToast.text}
           </button>
         )}
-        <Slide show={inReplay && !logOpen} from="bottom">
+        <Slide show={inReplay && (wide || !logOpen)} from="bottom">
           <div className="md-panel md-replay">
             <p>
               <b>{replayIndex + 1}</b>
@@ -2884,14 +2931,38 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         </div>
       </footer>
 
-      <aside className={drawer ? "md-side md-side-open" : "md-side"} aria-hidden={!drawer}>
-        <header>
-          <h2>Forces</h2>
-          <button className="md-icon md-side-close" onClick={() => setDrawer(false)} aria-label="Close" title="Close Forces">✕</button>
-        </header>
-        <Forces game={game} viewer={viewer} onInfo={(type, side) => setInfo({ type, side })} />
-      </aside>
-      <div className={drawer ? "md-scrim md-scrim-on" : "md-scrim"} onClick={() => setDrawer(false)} />
+      {wide ? (
+        // A wide screen: a column of its own beside the map, with Forces, the log and (online) the chat as tabs.
+        <aside className="md-dock" aria-label="Forces, log and chat">
+          <div className="md-dock-tabs" role="tablist">
+            <button role="tab" aria-selected={!logOpen && !chatOpen} onClick={() => (setLogOpen(false), setChatOpen(false))}>
+              Forces
+            </button>
+            <button role="tab" aria-selected={logOpen} onClick={() => (setChatOpen(false), setLogOpen(true))}>
+              Log
+            </button>
+            {net && (
+              <button role="tab" aria-selected={chatOpen} onClick={() => (setLogOpen(false), setChatOpen(true))}>
+                Chat{chatUnread && <i className="md-dot" aria-hidden="true" />}
+              </button>
+            )}
+          </div>
+          <div className="md-dock-body">
+            {chatOpen && chatPanel ? chatPanel : logOpen ? <LogList game={game} /> : <Forces game={game} viewer={viewer} onInfo={(type, side) => setInfo({ type, side })} />}
+          </div>
+        </aside>
+      ) : (
+        <>
+          <aside className={drawer ? "md-side md-side-open" : "md-side"} aria-hidden={!drawer}>
+            <header>
+              <h2>Forces</h2>
+              <button className="md-icon md-side-close" onClick={() => setDrawer(false)} aria-label="Close" title="Close Forces">✕</button>
+            </header>
+            <Forces game={game} viewer={viewer} onInfo={(type, side) => setInfo({ type, side })} />
+          </aside>
+          <div className={drawer ? "md-scrim md-scrim-on" : "md-scrim"} onClick={() => setDrawer(false)} />
+        </>
+      )}
       {spot && <Spotlight selector={spot} clear=".md-coach, .md-round-banner" />}
 
       {reinforce && selCard && (
