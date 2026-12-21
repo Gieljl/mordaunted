@@ -33,6 +33,14 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-21g",
+    title: "Siege engines are slower",
+    date: "21 December 2026",
+    items: [
+      { tag: "changed", text: "The Trebuchet and the Catapult have initiative 2 now, instead of 4: a siege engine card wins a bid only against another low card. Battles under way play by the new number too." },
+    ],
+  },
+  {
     id: "2026-12-21f",
     title: "Siege engines on Osgiliath, and new camp marks",
     date: "21 December 2026",
