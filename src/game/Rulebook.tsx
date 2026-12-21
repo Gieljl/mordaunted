@@ -1,9 +1,8 @@
-// The rulebook: the rules in brief, then chapter by chapter. Its pictures are
-// drawn with the map's own tiles, tokens and dice, so they look like the
-// battle: an overview of every card and its actions, how to read a token, how
-// an attack is rolled (with the chance to hit), hill cover, the terrain and
-// what each battlefield deals at the start. The tutorial coach borrows the
-// dice pictures.
+// The rulebook: the rules in brief, then chapter by chapter, told in pictures
+// and symbols first and as few words as they need; exceptions sit in a "Fine
+// print" fold under each chapter. The pictures are drawn with the map's own
+// tiles, tokens and dice, so they look like the battle. The tutorial coach
+// borrows the dice pictures.
 
 import * as React from "react";
 import { sideInk } from "./theme";
@@ -16,22 +15,18 @@ import {
   ActionId,
   CARDS,
   CARD_TYPES,
-  CardCounts,
   CardType,
   DIE,
   FALL_BACK,
   HOLD,
+  RECOVER,
   AIM_RANGE,
   KIND_NAME,
-  RECOVER,
   SCENARIOS,
   SIDES,
   goalsText,
   SQUADS,
   SQUAD_COLOR_NAMES,
-  START_DECK,
-  START_RESERVE,
-  STATIC_TOTAL,
   Scenario,
   Side,
   TERRAIN,
@@ -41,17 +36,14 @@ import {
   lookName,
   mirrored,
   ownCamps,
+  routs,
   startBannersText,
-  startVp,
   totalVp,
-  sameCounts,
-  sameForces,
   setupOf,
-  pinText,
 } from "./engine/data";
 import { isHit, newGame } from "./engine/engine";
 import { DefenceSum, Dice, DieFaces } from "./Dice";
-import { ActChip, AimMark, ActIcon, ActIconKind, CampMark, GlyphShape } from "./Glyph";
+import { ActChip, AimMark, ActIcon, ActIconKind, CampMark, CardIcon, DieIcon, FactionMark, FactionShape, GlyphShape, HexIcon, HourglassIcon, PathMark, PennantIcon } from "./Glyph";
 import { HexTile, MapView, TokenArt } from "./MapView";
 import { ButtonGuide } from "./Settings";
 
@@ -73,14 +65,68 @@ const SeeMaps = () => (
     )
   </>
 );
-/** The cover bonuses in words: "+1 for woods, village, ...; +2 for ruins; +3 for dense forest and hills". */
-function coverList(): string {
-  const by = new Map<number, string[]>();
-  for (const t of Object.values(TERRAIN)) if (t.cover > 0) by.set(t.cover, [...(by.get(t.cover) ?? []), t.name.toLowerCase()]);
-  return [...by.entries()]
-    .sort((a, b) => a[0] - b[0])
-    .map(([cover, list]) => `+${cover} for ${list.length > 1 ? `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}` : list[0]}`)
-    .join("; ");
+/** The exceptions of a chapter, folded away until asked for. */
+const Fine = ({ children, title = "Fine print" }: { children: React.ReactNode; title?: string }) => (
+  <details className="md-fine">
+    <summary>{title}</summary>
+    <div>{children}</div>
+  </details>
+);
+
+// ------------------------------------------------------------ symbols, at the size of the text
+
+/** One of the map's marks (path, target marker, camp), small enough for a line of text. */
+const Mark = ({ children, size = 20 }: { children: React.ReactNode; size?: number }) => (
+  <svg viewBox="-11 -11 22 22" width={size} height={size} aria-hidden="true" className="md-camp-ico">
+    {children}
+  </svg>
+);
+const PathIco = ({ side }: { side: Side }) => (
+  <Mark>
+    <PathMark x={0} y={0} side={side} title="path" scale={1.7} />
+  </Mark>
+);
+/** A card type's emblem in a side's colour. */
+const Emblem = ({ type, side, size = 26, tag = false }: { type: CardType; side: Side; size?: number; tag?: boolean }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} style={{ color: sideInk(side) }} aria-hidden="true">
+    <GlyphShape type={type} side={side} noTag={!tag} />
+  </svg>
+);
+/** The armour of a unit, in its token's shield. */
+const Armour = ({ n }: { n: number }) => (
+  <span className="md-shieldbox" title={`Armour ${n}`} role="img" aria-label={`Armour ${n}`}>
+    {n}
+  </span>
+);
+
+/** What the symbols in this book and on the map mean. */
+function SymbolKey() {
+  const items: [React.ReactNode, string][] = [
+    [<span className="md-initbox">5</span>, "Initiative"],
+    [<span className="md-shieldbox">4</span>, "Armour"],
+    [<span className="md-shieldbox md-coverbox">1</span>, "Cover"],
+    [<DieIcon />, "Dice to roll"],
+    [<HexIcon />, "Hexes"],
+    [<CardIcon />, "Cards"],
+    [<HillIcon />, "Hill"],
+    [<PennantIcon value={2} size={22} />, "Objective, its points"],
+    [<><PathIco side={0} /><PathIco side={1} /></>, "Paths"],
+    [<><Mark><CampMark side={0} /></Mark><Mark><CampMark side={1} /></Mark></>, "Camps"],
+    [<><Mark><AimMark side={0} /></Mark><Mark><AimMark side={1} /></Mark></>, "Target markers"],
+    [<><Emblem type="static" side={0} size={20} /><Emblem type="static" side={1} size={20} /></>, "Dread"],
+  ];
+  return (
+    <ul className="md-key" aria-label="Symbols">
+      {items.map(([icon, name]) => (
+        <li key={name}>
+          <span className="md-key-ico md-ico" aria-hidden="true">
+            {icon}
+          </span>
+          {name}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 /** A name for both factions at once: "Spearmen | Orc Warband", or one name when they agree. */
@@ -105,64 +151,117 @@ interface CardRow {
   type: CardType;
   title: string;
   names: string;
-  meta: string;
 }
 
-// How many cards of each a side has depends on the battlefield: see its starting forces.
 const UNIT_ROWS: CardRow[] = [
-  { type: "riflesA", title: KIND_NAME.rifles, names: look("rifles"), meta: `armour ${ARMOR_BY_KIND.rifles} · moves along your paths · captures objectives` },
-  { type: "pathA", title: KIND_NAME.pathfinder, names: look("pathfinder"), meta: `armour ${ARMOR_BY_KIND.pathfinder} · goes anywhere` },
-  { type: "heavyA", title: KIND_NAME.heavy, names: look("heavy"), meta: `armour ${ARMOR_BY_KIND.heavy} · moves along your paths` },
-  { type: "marksman", title: KIND_NAME.marksman, names: look("marksman"), meta: `armour ${ARMOR_BY_KIND.marksman} · goes anywhere, opens no paths` },
-  { type: "mortar", title: KIND_NAME.mortar, names: look("mortar"), meta: `armour ${ARMOR_BY_KIND.mortar} · moves along your paths · attacks a hex, not a unit` },
+  { type: "riflesA", title: KIND_NAME.rifles, names: look("rifles") },
+  { type: "pathA", title: KIND_NAME.pathfinder, names: look("pathfinder") },
+  { type: "heavyA", title: KIND_NAME.heavy, names: look("heavy") },
+  { type: "marksman", title: KIND_NAME.marksman, names: look("marksman") },
+  { type: "mortar", title: KIND_NAME.mortar, names: look("mortar") },
 ];
 
 const COMMAND_ROWS: CardRow[] = [
-  { type: "major", title: CARDS.major.name, names: look("major"), meta: "1 card · no token" },
-  { type: "captain", title: CARDS.captain.name, names: look("captain"), meta: "1 card · no token" },
-  { type: "adjutantA", title: "Lieutenant A, B, C", names: look("adjutant"), meta: "1 card per company · no token" },
+  { type: "major", title: CARDS.major.name, names: look("major") },
+  { type: "captain", title: CARDS.captain.name, names: look("captain") },
+  { type: "adjutantA", title: "Lieutenant A, B, C", names: look("adjutant") },
 ];
 
-/** Both factions' emblems for a card type. */
-function Emblems({ type }: { type: CardType }) {
+/**
+ * What each action does, in the fewest words: its icon, name and chip (dice,
+ * hexes, cards) say the rest. The full text is on the card in the game.
+ */
+const BRIEF: Partial<Record<CardType, Partial<Record<ActionId, string>>>> = {
+  riflesA: {
+    move: "1 hex, on your paths.",
+    shoot: "Any enemy unit.",
+    capture: "Take the objective it stands on, if no enemy keeps you off (see Control).",
+  },
+  pathA: {
+    move: "Up to 2 hexes, anywhere. Each new hex becomes your path and costs you 1 Dread.",
+    shoot: "Any enemy unit.",
+    fix: "1 Dread in your hand leaves the game; draw 1 card.",
+    conceal: "1 Dread from the enemy's supply onto its discard pile.",
+  },
+  heavyA: {
+    move: "1 hex, on your paths.",
+    shoot: "Any enemy unit.",
+    suppress: "A hit takes no card, but drives the unit into cover.",
+  },
+  marksman: {
+    move: "1 hex, anywhere. Makes no path.",
+    shoot: "Any enemy unit.",
+  },
+  mortar: {
+    move: "1 hex, on your paths. Your target marker leaves the map.",
+    aim: `Put or move your target marker, ${AIM_RANGE} or more hexes away.`,
+    blast: "At every unit on the marked hex, yours too. Distance does not count.",
+  },
+  major: {
+    reinforce: "From your reserve to your discard pile.",
+    rally: "Draw 2 and play them this turn.",
+  },
+  captain: {
+    reinforce: "From your reserve to your discard pile.",
+    guide: "Move any unit that is not in cover 1 hex, onto your path or banner. Makes no path.",
+  },
+  adjutantA: {
+    reinforce: "Of its company, from your reserve to your discard pile.",
+    push: "Take back 1 card of its company you played this round.",
+  },
+};
+
+/** What a unit is, in symbols: its armour, where it may go, and the banner for the one that captures. */
+function UnitMarks({ type }: { type: CardType }) {
+  const kind = CARDS[type].kind;
+  if (!kind) return null;
+  const free = kind === "pathfinder" || kind === "marksman";
   return (
-    <span className="md-actcard-glyphs">
-      {([0, 1] as Side[]).map((side) => (
-        <svg key={side} viewBox="0 0 24 24" width="26" height="26" style={{ color: sideInk(side) }} aria-hidden="true">
-          <GlyphShape type={type} side={side} noTag />
-        </svg>
-      ))}
+    <span className="md-unit-marks md-ico">
+      <Armour n={ARMOR_BY_KIND[kind]} />
+      {kind === "rifles" && (
+        <span role="img" aria-label="Captures objectives" title="Captures objectives">
+          <PennantIcon owner={0} size={19} />
+        </span>
+      )}
+      {free ? (
+        <small>anywhere</small>
+      ) : (
+        <span role="img" aria-label="Only on your paths" title="Only on your paths">
+          <PathIco side={0} />
+        </span>
+      )}
     </span>
   );
 }
 
-/** One card type: its names, initiative and numbers, then each action with a picture. */
+/** One card type: its names, armour and initiative, then each action with a picture. */
 function ActionCard({ row }: { row: CardRow }) {
   const def = CARDS[row.type];
-  // The lieutenants differ only in their company: "2 company A cards" reads
-  // "2 cards of its company", for all three.
-  const text = (s: string) => (row.type.startsWith("adjutant") ? s.replace(/(\d+) company A (cards?)/g, "$1 $2 of its company") : s);
   return (
     <section className="md-actcard" aria-label={row.title}>
       <header>
-        <Emblems type={row.type} />
+        <span className="md-actcard-glyphs">
+          <Emblem type={row.type} side={0} />
+          <Emblem type={row.type} side={1} />
+        </span>
         <span className="md-actcard-name">
           <b>{row.title}</b>
           <span>{row.names}</span>
         </span>
+        <UnitMarks type={row.type} />
         <span className="md-initbox" title="Initiative, for the bid" aria-label={`Initiative ${def.initiative}`}>
           {def.initiative}
         </span>
       </header>
-      <p className="md-actcard-meta">{row.meta}</p>
       <ul className="md-actlist">
         {def.actions.map((a) => (
           <li key={a.id}>
             <ActIcon act={a.id} />
             <div>
               <b>{bothAct(row.type, a.id)}</b>
-              <ActChip spec={a} />
-              <span className="md-act-text">{text(a.text)}</span>
+              <ActChip spec={a} />{" "}
+              <span className="md-act-text">{BRIEF[row.type]?.[a.id] ?? a.text}</span>
             </div>
           </li>
         ))}
@@ -173,37 +272,13 @@ function ActionCard({ row }: { row: CardRow }) {
 
 /** What any card can do instead of its own actions. */
 const ANY_CARD: { act: ActIconKind; name: string; text: string }[] = [
-  { act: "bid", name: "Bid", text: "At the start of each round, give up one card face down. The higher initiative gives orders first. A bid card goes straight to your discard pile without its actions: a hit that round can take it." },
-  { act: "hold", name: HOLD.name, text: "Play a card without effect, to be rid of it." },
-  { act: "fallback", name: FALL_BACK.name, text: `${FALL_BACK.text} Not for Dread.` },
-  { act: "recover", name: RECOVER.name, text: "A unit that took cover must spend its next card on this instead of an action. Then it can act again." },
+  { act: "hold", name: HOLD.name, text: "No effect: be rid of it." },
+  { act: "fallback", name: FALL_BACK.name, text: "Back to your reserve: a thinner deck. Not for Dread." },
+  { act: "recover", name: RECOVER.name, text: "The next card of a unit in cover must do this." },
 ];
 
-/** Every card and its actions, with pictures: the overview at the top of the rules. */
-/** The siege engine: it aims at a hex first, then its Blast attacks every unit there. */
-function SiegeRules() {
-  return (
-    <>
-      <h4 id="rb-siege">The siege engine</h4>
-      <p>
-        The {look("mortar")} does not attack a unit but a hex, in two orders. {bothAct("mortar", "aim")}: put your target marker (
-        <svg viewBox="-10 -10 20 20" width="18" height="18" aria-hidden="true" style={{ verticalAlign: "-4px" }}>
-          <AimMark side={0} />
-        </svg>
-        <svg viewBox="-10 -10 20 20" width="18" height="18" aria-hidden="true" style={{ verticalAlign: "-4px" }}>
-          <AimMark side={1} />
-        </svg>
-        ) on a hex {AIM_RANGE} or more hexes away from it, its own hex not counted. If the marker is on the map already, move it to another hex. {bothAct("mortar", "blast")}: attack every unit on the hex with your target marker, your own units included, each with an attack of its own: the enemy's first, then yours, one die at each. Without your target marker on the map it cannot hurl at all.
-      </p>
-      <p>
-        This attack has range: distance adds nothing to the defence, only armour and cover count. The marker stays where it is after the attack, so the next one falls on the same hex, on whoever stands there then. It leaves the map when the {look("mortar")} moves (its own move, or led by the {look("captain")}) or leaves the board. Units may walk onto and off a marked hex as they like: it only matters when the Blast comes. Before you confirm, the action panel lists every unit it will attack, in that order, with its chance to be hit; afterwards the banner over the map shows each roll with the unit it was for, your own marked in red.
-      </p>
-    </>
-  );
-}
-
+/** Every card and its actions, with pictures. */
 function ActionOverview() {
-  const fix = bothAct("pathA", "fix");
   return (
     <>
       <h4>Units</h4>
@@ -211,31 +286,37 @@ function ActionOverview() {
         {UNIT_ROWS.map((row) => (
           <ActionCard key={row.type} row={row} />
         ))}
-      </div>
-      <h4>Command cards</h4>
-      <div className="md-acts">
-        {COMMAND_ROWS.map((row) => (
-          <ActionCard key={row.type} row={row} />
-        ))}
-      </div>
-      <h4>Every card</h4>
-      <div className="md-acts">
         <section className="md-actcard" aria-label="Any card">
-          <ul className="md-actlist md-actlist-plain">
+          <header>
+            <span className="md-actcard-name">
+              <b>Any card</b>
+              <span>instead of its own actions</span>
+            </span>
+          </header>
+          <ul className="md-actlist">
             {ANY_CARD.map((a) => (
               <li key={a.act}>
                 <ActIcon act={a.act} />
                 <div>
-                  <b>{a.name}</b>
+                  <b>{a.name}</b>{" "}
                   <span className="md-act-text">{a.text}</span>
                 </div>
               </li>
             ))}
           </ul>
         </section>
+      </div>
+      <h4>Command cards (no token)</h4>
+      <div className="md-acts">
+        {COMMAND_ROWS.map((row) => (
+          <ActionCard key={row.type} row={row} />
+        ))}
         <section className="md-actcard" aria-label="Dread">
           <header>
-            <Emblems type="static" />
+            <span className="md-actcard-glyphs">
+              <Emblem type="static" side={0} />
+              <Emblem type="static" side={1} />
+            </span>
             <span className="md-actcard-name">
               <b>Dread</b>
               <span>a useless card</span>
@@ -244,19 +325,197 @@ function ActionOverview() {
               {CARDS.static.initiative}
             </span>
           </header>
-          <p className="md-actcard-meta">
-            {STATIC_TOTAL} cards: {START_DECK.static} in the starting deck, {START_RESERVE.static} in the supply
-          </p>
-          <p className="md-act-text">
-            No actions: bid it or discard it. It comes into your deck when your scouts open new paths, or when enemy scouts sow it. Your scouts' {fix} takes it out of the game.
-          </p>
+          <ul className="md-actlist">
+            <li>
+              <ActIcon act="bid" />
+              <div>
+                <span className="md-act-text">Only good to bid or discard. It clogs your deck.</span>
+              </div>
+            </li>
+            <li>
+              <ActIcon act="fix" />
+              <div>
+                <b>{bothAct("pathA", "fix")}</b>{" "}
+                <span className="md-act-text">Your scouts take it out of the game for good.</span>
+              </div>
+            </li>
+          </ul>
         </section>
       </div>
     </>
   );
 }
 
+/** A card in a picture of the round: its initiative in the corner and its emblem; face down without a type. */
+const RoundCard = ({ x, y = 4, side, type, faded = false }: { x: number; y?: number; side: Side; type?: CardType; faded?: boolean }) => (
+  <g transform={`translate(${x} ${y})`} opacity={faded ? 0.35 : undefined}>
+    <rect width="26" height="36" rx="2.5" className="md-pile" />
+    <rect width="26" height="4" rx="1.5" fill={SIDES[side].color} />
+    {type ? (
+      <>
+        <text x="4" y="14.5" className="md-fig-label md-fig-strong">
+          {CARDS[type].initiative}
+        </text>
+        <g transform="translate(5.5 15) scale(0.72)" color={sideInk(side)}>
+          <GlyphShape type={type} side={side} noTag />
+        </g>
+      </>
+    ) : (
+      <rect x="4" y="8" width="18" height="24" rx="1.5" fill={SIDES[side].color} fillOpacity="0.3" />
+    )}
+  </g>
+);
+
+/** A round from first to last: draw, bid, the higher bid's orders, then the other side's, and the cards away. */
+function RoundSteps() {
+  // The example: the Alliance bids its Ruler, the Shadow its infantry.
+  const hands: Record<Side, CardType[]> = { 0: ["major", "riflesA", "pathA", "heavyA"], 1: ["riflesA", "pathA", "marksman", "static"] };
+  const row = (side: Side) => hands[side].slice(1).map((t, i) => <RoundCard key={t} x={24 + i * 30} side={side} type={t} />);
+  const flag = (side: Side) => (
+    <g transform="translate(1 13) scale(0.75)" color={sideInk(side)}>
+      <FactionShape side={side} />
+    </g>
+  );
+  const steps: { name: string; text: React.ReactNode; art: React.ReactNode }[] = [
+    {
+      name: "Draw",
+      text: "Both sides draw 4 cards.",
+      art: hands[0].map((t, i) => <RoundCard key={t} x={i * 30} side={0} type={t} />),
+    },
+    {
+      name: "Bid",
+      text: "Each secretly picks 1 card; both turn over. The higher number goes first.",
+      art: (
+        <>
+          <RoundCard x={14} side={0} type={hands[0][0]} />
+          <text x="58" y="29" textAnchor="middle" className="md-round-more">
+            &gt;
+          </text>
+          <RoundCard x={76} side={1} type={hands[1][0]} />
+        </>
+      ),
+    },
+    {
+      name: "First side's orders",
+      text: "It plays its other 3 cards one by one, one action each.",
+      art: <>{flag(0)}{row(0)}</>,
+    },
+    {
+      name: "Other side's orders",
+      text: "Then the other side plays its 3.",
+      art: <>{flag(1)}{row(1)}</>,
+    },
+    {
+      name: "Next round",
+      text: "Played cards go to the discard pile. Draw 4 again.",
+      art: (
+        <>
+          {hands[0].slice(1).map((t, i) => (
+            <RoundCard key={t} x={i * 9} side={0} type={t} faded={i < 2} />
+          ))}
+          <path d="M52 22H74" className="md-cycle-arrow" />
+          <path d="M80 22l-8 -4.5v9z" className="md-fig-arrowhead" />
+          <RoundCard x={90} y={2} side={0} />
+          <RoundCard x={87} y={5} side={0} />
+        </>
+      ),
+    },
+  ];
+  return (
+    <ol className="md-round">
+      {steps.map((step, i) => (
+        <li key={step.name}>
+          <span className="md-step-no">{i + 1}</span>
+          <svg viewBox="-1 0 118 44" aria-hidden="true">
+            {step.art}
+          </svg>
+          <span>
+            <b>{step.name}</b> {step.text}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Hills, as a symbol. */
+const HillIcon = ({ size = 18 }: { size?: number }) => (
+  <svg viewBox="0 0 18 14" width={size} height={(size * 14) / 18} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" style={{ flex: "none" }}>
+    <path d="M1 12.5C3.4 7 5 3 7 3s3.6 4 6 9.5z" fill="currentColor" fillOpacity=".25" />
+    <path d="M10 6.8C11 5.7 11.6 5.2 12.4 5.2c1.6 0 3 3.6 4.6 7.3h-4" />
+  </svg>
+);
+
+/** The way of a card: deck, hand, discard pile and round again, with the reserve and the Dread supply feeding it. */
+function CardCycle() {
+  const pile = (x: number, y: number, name: string, dread = false) => (
+    <g transform={`translate(${x} ${y})`}>
+      <rect x="-12" y="-19" width="26" height="34" rx="3" className="md-pile md-pile-under" />
+      <rect x="-14" y="-17" width="26" height="34" rx="3" className="md-pile" />
+      {dread && (
+        <g transform="translate(-10 -9) scale(0.75)" color={sideInk(1)}>
+          <GlyphShape type="static" side={1} noTag />
+        </g>
+      )}
+      <text y="31" textAnchor="middle" className="md-fig-label md-fig-strong">
+        {name}
+      </text>
+    </g>
+  );
+  const arrow = (d: string) => <path d={d} className="md-cycle-arrow" markerEnd="url(#rb-arrow)" />;
+  const label = (x: number, y: number, text: string, anchor: "start" | "middle" | "end" = "middle") => (
+    <text x={x} y={y} textAnchor={anchor} className="md-fig-label">
+      {text}
+    </text>
+  );
+  return (
+    <figure className="md-fig">
+      <svg
+        viewBox="0 0 340 196"
+        className="md-fig-svg"
+        role="img"
+        aria-label="Draw 4 cards from your deck into your hand. Cards you play or bid go to the discard pile, which is shuffled into a new deck when the deck is empty. Reinforce brings cards from your reserve to the discard pile, Fall Back returns a card from your hand to the reserve, and each new path puts a Dread from the supply on the discard pile."
+      >
+        <defs>
+          <marker id="rb-arrow" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+            <path d="M0 0.5L8 4L0 7.5z" className="md-fig-arrowhead" />
+          </marker>
+        </defs>
+        {pile(42, 56, "Deck")}
+        {pile(170, 56, "Hand")}
+        {pile(276, 56, "Discard")}
+        {pile(106, 158, "Reserve")}
+        {pile(276, 158, "Dread supply", true)}
+        {arrow("M62 56H148")}
+        {label(105, 50, "draw 4")}
+        {arrow("M190 56H254")}
+        {label(222, 50, "bid, play")}
+        {arrow("M276 32C264 8 54 8 42 32")}
+        {label(159, 9, "deck empty: shuffle")}
+        {arrow("M150 78L118 132")}
+        {label(127, 104, "Fall Back", "end")}
+        {arrow("M126 156C186 152 214 120 254 74")}
+        {label(178, 162, "Reinforce", "start")}
+        {arrow("M276 134V94")}
+        {label(282, 116, "new path", "start")}
+      </svg>
+    </figure>
+  );
+}
+
 // ------------------------------------------------------------ tokens
+
+/** A token in one of its states, with what that means. */
+const TokenState = ({ name, children, ...art }: { name: string; children: React.ReactNode } & React.ComponentProps<typeof TokenArt>) => (
+  <li>
+    <svg viewBox="-20 -20 40 40" aria-hidden="true">
+      <TokenArt {...art} />
+    </svg>
+    <span>
+      <b>{name}</b> {children}
+    </span>
+  </li>
+);
 
 /** How to read a token: an Alliance infantry token with its parts named. */
 function TokenGuide() {
@@ -339,9 +598,7 @@ function AttackGuide() {
           <div>
             <b className="md-step-title">Defence</b>
             <DefenceSum armour={armour} cover={cover} dist={dist} terrain="woods" />
-            <p>
-              Armour is the number in the token's shield. Cover is the shield on the tile: {coverList()}. A hill gives only +1 against an attacker on a hill (its white shield: see Hill cover bonus). Distance counts the hexes up to the target, its own hex included, the attacker's not: next door is +1, the same hex +0.
-            </p>
+            <p>Count the hexes up to the target, its own included: next door is 1, the same hex 0.</p>
           </div>
         </li>
         <li>
@@ -350,7 +607,7 @@ function AttackGuide() {
             <b className="md-step-title">Roll</b>
             <DieFaces need={need} />
             <p>
-              Roll the action's dice: {lookName("rifles", 0)} roll 1. A die hits when it rolls the defence or higher, here {need} or 9. A 0 always hits, whatever the defence: even far away, every die has a 1 in 10 chance.
+              A die hits on {need} or higher. <b>A 0 always hits</b>, at any distance.
             </p>
           </div>
         </li>
@@ -364,7 +621,7 @@ function AttackGuide() {
                 The {rolls.find((r) => isHit(r, need))} hits: {target} loses one card.
               </span>
             </div>
-            <p>One hit is enough, and an attack never hits more than once: more dice only make a hit more likely.</p>
+            <p>One hit is enough; more hits do nothing extra.</p>
           </div>
         </li>
       </ol>
@@ -387,20 +644,11 @@ function ChanceTable() {
   const dice = Object.keys(who).map(Number).sort((a, b) => a - b);
   // From the lowest defence there is (the lowest armour, in the open, in the same hex) up to 10+, where only a 0 hits.
   const needs = Array.from({ length: DIE - Math.min(...Object.values(ARMOR_BY_KIND)) + 1 }, (_, i) => DIE - i).reverse();
-  // Armour by unit kind, lowest first: "archers 3, infantry 4, scouts and hero 6".
-  const byArmour = new Map<number, string[]>();
-  for (const kind of Object.keys(ARMOR_BY_KIND) as (keyof typeof ARMOR_BY_KIND)[]) {
-    byArmour.set(ARMOR_BY_KIND[kind], [...(byArmour.get(ARMOR_BY_KIND[kind]) ?? []), KIND_NAME[kind].toLowerCase()]);
-  }
-  const armours = [...byArmour.entries()]
-    .sort((a, b) => a[0] - b[0])
-    .map(([armour, kinds]) => `${kinds.join(" and ")} ${armour}`)
-    .join(", ");
   return (
     <div className="md-chance-wrap">
       <table className="md-chance">
         <caption>
-          Chance that at least one die hits. The number needed is the target's defence: its armour ({armours}), plus cover, plus distance. At {DIE}+ only a 0 hits.
+          By the number needed and the dice rolled. At {DIE}+ only a 0 hits.
         </caption>
         <thead>
           <tr>
@@ -510,9 +758,6 @@ function HillGuide() {
         {arrow(xs[0] + 23, xs[1] - 31, cy - 4)}
         {arrow(xs[2] - 23, xs[1] + 31, cy - 4)}
       </svg>
-      <figcaption>
-        {target} hold a hill. {fromField} attack from the fields, {fromHill} from the next hill.
-      </figcaption>
       <ul className="md-hill-sums">
         <li>
           <b>From the fields</b>
@@ -527,199 +772,380 @@ function HillGuide() {
   );
 }
 
-// ------------------------------------------------------------ battlefields
-
-/** Battlefields grouped by the forces they deal: maps with the same deck and reserve share a column. Where the two sides get different cards, each side has a column of its own. */
-function forceGroups() {
-  const groups: { maps: Scenario[]; names: string[]; deck: CardCounts; reserve: CardCounts }[] = [];
-  for (const sc of SCENARIOS) {
-    for (const side of sameForces(sc) ? [null] : ([0, 1] as Side[])) {
-      const { deck, reserve } = setupOf(sc, side ?? 0);
-      const name = side === null ? sc.name : `${sc.name}: the ${SIDES[side].name}`;
-      const g = groups.find((x) => sameCounts(x.deck, deck) && sameCounts(x.reserve, reserve));
-      if (g) {
-        if (!g.maps.includes(sc)) g.maps.push(sc);
-        g.names.push(name);
-      } else groups.push({ maps: [sc], names: [name], deck, reserve });
-    }
-  }
-  return groups;
-}
-
-/** Each side's cards at the start, per battlefield: in the starting deck and in the reserve. */
-function StartingForces() {
-  const groups = forceGroups();
-  const types = CARD_TYPES.filter((t) => groups.some((g) => (g.deck[t] ?? 0) + (g.reserve[t] ?? 0) > 0));
-  const sum = (c: CardCounts) => CARD_TYPES.reduce((n, t) => n + (c[t] ?? 0), 0);
-  const cell = (n: number) => <td className={n ? undefined : "md-zero"}>{n}</td>;
+/** A siege engine's attack: the target marker three hexes away, on an enemy, with the distance counted. */
+function SiegeGuide() {
+  const hw = Math.sqrt(3) * 40;
+  const cy = 62;
+  const xs = Array.from({ length: AIM_RANGE + 1 }, (_, i) => 6 + hw / 2 + i * hw);
+  const last = xs[AIM_RANGE];
   return (
-    <div className="md-chance-wrap">
-      <table className="md-chance md-forces-start">
-        <caption>Each side's cards at the start. Both sides get the same, unless a column names a side. For Dread the reserve is the supply.</caption>
-        <thead>
-          <tr>
-            <th scope="col" rowSpan={2}>
-              Card
-            </th>
-            {groups.map((g) => (
-              <th key={g.maps[0].id} scope="colgroup" colSpan={2}>
-                {g.names.length === SCENARIOS.length ? "Every battlefield" : g.names.join(", ")}
-              </th>
-            ))}
-          </tr>
-          <tr>
-            {groups.map((g) => (
-              <React.Fragment key={g.maps[0].id}>
-                <th scope="col">Deck</th>
-                <th scope="col">Reserve</th>
-              </React.Fragment>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {types.map((t) => (
-            <tr key={t}>
-              <th scope="row">
-                {CARDS[t].name}
-                <small>{both(cardDef(t, 0).name, cardDef(t, 1).name)}</small>
-              </th>
-              {groups.map((g) => (
-                <React.Fragment key={g.maps[0].id}>
-                  {cell(g.deck[t] ?? 0)}
-                  {cell(g.reserve[t] ?? 0)}
-                </React.Fragment>
-              ))}
-            </tr>
-          ))}
-          <tr className="md-total">
-            <th scope="row">In all</th>
-            {groups.map((g) => (
-              <React.Fragment key={g.maps[0].id}>
-                <td>{sum(g.deck)}</td>
-                <td>{sum(g.reserve)}</td>
-              </React.Fragment>
-            ))}
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <figure className="md-fig md-attack">
+      <svg
+        viewBox={`0 0 ${(12 + xs.length * hw).toFixed(1)} 108`}
+        className="md-fig-svg"
+        role="img"
+        aria-label={`The ${lookName("mortar", 0)}'s target marker on a hex ${AIM_RANGE} hexes away, with an enemy unit on it.`}
+      >
+        {xs.map((x, i) => (
+          <HexTile key={i} terrain={i === AIM_RANGE ? "village" : "plains"} x={x} y={cy} />
+        ))}
+        <path d={`M${xs[1] - 22} 12H${last + 22}`} className="md-fig-ruler" />
+        {xs.slice(1).map((x, i) => (
+          <g key={x} transform={`translate(${x} 12)`}>
+            <circle r="8" className="md-fig-count" />
+            <text y="3.6" textAnchor="middle" className="md-fig-count-n">
+              {i + 1}
+            </text>
+          </g>
+        ))}
+        <g transform={`translate(${xs[0]} ${cy})`}>
+          <TokenArt side={0} id="mortar" cards={2} />
+        </g>
+        <path d={`M${xs[0] + 23} ${cy}H${last - 31}`} className="md-fig-arrow" />
+        <path d={`M${last - 23} ${cy}l-9 -5.5v11z`} className="md-fig-arrowhead" />
+        <g transform={`translate(${last} ${cy})`}>
+          <TokenArt side={1} id="riflesA" cards={2} />
+          <g transform="translate(16 17)">
+            <AimMark side={0} />
+          </g>
+        </g>
+      </svg>
+      <ol className="md-attack-steps">
+        <li>
+          <span className="md-step-no">1</span>
+          <div>
+            <b className="md-step-title">{bothAct("mortar", "aim")}</b>
+            <p>
+              Put the marker on a hex {AIM_RANGE} or more away. It stays there after the attack and leaves the map when the engine moves or leaves the board.
+            </p>
+          </div>
+        </li>
+        <li>
+          <span className="md-step-no">2</span>
+          <div>
+            <b className="md-step-title">{bothAct("mortar", "blast")}</b>
+            <p>One die at every unit on the marked hex: the enemy's first, then your own.</p>
+            <DefenceSum armour={ARMOR_BY_KIND.rifles} cover={TERRAIN.village.cover} dist={0} terrain="village" ranged={false} />
+          </div>
+        </li>
+      </ol>
+    </figure>
   );
 }
 
-/** A list of cards in words: "1 Ruler, 1 Lieutenant A, 2 Dread". */
-const countsText = (c: CardCounts) =>
-  CARD_TYPES.filter((t) => (c[t] ?? 0) > 0)
-    .map((t) => `${c[t]} ${CARDS[t].name}`)
-    .join(", ");
+/** Where a hit finds its card: hand, then discard pile, then deck; none left, and the unit is gone. */
+function HitOrder() {
+  const places: [string, string][] = [
+    ["1", "Hand"],
+    ["2", "Discard pile"],
+    ["3", "Deck"],
+  ];
+  return (
+    <ol className="md-flow" aria-label="Where a hit takes a card, in this order">
+      {places.map(([n, name]) => (
+        <li key={n}>
+          <span className="md-flow-card">{n}</span>
+          {name}
+        </li>
+      ))}
+      <li>
+        <svg viewBox="-20 -20 40 40" width="38" height="38" aria-hidden="true" className="md-flow-gone">
+          <TokenArt side={1} id="riflesB" cards={0} />
+        </svg>
+        None: unit off the map
+      </li>
+    </ol>
+  );
+}
 
-/**
- * Camps of their own: on some battlefields each company has a tent with its
- * letter and the hero a mark of its own, and every unit returns at its own.
- */
-function CompanyCamps() {
-  const names = SCENARIOS.filter(ownCamps).map((sc) => sc.name);
-  const mark = (side: Side, camp: "A" | "B" | "C" | "hero" | "siege") => (
-    <svg viewBox="-11 -11 22 22" width="22" height="22" aria-hidden="true" className="md-camp-ico">
-      <CampMark side={side} camp={camp} />
+// ------------------------------------------------------------ control
+
+/** An objective's hex: its pennant in the holder's colour, the units on it, and a verdict in the corner. */
+function ObjectiveHex({ owner, units = [], verdict }: { owner?: Side; units?: { side: Side; routed?: boolean; gone?: boolean }[]; verdict?: boolean }) {
+  const scale = units.length > 1 ? 0.82 : 1;
+  return (
+    <svg viewBox="-37 -42 74 84" className="md-objective" aria-hidden="true">
+      <HexTile terrain="plains" x={0} y={0} />
+      <g transform="translate(-10.7 -35)">
+        <PennantIcon value={2} owner={owner} size={26} />
+      </g>
+      {units.map((u, i) => (
+        <g key={u.side} transform={`translate(${units.length > 1 ? i * 31 - 15.5 : 0} 12) scale(${scale})`}>
+          {u.gone ? <circle r="16" className="md-fig-gone" /> : <TokenArt side={u.side} id="riflesA" cards={u.routed ? 0 : 2} routed={u.routed} />}
+        </g>
+      ))}
+      {verdict !== undefined && (
+        <g transform="translate(23 -26)">
+          <circle r="11" className={verdict ? "md-verdict-yes" : "md-verdict-no"} />
+          <path d={verdict ? "M-5 0.5l3.5 3.5L5 -4" : "M-4 -4L4 4M4 -4L-4 4"} className="md-verdict-mark" />
+        </g>
+      )}
     </svg>
   );
+}
+
+/** Control from the first banner to losing it, in four pictures. */
+function ControlSteps() {
+  const steps: { name: string; text: string; owner?: Side; units: { side: Side }[]; score: [number, number] }[] = [
+    { name: "Stand on it", text: "Move infantry onto the objective.", units: [{ side: 0 }], score: [0, 0] },
+    { name: bothAct("riflesA", "capture"), text: "The banner is yours, and so are its points.", owner: 0, units: [{ side: 0 }], score: [2, 0] },
+    { name: "March on", text: "It stays yours when you leave.", owner: 0, units: [], score: [2, 0] },
+    { name: "Lose it", text: "Only enemy infantry that captures it takes it over.", owner: 1, units: [{ side: 1 }], score: [0, 2] },
+  ];
   return (
-    <>
-      <p>
-        On some battlefields each company has a camp of its own<SeeMaps />: a tent with the company's letter in its colour ({mark(0, "A")}
-        {mark(0, "B")}
-        {mark(0, "C")}), and the {look("marksman")} and the {look("mortar")}, which belong to no company, each have a mark of their own ({mark(0, "hero")}
-        {mark(1, "hero")}, {mark(0, "siege")}
-        {mark(1, "siege")}). There a unit returns only at its own camp: infantry, scouts and archers at the tent of their company, the {look("marksman")} and the {look("mortar")} at their marks. Everything else about the camp stays the same.
-      </p>
-      <p className="md-muted">Battlefields with a camp per company: {names.join(", ")}.</p>
-    </>
+    <ol className="md-control-steps">
+      {steps.map((step, i) => (
+        <li key={step.name}>
+          <span className="md-control-pic">
+            <span className="md-step-no">{i + 1}</span>
+            <ObjectiveHex owner={step.owner} units={step.units} />
+          </span>
+          <span className="md-control-score" role="img" aria-label={`${SIDES[0].name} ${step.score[0]}, ${SIDES[1].name} ${step.score[1]} points`}>
+            {([0, 1] as Side[]).map((side) => (
+              <span key={side} style={{ color: sideInk(side) }}>
+                <FactionMark side={side} size={14} /> {step.score[side]}
+              </span>
+            ))}
+          </span>
+          <b>{step.name}</b>
+          <span>{step.text}</span>
+        </li>
+      ))}
+    </ol>
   );
 }
 
-/**
- * The appendix: one card per battlefield, with the map as it stands at the
- * start (units, banners, camps and paths) and its mission: the goal, the
- * starting banners, the initiative, where the units stand, the starting
- * paths and the forces.
- */
-function Battlefields() {
-  const standard = (sc: Scenario) => sameCounts(sc.deck, START_DECK) && sameCounts(sc.reserve, START_RESERVE);
+/** The control rules, a row of pictures each: may your infantry capture with an enemy unit on the hex, and what does the last hit do? */
+function ControlRules({ control }: { control?: ControlRule }) {
   return (
-    <div className="md-acts md-maps">
-      {SCENARIOS.map((sc) => {
-        const start = startVp(sc);
-        const banners = sc.held.length;
-        const onMap = Object.values(sc.starts).filter((h) => h >= 0);
-        const together = new Set(onMap).size === 1;
-        const own = ownCamps(sc);
+    <div className="md-control-rules">
+      {CONTROL_ORDER.map((r) => {
+        const open = r !== "normandy";
+        const pictures: { art: React.ReactNode; text: React.ReactNode }[] = [
+          {
+            art: <ObjectiveHex units={[{ side: 0 }, { side: 1 }]} verdict={open} />,
+            text: <><b>Unclaimed,</b> enemy on it: {open ? "you can capture" : "no capture"}</>,
+          },
+          {
+            art: <ObjectiveHex owner={1} units={[{ side: 0 }, { side: 1 }]} verdict={false} />,
+            text: <><b>The enemy's,</b> enemy on it: no capture</>,
+          },
+          {
+            art: <ObjectiveHex units={[routs(r) ? { side: 1, routed: true } : { side: 1, gone: true }]} />,
+            text: <><b>Hit, no card left:</b> {routs(r) ? "routed, it stays but holds nothing" : "off the map"}</>,
+          },
+        ];
         return (
-          <section key={sc.id} className="md-actcard" aria-label={sc.name}>
+          <section key={r} className={control === r ? "md-actcard md-control-on" : "md-actcard"} aria-label={CONTROL_RULES[r].name}>
             <header>
               <span className="md-actcard-name">
-                <b>
-                  {sc.name}
-                  {sc.status === "beta" && <span className="md-beta">Beta</span>}
-                </b>
-                <span>{sc.blurb}</span>
+                <b>{CONTROL_RULES[r].name}</b>
               </span>
+              {(control === r || r === DEFAULT_CONTROL) && <small>{control === r ? "this battle" : "the default"}</small>}
             </header>
-            <BattlefieldMap sc={sc} />
-            <ul className="md-field-facts">
-              <li>
-                <b>Goal:</b> {goalsText(sc) ?? `control ${sc.target} victory points.`} <span className="md-muted">{totalVp(sc)} victory points on the map.</span>
-              </li>
-              <li>
-                <b>Starting banners:</b>{" "}
-                {!mirrored(sc)
-                  ? startBannersText(sc)
-                    ? `${startBannersText(sc)[0].toUpperCase()}${startBannersText(sc).slice(1)}.`
-                    : "none. Every objective starts unclaimed."
-                  : start
-                    ? `${banners} on each side's own edge, worth ${start} victory points: each side starts with ${start}.`
-                    : "none. Every objective starts unclaimed."}
-              </li>
-              {!mirrored(sc) && (
-                <li>
-                  <b>Sides:</b> the {SIDES[0].name} {sc.fronts[0]}, the {SIDES[1].name} {sc.fronts[1]}, each with a setup of its own.
+            <ul>
+              {pictures.map((pic, i) => (
+                <li key={i}>
+                  {pic.art}
+                  <span>{pic.text}</span>
                 </li>
-              )}
-              <li>
-                <b>Pinning:</b> {pinText(sc)}
-              </li>
-              <li>
-                <b>Initiative at the start:</b> {sc.initiative !== undefined ? `the ${SIDES[sc.initiative].name}.` : "chance decides."}
-              </li>
-              <li>
-                <b>Units on the map:</b> those with a card in the starting deck, {together ? "all together on one hex" : "each company on a hex of its own"}.{" "}
-                {own
-                  ? `The others join at their own camp when they are reinforced: each company has a tent with its letter, the ${look("marksman")} and the ${look("mortar")} each a mark of their own.`
-                  : "The others join at the camp (the tent mark) when they are reinforced."}
-              </li>
-              <li>
-                <b>Starting paths:</b> your start {together ? "hex" : "hexes"} and {own ? "camps" : "camp"}, and {sc.pathsNote ?? "every hex next to them"}.
-              </li>
-              <li>
-                <b>Starting forces:</b>{" "}
-                {!sameForces(sc) ? (
-                  ([0, 1] as Side[]).map((side) => (
-                    <React.Fragment key={side}>
-                      {side ? " " : ""}the {SIDES[side].name}: deck {countsText(setupOf(sc, side).deck)}; reserve {countsText(setupOf(sc, side).reserve)}.
-                    </React.Fragment>
-                  ))
-                ) : standard(sc) ? (
-                  "the standard deck and reserve (see the table below)."
-                ) : (
-                  <>
-                    deck {countsText(sc.deck)}; reserve {countsText(sc.reserve)}.
-                  </>
-                )}
-              </li>
+              ))}
             </ul>
           </section>
         );
       })}
     </div>
+  );
+}
+
+// ------------------------------------------------------------ paths
+
+/** Scouts open a way of two hexes: a path on each, and a Dread for each. */
+function PathGuide() {
+  const hw = Math.sqrt(3) * 40;
+  const cy = 46;
+  const xs = [0, 1, 2].map((i) => 6 + hw / 2 + i * hw);
+  return (
+    <figure className="md-fig">
+      <svg viewBox={`0 0 ${(12 + 3 * hw).toFixed(1)} 92`} className="md-fig-svg" role="img" aria-label="Scouts go two hexes from a hex on your paths: each new hex becomes a path and costs 1 Dread.">
+        {xs.map((x, i) => (
+          <HexTile key={i} terrain="plains" x={x} y={cy} />
+        ))}
+        {xs.map((x) => (
+          <PathMark key={x} x={x - 6} y={cy + 25} side={0} title="path" scale={1.2} />
+        ))}
+        <path d={`M${xs[0]} ${cy - 6}H${xs[2] - 31}`} className="md-fig-arrow" />
+        <path d={`M${xs[2] - 23} ${cy - 6}l-9 -5.5v11z`} className="md-fig-arrowhead" />
+        <g transform={`translate(${xs[2]} ${cy - 6})`}>
+          <TokenArt side={0} id="pathA" cards={2} />
+        </g>
+        {[1, 2].map((i) => (
+          <g key={i} transform={`translate(${xs[i] + 7} ${cy + 17})`}>
+            <rect x="0" y="0" width="26" height="15" rx="7.5" className="md-pile" />
+            <text x="4" y="11" className="md-fig-label md-fig-strong">
+              +1
+            </text>
+            <g transform="translate(13.5 2) scale(0.46)" color={SIDES[0].color}>
+              <GlyphShape type="static" side={0} noTag />
+            </g>
+          </g>
+        ))}
+      </svg>
+    </figure>
+  );
+}
+
+/** Who may go where. */
+function WhoGoesWhere() {
+  const rows: { who: React.ReactNode; name: string; text: string }[] = [
+    {
+      who: <><Emblem type="pathA" side={0} /><Emblem type="pathA" side={1} /></>,
+      name: KIND_NAME.pathfinder,
+      text: "Anywhere. They make the paths.",
+    },
+    {
+      who: <><Emblem type="riflesA" side={0} /><Emblem type="heavyA" side={0} /><Emblem type="mortar" side={0} /></>,
+      name: `${KIND_NAME.rifles}, ${KIND_NAME.heavy.toLowerCase()}, ${KIND_NAME.mortar.toLowerCase()}`,
+      text: "Only onto your paths.",
+    },
+    {
+      who: <><Emblem type="marksman" side={0} /><Emblem type="marksman" side={1} /></>,
+      name: KIND_NAME.marksman,
+      text: "Anywhere. Makes no paths.",
+    },
+    {
+      who: <ActIcon act="guide" size={24} />,
+      name: `Led by the ${look("captain")}`,
+      text: "Any unit: onto your paths or your banners. Makes no paths.",
+    },
+  ];
+  return (
+    <ul className="md-who">
+      {rows.map((r) => (
+        <li key={r.name}>
+          <span className="md-who-ico">{r.who}</span>
+          <span>
+            <b>{r.name}</b> {r.text}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// ------------------------------------------------------------ battlefields
+
+/** One fact about a battlefield, behind its symbol. */
+const Fact = ({ icon, name, children }: { icon: React.ReactNode; name: string; children: React.ReactNode }) => (
+  <li>
+    <span className="md-fact-ico md-ico" aria-hidden="true">
+      {icon}
+    </span>
+    <span>
+      <b>{name}</b> {children}
+    </span>
+  </li>
+);
+
+/** A battlefield's name without what follows the dash: "Amon Sûl". */
+const shortName = (sc: Scenario) => sc.name.split(" – ")[0];
+const capital = (text: string) => text && text[0].toUpperCase() + text.slice(1);
+/** What wins the battlefield, in words. */
+const goalOf = (sc: Scenario) => goalsText(sc) ?? `Control ${sc.target} victory points.`;
+const bannersOf = (sc: Scenario) => capital(startBannersText(sc)) || "None: every objective starts unclaimed";
+
+/** A side's cards at the start: an emblem per card type, with how many. */
+function Forces({ sc, side }: { sc: Scenario; side: Side }) {
+  const { deck, reserve } = setupOf(sc, side);
+  return (
+    <div className="md-muster">
+      <b style={{ color: sideInk(side) }}>{SIDES[side].name}</b>
+      {([["Deck", deck], ["Reserve", reserve]] as const).map(([name, counts]) => {
+        const types = CARD_TYPES.filter((t) => (counts[t] ?? 0) > 0);
+        return (
+          <div key={name}>
+            <small>{name}</small>
+            <ul>
+              {types.map((t) => (
+                <li key={t} title={`${counts[t]} ${cardDef(t, side).name}`} aria-label={`${counts[t]} ${cardDef(t, side).name}`}>
+                  <Emblem type={t} side={side} size={24} tag />
+                  <span aria-hidden="true">{counts[t]}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** A battlefield in the appendix: its name and goal; opened, its map at the start and its mission. */
+function Battlefield({ sc }: { sc: Scenario }) {
+  // The map is drawn only once the battlefield is opened.
+  const [open, setOpen] = React.useState(false);
+  const own = ownCamps(sc);
+  const targets = sc.targets ?? [sc.target, sc.target];
+  return (
+    <details className="md-battlefield" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>
+        <span className="md-battlefield-name">
+          {sc.name}
+          {sc.status === "beta" && <span className="md-beta">Beta</span>}
+        </span>
+        <span className="md-battlefield-goal md-ico" aria-hidden="true">
+          {sc.targets ? (
+            ([0, 1] as Side[]).map((side) =>
+              targets[side] !== null ? (
+                <PennantIcon key={side} value={targets[side]!} owner={side} size={24} />
+              ) : sc.capWinner === side ? (
+                <span key={side} style={{ color: sideInk(side) }}>
+                  <HourglassIcon size={20} />
+                </span>
+              ) : (
+                <span key={side} className="md-pinned">
+                  <Emblem type="riflesA" side={side ? 0 : 1} size={24} />
+                </span>
+              ),
+            )
+          ) : (
+            <PennantIcon value={sc.target} size={24} />
+          )}
+        </span>
+      </summary>
+      {open && (
+        <div className="md-battlefield-body">
+          <BattlefieldMap sc={sc} />
+          <ul className="md-facts">
+            <Fact icon={<PennantIcon size={20} />} name="Goal.">
+              {goalOf(sc)} <span className="md-muted">{totalVp(sc)} on the map.</span>
+            </Fact>
+            <Fact icon={<PennantIcon owner={0} size={20} />} name="Banners at the start.">
+              {bannersOf(sc)}.
+            </Fact>
+            <Fact icon={<Emblem type="riflesA" side={0} size={22} />} name="Pinning.">
+              {sc.pinWins ? "Wins at once." : "Does not win: a pinned side plays on."}
+            </Fact>
+            <Fact icon={<span className="md-initbox">1</span>} name="Initiative.">
+              {sc.initiative !== undefined ? `The ${SIDES[sc.initiative].name}.` : "Chance decides."}
+            </Fact>
+            {!mirrored(sc) && (
+              <Fact icon={<HexIcon />} name="Sides.">
+                The {SIDES[0].name} {sc.fronts[0]}, the {SIDES[1].name} {sc.fronts[1]}.
+              </Fact>
+            )}
+            <Fact icon={<Mark><CampMark side={0} /></Mark>} name="Camps.">
+              {own ? "Units return at camps of their own: see the marks on the map." : "One for each side."}
+            </Fact>
+            <Fact icon={<PathIco side={0} />} name="Paths at the start.">
+              Your start hexes and camp, and {sc.pathsNote ?? "every hex next to them"}.
+            </Fact>
+          </ul>
+          <Forces sc={sc} side={0} />
+          <Forces sc={sc} side={1} />
+        </div>
+      )}
+    </details>
   );
 }
 
@@ -735,70 +1161,73 @@ function BattlefieldMap({ sc }: { sc: Scenario }) {
 
 // ------------------------------------------------------------ terrain
 
-/** The kinds of ground, as tiles with their cover. */
+/** The kinds of ground, by the cover they give. */
 function TerrainTiles() {
-  const kinds: Terrain[] = ["plains", "woods", "ruins", "forest", "ridge", "summit", "fort", "village", "orchard", "farm", "grain", "hedges", "town"];
+  const kinds: Terrain[] = ["plains", "woods", "village", "orchard", "farm", "grain", "town", "ruins", "hedges", "forest", "ridge", "summit", "fort"];
+  const groups = [...new Set(kinds.map((t) => TERRAIN[t].cover))].sort((a, b) => a - b);
   return (
-    <ul className="md-terrain">
-      {kinds.map((t) => (
-        <li key={t}>
-          <svg viewBox="-36 -41 72 82" aria-hidden="true">
-            <HexTile terrain={t} x={0} y={0} />
-          </svg>
-          <span>
-            <b>{TERRAIN[t].name}</b>
-            <span>{TERRAIN[t].note}</span>
-          </span>
-        </li>
+    <div className="md-ground">
+      {groups.map((cover) => (
+        <section key={cover} aria-label={`Cover ${cover}`}>
+          <span className="md-shieldbox md-coverbox">{cover}</span>
+          <ul>
+            {kinds
+              .filter((t) => TERRAIN[t].cover === cover)
+              .map((t) => (
+                <li key={t}>
+                  <svg viewBox="-36 -41 72 82" aria-hidden="true">
+                    <HexTile terrain={t} x={0} y={0} />
+                  </svg>
+                  <span>
+                    {TERRAIN[t].hill !== undefined && <HillIcon size={14} />} {TERRAIN[t].name}
+                  </span>
+                </li>
+              ))}
+          </ul>
+        </section>
       ))}
-    </ul>
+    </div>
   );
 }
 
 // ------------------------------------------------------------ the rulebook
 
 /** The rulebook's chapters, for the contents at the top. */
-const CHAPTERS: [string, string][] = [
-  ["rb-round", "Each round"],
-  ["rb-cards", "Cards and actions"],
-  ["rb-host", "Your host"],
-  ["rb-control", "Control"],
-  ["rb-routed", "Routed units"],
-  ["rb-end", "End of the battle"],
-  ["rb-paths", "Paths"],
-  ["rb-attacks", "Attacks"],
-  ["rb-hills", "Hill cover bonus"],
-  ["rb-fallback", "Fall Back"],
-  ["rb-camp", "Camp"],
-  ["rb-dread", "Cover and Dread"],
-  ["rb-terrain", "Terrain"],
-  ["rb-buttons", "The buttons"],
-  ["rb-maps", "Appendix: Battlefields"],
+const CHAPTERS: [string, string, React.ReactNode][] = [
+  ["rb-round", "Each round", <ActIcon act="push" size={16} />],
+  ["rb-cards", "Cards", <ActIcon act="bid" size={16} />],
+  ["rb-tokens", "Units", <ActIcon act="recover" size={16} />],
+  ["rb-paths", "Paths", <ActIcon act="move" size={16} />],
+  ["rb-attacks", "Attacks", <ActIcon act="shoot" size={16} />],
+  ["rb-hills", "Hills", <HillIcon size={16} />],
+  ["rb-siege", "Siege engine", <ActIcon act="aim" size={16} />],
+  ["rb-terrain", "Terrain", <HexIcon />],
+  ["rb-control", "Control", <ActIcon act="capture" size={16} />],
+  ["rb-end", "Winning", <PennantIcon size={14} />],
+  ["rb-camp", "Camp", <Mark size={16}><CampMark side={0} /></Mark>],
+  ["rb-buttons", "Buttons", <span aria-hidden="true">☰</span>],
+  ["rb-maps", "Battlefields", <HexIcon />],
 ];
 
 /** During a battle the rulebook opens with the battlefield on screen: its goal, banners, last round and control rule. */
 function ThisBattlefield({ sc, round, control }: { sc: Scenario; round: number; control?: ControlRule }) {
-  const banners = startBannersText(sc);
   return (
     <section className="md-brief md-this-field" aria-labelledby="rb-this">
       <h3 id="rb-this">This battlefield: {sc.name}</h3>
-      <ul className="md-field-facts">
-        <li>
-          <b>Goal:</b> {goalsText(sc) ?? `control ${sc.target} victory points and you win at once.`} <span className="md-muted">{totalVp(sc)} victory points on the map.</span>
-        </li>
-        <li>
-          <b>Starting banners:</b> {banners ? `${banners[0].toUpperCase()}${banners.slice(1)}.` : "none. Every objective started unclaimed."}
-        </li>
-        <li>
-          <b>Rounds:</b>{" "}
-          {sc.roundCap !== undefined
-            ? `round ${round} of ${sc.roundCap}. The battle ends after round ${sc.roundCap}${sc.capWinner !== undefined ? `: then the ${SIDES[sc.capWinner].name} wins` : ""}.`
-            : `round ${round}. No last round: the battle goes on until a side wins.`}
-        </li>
+      <ul className="md-facts">
+        <Fact icon={<PennantIcon size={20} />} name="Goal.">
+          {goalOf(sc)} <span className="md-muted">{totalVp(sc)} on the map.</span>
+        </Fact>
+        <Fact icon={<PennantIcon owner={0} size={20} />} name="Banners at the start.">
+          {bannersOf(sc)}.
+        </Fact>
+        <Fact icon={<HourglassIcon size={18} />} name={`Round ${round}${sc.roundCap !== undefined ? ` of ${sc.roundCap}` : ""}.`}>
+          {sc.roundCap === undefined ? "No last round." : sc.capWinner !== undefined ? `After the last, the ${SIDES[sc.capWinner].name} wins.` : "The battle ends after the last."}
+        </Fact>
         {control && (
-          <li>
-            <b>Control rule:</b> {CONTROL_RULES[control].name}. {CONTROL_RULES[control].short}
-          </li>
+          <Fact icon={<ActIcon act="capture" size={18} />} name={`Control: ${CONTROL_RULES[control].name}.`}>
+            {CONTROL_RULES[control].short}
+          </Fact>
         )}
       </ul>
     </section>
@@ -807,162 +1236,220 @@ function ThisBattlefield({ sc, round, control }: { sc: Scenario; round: number; 
 
 /** The rulebook; `control` is the control rule of the battle on screen, marked in the chapter on control. */
 export function Rules({ control, battle }: { control?: ControlRule; battle?: { sc: Scenario; round: number } } = {}) {
+  const pinMaps = SCENARIOS.filter((sc) => sc.pinWins).map(shortName);
+  const holdMaps = SCENARIOS.filter((sc) => sc.capWinner !== undefined).map(shortName);
   return (
     <div className="md-rules">
       {battle && <ThisBattlefield sc={battle.sc} round={battle.round} control={control} />}
       <section className="md-brief" aria-labelledby="rb-brief">
         <h3 id="rb-brief">The rules in brief</h3>
-        <ol>
+        <ol className="md-trio">
           <li>
-            <b>Bid.</b> Each round both sides draw 4 cards and secretly bid one. The higher initiative gives orders first.
+            <ActIcon act="bid" size={34} />
+            <b>Bid</b>
+            <span>Draw 4 cards, secretly bid 1. The higher initiative goes first.</span>
           </li>
           <li>
-            <b>Orders.</b> Play your other cards one at a time: march, attack, open paths with your scouts, call up the reserves.
+            <ActIcon act="move" size={34} />
+            <b>Orders</b>
+            <span>Play your other cards one by one: march, attack, reinforce.</span>
           </li>
           <li>
-            <b>Win.</b> Capture objectives with your infantry, the enemy's banners too, where no enemy unit keeps you off them. Control the battlefield's goal in victory points and you win at once. When neither side has infantry left on the board, the most victory points win; on some battlefields an enemy with no infantry left is pinned and loses at once.
+            <ActIcon act="capture" size={34} />
+            <b>Win</b>
+            <span>Capture objectives with infantry. Reach the goal in points and you win at once.</span>
           </li>
         </ol>
       </section>
       <nav className="md-toc" aria-label="Chapters">
-        {CHAPTERS.map(([id, name]) => (
+        {CHAPTERS.map(([id, name, icon]) => (
           <button key={id} onClick={() => go(id)}>
+            {icon}
             {name}
           </button>
         ))}
       </nav>
-      <p>
-        The {SIDES[0].full} and the {SIDES[1].full} fight over the objectives of a small vale. Both sides play by exactly the same rules; only their names and looks differ. Your deck of cards is both your orders and the strength of your host.
-      </p>
+      <SymbolKey />
+
       <h3 id="rb-round">Each round</h3>
-      <ol>
-        <li><b>Bid.</b> Both players draw 4 cards and secretly bid one. The higher initiative number goes first and takes the initiative (the button in the middle of the top bar, in the holder's colour). On a tie, the holder keeps it and goes first. Bid cards go straight to the discard pile: unlike cards played for an action they are not safe, so a hit that round can take a bid card. Who holds the token at the start depends on the battlefield: it names a side, or chance decides<SeeMaps />.</li>
-        <li><b>Orders.</b> The leader plays all remaining cards one at a time, choosing one action per card (or discarding it, or letting it fall back). Then the other player does the same.</li>
-      </ol>
-      <h3 id="rb-cards">Cards and actions</h3>
+      <RoundSteps />
+      <Fine>
+        <ul>
+          <li>On an equal bid, the holder of the initiative goes first and keeps it. Otherwise the higher bid takes it.</li>
+          <li>The first side plays all its cards, one action each; then the other side does.</li>
+          <li>A bid card goes to the discard pile at once, without its actions. Cards you play go there at the end of the round.</li>
+          <li>A unit that falls back on its last card stays on the map with no cards: it cannot act, and the first hit removes it. Keep a card that reinforces, or nothing brings your reserve in.</li>
+        </ul>
+      </Fine>
+
+      <h3 id="rb-cards">Cards</h3>
       <p>
-        Every card is an order: play it for one of its actions. A unit card orders the token of the same name on the map; a command card has no token and acts for your whole host. The dark box is the card's initiative, for the bid. Names are given as {SIDES[0].name} | {SIDES[1].name}.
+        Play a card for <b>one</b> of its actions. Names read {SIDES[0].name} | {SIDES[1].name}; both sides play by the same rules.
       </p>
       <ActionOverview />
-      <h3 id="rb-host">Your host</h3>
-      <p>Your host has three companies, A, B and C, each with {KIND_NAME.rifles.toLowerCase()}, {KIND_NAME.pathfinder.toLowerCase()} and {KIND_NAME.heavy.toLowerCase()}, plus one {KIND_NAME.marksman.toLowerCase()} and one {KIND_NAME.mortar.toLowerCase()} ({look("mortar")}). Only infantry can capture objectives.</p>
-      <p>
-        Each battlefield deals your starting forces: which cards start in your deck, which wait in your reserve to be called in, and where your units stand<SeeMaps />. The standard starting deck holds the {look("major")}, the {look("adjutant")}s A and B, 1 infantry and 1 scouts card for companies A and B, and {START_DECK.static} Dread. Units with a card in your starting deck start on the map; company C, the archers, the hero and the siege engine join at your camp (the tent mark) when you reinforce them ({look("adjutant")} C brings in company C).
-      </p>
-      <p>
-        The {look("captain")} and {look("adjutant")} C wait in your reserve. The {look("major")} calls them in like any other card, and so does the {look("captain")} once it is in your deck; a {look("adjutant")} only brings in units of its own company.
-      </p>
+      <h4>Where your cards go</h4>
+      <CardCycle />
+
+      <h3 id="rb-tokens">Units</h3>
       <TokenGuide />
-      <p>
-        Tokens are parchment counters with a rim in their side's colour: round for the {SIDES[0].name}, a square with cut corners for the {SIDES[1].name}. The emblem sits on the top half; below it the letter on the coloured disc shows the company and the shield its armour. Companies: {SQUADS.map((q) => `${q} ${SQUAD_COLOR_NAMES[q]}`).join(", ")}.
-      </p>
-      <h3 id="rb-control">Control</h3>
-      <p>Capturing an objective raises your banner on it: its pennant takes your colour, you control it and its value counts as your victory points. It stays yours when your units leave. The enemy takes control by capturing the hex with its own infantry: the pennant changes colour and you lose those points. Units may move onto and through hexes with enemy units, but enemy units can keep your infantry from capturing. When, depends on the control rule, chosen when a battle starts:</p>
-      <ul>
-        {CONTROL_ORDER.map((r) => (
-          <li key={r}>
-            <b>
-              {CONTROL_RULES[r].name}
-              {r === DEFAULT_CONTROL ? " (the default)" : ""}.
-            </b>{" "}
-            {CONTROL_RULES[r].text} As in {CONTROL_RULES[r].games}.{control === r ? <i> This battle is played by this rule.</i> : null}
+      <ul className="md-states">
+        <TokenState name="In cover." side={0} id="riflesA" cards={2} takingCover>
+          Hit by {bothAct("heavyA", "suppress")}: its next card must Regroup.
+        </TokenState>
+        <TokenState name="Routed." side={1} id="riflesA" cards={0} routed>
+          Stalingrad rule only: inactive until it rallies.
+        </TokenState>
+      </ul>
+      <Fine>
+        <ul>
+          <li>
+            Three companies ({SQUADS.map((q) => `${q} ${SQUAD_COLOR_NAMES[q]}`).join(", ")}), each with infantry, scouts and archers; one hero and one siege engine of no company.
           </li>
-        ))}
-      </ul>
-      <p>
-        Any unit counts, with or without cards left, and a unit taking cover too: only a routed unit does not. Against the computer and in pass and play you can change the rule during a battle, in Settings: it holds from the next order on and shows in the log. Routed units leave the map when the battle leaves the Stalingrad rule. An online battle keeps the rule its host chose; the invite shows it. The tutorial is played by the Normandy rule.
-      </p>
-      <p className="md-muted">2200: Callisto decides control as Stalingrad does.</p>
-      <h4 id="rb-routed">Routed units (the Stalingrad rule)</h4>
-      <figure className="md-fig">
-        <svg viewBox="0 0 340 116" className="md-fig-svg md-fig-token" role="img" aria-label="A routed token: grey, with no dots and a dark band across it that reads ROUTED.">
-          <g transform="translate(170 60) scale(2.2)">
-            <TokenArt side={1} id="riflesA" cards={0} routed />
-          </g>
-        </svg>
-        <figcaption>A routed unit: grey, with a band across it, inactive until it rallies.</figcaption>
-      </figure>
-      <ul>
-        <li>
-          <b>Routed.</b> Under the Stalingrad rule a unit hit with no card left to lose does not leave the map: it is routed. Its token turns grey, a band across it reads ROUTED, and it stays where it stands.
-        </li>
-        <li>
-          <b>Inactive.</b> A routed unit does not keep the enemy off an objective, even one its side controls, and routed infantry does not save its side from being pinned. It cannot be guided.
-        </li>
-        <li>
-          <b>Driven back.</b> Its attacker may move it 1 hex at once, to a hex next to it that its own side controls or has a path on, or leave it where it stands. A routed unit can still be attacked: a hit that finds no card to take lets the attacker drive it back again.
-        </li>
-        <li>
-          <b>Rallying.</b> A {bothAct("captain", "reinforce")} that brings in one of its cards rallies it at once, where it stands. So does playing a card it still has (one played this round, back in your hand later) for one of its actions: it rallies and acts from where it stands.
-        </li>
-      </ul>
-      <h4>Starting banners</h4>
-      <p>
-        On some battlefields each side starts with its banners already raised on the objectives at its own edge, or only the side that defends does<SeeMaps />. They count as your victory points from the first round, and they are held like any other: the enemy takes them by capturing them with its infantry, and the points go with them.
-      </p>
-      <p>
-        How many victory points you must control depends on the battlefield<SeeMaps />.
-      </p>
-      <h3 id="rb-end">End of the battle</h3>
-      <p>The battle ends in one of two ways, at once, in the middle of a round if need be:</p>
-      <ul>
-        <li><b>The goal.</b> Your victory points are the values of the objectives you control right now (the numbers on their pennants), the banners you started with included. As soon as you control the goal or more, you win at once, without completing the round.</li>
-        <li><b>Pinning the enemy.</b> If your opponent has no infantry ({look("rifles")}) on the board (routed infantry does not count), you have pinned the enemy. As in Undaunted, that wins only where the battlefield names pinning as a goal ({SCENARIOS.filter((sc) => sc.pinWins).map((sc) => sc.name).join(", ")}): there you win at once, whoever's turn it is, and losing your own last infantry in your own turn ends the battle too. Everywhere else a pinned side plays on and can bring infantry back with Reinforce. If both sides are pinned at once but neither has won, the battle ends: the side with the most victory points wins; on a tie, the holder of the initiative.</li>
-      </ul>
-      <p>The battle goes on until one of the two happens, unless the battlefield sets a last round (see below).</p>
-      {SCENARIOS.some((sc) => sc.targets) && (
-        <p>
-          Some battlefields give the two sides different goals<SeeMaps />. On some one side has a goal in victory points and a number of rounds to reach it; if it has not by the end of the last round, the other side holds out and wins. On others the side with no goal in victory points can only win by pinning the enemy. On these battlefields pinning wins for either side.
-        </p>
-      )}
+          <li>
+            Units with a card in your starting deck start on the map; the others join at your camp when you reinforce them. Each battlefield deals its own cards
+            <SeeMaps />.
+          </li>
+          <li>The dots count all a unit's cards, those played this round too.</li>
+          <li>Any number of units can share a hex, enemies too. They never block a move or an attack.</li>
+        </ul>
+      </Fine>
+
       <h3 id="rb-paths">Paths</h3>
-      <p>Scouts ({look("pathfinder")}) move freely. Infantry and archers may only enter hexes on your paths, marked in your colour with boot prints for the {SIDES[0].name} and a jagged spearhead for the {SIDES[1].name}. The hero ({look("marksman")}) does not need a path either, but does not make one. You start with paths on your start hexes and your camp, and on the hexes the battlefield gives you: on most, every hex next to them<SeeMaps />. Every hex your scouts enter joins them for good. For each new path marker your scouts place, take 1 Dread from your own supply and put it on your discard pile; if the supply runs short, take as many as are left.</p>
-      <p>Scouts going 2 hexes ({bothAct("pathA", "move")}) take the way you choose: tap the hex they pass through, then the hex they stop on. Only those two hexes become paths, not the hexes beside the way. A hex already on your paths gets no second marker and costs no Dread: where two hexes lead to the same place, going through your own path costs a Dread less, through a new hex opens more ground for your other units. The action panel shows the way and what it costs before you confirm.</p>
-      <p>A unit moved by the {look("captain")}'s {bothAct("captain", "guide")} follows other rules: whatever its kind, scouts and the hero included, it may only move onto a hex on your paths or one under your banner, and a scout moved this way marks no new paths and draws no Dread.</p>
+      <PathGuide />
+      <WhoGoesWhere />
+      <Fine>
+        <ul>
+          <li>Paths stay for good. A hex already on your paths costs no Dread, so choose the way: tap the hex the scouts pass, then the hex they stop on.</li>
+          <li>The Dread comes from your own supply, onto your discard pile. If the supply runs short, take what is left.</li>
+        </ul>
+      </Fine>
+
       <h3 id="rb-attacks">Attacks</h3>
-      <p>
-        An attack rolls ten-sided dice (d10, numbered 0 to 9): the action says how many, from 1 for scouts to 4 for the archers' {bothAct("heavyA", "suppress")}. Any enemy unit on the map can be attacked: there is no range limit, and other units never block an attack. But every hex of distance makes a hit harder.
-      </p>
+      <p>Attack any enemy unit on the map: nothing blocks it, but distance makes it harder.</p>
       <AttackGuide />
-      <p>Before you confirm an attack, the action panel shows the dice, the number needed and your chance to hit.</p>
       <h4>Your chance to hit</h4>
       <ChanceTable />
-      <h4>What a hit takes</h4>
+      <h4>A hit takes 1 card for good</h4>
+      <HitOrder />
+      <Fine>
+        <ul>
+          <li>Cards played for an action this round are safe until the round ends. A bid card is not.</li>
+          <li>A unit off the map that still has cards returns at its camp when you play one for an action (not Discard or Fall Back), and acts from there. With no cards left it needs a {bothAct("captain", "reinforce")} first.</li>
+          <li>Under the Stalingrad rule a unit with no card to take is routed instead (see Control).</li>
+        </ul>
+      </Fine>
+
+      <h3 id="rb-hills" className="md-h-ico">
+        <HillIcon size={26} /> Hills
+      </h3>
       <p>
-        A hit removes one of the target's cards for good: from its owner's hand if one is there, otherwise from the discard pile, otherwise from the deck. Cards played this round for an action are safe: they only reach the discard pile at the end of the round. Bid cards are not: they go to the discard pile at once, so a hit can take the card you just bid. If no card can be taken, the unit leaves the board, but the cards it still has stay yours: once one of them is back in your hand, play it for one of its actions: the unit comes back at its camp and carries out that action from there (Discard and Fall Back do not bring it back). Only when all its cards are lost must a {bothAct("captain", "reinforce")} action bring one in from the reserve first. The dots along the bottom of a token's rim show how many cards it has, cards played this round included: a unit whose only card is already on the table shows a dot, yet leaves the board when hit. {bothAct("heavyA", "suppress")} takes no card: a hit drives the target into cover. Under the Stalingrad rule a unit with no card to take is routed instead of leaving the board (see Routed units).
-      </p>
-      <SiegeRules />
-      <h3 id="rb-hills">Hill cover bonus</h3>
-      <p>
-        Hill tiles print two shields: the usual shield with {TERRAIN.ridge.cover}, and tucked behind it a white one with {TERRAIN.ridge.hill}. A unit on a hill has a cover bonus of +{TERRAIN.ridge.cover}. But when the attacker stands on a hill too, the same hill or another one, the cover bonus is only +{TERRAIN.ridge.hill}. All other ground gives the same cover whoever attacks.
+        A unit on a hill has cover <span className="md-ico"><span className="md-shieldbox md-coverbox">{TERRAIN.ridge.cover}</span></span>, but only{" "}
+        <span className="md-ico"><span className="md-shieldbox md-coverbox">{TERRAIN.ridge.hill}</span></span> when its attacker stands on a hill too.
       </p>
       <HillGuide />
-      <p>The action panel adds this up for you: before you confirm an attack between two hills it shows the cover as "hill to hill".</p>
-      <h3 id="rb-fallback">Fall Back</h3>
-      <p>Instead of an action, any card except Dread can <b>Fall Back</b>: return it to your reserve. It leaves your deck until a {bothAct("captain", "reinforce")} action brings it in again, so your deck gets thinner and your other cards come round more often. A unit card that falls back also weakens that unit; if it was the unit's last card, the token stays on the board with no cards. It can no longer act, and the first hit on it takes it off the board. Take care with cards that reinforce (the {look("major")}, the {look("captain")} and the {look("adjutant")}s): once they fall back, you may have no card left that can bring them in again.</p>
-      <h3 id="rb-camp">Camp</h3>
-      <p>Each side has a camp (the tent mark) at its edge of the map. A unit that is off the board returns there when you play one of its cards for an action, or reinforce it, even when enemy units stand on the camp. You lose when you have no units on the board and none can return.</p>
-      {SCENARIOS.some(ownCamps) && <CompanyCamps />}
-      <h3 id="rb-dread">Taking cover and Dread</h3>
-      <figure className="md-fig">
-        <svg viewBox="0 0 340 116" className="md-fig-svg md-fig-token" role="img" aria-label="A token taking cover: greyed out, rim and card dots too.">
-          <g transform="translate(170 60) scale(2.2)">
-            <TokenArt side={0} id="riflesA" cards={2} takingCover />
-          </g>
-        </svg>
-        <figcaption>A unit taking cover: greyed out until it regroups.</figcaption>
-      </figure>
-      <p>A unit hit by {bothAct("heavyA", "suppress")} takes cover: its token is greyed out, and it must spend its next card to regroup. Tap its hex to read what a greyed-out unit may do. With the standard forces each side has {STATIC_TOTAL} Dread cards: {START_DECK.static} in the starting deck and {START_RESERVE.static} in the supply. Dread has no unit and no actions: it clogs your deck when your own scouts mark new paths, or when enemy scouts sow it ({bothAct("pathA", "conceal")}). You can only bid it (initiative 1) or discard it, or remove it from your hand with your scouts' {bothAct("pathA", "fix")}: it then leaves the game for good.</p>
-      <h3 id="rb-terrain">Terrain</h3>
+
+      <h3 id="rb-siege">Siege engine</h3>
+      <SiegeGuide />
+
+      <h3 id="rb-terrain">Terrain and cover</h3>
       <TerrainTiles />
-      <p className="md-muted">Streams and their old bridges, and roads, are decoration only: streams can be crossed anywhere and give no cover. The walls along a hill fort are part of its tile and give no cover of their own; units pass them anywhere, not only at the gates. A walled town can span several hexes; each is a hex of its own. Any number of units can share a hex, enemies included. Enemy units never stop a move or block an attack.</p>
-      <h3 id="rb-buttons">The buttons</h3>
-      <ButtonGuide />
-      <h3 id="rb-maps">Appendix: Battlefields</h3>
-      <p>Every battlefield sets its own mission: the goal in victory points, the banners each side starts with, who holds the initiative at the start, where the units stand and the forces each side starts with. On most battlefields both sides get the same ground and forces, mirrored, the {SIDES[0].name} at the bottom and the {SIDES[1].name} at the top; on some their goals differ, and on some one side attacks from its own edge while the other defends, each with a setup of its own. Each map shows the battlefield at the start: the pennants with their victory points (in a side's colour where its banner flies), the camps and the paths.</p>
-      <Battlefields />
-      <h4>Starting forces</h4>
-      <StartingForces />
+      <p className="md-muted">
+        <HillIcon size={16} /> counts as a hill: cover {TERRAIN.ridge.hill} against an attacker on a hill. Streams, bridges, roads and walls change nothing.
+      </p>
+
+      <h3 id="rb-control">Control</h3>
+      <ControlSteps />
+      <h4>Control rules: with an enemy on the hex</h4>
+      <p>
+        You choose one when a battle starts. Any enemy unit on the hex counts, except a routed one.
+      </p>
+      <ControlRules control={control} />
+      <Fine title="Fine print and routed units">
+        <ul>
+          <li>An enemy unit in cover or without cards counts too.</li>
+          <li>
+            <b>Routed units</b> cannot act or be led, hold no objective and do not save their side from being pinned. The attacker may drive one back 1 hex, onto its own side's path or banner, at every hit that finds no card.
+          </li>
+          <li>
+            <b>Rallying:</b> a {bothAct("captain", "reinforce")} that brings in one of its cards, or playing a card it still has for an action, rallies it where it stands.
+          </li>
+          <li>Offline you can change the rule during a battle, in Settings; leaving the Stalingrad rule removes routed units. Online the host's rule holds. The tutorial uses the Normandy rule.</li>
+          <li>The rules are those of {CONTROL_ORDER.map((r) => CONTROL_RULES[r].games).join("; ")}. 2200: Callisto plays as Stalingrad.</li>
+        </ul>
+      </Fine>
+
+      <h3 id="rb-end">Winning</h3>
+      <ul className="md-wins">
+        <li>
+          <PennantIcon value={SCENARIOS[0].target} owner={0} size={34} />
+          <span>
+            <b>Reach the goal.</b> Control the battlefield's victory points and you win at once, even in the middle of a round.
+          </span>
+        </li>
+        <li>
+          <span className="md-pinned" aria-hidden="true">
+            <Emblem type="riflesA" side={1} size={34} />
+          </span>
+          <span>
+            <b>Pin the enemy.</b> A side with no infantry on the map is pinned. That wins only on {pinMaps.join(", ")}; elsewhere it plays on.
+          </span>
+        </li>
+        {holdMaps.length > 0 && (
+          <li>
+            <span className="md-hold" aria-hidden="true">
+              <HourglassIcon size={34} />
+            </span>
+            <span>
+              <b>Hold out.</b> On {holdMaps.join(", ")} one side wins if the other misses its goal by the last round.
+            </span>
+          </li>
+        )}
+      </ul>
+      <Fine>
+        <ul>
+          <li>Where pinning wins, losing your own last infantry in your own turn loses the battle too.</li>
+          <li>Both sides pinned: the most victory points win; on a tie, the holder of the initiative.</li>
+          <li>
+            Some battlefields start with banners raised, have a last round, or give each side its own goal
+            <SeeMaps />.
+          </li>
+          <li>You also lose with no units on the map and none that can return.</li>
+        </ul>
+      </Fine>
+
+      <h3 id="rb-camp">Camp</h3>
+      <ul className="md-who">
+        <li>
+          <span className="md-who-ico">
+            <Mark size={26}><CampMark side={0} /></Mark>
+            <Mark size={26}><CampMark side={1} /></Mark>
+          </span>
+          <span>Units off the map return here when you play one of their cards or reinforce them, enemies on it or not.</span>
+        </li>
+        {SCENARIOS.some(ownCamps) && (
+          <li>
+            <span className="md-who-ico md-who-wrap">
+              {(["A", "B", "C", "hero", "siege"] as const).map((camp) => (
+                <Mark key={camp} size={22}><CampMark side={0} camp={camp} /></Mark>
+              ))}
+            </span>
+            <span>
+              On {SCENARIOS.filter(ownCamps).map(shortName).join(", ")} units return only at their own camp: a company at its letter, hero and siege engine at their own mark.
+            </span>
+          </li>
+        )}
+      </ul>
+
+      <h3 id="rb-buttons">Buttons</h3>
+      <Fine title="Every button on the battle screen">
+        <ButtonGuide />
+      </Fine>
+
+      <h3 id="rb-maps">Battlefields</h3>
+      <p className="md-muted">Open one for its map, mission and starting cards. In the corner the goal: points on a pennant, an hourglass to hold out until the last round, a struck-out unit to pin the enemy.</p>
+      {SCENARIOS.map((sc) => (
+        <Battlefield key={sc.id} sc={sc} />
+      ))}
     </div>
   );
 }

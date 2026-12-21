@@ -33,6 +33,15 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-21h",
+    title: "A shorter rulebook, in pictures",
+    date: "21 December 2026",
+    items: [
+      { tag: "improved", text: "The rulebook is about a third as long: symbols and pictures tell the rules, with a key at the top. New pictures show a round step by step, the way of your cards, how scouts open paths, where a hit takes a card, how a siege engine aims, how you take and lose an objective, and what each control rule allows." },
+      { tag: "improved", text: "Exceptions sit under Fine print in each chapter. Each battlefield is one line now: open it for its map, its mission and both sides' starting cards." },
+    ],
+  },
+  {
     id: "2026-12-21g",
     title: "Siege engines are slower",
     date: "21 December 2026",
