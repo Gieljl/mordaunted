@@ -7,6 +7,7 @@ import { ThemeChoice, setThemeChoice, useThemeChoice } from "./theme";
 import { SIDES } from "./engine/data";
 import { HISTORY_SHOWN } from "./news";
 import { AnalyseIcon, ChatIcon, FactionMark, LogIcon } from "./Glyph";
+import { isStandalone } from "./device";
 import { playSfx, setSoundSettings, unlockAudio, useSoundSettings } from "./audio";
 
 /** Advanced: short labels, details on demand. Beginner: every action and rule spelled out. */
@@ -65,6 +66,7 @@ export function SettingsPanel({
   onGuide,
   onNews,
   onAbout,
+  onInstall,
   held,
   rules,
   online,
@@ -76,6 +78,8 @@ export function SettingsPanel({
   onNews?: () => void;
   /** Where the game comes from, and whose it is not. */
   onAbout?: () => void;
+  /** How to put the game on the Home Screen. */
+  onInstall?: () => void;
   held?: boolean;
   /** The control rule of the battle in progress: shown, and changed where the battle allows. */
   rules?: React.ReactNode;
@@ -161,6 +165,21 @@ export function SettingsPanel({
         <p className="md-muted md-note">The music plays during a battle. Your phone's silent switch and volume buttons work as usual.</p>
       </section>
       {rules}
+      {onInstall && (
+        <section>
+          <h3>Home Screen app</h3>
+          {isStandalone() ? (
+            <p className="md-muted">You are playing in the app: full screen, without the browser's bars.</p>
+          ) : (
+            <>
+              <p className="md-muted">Put Mordaunted on your phone's Home Screen: it opens full screen and can notify you when it is your move.</p>
+              <button className="md-btn" onClick={onInstall}>
+                Add to Home Screen
+              </button>
+            </>
+          )}
+        </section>
+      )}
       {online}
       {onGuide && (
         <section>

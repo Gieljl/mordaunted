@@ -1,6 +1,9 @@
+import * as React from "react";
 import "./home.css";
 import { MordauntedLogo } from "../game/Glyph";
 import { About } from "../game/About";
+import { AddToHome } from "../game/AddToHome";
+import { isStandalone } from "../game/device";
 
 /** The camp: the game's own start, where every battle begins and every battle leads back to. */
 const CAMP = `${import.meta.env.BASE_URL}play/`;
@@ -27,7 +30,37 @@ function inCamp(): { tutorial: boolean; battle: boolean; waiting: number } {
 
 const tutorialDone = () => stored("mordaunted:tutorial-done") === 1;
 
-/** The two ways in: the camp, and the tutorial beside it. */
+/** The button that shows how to put the game on the Home Screen, and the dialog it opens. */
+function InstallGuide() {
+  const ref = React.useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = React.useState(false);
+  React.useEffect(() => {
+    if (open) ref.current?.showModal();
+  }, [open]);
+  return (
+    <>
+      <button className="hm-btn hm-btn-alt" onClick={() => setOpen(true)}>
+        Add to Home Screen
+      </button>
+      {open && (
+        // A click on the dialog itself, not on what is in it, is a click beside it.
+        <dialog ref={ref} className="hm-dialog" aria-labelledby="hm-install" onClose={() => setOpen(false)} onClick={(e) => e.target === e.currentTarget && ref.current?.close()}>
+          <div className="hm-dialog-in">
+            <header>
+              <h2 id="hm-install">Add to Home Screen</h2>
+              <button className="hm-close" onClick={() => ref.current?.close()} aria-label="Close" title="Close">
+                ✕
+              </button>
+            </header>
+            <AddToHome />
+          </div>
+        </dialog>
+      )}
+    </>
+  );
+}
+
+/** The ways in: the camp, the tutorial beside it, and how to keep the game on the Home Screen. */
 function Acts() {
   const camp = inCamp();
   const note = camp.waiting > 0 ? ` · ${camp.waiting} waiting` : camp.battle ? " · battle in progress" : "";
@@ -39,6 +72,7 @@ function Acts() {
       <a className="hm-btn hm-btn-alt" href={TUTORIAL}>
         {camp.tutorial ? "Continue the tutorial" : tutorialDone() ? "Play the tutorial again" : "Play the tutorial"}
       </a>
+      {!isStandalone() && <InstallGuide />}
     </div>
   );
 }

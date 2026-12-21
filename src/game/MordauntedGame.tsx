@@ -113,6 +113,7 @@ import { BackupScreen, BattleLinks, JoinBox, JoinScreen, Lobby, OnlineList, Onli
 import { BookIcon, ButtonGuide, GearIcon, SettingsPanel, View } from "./Settings";
 import { Rules } from "./Rulebook";
 import { NEWS_TAG_NAME, Release, latestReleases, markNewsSeen, newsOnOpening } from "./news";
+import { AddToHome } from "./AddToHome";
 import { About } from "./About";
 import { useAudioUnlock, useBattleMusic, useEndSound, useEventSounds, useRoundCues } from "./battleSound";
 import { ControlRulePicker, storeControl, storedControl } from "./ControlRulePicker";
@@ -1136,7 +1137,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   // What's new since this device last opened the game: shown once, on the start screen.
   const [news, setNews] = React.useState<Release[]>(() => newsOnOpening(OPENED_FOR_TUTORIAL || open.askTutorial));
   const [dialog, setDialog] = React.useState<
-    null | "rules" | "settings" | "guide" | "tutorial" | "news" | "about" | "new" | "init" | "resign" | "links" | "feedback" | "open" | { pinned: Side } | { score: Side }
+    null | "rules" | "settings" | "guide" | "tutorial" | "news" | "about" | "install" | "new" | "init" | "resign" | "links" | "feedback" | "open" | { pinned: Side } | { score: Side }
   >(open.askTutorial ? "tutorial" : news.length ? "news" : null);
   React.useEffect(() => {
     if (dialog === "news") markNewsSeen();
@@ -1788,6 +1789,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               setDialog("news");
             }}
             onAbout={() => setDialog("about")}
+            onInstall={() => setDialog("install")}
             online={onlineAvailable ? <OnlineSettings name={name} setName={setName} onLink={openLinkHere} /> : undefined}
           />
         </Modal>
@@ -1841,6 +1843,11 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               Close
             </button>
           </div>
+        </Modal>
+      )}
+      {dialog === "install" && (
+        <Modal title="Add to Home Screen" onClose={() => setDialog(null)} wide>
+          <AddToHome />
         </Modal>
       )}
       {dialog === "tutorial" && (

@@ -5,6 +5,7 @@
 // their side and an invite link for the opponent, who gets their own token
 // when they accept it. The tokens stay in this browser's localStorage.
 
+import { isIos, isStandalone } from "./device";
 import type { ControlRule, Side } from "./engine/data";
 import { upgradeState } from "./engine/engine";
 import type { Action, GameState } from "./engine/engine";
@@ -548,9 +549,7 @@ export function connect(entry: OnlineEntry, onView: (v: MatchView) => void, onSt
 
 export type PushSupport = "ok" | "unsupported" | "install" | "denied";
 
-export const isIos = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-/** Running as the installed app (from the Home Screen or the app list), not in a browser tab. */
-export const isStandalone = () => window.matchMedia?.("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
+export { isIos, isStandalone };
 
 /** Can this browser get push notifications, and if not, why? */
 export function pushSupport(): PushSupport {
