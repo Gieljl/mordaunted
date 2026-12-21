@@ -1687,8 +1687,8 @@ export const MapView = React.memo(function MapView(props: MapProps) {
         {route && route.length > 1 && <Route sc={sc} route={route} part="marks" />}
       </svg>
       <div className="md-zoom" data-tut="zoom">
-        <button onClick={() => (stopGlide(), zoomAt(centre().x, centre().y, 1.4))} aria-label="Zoom in" title="Zoom in">+</button>
-        <button onClick={() => (stopGlide(), zoomAt(centre().x, centre().y, 1 / 1.4))} aria-label="Zoom out" title="Zoom out">−</button>
+        <button className="md-zoom-step" onClick={() => (stopGlide(), zoomAt(centre().x, centre().y, 1.4))} aria-label="Zoom in" title="Zoom in">+</button>
+        <button className="md-zoom-step" onClick={() => (stopGlide(), zoomAt(centre().x, centre().y, 1 / 1.4))} aria-label="Zoom out" title="Zoom out">−</button>
         <button onClick={() => (stopGlide(), setView(() => ({ x: 0, y: 0, k: 1 })))} aria-label="Show whole map" title="Show the whole map" disabled={whole}>
           ⤢
         </button>

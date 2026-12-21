@@ -146,10 +146,10 @@ export const TUTORIAL: TutorialStep[] = [
   },
   {
     title: "The goal",
-    spot: ["vp", "round"],
+    spot: ["vp"],
     hexes: banners,
     figure: "banners",
-    text: `Control {vp:${bree.target}} and you win at once. Both sides start with three banners {ours:2} on their own edge: {vp:6} each. The top bar keeps the score.`,
+    text: `Control {vp:${bree.target}} and you win at once. Both sides start with three banners {ours:2} on their own edge: {vp:6} each. The top bar shows each side's score and the goal beside it.`,
   },
   {
     title: "Bree",
@@ -351,8 +351,8 @@ export const TUTORIAL: TutorialStep[] = [
   },
   {
     title: "The buttons",
-    spot: ["forces", "tools", "rulebook", "settings", "menu"],
-    text: "Forces lists every unit's cards; Analyse steps back through the battle; Log lists all that happened. The book opens the Rulebook, the cog Settings, and ☰ ends the battle or leads home.",
+    spot: ["tools", "rulebook", "menu"],
+    text: "Forces lists every unit's cards; Analyse steps back through the battle; Log lists all that happened. The book opens the Rulebook; ☰ holds Settings, your battles and the way out.",
   },
   {
     title: "You are ready",

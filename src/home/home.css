@@ -102,6 +102,13 @@ body {
   background: transparent;
   color: var(--rubric);
 }
+/* the tutorial again, for those who played it: a plain link */
+.hm-link {
+  color: var(--rubric);
+  font-size: 18px;
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
 .hm-learn a {
   color: var(--rubric);
   font-weight: 600;

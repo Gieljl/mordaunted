@@ -8,6 +8,57 @@ const PLAY = `${import.meta.env.BASE_URL}play/`;
 /** Opens the game straight in the tutorial (or an unfinished one where it was left). */
 const TUTORIAL = `${PLAY}?tutorial`;
 
+/** Straight into the battle saved on this device. */
+const CONTINUE = `${PLAY}?continue`;
+
+/**
+ * The battle in progress on this device, read from the game's own storage (the same site): a returning player
+ * gets "Continue your battle" first. Online battles live on the server: for them the start screen lists them.
+ */
+function battleInProgress(): { tutorial: boolean } | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem("mordaunted:v1") ?? "null");
+    if (!saved?.game || saved.game.phase === "over") return null;
+    return { tutorial: !!saved.tutorial };
+  } catch {
+    return null;
+  }
+}
+const tutorialDone = () => {
+  try {
+    return localStorage.getItem("mordaunted:tutorial-done") === "1";
+  } catch {
+    return false;
+  }
+};
+
+/** The two calls to arms: carry on with the battle in progress, or take the field; the tutorial beside them. */
+function Acts() {
+  const going = battleInProgress();
+  const done = tutorialDone();
+  return (
+    <div className="hm-acts">
+      {going && (
+        <a className="hm-btn" href={going.tutorial ? TUTORIAL : CONTINUE}>
+          {going.tutorial ? "Continue the tutorial" : "Continue your battle"}
+        </a>
+      )}
+      <a className={going ? "hm-btn hm-btn-alt" : "hm-btn"} href={PLAY}>
+        Take the field
+      </a>
+      {!going?.tutorial && (done ? (
+        <a className="hm-link" href={TUTORIAL}>
+          Play the tutorial again
+        </a>
+      ) : (
+        <a className="hm-btn hm-btn-alt" href={TUTORIAL}>
+          Play the tutorial
+        </a>
+      ))}
+    </div>
+  );
+}
+
 /** The muster roll: one row per role, both hosts side by side. */
 const ROLL: Array<{ type: CardType; look: UnitKind | "major" | "captain" | "adjutant"; role: string }> = [
   { type: "riflesA", look: "rifles", role: "Foot" },
@@ -42,14 +93,7 @@ export function Home() {
             Two hosts meet in a narrow vale. Whoever holds the old crossroads when the horns fall silent wins the day. You
             command with a hand of cards, and every card lost in battle is a soldier you will not see again.
           </p>
-          <div className="hm-acts">
-            <a className="hm-btn" href={PLAY}>
-              Take the field
-            </a>
-            <a className="hm-btn hm-btn-alt" href={TUTORIAL}>
-              Play the tutorial
-            </a>
-          </div>
+          <Acts />
           <p className="hm-small">
             Plays in the browser. Against the computer, a friend on the same screen or a friend online with an invite link. New here? The
             tutorial is a short guided battle that teaches you the game.
@@ -112,14 +156,7 @@ export function Home() {
       </section>
 
       <footer className="hm-footer">
-        <div className="hm-acts">
-          <a className="hm-btn" href={PLAY}>
-            Take the field
-          </a>
-          <a className="hm-btn hm-btn-alt" href={TUTORIAL}>
-            Play the tutorial
-          </a>
-        </div>
+        <Acts />
         <p>Your battles are saved in your own browser.</p>
         <section className="hm-about" aria-labelledby="hm-about">
           <h2 id="hm-about">About</h2>

@@ -6,7 +6,7 @@ import * as React from "react";
 import { ThemeChoice, setThemeChoice, useThemeChoice } from "./theme";
 import { SIDES } from "./engine/data";
 import { HISTORY_SHOWN } from "./news";
-import { AnalyseIcon, ChatIcon, FactionMark, LogIcon, PennantIcon } from "./Glyph";
+import { AnalyseIcon, ChatIcon, FactionMark, LogIcon } from "./Glyph";
 import { playSfx, setSoundSettings, unlockAudio, useSoundSettings } from "./audio";
 
 /** Advanced: short labels, details on demand. Beginner: every action and rule spelled out. */
@@ -212,17 +212,17 @@ export function ButtonGuide() {
   return (
     <ul className="md-guide">
       <Row icon={<span className="md-guide-plate">☰</span>} name="Menu.">
-        Back to the homepage, Rulebook, Settings, feedback and ending this battle; online also all your battles, the links for this battle and resigning.
+        Rulebook, your battles and a new game, Settings, feedback; apart at the bottom, ending this battle (online: resigning) and leaving for the homepage.
       </Row>
       <Row
         icon={
           <span className="md-guide-score">
-            <FactionMark side={0} size={14} /> 2
+            <FactionMark side={0} size={14} /> 6<small>/10</small>
           </span>
         }
-        name="Victory points."
+        name="Victory points and goal."
       >
-        The value of the objectives each side controls, in its colour: {SIDES[0].name} left, {SIDES[1].name} right.
+        The value of the objectives each side controls, in its colour: {SIDES[0].name} left, {SIDES[1].name} right. Beside it the goal: reach it and you win at once. A side that wins by holding out shows an hourglass with the rounds it has left. Tap a score for a short explanation.
       </Row>
       <Row
         icon={
@@ -234,30 +234,14 @@ export function ButtonGuide() {
       >
         In the colour of the side that holds it: that side goes first when the bids are equal. Tap it for a short explanation.
       </Row>
-      <Row
-        icon={
-          <span className="md-guide-round">
-            R2
-            <small>
-              <PennantIcon size={9} /> 10
-            </small>
-          </span>
-        }
-        name="Round and goal."
-      >
-        The round, and the goal: control this many victory points and you win at once.
-      </Row>
       <Row icon={<span className="md-guide-plate"><BookIcon size={17} /></span>} name="Rulebook.">
-        All the rules, starting with the rules in brief.
-      </Row>
-      <Row icon={<span className="md-guide-plate"><GearIcon size={17} /></span>} name="Settings.">
-        Beginner or Advanced view, battle music and sound effects.
+        All the rules. During a battle it opens with this battlefield: its goal, banners, rounds and control rule.
       </Row>
       <Row icon={<span className="md-guide-plate">1 Bid</span>} name="The message bar.">
-        Which part of the round it is, and what to do now. Above the map, every move and every dice roll is shown as it happens.
+        The round, which part of it it is, and what to do now. On a battlefield with a last round: Round 3 of 15, in red for the last three. Above the map, every move and every dice roll is shown as it happens.
       </Row>
       <Row icon={<span className="md-guide-plate md-guide-red"><FactionMark side={0} size={17} /></span>} name="Forces.">
-        Every unit's cards: in play, in your reserve and lost. Units that are off the board are marked.
+        Every unit's cards: in play, in your reserve and lost. Units that are off the board are marked. On a wide screen Forces, the log and the chat have a column of their own beside the map.
       </Row>
       <Row icon={<span className="md-guide-plate"><AnalyseIcon size={17} /></span>} name="Analyse.">
         Step back through every action of the battle; the live battle waits until you return.
@@ -272,13 +256,16 @@ export function ButtonGuide() {
         Online only: your other battles; the number says how many wait for your move.
       </Row>
       <Row icon={<span className="md-guide-plate">+ −</span>} name="Zoom.">
-        Zoom in and out; ⤢ shows the whole map again. You can also pinch and drag the map, or use the mouse wheel.
+        With a mouse: zoom in and out; ⤢ shows the whole map again (on a touch screen only ⤢: pinch and drag the map). The mouse wheel zooms too.
       </Row>
       <Row icon={<span className="md-guide-plate md-guide-hex" />} name="A hex.">
         Tap a hex to see its terrain, its objective and the units on it. Tap a unit there for its card.
       </Row>
       <Row icon={<span className="md-guide-card">7</span>} name="Your hand.">
         Tap a card to see what it can do, then pick an action. The number in the corner is its initiative. The i button on a chosen card explains it in full.
+      </Row>
+      <Row icon={<span className="md-guide-plate">Esc</span>} name="Keyboard.">
+        Esc closes what lies on top, or goes back a step. 1 to 9 pick a card of your hand, Enter carries out the order or the bid, F opens Forces, L the log, ? the rulebook.
       </Row>
     </ul>
   );

@@ -59,7 +59,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode; 
           <p>The game could not draw this screen. Your battle is still saved on this device.</p>
           <div className="md-row">
             <button className="md-btn md-primary" onClick={this.menu}>
-              Back to the menu
+              Back to your battles
             </button>
           </div>
           <p className="md-muted">

@@ -298,7 +298,7 @@ export function Lobby({ entry, view, onView, onLeave }: { entry: OnlineEntry; vi
           {sc.name} · {CLOCKS[view.clock].name} · you lead the <b style={{ color: sideInk(view.side) }}>{SIDES[view.side].full}</b>.
         </p>
         <p className="md-muted md-note">
-          Send this link to your opponent. The battle starts as soon as they accept it, and the clock starts with it. The link works once. Meanwhile you can go back to the menu and start or play other battles: this one stays in your list.
+          Send this link to your opponent. The battle starts as soon as they accept it, and the clock starts with it. The link works once. Meanwhile you can go back to your battles and start or play other ones: this one stays in your list.
         </p>
         {url ? (
           <>
@@ -325,7 +325,7 @@ export function Lobby({ entry, view, onView, onLeave }: { entry: OnlineEntry; vi
           </div>
         )}
         <button className="md-btn md-block" onClick={onLeave}>
-          ← Back to the menu
+          ← Back to your battles
         </button>
       </div>
     </div>
@@ -415,7 +415,7 @@ export function JoinScreen({
         )}
         {error && <p className="md-error">{error}</p>}
         <button className="md-btn md-block" onClick={onCancel}>
-          {preview ? "Not now" : "← To the menu"}
+          {preview ? "Not now" : "← To your battles"}
         </button>
       </div>
     </div>
@@ -571,7 +571,7 @@ export function SeatScreen({
         )}
         {error && <p className="md-error">{error}</p>}
         <button className="md-btn md-block" onClick={onCancel}>
-          {view ? "Not now" : "← To the menu"}
+          {view ? "Not now" : "← To your battles"}
         </button>
       </div>
     </div>

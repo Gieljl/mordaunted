@@ -306,6 +306,17 @@ export function ClockIcon({ size = 14 }: { size?: number }) {
   );
 }
 
+/** An hourglass: a side that wins by holding out until the last round. */
+export function HourglassIcon({ size = 14 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 14 18" width={(size * 14) / 18} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" style={{ flex: "none", verticalAlign: "-0.15em" }}>
+      <path d="M2 1.5h10M2 16.5h10" strokeWidth="1.5" />
+      <path d="M3.2 1.5c0 4 3.8 5.3 3.8 7.5s-3.8 3.5-3.8 7.5M10.8 1.5c0 4-3.8 5.3-3.8 7.5s3.8 3.5 3.8 7.5" strokeWidth="1.3" />
+      <path d="M5 15.5c.6-1.6 1.4-2.3 2-2.6.6.3 1.4 1 2 2.6z" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
 /** A magnifying glass over a page: look back at earlier positions. */
 export function AnalyseIcon({ size = 20 }: { size?: number }) {
   return (

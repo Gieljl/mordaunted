@@ -209,6 +209,57 @@ body {
   grid-template-areas: "top" "prompt" "main" "bottom";
 }
 
+/* A wide screen: Forces, the log and the chat in a column of their own beside the map. */
+.md-game-wide {
+  grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
+  grid-template-areas: "top top" "prompt prompt" "dock main" "bottom bottom";
+}
+.md-dock {
+  grid-area: dock;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--ink);
+  background-color: var(--vellum);
+  background-image: var(--texture);
+}
+.md-dock-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--ink);
+}
+.md-root .md-dock-tabs button {
+  position: relative;
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  font: 700 17px var(--display);
+  color: var(--ink-soft);
+}
+.md-root .md-dock-tabs button[aria-selected="true"] {
+  border-bottom-color: var(--rubric);
+  color: var(--ink);
+}
+.md-dock-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 14px 16px;
+}
+.md-dock-body > .md-panel {
+  max-height: none;
+  height: 100%;
+  border: 0;
+  box-shadow: none;
+  background: none;
+  padding: 0;
+}
+.md-game-wide .md-tools .md-log-btn,
+.md-game-wide .md-tools .md-chat-btn {
+  display: none;
+}
+
 /* top bar: the score either side of the initiative seal */
 .md-top {
   grid-area: top;
@@ -241,6 +292,35 @@ body {
   font-family: var(--display);
   font-size: inherit;
 }
+/* A side's score is a button: a tap explains it. Its goal follows the count, small and faded. */
+.md-root .md-score-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font: inherit;
+}
+.md-score-count {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 1px;
+}
+.md-goal {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  color: var(--faded);
+  font: italic 600 13px var(--book);
+}
+.md-score-banners {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 8px 0 !important;
+}
 .md-root .md-init-btn {
   display: inline-grid;
   place-items: center;
@@ -255,17 +335,6 @@ body {
 .md-root .md-init-static {
   width: 36px;
   height: 36px;
-}
-.md-round {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 40px;
-  font: 700 15px/1.1 var(--book);
-}
-.md-round small {
-  color: var(--faded);
-  font: italic 12px var(--book);
 }
 /* pinned: a side with no infantry on the board */
 .md-root .md-pinned-tag {
@@ -283,6 +352,12 @@ body {
     opacity: 0.55;
   }
 }
+/* behind the open menu: a tap anywhere else closes it */
+.md-menu-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 29;
+}
 .md-menu {
   position: absolute;
   top: calc(100% + 4px);
@@ -294,6 +369,20 @@ body {
   background: var(--paper);
   border: 1px solid var(--ink);
   box-shadow: 0 0 0 3px var(--paper), 0 0 0 4px var(--ink), 0 12px 30px #3b2a1455;
+}
+.md-live {
+  color: #3f8a4f;
+  font-size: 12px;
+}
+.md-menu hr {
+  width: 100%;
+  margin: 4px 0;
+  border: 0;
+  border-top: 1px solid var(--ink);
+}
+.md-menu .md-menu-danger {
+  color: var(--rubric);
+  font-weight: 700;
 }
 .md-menu button {
   padding: 12px 16px;
@@ -344,6 +433,17 @@ body {
   border: 1px solid color-mix(in srgb, var(--ink-soft) 60%, transparent);
   color: var(--ink-soft);
   font: 600 12.5px var(--book);
+}
+.md-steps .md-step-round {
+  border-style: dashed;
+}
+.md-steps .md-step-late {
+  border: 1px solid var(--rubric);
+  color: var(--rubric);
+  font-weight: 700;
+}
+.md-round-short {
+  display: none;
 }
 .md-steps .md-step-on {
   border-color: var(--bark);
@@ -541,7 +641,7 @@ body {
   font: 700 5.2px var(--book);
 }
 
-/* map tools: Forces and the view switch on the left, Replay and Log on the right, zoom below */
+/* map tools: Forces, Analyse, Log and Chat in one column on the right, zoom below */
 .md-tools {
   position: absolute;
   top: 8px;
@@ -550,10 +650,6 @@ body {
   display: flex;
   flex-direction: column;
   gap: 6px;
-}
-.md-tools-left {
-  right: auto;
-  left: 8px;
 }
 .md-tools button,
 .md-zoom button {
@@ -574,9 +670,25 @@ body {
   gap: 3px;
   font: 600 11px/1 var(--book);
 }
+/* The name under the icon: in the beginner view, and wherever the screen is wide enough to spare it. */
+.md-tools button span {
+  display: none;
+}
 .md-tools-easy button {
   width: 58px;
   height: 58px;
+}
+.md-tools-easy button span {
+  display: block;
+}
+@media (min-width: 700px) {
+  .md-tools button {
+    width: 58px;
+    height: 58px;
+  }
+  .md-tools button span {
+    display: block;
+  }
 }
 .md-tools button svg {
   display: block;
@@ -596,7 +708,7 @@ body {
   background: var(--bark);
   color: var(--vellum);
 }
-.md-tools-left button:first-child {
+.md-tools .md-forces-btn {
   color: var(--rubric);
 }
 .md-zoom {
@@ -613,6 +725,16 @@ body {
   height: 44px;
   font-size: 22px;
   line-height: 1;
+}
+/* On a touch screen fingers zoom: only "whole map" stays. */
+@media (pointer: coarse) {
+  .md-zoom .md-zoom-step {
+    display: none;
+  }
+}
+/* A panel over the bottom of the map: the zoom makes way rather than lie half under it. */
+.md-main:has(> .md-slide-bottom.md-slide-open) .md-zoom {
+  visibility: hidden;
 }
 
 /* what just happened: a slip of paper laid on the map */
@@ -1325,7 +1447,7 @@ body {
 .md-side {
   position: absolute;
   inset: 0 auto 0 0;
-  z-index: 40;
+  z-index: 47; /* over the top bar: its title and close button stay in reach */
   width: min(370px, 92vw);
   overflow-y: auto;
   padding: 12px 16px 20px;
@@ -1357,7 +1479,7 @@ body {
 .md-scrim {
   position: absolute;
   inset: 0;
-  z-index: 35;
+  z-index: 46;
   background: #241a1055;
   opacity: 0;
   pointer-events: none;
@@ -1869,7 +1991,7 @@ body {
 
 /* ---------- narrow screens */
 @media (max-width: 520px) {
-  .md-steps li:not(.md-step-on) {
+  .md-steps li:not(.md-step-on):not(.md-step-round) {
     display: none;
   }
   .md-score {
@@ -2691,6 +2813,12 @@ a.md-btn {
     gap: 5px;
     padding-inline: 5px;
   }
+  .md-round-long {
+    display: none;
+  }
+  .md-round-short {
+    display: inline;
+  }
   .md-root .md-top-btn {
     width: 36px;
     height: 36px;
@@ -2816,15 +2944,10 @@ a.md-btn {
   color: #fff;
   box-shadow: 0 0 0 1.5px var(--ink);
 }
-.md-guide-round {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  font: 700 14px/1.1 var(--book);
-}
-.md-guide-round small {
+.md-guide-score small {
   color: var(--faded);
-  font: italic 11px var(--book);
+  font-size: 0.75em;
+  font-style: italic;
 }
 
 /* ---------- rulebook: the rules in brief and the chapters */
