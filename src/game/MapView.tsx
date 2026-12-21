@@ -1,5 +1,5 @@
 import * as React from "react";
-import { ARMOR, CARDS, CampKey, HEX_EDGES, HexEdge, SIDES, SQUAD_COLORS, Scenario, Side, TERRAIN, Terrain, UnitId, actName, campSites, cardDef, colOf, neighbors, ownCamps, rowOf, setupOf } from "./engine/data";
+import { ARMOR, CARDS, CampKey, HEX_EDGES, HexEdge, SIDES, SQUAD_COLORS, Scenario, Side, TERRAIN, Terrain, UnitId, actName, UNIT_IDS, campKey, campSites, cardDef, colOf, neighbors, ownCamps, rowOf, setupOf } from "./engine/data";
 import { GameState, Unit, aimOf, strength } from "./engine/engine";
 import { AimMark, CampMark, GlyphShape, PathMark, VELLUM } from "./Glyph";
 import { COVER_Y, HILL_SHIELDS, HexLayout, PENNANT_Y, WALL_RADIUS, layoutHex } from "./hexLayout";
@@ -342,6 +342,20 @@ function TerrainArt({ terrain, x, y }: { terrain: string; x: number; y: number }
           <Field x={x + 9} y={y - 6} s={0.95} grain />
         </g>
       );
+    case "hedges": {
+      // Two fields, one ploughed and one of grain, with a hedgerow between them.
+      const f = jitter(x, y, 7) > 0.5 ? -1 : 1;
+      return (
+        <g pointerEvents="none">
+          <Tufts pts={[[x - 20 * f, y + 14], [x + 22 * f, y - 12]]} />
+          <Field x={x - 11 * f} y={y - 10} s={0.85} grain={f > 0} />
+          <Field x={x + 9 * f} y={y + 9} s={0.85} grain={f < 0} />
+          {[-15, -7, 1, 9].map((dx, i) => (
+            <Tree key={i} x={x + dx * f + 4} y={y + 2 + (dx * f) / 6} s={0.5} />
+          ))}
+        </g>
+      );
+    }
     case "plains":
       // A few tufts of grass.
       return <Tufts pts={[0, 1, 2].map((k) => [x + (jitter(x, y, k) - 0.5) * 36, y + (jitter(x, y, k + 5) - 0.5) * 24])} />;
@@ -1107,11 +1121,16 @@ const Route = React.memo(function Route({ sc, route, part }: { sc: Scenario; rou
 function campMarks(sc: Scenario): Map<number, { side: Side; key?: CampKey }[]> {
   const out = new Map<number, { side: Side; key?: CampKey }[]>();
   const own = ownCamps(sc);
-  for (const side of [0, 1] as Side[])
+  for (const side of [0, 1] as Side[]) {
+    // A camp for units this side has no card of on this battlefield (a company C that does not take part) is left off.
+    const { deck, reserve } = setupOf(sc, side);
+    const fields = (key: CampKey) => UNIT_IDS.some((id) => campKey(id) === key && (deck[id] ?? 0) + (reserve[id] ?? 0) > 0);
     for (const { hex, keys } of own ? campSites(sc, side) : [{ hex: setupOf(sc, side).spawn, keys: [] as CampKey[] }]) {
-      const marks = own ? keys.map((key) => ({ side, key })) : [{ side }];
+      const marks = own ? keys.filter(fields).map((key) => ({ side, key })) : [{ side }];
+      if (!marks.length) continue;
       out.set(hex, [...(out.get(hex) ?? []), ...marks]);
     }
+  }
   return out;
 }
 

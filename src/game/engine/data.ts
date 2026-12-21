@@ -484,6 +484,7 @@ export type Terrain =
   | "orchard"
   | "farm"
   | "grain"
+  | "hedges"
   | "town"
   | "summit"
   | "fort";
@@ -513,6 +514,7 @@ export const TERRAIN: Record<Terrain, TerrainDef> = {
   orchard: { name: "Orchard", cover: 1, passable: true, note: "A few fruit trees in the grass. Cover +1." },
   farm: { name: "Farm", cover: 1, passable: true, note: "A farmstead and its ploughed land. Cover +1." },
   grain: { name: "Grain fields", cover: 1, passable: true, note: "Tall grain around a barn. Cover +1." },
+  hedges: { name: "Hedged fields", cover: 2, passable: true, note: "Ploughed fields and meadows between thick hedgerows and ditches. Cover +2." },
   town: { name: "Walled town", cover: 1, passable: true, note: "Inside the town's wooden palisade. Cover +1." },
   summit: { name: "Hilltop ruins", cover: 3, hill: 1, passable: true, note: "The broken ring of an old watchtower. A hill: cover +3, but only +1 against an attacker on a hill." },
   fort: { name: "Hill fort", cover: 3, hill: 1, passable: true, note: "Broken towers inside the old walls of a hilltop. A hill: cover +3, but only +1 against an attacker on a hill." },
@@ -533,6 +535,7 @@ const TERRAIN_CHARS: Record<string, Terrain> = {
   o: "orchard",
   m: "farm",
   g: "grain",
+  h: "hedges",
   t: "town",
   s: "summit",
   k: "fort",
@@ -620,9 +623,16 @@ export interface Scenario {
   roundCap?: number;
   /** Who wins when the last round ends without a winner (when not set: who controls the most victory points). */
   capWinner?: Side;
-  /** Each side's starting deck on this battlefield. */
+  /**
+   * Pinning is a goal here: a side with no infantry left on the board loses at
+   * once. Elsewhere, as in Undaunted, a pinned side plays on and can bring
+   * infantry back; on every battlefield both sides pinned at once ends the
+   * battle, and the most victory points win.
+   */
+  pinWins?: boolean;
+  /** Each side's starting deck on this battlefield (side 1's own where side1 gives one: read either side's with setupOf). */
   deck: CardCounts;
-  /** Each side's reserve on this battlefield, with the Dread supply. */
+  /** Each side's reserve on this battlefield, with the Dread supply (side 1's own where side1 gives one). */
   reserve: CardCounts;
   /** Who holds the initiative token at the start; chance decides when not set. */
   initiative?: Side;
@@ -658,6 +668,10 @@ export interface SideSetup {
   paths: number[] | null;
   /** Objectives this side controls at the start. */
   held: number[];
+  /** This side's starting deck. */
+  deck: CardCounts;
+  /** This side's reserve, with the Dread supply. */
+  reserve: CardCounts;
 }
 
 /** A hex's sides, clockwise from the right: east, south-east, south-west, west, north-west, north-east. */
@@ -682,8 +696,16 @@ export function setupOf(sc: Scenario, side: Side): SideSetup {
     camps: Object.fromEntries(CAMP_KEYS.map((key) => [key, mine(sc.camps[key])])) as Record<CampKey, number>,
     paths: sc.paths ? sc.paths.map(mine) : null,
     held: sc.held.map(mine),
+    deck: sc.deck,
+    reserve: sc.reserve,
   };
 }
+
+/** Do both sides start with the same cards here? */
+export const sameForces = (sc: Scenario) => !sc.side1 || (sameCounts(sc.side1.deck, sc.deck) && sameCounts(sc.side1.reserve, sc.reserve));
+
+/** Two card counts with the same number of every card type. */
+export const sameCounts = (a: CardCounts, b: CardCounts) => CARD_TYPES.every((t) => (a[t] ?? 0) === (b[t] ?? 0));
 
 /** Do the two sides mirror each other here, or does each have its own setup? */
 export const mirrored = (sc: Scenario) => !sc.side1;
@@ -726,6 +748,7 @@ function makeScenario(def: {
   targets?: [number | null, number | null];
   roundCap?: number;
   capWinner?: Side;
+  pinWins?: boolean;
   deck?: CardCounts;
   reserve?: CardCounts;
   initiative?: Side;
@@ -733,13 +756,15 @@ function makeScenario(def: {
   pathsNote?: string;
   /** Road points as [col, row, dx, dy]: a cell's centre plus an offset in map units. */
   roads?: Array<Array<[col: number, row: number, dx?: number, dy?: number]>>;
-  /** Side 1's own setup where the sides do not mirror each other: starts, spawn, camps, paths and banners. */
+  /** Side 1's own setup where the sides do not mirror each other: starts, spawn, camps, paths, banners, and cards of its own (else side 0's). */
   side1?: {
     starts: Partial<Record<UnitId, Cell>>;
     spawn: Cell;
     camps?: Partial<Record<CampKey, Cell>>;
     paths?: Cell[];
     held?: Cell[];
+    deck?: CardCounts;
+    reserve?: CardCounts;
   };
   fronts?: [string, string];
   /** Walls as [col, row, edges, gate]: the edges, space-separated ("nw w sw"), and the one with a gate. */
@@ -774,6 +799,7 @@ function makeScenario(def: {
     targets: def.targets,
     roundCap: def.roundCap,
     capWinner: def.capWinner,
+    pinWins: def.pinWins,
     deck: def.deck ?? START_DECK,
     reserve: def.reserve ?? START_RESERVE,
     initiative: def.initiative,
@@ -787,6 +813,8 @@ function makeScenario(def: {
           camps: campsOf(side1.camps, side1.spawn),
           paths: side1.paths ? side1.paths.map(cell) : null,
           held: (side1.held ?? []).map(cell),
+          deck: side1.deck ?? def.deck ?? START_DECK,
+          reserve: side1.reserve ?? def.reserve ?? START_RESERVE,
         }
       : undefined,
     fronts: def.fronts ?? ["at the bottom", "at the top"],
@@ -950,6 +978,7 @@ export const SCENARIOS: Scenario[] = [
     // The Shadow wins by taking one of the three; the Alliance only by
     // pinning the Shadow. There is no last round.
     targets: [null, 1],
+    pinWins: true,
     initiative: 1,
     // Three companies on the map from the start, each with one infantry card; scouts, archers and the hero wait in the reserve.
     deck: { major: 1, adjutantA: 1, adjutantB: 1, adjutantC: 1, riflesA: 1, riflesB: 1, riflesC: 1, static: 2 },
@@ -965,6 +994,72 @@ export const SCENARIOS: Scenario[] = [
       [[0, 0, 8, 14], [0, 1, 4, 2], [1, 1, -12, 8], [1, 1, 12, 18], [2, 2, -6, -8], [2, 2, 10, 3]],
       [[0, 2, -34, 6], [0, 2, 6, 8], [1, 2, -12, 12], [1, 2, 18, 8], [2, 2, -4, 6], [2, 2, 22, 2], [3, 2, -30, 2]],
       [[0, 4, 8, -14], [0, 3, 4, -2], [1, 3, -12, -8], [1, 3, 12, -18], [2, 2, -6, 20], [2, 2, 10, 3]],
+    ],
+  }),
+  makeScenario({
+    id: "brandywine",
+    status: "tested",
+    name: "Brandywine Bridge – The Bridge of Stonebows",
+    blurb: "The Shadow has crossed into the farmlands and holds the old stone bridge over the Brandywine and both its banks. The Alliance comes down from the estate and the farmstead in the north, its Wizard already behind the enemy lines by Brandy Hall in the south.",
+    // The sides do not mirror each other: the Alliance holds the estate and
+    // the farmstead in the north, the Shadow the river in the middle, and
+    // Brandy Hall in the south is still neutral. Rows of 3, 4, 3, 4 and 3 hexes.
+    map: [
+      " vfm",
+      "hhhm",
+      " ~b~",
+      "....",
+      " mvf",
+    ],
+    // The estate (1), the farmstead (2), the west bank (1), the bridge (2), the east bank (1) and Brandy Hall (1): 8 in all.
+    objectives: [
+      [1, 0, 1],
+      [3, 0, 2],
+      [1, 2, 1],
+      [2, 2, 2],
+      [3, 2, 1],
+      [2, 4, 1],
+    ],
+    held: [
+      [1, 0],
+      [3, 0],
+    ],
+    // Company A on the estate, company B on the farmstead; the Wizard in the hideout in the south.
+    starts: { riflesA: [1, 0], pathA: [1, 0], riflesB: [3, 0], pathB: [3, 0], marksman: [1, 4] },
+    spawn: [1, 0],
+    camps: { A: [1, 0], B: [3, 0], hero: [1, 4] },
+    // The Alliance has already scouted the fields and the farm on its flanks.
+    paths: [
+      [0, 1],
+      [3, 1],
+    ],
+    pathsNote: "the fields and the farm on your flanks, which the map marks with your path",
+    // No archers in the deck, the Wizard's three cards instead; no Marshal, company C or siege engine.
+    deck: { major: 1, adjutantA: 1, adjutantB: 1, riflesA: 1, riflesB: 1, pathA: 1, pathB: 1, marksman: 3, static: 2 },
+    reserve: { riflesA: 4, riflesB: 4, pathA: 2, pathB: 2, heavyA: 3, heavyB: 3, static: 8 },
+    side1: {
+      // Company A on the west bank, company B on the east bank, each with its Great Orcs; no hero.
+      starts: { riflesA: [1, 2], pathA: [1, 2], heavyA: [1, 2], riflesB: [3, 2], pathB: [3, 2], heavyB: [3, 2] },
+      spawn: [1, 2],
+      camps: { A: [1, 2], B: [3, 2] },
+      paths: [],
+      held: [
+        [1, 2],
+        [2, 2],
+        [3, 2],
+      ],
+      deck: { major: 1, adjutantA: 1, adjutantB: 1, riflesA: 1, riflesB: 1, pathA: 1, pathB: 1, heavyA: 1, heavyB: 1, static: 2 },
+      reserve: { riflesA: 4, riflesB: 4, pathA: 2, pathB: 2, heavyA: 2, heavyB: 2, static: 8 },
+    },
+    fronts: ["at the top, in the north, with the Wizard in the south", "on the river in the middle"],
+    target: 5,
+    initiative: 0,
+    roads: [
+      // From the estate and the farmstead down to the bridge, and on to Brandy Hall.
+      [[1, 0, 6, 16], [1, 1, 14, 0], [2, 2, 0, -22]],
+      [[3, 0, -6, 16], [2, 1, 20, 0], [2, 2, 0, -22]],
+      [[2, 2, 0, 22], [2, 3, -8, 0], [2, 4, -2, -14]],
+      [[1, 4, 6, 4], [1, 4, 30, -8], [2, 3, -8, 0]],
     ],
   }),
 ];
@@ -1099,6 +1194,12 @@ export function missionText(sc: Scenario): string {
   else if (!goals) text += ".";
   return text + (sc.initiative !== undefined ? ` The ${SIDES[sc.initiative].name} holds the initiative at the start.` : "");
 }
+
+/** What pinning does on this battlefield, in a sentence (see Scenario.pinWins). */
+export const pinText = (sc: Scenario) =>
+  sc.pinWins
+    ? "a side with no infantry left on the board is pinned and loses at once."
+    : "a side with no infantry on the board plays on; only when neither side has infantry on the board does the battle end, and then the most victory points win.";
 
 /** The victory points the sides start with, in words ("each side starts with 6 on its own banners"); empty when none. */
 export function startBannersText(sc: Scenario): string {

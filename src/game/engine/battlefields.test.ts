@@ -193,6 +193,90 @@ describe("extra battlefields", () => {
     });
   });
 
+  describe("Brandywine Bridge: the Alliance comes down to the Shadow's river", () => {
+    const sc = getScenario("brandywine");
+    const cell = (c: number, r: number) => r * sc.cols + c;
+    const [estate, farmstead, westBank, bridge, eastBank, hall] = [cell(1, 0), cell(3, 0), cell(1, 2), cell(2, 2), cell(3, 2), cell(2, 4)];
+
+    it("is listed with the balanced and tested battlefields, not in beta", () => {
+      expect(sc.status).toBe("tested");
+    });
+
+    it("has rows of 3, 4, 3, 4 and 3 hexes, with the river and its bridge in the middle", () => {
+      expect([sc.cols, sc.rows]).toEqual([4, 5]);
+      const rows = Array.from({ length: sc.rows }, (_, r) => sc.terrain.slice(r * sc.cols, (r + 1) * sc.cols).map((t) => (t ? "x" : " ")).join(""));
+      expect(rows).toEqual([" xxx", "xxxx", " xxx", "xxxx", " xxx"]);
+      expect([westBank, bridge, eastBank].map((h) => sc.terrain[h])).toEqual(["water", "bridge", "water"]);
+      // The cover printed on the scenario's map, row by row.
+      const cover = (r: number) => sc.terrain.slice(r * sc.cols, (r + 1) * sc.cols).filter((t) => t).map((t) => TERRAIN[t!].cover);
+      expect([0, 1, 2, 3, 4].map(cover)).toEqual([[1, 3, 1], [2, 2, 2, 1], [0, 0, 0], [0, 0, 0, 0], [1, 1, 3]]);
+    });
+
+    it("has 8 victory points and a goal of 5, the Alliance holding 3 and the Shadow 4 at the start", () => {
+      expect(sc.objectives).toEqual({ [estate]: 1, [farmstead]: 2, [westBank]: 1, [bridge]: 2, [eastBank]: 1, [hall]: 1 });
+      expect(totalVp(sc)).toBe(8);
+      expect(sc.target).toBe(5);
+      expect(sc.targets).toBeUndefined();
+      const s = newGame("brandywine", 3);
+      expect(s.flags).toEqual({ [estate]: 0, [farmstead]: 0, [westBank]: 1, [bridge]: 1, [eastBank]: 1 });
+      expect([s.players[0].vp, s.players[1].vp]).toEqual([3, 4]);
+      expect(s.initiative).toBe(0);
+    });
+
+    it("sets up each side as the scenario does, with camps of their own", () => {
+      expect(mirrored(sc)).toBe(false);
+      const s = newGame("brandywine", 3);
+      const onMap = (side: 0 | 1) => Object.fromEntries(s.units.filter((u) => u.side === side && u.hex >= 0).map((u) => [u.id, u.hex]));
+      expect(onMap(0)).toEqual({ riflesA: estate, pathA: estate, riflesB: farmstead, pathB: farmstead, marksman: cell(1, 4) });
+      expect(onMap(1)).toEqual({ riflesA: westBank, pathA: westBank, heavyA: westBank, riflesB: eastBank, pathB: eastBank, heavyB: eastBank });
+      expect([campHex(s, 0, "heavyA"), campHex(s, 0, "heavyB"), campHex(s, 0, "marksman")]).toEqual([estate, farmstead, cell(1, 4)]);
+      expect([campHex(s, 1, "riflesA"), campHex(s, 1, "riflesB")]).toEqual([westBank, eastBank]);
+      // The Alliance has scouted the fields and the farm on its flanks; the Shadow nothing beyond its banks.
+      expect([...s.paths[0]].sort((a, b) => a - b)).toEqual([estate, farmstead, cell(0, 1), cell(3, 1), cell(1, 4)].sort((a, b) => a - b));
+      expect([...s.paths[1]].sort((a, b) => a - b)).toEqual([westBank, eastBank]);
+    });
+
+    it("deals each side its own deck and reserve", () => {
+      const s = newGame("brandywine", 3);
+      const count = (side: 0 | 1) => {
+        const n: Record<string, number> = {};
+        for (const c of s.players[side].deck.concat(s.players[side].hand)) n[c.type] = (n[c.type] ?? 0) + 1;
+        return n;
+      };
+      expect(count(0)).toEqual({ major: 1, adjutantA: 1, adjutantB: 1, riflesA: 1, riflesB: 1, pathA: 1, pathB: 1, marksman: 3, static: 2 });
+      expect(count(1)).toEqual({ major: 1, adjutantA: 1, adjutantB: 1, riflesA: 1, riflesB: 1, pathA: 1, pathB: 1, heavyA: 1, heavyB: 1, static: 2 });
+      const reserve = (side: 0 | 1) => Object.fromEntries(Object.entries(s.players[side].reserve).filter(([, n]) => n > 0));
+      expect(reserve(0)).toEqual({ riflesA: 4, riflesB: 4, pathA: 2, pathB: 2, heavyA: 3, heavyB: 3, static: 8 });
+      expect(reserve(1)).toEqual({ riflesA: 4, riflesB: 4, pathA: 2, pathB: 2, heavyA: 2, heavyB: 2, static: 8 });
+    });
+
+    it("plays on when one side is pinned, and ends when both are, the most victory points winning", () => {
+      let s = newGame("brandywine", 3);
+      s.phase = "play";
+      s.active = 0;
+      for (const id of ["riflesA", "riflesB"] as const) unitOf(s, 1, id).hex = -1;
+      s.players[0].hand = [{ id: 9501, type: "static" }, { id: 9502, type: "static" }];
+      s = applyAction(s, { t: "play", side: 0, cardId: 9501, act: "hold" });
+      expect(s.phase).not.toBe("over");
+      for (const id of ["riflesA", "riflesB"] as const) unitOf(s, 0, id).hex = -1;
+      s.active = 0;
+      s.players[0].hand = [{ id: 9503, type: "static" }];
+      s = applyAction(s, { t: "play", side: 0, cardId: 9503, act: "hold" });
+      expect(s.phase).toBe("over");
+      expect(s.winner).toBe(1);
+      expect(s.log[s.log.length - 1].text).toContain("Both sides are pinned");
+      expect(sc.pinWins).toBeUndefined();
+    });
+
+    it("plays to the end between two computer players", () => {
+      for (let seed = 1; seed <= 4; seed++) {
+        let s = newGame("brandywine", seed * 71);
+        for (let n = 0; s.phase !== "over" && n < 5000; n++) s = applyAction(s, aiAction(s, s.phase === "bid" ? (s.bidReady[0] ? 1 : 0) : s.active)!);
+        expect(s.phase).toBe("over");
+      }
+    }, 60_000);
+  });
+
   for (const id of ["minastirith", "moria"]) {
     it(`${id}: the Alliance needs 2 victory points within 15 rounds, else the Shadow holds out`, () => {
       const sc = getScenario(id);

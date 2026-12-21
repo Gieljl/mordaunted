@@ -138,6 +138,7 @@ function scoreCard(state: GameState, side: Side, card: Card): Scored[] {
           const left = strength(state, target.side, target.id);
           // Taking out the enemy's last infantry on the board pins them.
           const lastInfantry =
+            !!scenarioOf(state).pinWins &&
             kindOf(target.id) === "rifles" && left === 1 && foes.filter((f) => kindOf(f.id) === "rifles").length === 1;
           // A routed unit with no card left only gets driven back.
           const value =

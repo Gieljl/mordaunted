@@ -1,4 +1,4 @@
-import { ARMOR_BY_KIND, CARDS, CARD_TYPES, CONTROL_ORDER, ControlRule, DEFAULT_CONTROL, SCENARIOS, Side, TERRAIN, cardDef, coverOf, distance, getScenario, mirrorHex, neighbors, startVp } from "./data";
+import { ARMOR_BY_KIND, CARDS, CARD_TYPES, CONTROL_ORDER, ControlRule, DEFAULT_CONTROL, SCENARIOS, Side, TERRAIN, cardDef, coverOf, distance, getScenario, mirrored, mirrorHex, neighbors, startVp } from "./data";
 import { HIT_SEED } from "../ai/dice";
 import { aiAction } from "./ai";
 import { GameState, applyAction, attackOdds, captureBlocked, cardOptions, isHit, isPinned, mustAct, newGame, newPaths, reachable, reinforceable, retreatHexes, routeOf, spawnHex, strength, unitOf, viewFor, waypoints, withControlRule } from "./engine";
@@ -30,9 +30,12 @@ describe("mordaunted hex grid", () => {
     for (const s of SCENARIOS) expect(s.rows % 2).toBe(1);
     for (const s of SCENARIOS) {
       for (let h = 0; h < s.cols * s.rows; h++) {
-        expect(s.terrain[mirrorHex(s, h)]).toBe(s.terrain[h]);
-        expect(s.objectives[mirrorHex(s, h)]).toBe(s.objectives[h]);
-        if (!s.terrain[h]) continue;
+        // A battlefield where each side has a setup of its own (Brandywine Bridge) need not look the same upside down.
+        if (mirrored(s)) {
+          expect(s.terrain[mirrorHex(s, h)]).toBe(s.terrain[h]);
+          expect(s.objectives[mirrorHex(s, h)]).toBe(s.objectives[h]);
+        }
+        if (!s.terrain[h] || !s.terrain[mirrorHex(s, h)]) continue;
         expect(neighbors(s, mirrorHex(s, h)).sort()).toEqual(neighbors(s, h).map((n) => mirrorHex(s, n)).sort());
       }
     }
@@ -681,8 +684,8 @@ describe("mordaunted engine", () => {
       for (const u of s.units) if (u.side === 0 && u.id !== "riflesA" && u.id.startsWith("rifles")) u.hex = -1;
       const t = shoot(s);
       expect(isPinned(t, 0)).toBe(true);
-      expect(t).toMatchObject({ phase: "over", winner: 1 });
-      expect(t.retreat).toBeUndefined();
+      // Pinning is no goal on this battlefield: the Alliance plays on.
+      expect(t.phase).not.toBe("over");
     });
 
     it("rallies where it stands through Reinforce, or by playing a card it still has", () => {
@@ -884,18 +887,26 @@ describe("mordaunted scouting cost and pinning", () => {
     expect(t.paths[0].length).toBe(s.paths[0].length + marks);
   });
 
-  it("a side with no infantry on the board is pinned and loses", () => {
+  it("as in Undaunted, a pinned side plays on where pinning is no goal", () => {
     const s = lastOrder(newGame("riverline", 33));
     for (const id of ["riflesA", "riflesB"] as const) unitOf(s, 1, id).hex = -1;
     expect(isPinned(s, 1)).toBe(true);
     expect(isPinned(s, 0)).toBe(false);
     const t = applyAction(s, { t: "play", side: 0, cardId: 7800, act: "hold" });
+    expect(t.phase).not.toBe("over");
+    expect(t.winner).toBe(null);
+  });
+
+  it("where pinning is a goal, the pinned side loses", () => {
+    const s = lastOrder(newGame("moria", 33));
+    for (const id of ["riflesA", "riflesB"] as const) unitOf(s, 1, id).hex = -1;
+    const t = applyAction(s, { t: "play", side: 0, cardId: 7800, act: "hold" });
     expect(t.phase).toBe("over");
     expect(t.winner).toBe(0);
   });
 
-  it("pinning ends the battle at once, in the middle of a round", () => {
-    const s = lastOrder(newGame("riverline", 35));
+  it("where pinning is a goal, it ends the battle at once, in the middle of a round", () => {
+    const s = lastOrder(newGame("moria", 35));
     s.turnsDone = 0;
     s.players[0].hand = [{ id: 7800, type: "static" }, { id: 7801, type: "static" }];
     s.players[1].hand = [{ id: 7802, type: "static" }];

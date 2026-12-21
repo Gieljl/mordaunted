@@ -517,9 +517,11 @@ export function newGame(scenarioId: string, seed: number, options: SetupOptions 
     ...(options.restacks ? { restack: [[...options.restacks[0]], [...options.restacks[1]]] as [CardType[], CardType[]] } : {}),
   };
   for (const side of [0, 1] as Side[]) {
+    // This side's setup: its own, or the mirror image of the other side's.
+    const setup = setupOf(sc, side);
     const deck: Card[] = [];
     for (const type of CARD_TYPES) {
-      for (let i = 0; i < (sc.deck[type] ?? 0); i++) deck.push({ id: state.nextCardId++, type });
+      for (let i = 0; i < (setup.deck[type] ?? 0); i++) deck.push({ id: state.nextCardId++, type });
     }
     shuffle(state, deck);
     if (options.stacks) stackDeck(deck, options.stacks[side]);
@@ -528,12 +530,10 @@ export function newGame(scenarioId: string, seed: number, options: SetupOptions 
       hand: [],
       discard: [],
       played: [],
-      reserve: { ...zeroCounts(), ...sc.reserve },
+      reserve: { ...zeroCounts(), ...setup.reserve },
       lost: zeroCounts(),
       vp: 0,
     };
-    // This side's setup: its own, or the mirror image of the other side's.
-    const setup = setupOf(sc, side);
     const add = (hex: number) => {
       if (!state.paths[side].includes(hex)) state.paths[side].push(hex);
     };
@@ -996,8 +996,8 @@ function drive(state: GameState, action: Extract<Action, { t: "drive" }>): GameS
 }
 
 /**
- * Pinning ends the battle at once: a side with no infantry on the board loses,
- * whoever's order it was. Both pinned: the most victory points win, and on a
+ * Where pinning is a goal (Scenario.pinWins), it ends the battle at once: a
+ * side with no infantry on the board loses, whoever's order it was. Both pinned, on every battlefield: the most victory points win, and on a
  * tie the holder of the initiative. Returns true when the battle is over.
  */
 function pinnedEnd(state: GameState): boolean {
@@ -1013,6 +1013,8 @@ function pinnedEnd(state: GameState): boolean {
     );
     return true;
   }
+  // As in Undaunted, a pinned side plays on unless the battlefield makes pinning a goal.
+  if (!scenarioOf(state).pinWins) return false;
   for (const side of [0, 1] as Side[]) {
     if (pin[side]) {
       finish(state, other(side), `${SIDES[side].name} is pinned: no ${lookName("rifles", side)} left on the board${routs(controlRule(state)) ? " that are not routed" : ""}.`);
