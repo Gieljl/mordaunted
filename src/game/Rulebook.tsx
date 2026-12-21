@@ -43,7 +43,7 @@ import {
 } from "./engine/data";
 import { isHit, newGame } from "./engine/engine";
 import { DefenceSum, Dice, DieFaces } from "./Dice";
-import { ActChip, AimMark, ActIcon, ActIconKind, CampMark, CardIcon, DieIcon, FactionShape, GlyphShape, HexIcon, HourglassIcon, PathMark, PennantIcon } from "./Glyph";
+import { ActChip, AimMark, ActIcon, ActIconKind, CampMark, CardIcon, DieIcon, FactionMark, FactionShape, GlyphShape, HexIcon, HourglassIcon, PathMark, PennantIcon } from "./Glyph";
 import { HexTile, MapView, TokenArt } from "./MapView";
 import { ButtonGuide } from "./Settings";
 
@@ -860,53 +860,100 @@ function HitOrder() {
 
 // ------------------------------------------------------------ control
 
-/** The control rules side by side: whether infantry captures with an enemy on the hex, and what the last hit does. */
-function ControlTable({ control }: { control?: ControlRule }) {
-  /** An objective with an enemy unit on it: unclaimed, or the enemy's. */
-  const scene = (owner?: Side) => (
-    <span className="md-control-scene" aria-hidden="true">
-      <PennantIcon value={2} owner={owner} size={26} />
-      <svg viewBox="-20 -20 40 40" width="30" height="30">
-        <TokenArt side={1} id="riflesB" cards={2} />
-      </svg>
-    </span>
-  );
-  const yes = <b className="md-yes">✓ yes</b>;
-  const no = <b className="md-no">✗ no</b>;
+/** An objective's hex: its pennant in the holder's colour, the units on it, and a verdict in the corner. */
+function ObjectiveHex({ owner, units = [], verdict }: { owner?: Side; units?: { side: Side; routed?: boolean; gone?: boolean }[]; verdict?: boolean }) {
+  const scale = units.length > 1 ? 0.82 : 1;
   return (
-    <div className="md-chance-wrap">
-      <table className="md-chance md-control">
-        <caption>Can your infantry capture with an enemy unit on the hex?</caption>
-        <thead>
-          <tr>
-            <th scope="col">Rule</th>
-            <th scope="col">
-              {scene()}
-              <small>unclaimed</small>
-            </th>
-            <th scope="col">
-              {scene(1)}
-              <small>the enemy's</small>
-            </th>
-            <th scope="col">
-              <small>Hit with no card left</small>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {CONTROL_ORDER.map((r) => (
-            <tr key={r} className={control === r ? "md-control-on" : undefined}>
-              <th scope="row">
-                {CONTROL_RULES[r].name}
-                {(control === r || r === DEFAULT_CONTROL) && <small>{control === r ? "this battle" : "the default"}</small>}
-              </th>
-              <td>{r === "normandy" ? no : yes}</td>
-              <td>{no}</td>
-              <td>{routs(r) ? "routed" : "off the map"}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <svg viewBox="-37 -42 74 84" className="md-objective" aria-hidden="true">
+      <HexTile terrain="plains" x={0} y={0} />
+      <g transform="translate(-10.7 -35)">
+        <PennantIcon value={2} owner={owner} size={26} />
+      </g>
+      {units.map((u, i) => (
+        <g key={u.side} transform={`translate(${units.length > 1 ? i * 31 - 15.5 : 0} 12) scale(${scale})`}>
+          {u.gone ? <circle r="16" className="md-fig-gone" /> : <TokenArt side={u.side} id="riflesA" cards={u.routed ? 0 : 2} routed={u.routed} />}
+        </g>
+      ))}
+      {verdict !== undefined && (
+        <g transform="translate(23 -26)">
+          <circle r="11" className={verdict ? "md-verdict-yes" : "md-verdict-no"} />
+          <path d={verdict ? "M-5 0.5l3.5 3.5L5 -4" : "M-4 -4L4 4M4 -4L-4 4"} className="md-verdict-mark" />
+        </g>
+      )}
+    </svg>
+  );
+}
+
+/** Control from the first banner to losing it, in four pictures. */
+function ControlSteps() {
+  const steps: { name: string; text: string; owner?: Side; units: { side: Side }[]; score: [number, number] }[] = [
+    { name: "Stand on it", text: "Move infantry onto the objective.", units: [{ side: 0 }], score: [0, 0] },
+    { name: bothAct("riflesA", "capture"), text: "The banner is yours, and so are its points.", owner: 0, units: [{ side: 0 }], score: [2, 0] },
+    { name: "March on", text: "It stays yours when you leave.", owner: 0, units: [], score: [2, 0] },
+    { name: "Lose it", text: "Only enemy infantry that captures it takes it over.", owner: 1, units: [{ side: 1 }], score: [0, 2] },
+  ];
+  return (
+    <ol className="md-control-steps">
+      {steps.map((step, i) => (
+        <li key={step.name}>
+          <span className="md-control-pic">
+            <span className="md-step-no">{i + 1}</span>
+            <ObjectiveHex owner={step.owner} units={step.units} />
+          </span>
+          <span className="md-control-score" role="img" aria-label={`${SIDES[0].name} ${step.score[0]}, ${SIDES[1].name} ${step.score[1]} points`}>
+            {([0, 1] as Side[]).map((side) => (
+              <span key={side} style={{ color: sideInk(side) }}>
+                <FactionMark side={side} size={14} /> {step.score[side]}
+              </span>
+            ))}
+          </span>
+          <b>{step.name}</b>
+          <span>{step.text}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** The control rules, a row of pictures each: may your infantry capture with an enemy unit on the hex, and what does the last hit do? */
+function ControlRules({ control }: { control?: ControlRule }) {
+  return (
+    <div className="md-control-rules">
+      {CONTROL_ORDER.map((r) => {
+        const open = r !== "normandy";
+        const pictures: { art: React.ReactNode; text: React.ReactNode }[] = [
+          {
+            art: <ObjectiveHex units={[{ side: 0 }, { side: 1 }]} verdict={open} />,
+            text: <><b>Unclaimed,</b> enemy on it: {open ? "you can capture" : "no capture"}</>,
+          },
+          {
+            art: <ObjectiveHex owner={1} units={[{ side: 0 }, { side: 1 }]} verdict={false} />,
+            text: <><b>The enemy's,</b> enemy on it: no capture</>,
+          },
+          {
+            art: <ObjectiveHex units={[routs(r) ? { side: 1, routed: true } : { side: 1, gone: true }]} />,
+            text: <><b>Hit, no card left:</b> {routs(r) ? "routed, it stays but holds nothing" : "off the map"}</>,
+          },
+        ];
+        return (
+          <section key={r} className={control === r ? "md-actcard md-control-on" : "md-actcard"} aria-label={CONTROL_RULES[r].name}>
+            <header>
+              <span className="md-actcard-name">
+                <b>{CONTROL_RULES[r].name}</b>
+              </span>
+              {(control === r || r === DEFAULT_CONTROL) && <small>{control === r ? "this battle" : "the default"}</small>}
+            </header>
+            <ul>
+              {pictures.map((pic, i) => (
+                <li key={i}>
+                  {pic.art}
+                  <span>{pic.text}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
     </div>
   );
 }
@@ -1311,13 +1358,15 @@ export function Rules({ control, battle }: { control?: ControlRule; battle?: { s
       </p>
 
       <h3 id="rb-control">Control</h3>
+      <ControlSteps />
+      <h4>Control rules: with an enemy on the hex</h4>
       <p>
-        Capture with infantry to raise your banner. Its points stay yours when you leave, until enemy infantry captures it.
+        You choose one when a battle starts. Any enemy unit on the hex counts, except a routed one.
       </p>
-      <ControlTable control={control} />
+      <ControlRules control={control} />
       <Fine title="Fine print and routed units">
         <ul>
-          <li>Any enemy unit counts, also in cover or without cards; only a routed one does not.</li>
+          <li>An enemy unit in cover or without cards counts too.</li>
           <li>
             <b>Routed units</b> cannot act or be led, hold no objective and do not save their side from being pinned. The attacker may drive one back 1 hex, onto its own side's path or banner, at every hit that finds no card.
           </li>

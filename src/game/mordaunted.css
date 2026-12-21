@@ -3586,27 +3586,83 @@ a.md-btn {
 .md-flow-gone {
   opacity: 0.45;
 }
-/* the control rules side by side */
-.md-control-scene {
+/* control: four pictures, two by two on a phone */
+.md-rules .md-control-steps,
+.md-control-rules ul {
+  display: grid;
+  gap: 12px 10px;
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+}
+.md-rules .md-control-steps {
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+}
+.md-control-rules ul {
+  grid-template-columns: repeat(3, 1fr);
+}
+.md-rules .md-control-steps li,
+.md-rules .md-control-rules li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.25;
+  text-align: center;
+}
+.md-control-steps b {
+  font: 700 17px/1.15 var(--display);
+}
+.md-control-pic {
+  position: relative;
+}
+.md-control-pic .md-step-no {
+  position: absolute;
+  top: 0;
+  left: -12px;
+}
+.md-objective {
+  display: block;
+  width: 92px;
+}
+.md-control-score {
+  display: inline-flex;
+  gap: 14px;
+  font-weight: 700;
+}
+.md-control-score > span {
   display: inline-flex;
   align-items: center;
+  gap: 3px;
 }
-.md-yes {
-  color: #2f6b2c;
+.md-control-rules {
+  display: grid;
+  gap: 8px;
 }
-:root[data-theme="dark"] .md-yes {
-  color: #8fd08a;
-}
-.md-no {
-  color: var(--rubric);
-}
-.md-control tbody th small {
-  display: block;
-  font: italic 400 12px var(--book);
+.md-control-rules header small {
+  font-style: italic;
   color: var(--faded);
 }
+.md-verdict-yes {
+  fill: #2f6b2c;
+  stroke: #f1e6c6;
+  stroke-width: 1.5;
+}
+.md-verdict-no {
+  fill: #962b1f;
+  stroke: #f1e6c6;
+  stroke-width: 1.5;
+}
+.md-verdict-mark {
+  fill: none;
+  stroke: #f1e6c6;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .md-control-on {
-  background: var(--paper);
   outline: 2px solid var(--rubric);
 }
 /* the ground, by the cover it gives */
