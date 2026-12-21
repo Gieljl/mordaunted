@@ -38,7 +38,7 @@ export const RELEASES: Release[] = [
     date: "21 December 2026",
     items: [
       { tag: "new", text: "Osgiliath: a city on both banks of a great river. The Shadow holds the quarters at the top, the Alliance three forts on the heights. Seven banners stand unclaimed between them, worth 10 victory points; the first to control 7 wins. The Alliance holds the initiative." },
-      { tag: "new", text: "Each side starts with forces of its own: the Shadow with three Orc Warbands and its Great Orcs on the board, the Alliance with two companies of Spearmen and Rangers. No siege engine on either side. A pinned side plays on: the battle ends only when neither side has infantry on the board, and then the most victory points win." },
+      { tag: "new", text: "Each side starts with forces of its own: the Shadow with three Orc Warbands and its Great Orcs on the board, the Alliance with two companies of Spearmen and Rangers. No siege engine on either side." },
     ],
   },
   {

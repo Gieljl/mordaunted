@@ -1107,8 +1107,6 @@ export const SCENARIOS: Scenario[] = [
       reserve: { captain: 1, adjutantC: 1, riflesA: 4, riflesB: 4, riflesC: 4, pathA: 3, pathB: 3, pathC: 3, heavyA: 1, heavyB: 3, heavyC: 3, marksman: 3, static: 8 },
     },
     target: 7,
-    // As the scenario says: a pinned side plays on; only when neither side has infantry on the board does the battle end, the most victory points winning.
-    pinBoth: true,
     initiative: 0,
     // The standard deck; the reserve without the siege engine, which stays home on both sides.
     deck: START_DECK,

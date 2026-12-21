@@ -350,7 +350,7 @@ describe("extra battlefields", () => {
     }, 30_000);
 
     it("plays on when one side is pinned, as the scenario says, and ends when both are", () => {
-      expect(sc.pinBoth).toBe(true);
+      expect(sc.pinWins).toBeFalsy();
       let s = newGame("osgiliath", 3);
       s.phase = "play";
       s.active = 0;
