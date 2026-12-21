@@ -3754,8 +3754,17 @@ a.md-btn {
 .md-field-tile b {
   font: 700 15px/1.15 var(--display);
 }
+.md-field-tile {
+  position: relative;
+}
+/* Beta sits on the map's corner, so a beta battlefield's tile is no taller than the rest */
 .md-field-tile .md-beta {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  margin: 0;
   font-size: 11px;
+  background: var(--paper);
 }
 .md-field-tile-on .md-field-map {
   outline-color: var(--rubric);
@@ -3777,6 +3786,10 @@ a.md-btn {
 }
 .md-field-big {
   display: none;
+}
+/* the goal close under the row of maps */
+.md-field-note.md-field-goal {
+  margin-top: 0 !important;
 }
 /* More options: the control rule, folded away */
 .md-more {
