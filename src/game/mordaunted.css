@@ -3719,7 +3719,7 @@ a.md-btn {
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scroll-padding-inline: 6px;
-  padding: 6px 6px 14px;
+  padding: 6px 6px 8px;
   margin-top: 4px;
 }
 .md-field-tile {
@@ -3727,7 +3727,7 @@ a.md-btn {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  gap: 12px;
   width: 176px;
   padding: 0;
   border: 0;
