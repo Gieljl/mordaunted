@@ -232,7 +232,7 @@ export const CARDS: Record<CardType, CardDef> = {
     type: "mortar",
     name: "Siege engine",
     short: "SE",
-    initiative: 4,
+    initiative: 2,
     role: "unit",
     kind: "mortar",
     blurb: "A siege engine and its crew. Not part of a company. It does not attack a unit but a hex: first it aims, then it hurls at every unit there.",
