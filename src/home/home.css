@@ -80,8 +80,10 @@ body {
   /* a plate with cut corners, like the game's buttons */
   clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px), 0 7px);
 }
-.hm-btn:hover {
-  background: var(--rubric);
+@media (hover: hover) {
+  .hm-btn:hover {
+    background: var(--rubric);
+  }
 }
 .hm-acts {
   display: flex;
@@ -97,10 +99,12 @@ body {
   color: var(--ink);
   clip-path: none;
 }
-.hm-btn-alt:hover {
-  border-color: var(--rubric);
-  background: transparent;
-  color: var(--rubric);
+@media (hover: hover) {
+  .hm-btn-alt:hover {
+    border-color: var(--rubric);
+    background: transparent;
+    color: var(--rubric);
+  }
 }
 .hm-small {
   margin: 12px 0 0;
@@ -135,5 +139,10 @@ body {
   .hm-hero-crest svg {
     width: 150px;
     height: 150px;
+  }
+}
+@media (hover: none) {
+  .hm-btn:active {
+    opacity: 0.75;
   }
 }

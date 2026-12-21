@@ -148,9 +148,11 @@ body {
   font-size: 17px;
   font-weight: 700;
 }
-.md-btn:hover:not(:disabled) {
-  color: var(--rubric);
-  border-color: var(--rubric);
+@media (hover: hover) {
+  .md-btn:hover:not(:disabled) {
+    color: var(--rubric);
+    border-color: var(--rubric);
+  }
 }
 .md-btn:disabled {
   opacity: 0.4;
@@ -162,9 +164,11 @@ body {
   color: var(--vellum);
   clip-path: var(--banner);
 }
-.md-root .md-primary:hover:not(:disabled) {
-  background: var(--rubric);
-  color: var(--vellum);
+@media (hover: hover) {
+  .md-root .md-primary:hover:not(:disabled) {
+    background: var(--rubric);
+    color: var(--vellum);
+  }
 }
 .md-block {
   display: block;
@@ -189,9 +193,11 @@ body {
   font-size: 18px;
   line-height: 1;
 }
-.md-icon:hover:not(:disabled) {
-  color: var(--rubric);
-  border-color: var(--rubric);
+@media (hover: hover) {
+  .md-icon:hover:not(:disabled) {
+    color: var(--rubric);
+    border-color: var(--rubric);
+  }
 }
 .md-link {
   border: 0;
@@ -396,8 +402,10 @@ body {
 .md-menu button:last-child {
   border-bottom: 0;
 }
-.md-menu button:hover {
-  color: var(--rubric);
+@media (hover: hover) {
+  .md-menu button:hover {
+    color: var(--rubric);
+  }
 }
 
 /* prompt: the step of the round and what to do now */
@@ -694,10 +702,12 @@ body {
   display: block;
   flex: none;
 }
-.md-tools button:hover:not(:disabled),
-.md-zoom button:hover:not(:disabled) {
-  color: var(--rubric);
-  border-color: var(--rubric);
+@media (hover: hover) {
+  .md-tools button:hover:not(:disabled),
+  .md-zoom button:hover:not(:disabled) {
+    color: var(--rubric);
+    border-color: var(--rubric);
+  }
 }
 .md-tools button:disabled,
 .md-zoom button:disabled {
@@ -1177,8 +1187,10 @@ body {
   clip-path: var(--banner);
   text-align: center;
 }
-.md-root .md-opt:hover {
-  background: var(--rubric);
+@media (hover: hover) {
+  .md-root .md-opt:hover {
+    background: var(--rubric);
+  }
 }
 .md-opt-name {
   display: inline-flex;
@@ -1192,10 +1204,12 @@ body {
   background: transparent;
   color: var(--ink);
 }
-.md-root .md-opt-hold:hover {
-  background: transparent;
-  border-color: var(--rubric);
-  color: var(--rubric);
+@media (hover: hover) {
+  .md-root .md-opt-hold:hover {
+    background: transparent;
+    border-color: var(--rubric);
+    color: var(--rubric);
+  }
 }
 .md-root .md-opt-off,
 .md-root .md-opt-off:hover {
@@ -1525,8 +1539,10 @@ body {
 .md-forces tbody tr {
   cursor: pointer;
 }
-.md-forces tbody tr:hover {
-  background: #6e5a3c14;
+@media (hover: hover) {
+  .md-forces tbody tr:hover {
+    background: #6e5a3c14;
+  }
 }
 .md-reserve {
   color: var(--rubric);
@@ -1765,8 +1781,10 @@ body {
   font-size: 14px;
   font-style: italic;
 }
-.md-choice:hover:not(:disabled) b {
-  color: var(--rubric);
+@media (hover: hover) {
+  .md-choice:hover:not(:disabled) b {
+    color: var(--rubric);
+  }
 }
 .md-choice:disabled {
   opacity: 0.5;
@@ -1799,9 +1817,11 @@ body {
   display: flex;
   width: 100%;
 }
-.md-root .md-setup .md-btn:not(.md-primary):hover:not(:disabled) {
-  background: color-mix(in srgb, var(--bark) 28%, transparent);
-  color: var(--rubric);
+@media (hover: hover) {
+  .md-root .md-setup .md-btn:not(.md-primary):hover:not(:disabled) {
+    background: color-mix(in srgb, var(--bark) 28%, transparent);
+    color: var(--rubric);
+  }
 }
 .md-root .md-setup .md-btn:not(.md-primary):focus-visible {
   outline: 3px solid var(--rubric);
@@ -2334,8 +2354,10 @@ body {
 .md-tab:disabled {
   opacity: 0.55;
 }
-.md-tab:hover:not(:disabled):not(.md-tab-on) b {
-  color: var(--rubric);
+@media (hover: hover) {
+  .md-tab:hover:not(:disabled):not(.md-tab-on) b {
+    color: var(--rubric);
+  }
 }
 .md-tab-panel {
   padding: 6px 0 0;
@@ -2456,8 +2478,10 @@ a.md-btn {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.md-link-btn:hover {
-  color: var(--rubric);
+@media (hover: hover) {
+  .md-link-btn:hover {
+    color: var(--rubric);
+  }
 }
 .md-chat-list {
   flex: 1 1 auto;
@@ -2523,9 +2547,11 @@ a.md-btn {
   color: var(--umber);
   font: 14px var(--book);
 }
-.md-chat-quick button:hover:not(:disabled) {
-  border-color: var(--rubric);
-  color: var(--rubric);
+@media (hover: hover) {
+  .md-chat-quick button:hover:not(:disabled) {
+    border-color: var(--rubric);
+    color: var(--rubric);
+  }
 }
 .md-chat-form {
   flex: none;
@@ -2627,15 +2653,19 @@ a.md-btn {
   text-decoration: none;
   clip-path: var(--banner);
 }
-.md-root .md-setup .md-invite-acts .md-btn:not(.md-primary):hover {
-  background: color-mix(in srgb, var(--bark) 26%, transparent);
+@media (hover: hover) {
+  .md-root .md-setup .md-invite-acts .md-btn:not(.md-primary):hover {
+    background: color-mix(in srgb, var(--bark) 26%, transparent);
+  }
 }
 .md-root .md-setup .md-invite-acts .md-primary {
   background: var(--bark);
   color: var(--vellum);
 }
-.md-root .md-setup .md-invite-acts .md-primary:hover {
-  background: var(--rubric);
+@media (hover: hover) {
+  .md-root .md-setup .md-invite-acts .md-primary:hover {
+    background: var(--rubric);
+  }
 }
 
 /* ---------- into the app: paste an invite; carry a battle over to another device */
@@ -2759,9 +2789,11 @@ a.md-btn {
   border-color: #241a1066;
   color: var(--ink);
 }
-.md-root .md-top-btn:hover {
-  color: var(--rubric);
-  border-color: var(--rubric);
+@media (hover: hover) {
+  .md-root .md-top-btn:hover {
+    color: var(--rubric);
+    border-color: var(--rubric);
+  }
 }
 @media (max-width: 380px) {
   .md-top {
@@ -2932,9 +2964,11 @@ a.md-btn {
   color: var(--ink);
   font: 14px var(--book);
 }
-.md-toc button:hover {
-  border-color: var(--rubric);
-  color: var(--rubric);
+@media (hover: hover) {
+  .md-toc button:hover {
+    border-color: var(--rubric);
+    color: var(--rubric);
+  }
 }
 .md-rules h3[id] {
   scroll-margin-top: 8px;
@@ -3723,9 +3757,13 @@ a.md-btn {
   outline-color: var(--rubric);
   outline-offset: 1px;
 }
-.md-field-tile-on b,
-.md-field-tile:hover b {
+.md-field-tile-on b {
   color: var(--rubric);
+}
+@media (hover: hover) {
+  .md-field-tile:hover b {
+    color: var(--rubric);
+  }
 }
 .md-field-tile:focus-visible {
   outline: none;
@@ -3801,5 +3839,13 @@ a.md-btn {
   }
   .md-field-big .md-map-preview {
     height: 340px;
+  }
+}
+
+/* A touch screen has no hover: a tap would leave a button red until the next tap elsewhere.
+   There the hover colours stay off, and a press only dims the button for a moment. */
+@media (hover: none) {
+  .md-root button:active:not(:disabled) {
+    opacity: 0.75;
   }
 }
