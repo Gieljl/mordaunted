@@ -266,10 +266,14 @@ export const kindOf = (id: UnitId): UnitKind => CARDS[id].kind!;
 /** Card types belonging to a squad (its three units). */
 export const squadTypes = (squad: Squad): UnitId[] => UNIT_IDS.filter((id) => CARDS[id].squad === squad);
 
-/** Whose camp a unit returns to on a battlefield with a camp per company: its company's, or, for the hero and the siege engine, the hero's. */
-export type CampKey = Squad | "hero";
-export const CAMP_KEYS: CampKey[] = ["A", "B", "C", "hero"];
-export const campKey = (id: UnitId): CampKey => CARDS[id].squad ?? "hero";
+/**
+ * Whose camp a unit returns to on a battlefield with a camp per company: its
+ * company's, the hero's, or the siege engine's. The siege engine camps with
+ * the hero unless the battlefield gives it a camp of its own.
+ */
+export type CampKey = Squad | "hero" | "siege";
+export const CAMP_KEYS: CampKey[] = ["A", "B", "C", "hero", "siege"];
+export const campKey = (id: UnitId): CampKey => CARDS[id].squad ?? (kindOf(id) === "mortar" ? "siege" : "hero");
 /** Units that may move where their side has no path yet. */
 export const movesFreely = (id: UnitId) => kindOf(id) === "pathfinder" || kindOf(id) === "marksman";
 
@@ -742,7 +746,7 @@ function makeScenario(def: {
   held?: Cell[];
   starts: Partial<Record<UnitId, Cell>>;
   spawn: [col: number, row: number];
-  /** Camps of their own, per company or for the hero; the others use the spawn hex. */
+  /** Camps of their own, per company, for the hero or for the siege engine (else at the hero's); the others use the spawn hex. */
   camps?: Partial<Record<CampKey, Cell>>;
   target: number;
   targets?: [number | null, number | null];
@@ -779,7 +783,7 @@ function makeScenario(def: {
   const startsOf = (given: Partial<Record<UnitId, Cell>>) =>
     Object.fromEntries(UNIT_IDS.map((id) => [id, given[id] ? cell(given[id]!) : -1])) as Record<UnitId, number>;
   const campsOf = (given: Partial<Record<CampKey, Cell>> | undefined, spawn: Cell) =>
-    Object.fromEntries(CAMP_KEYS.map((key) => [key, cell(given?.[key] ?? spawn)])) as Record<CampKey, number>;
+    Object.fromEntries(CAMP_KEYS.map((key) => [key, cell(given?.[key] ?? (key === "siege" ? given?.hero : undefined) ?? spawn)])) as Record<CampKey, number>;
   const starts = startsOf(def.starts);
   const side1 = def.side1;
   return {
@@ -1087,30 +1091,31 @@ export const SCENARIOS: Scenario[] = [
       [3, 2, 1],
       [2, 3, 2],
     ],
-    // The Alliance (side 0): company A at the upper gate, company B in the high castle, where company C and the Wizard camp too.
+    // The Alliance (side 0): company A at the upper gate, company B in the high castle, where company C, the Wizard and the Trebuchet camp too.
     starts: { riflesA: [1, 4], pathA: [1, 4], riflesB: [0, 4], pathB: [0, 4] },
     spawn: [0, 4],
-    camps: { A: [1, 4], B: [0, 4], C: [0, 4], hero: [0, 4] },
+    camps: { A: [1, 4], B: [0, 4], C: [0, 4], hero: [0, 4], siege: [0, 4] },
     paths: [
       [0, 3],
       [1, 3],
       [2, 4],
     ],
     pathsNote: "the hexes the map marks with your path",
-    // The Shadow: company A with its Great Orcs on the quay, B at the watch house, C at the west gate, where the Wraith camps too. It has scouted the southern fort already.
+    // The Shadow: company A with its Great Orcs on the quay, B at the watch house, C at the west gate, where the Wraith camps too.
+    // Its Catapult starts on the southern fort, behind the Alliance's lines, and camps there.
     side1: {
-      starts: { riflesA: [3, 2], heavyA: [3, 2], riflesB: [1, 1], riflesC: [2, 0] },
+      starts: { riflesA: [3, 2], heavyA: [3, 2], riflesB: [1, 1], riflesC: [2, 0], mortar: [4, 4] },
       spawn: [2, 0],
-      camps: { A: [3, 2], B: [1, 1], C: [2, 0], hero: [2, 0] },
-      paths: [[4, 4]],
-      deck: { major: 1, adjutantA: 1, adjutantB: 1, riflesA: 1, riflesB: 1, riflesC: 1, heavyA: 2, static: 2 },
-      reserve: { captain: 1, adjutantC: 1, riflesA: 4, riflesB: 4, riflesC: 4, pathA: 3, pathB: 3, pathC: 3, heavyA: 1, heavyB: 3, heavyC: 3, marksman: 3, static: 8 },
+      camps: { A: [3, 2], B: [1, 1], C: [2, 0], hero: [2, 0], siege: [4, 4] },
+      paths: [],
+      deck: { major: 1, adjutantA: 1, adjutantB: 1, riflesA: 1, riflesB: 1, riflesC: 1, heavyA: 2, mortar: 2, static: 2 },
+      reserve: { captain: 1, adjutantC: 1, riflesA: 4, riflesB: 4, riflesC: 4, pathA: 3, pathB: 3, pathC: 3, heavyA: 1, heavyB: 3, heavyC: 3, marksman: 3, mortar: 1, static: 8 },
     },
     target: 7,
     initiative: 0,
-    // The standard deck; the reserve without the siege engine, which stays home on both sides.
+    // The Alliance: the standard deck and reserve.
     deck: START_DECK,
-    reserve: { captain: 1, adjutantC: 1, riflesA: 4, riflesB: 4, riflesC: 5, pathA: 2, pathB: 2, pathC: 3, heavyA: 3, heavyB: 3, heavyC: 3, marksman: 3, static: 8 },
+    reserve: START_RESERVE,
   }),
 ];
 

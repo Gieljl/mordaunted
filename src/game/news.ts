@@ -33,6 +33,15 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-21f",
+    title: "Siege engines on Osgiliath",
+    date: "21 December 2026",
+    items: [
+      { tag: "changed", text: "On Osgiliath the Shadow's Catapult starts on the southern fort, with 2 cards in the Shadow's deck and 1 in its reserve. The Alliance's Trebuchet waits in its reserve, 3 cards, and joins at the high castle." },
+      { tag: "new", text: "A siege engine can have a camp of its own now, with its own mark. On Osgiliath the Catapult returns to the southern fort." },
+    ],
+  },
+  {
     id: "2026-12-21e",
     title: "On your Home Screen",
     date: "21 December 2026",

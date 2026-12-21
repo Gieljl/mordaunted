@@ -318,15 +318,16 @@ describe("extra battlefields", () => {
       const s = newGame("osgiliath", 3);
       const on = (side: 0 | 1) => Object.fromEntries(s.units.filter((u) => u.side === side && u.hex >= 0).map((u) => [u.id, u.hex]));
       expect(on(0)).toEqual({ riflesA: cell(1, 4), pathA: cell(1, 4), riflesB: cell(0, 4), pathB: cell(0, 4) });
-      expect(on(1)).toEqual({ riflesA: cell(3, 2), heavyA: cell(3, 2), riflesB: cell(1, 1), riflesC: cell(2, 0) });
-      expect(["riflesA", "riflesB", "riflesC", "marksman"].map((id) => campHex(s, 0, id as never))).toEqual([cell(1, 4), cell(0, 4), cell(0, 4), cell(0, 4)]);
-      expect(["riflesA", "riflesB", "riflesC", "marksman"].map((id) => campHex(s, 1, id as never))).toEqual([cell(3, 2), cell(1, 1), cell(2, 0), cell(2, 0)]);
+      expect(on(1)).toEqual({ riflesA: cell(3, 2), heavyA: cell(3, 2), riflesB: cell(1, 1), riflesC: cell(2, 0), mortar: cell(4, 4) });
+      expect(["riflesA", "riflesB", "riflesC", "marksman", "mortar"].map((id) => campHex(s, 0, id as never))).toEqual([cell(1, 4), cell(0, 4), cell(0, 4), cell(0, 4), cell(0, 4)]);
+      // The Shadow's Catapult camps where it starts, on the southern fort; the Wraith at the west gate.
+      expect(["riflesA", "riflesB", "riflesC", "marksman", "mortar"].map((id) => campHex(s, 1, id as never))).toEqual([cell(3, 2), cell(1, 1), cell(2, 0), cell(2, 0), cell(4, 4)]);
       // Scouted at the start: the Alliance's forts and the fields before them; the Shadow's three quarters and the southern fort.
       expect(sorted(s.paths[0])).toEqual(sorted([cell(0, 4), cell(1, 4), cell(2, 4), cell(0, 3), cell(1, 3)]));
       expect(sorted(s.paths[1])).toEqual(sorted([cell(2, 0), cell(1, 1), cell(3, 2), cell(4, 4)]));
     });
 
-    it("deals each side the cards of the scenario, with no siege engine", () => {
+    it("deals each side the cards of the scenario: the Shadow's Catapult in its deck, the Alliance's Trebuchet in reserve", () => {
       const s = newGame("osgiliath", 3);
       const count = (side: 0 | 1) => {
         const n: Record<string, number> = {};
@@ -334,10 +335,10 @@ describe("extra battlefields", () => {
         return n;
       };
       expect(count(0)).toEqual({ major: 1, adjutantA: 1, adjutantB: 1, riflesA: 1, riflesB: 1, pathA: 1, pathB: 1, static: 2 });
-      expect(count(1)).toEqual({ major: 1, adjutantA: 1, adjutantB: 1, riflesA: 1, riflesB: 1, riflesC: 1, heavyA: 2, static: 2 });
+      expect(count(1)).toEqual({ major: 1, adjutantA: 1, adjutantB: 1, riflesA: 1, riflesB: 1, riflesC: 1, heavyA: 2, mortar: 2, static: 2 });
       const total = (side: 0 | 1) => Object.values(s.players[side].reserve).reduce((a, b) => a + b, 0);
-      expect([total(0), total(1)]).toEqual([42, 41]);
-      expect([s.players[0].reserve.mortar, s.players[1].reserve.mortar]).toEqual([0, 0]);
+      expect([total(0), total(1)]).toEqual([45, 42]);
+      expect([s.players[0].reserve.mortar, s.players[1].reserve.mortar]).toEqual([3, 1]);
       expect([s.players[1].reserve.heavyA, s.players[1].reserve.pathA]).toEqual([1, 3]);
     });
 

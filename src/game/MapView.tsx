@@ -1137,7 +1137,8 @@ function campMarks(sc: Scenario): Map<number, { side: Side; key?: CampKey }[]> {
 /** A camp's tooltip: what returns there. */
 function campTitle(side: Side, key: CampKey | undefined): string {
   if (!key) return `${SIDES[side].name} camp: reinforced units return here`;
-  if (key === "hero") return `${SIDES[side].name} camp of the ${cardDef("marksman", side).name} and the ${cardDef("mortar", side).name}: they return here`;
+  if (key === "hero") return `${SIDES[side].name} camp of the ${cardDef("marksman", side).name}: it returns here`;
+  if (key === "siege") return `${SIDES[side].name} camp of the ${cardDef("mortar", side).name}: it returns here`;
   return `${SIDES[side].name} camp of company ${key}: its units return here`;
 }
 

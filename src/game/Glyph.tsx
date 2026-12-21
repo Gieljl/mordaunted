@@ -586,9 +586,9 @@ export function CampMark({ side, camp }: { side: Side; camp?: CampKey }) {
   return (
     <>
       <circle r="9" fill={VELLUM} stroke={SIDES[side].color} strokeWidth="1.2" />
-      {camp === "hero" ? (
+      {camp === "hero" || camp === "siege" ? (
         <g transform="translate(-6.6 -6.6) scale(0.55)" color={SIDES[side].ink}>
-          <GlyphShape type="marksman" side={side} noTag />
+          <GlyphShape type={camp === "hero" ? "marksman" : "mortar"} side={side} noTag />
         </g>
       ) : (
         <>
@@ -596,7 +596,7 @@ export function CampMark({ side, camp }: { side: Side; camp?: CampKey }) {
           <path d="M-1.4 4.4L0 1.2L1.4 4.4Z" fill={VELLUM} />
         </>
       )}
-      {camp && camp !== "hero" && (
+      {camp && camp !== "hero" && camp !== "siege" && (
         <g transform="translate(6.4 5.6)">
           <circle r="4.3" fill={SQUAD_COLORS[camp]} stroke={VELLUM} strokeWidth="0.8" />
           <text y="2.15" textAnchor="middle" className="md-tok-letter md-camp-letter">
