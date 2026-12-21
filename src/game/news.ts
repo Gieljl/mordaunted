@@ -33,6 +33,21 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-21a",
+    title: "The goal beside the score",
+    date: "21 December 2026",
+    items: [
+      { tag: "changed", text: "The top bar shows each side's score with its goal beside it: 6 /10. On Minas Tirith and Moria the Shadow shows an hourglass with the rounds it still has to hold out. Tap a score for what it means." },
+      { tag: "changed", text: "The round now stands with the steps above the map: Round 3 of 15, in red for the last three rounds. Settings moved to the menu." },
+      { tag: "improved", text: "The rulebook opens on the battlefield you are on: its goal, banners, rounds and the control rule that holds." },
+      { tag: "improved", text: "The menu: your battles and a new game, also offline, without ending the battle; ending it and leaving stand apart at the bottom." },
+      { tag: "improved", text: "Forces, Analyse, Log and Chat stand together on the right. On a wide screen Forces, the log and the chat have a column of their own beside the map." },
+      { tag: "new", text: "Keys: Esc closes what lies on top, 1 to 9 pick a card, Enter carries out the order, F Forces, L the log, ? the rulebook." },
+      { tag: "new", text: "The homepage offers to continue your battle in progress." },
+      { tag: "fixed", text: "The Forces panel's close button lay under the top bar, and the menu stayed open when you tapped beside it." },
+    ],
+  },
+  {
     id: "2026-12-20e",
     title: "A way back when something goes wrong",
     date: "20 December 2026",
