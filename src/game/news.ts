@@ -33,6 +33,14 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-21e",
+    title: "On your Home Screen",
+    date: "21 December 2026",
+    items: [
+      { tag: "new", text: "Settings → Add to Home Screen shows, step by step and with a moving picture, how to put Mordaunted on your iPhone, iPad or Android phone. It then opens full screen, and can notify you when it is your move. The homepage has the same button." },
+    ],
+  },
+  {
     id: "2026-12-21d",
     title: "A new battlefield: Osgiliath",
     date: "21 December 2026",

@@ -1,0 +1,197 @@
+/* The Add to Home Screen guide, in the game and on the homepage. The colours are the page's own; the homepage has no --bark. */
+.ah {
+  --ah-plate: var(--bark, #5f4730);
+}
+.ah *,
+.ah *::before {
+  box-sizing: border-box;
+}
+.ah-why {
+  margin: 0 0 14px;
+  padding-left: 20px;
+}
+.ah button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.ah button:focus-visible {
+  outline: 2px solid var(--rubric);
+  outline-offset: 2px;
+}
+.ah .ah-btn {
+  min-height: 42px;
+  padding: 7px 20px 8px;
+  border: 0;
+  background: var(--ah-plate);
+  color: var(--vellum);
+  font: 700 17px var(--display);
+  clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px), 0 7px);
+}
+.ah .ah-btn-line {
+  border: 1px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  clip-path: none;
+}
+.ah .ah-install {
+  display: block;
+  width: 100%;
+  margin-bottom: 14px;
+  font-size: 20px;
+}
+.ah-seg {
+  display: flex;
+  border: 1px solid var(--ink);
+}
+.ah .ah-seg button {
+  flex: 1;
+  min-height: 42px;
+  padding: 6px 10px;
+  border: 0;
+  background: transparent;
+  font: 700 17px var(--display);
+}
+.ah .ah-seg button[aria-pressed="true"] {
+  background: var(--ah-plate);
+  color: var(--vellum);
+}
+.ah-show {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+  margin-top: 14px;
+}
+.ah-view {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+.ah-phone {
+  display: block;
+  width: 200px;
+  height: 300px;
+}
+.ah-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ah .ah-steps button {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+  border: 0;
+  border-left: 3px solid transparent;
+  background: transparent;
+  text-align: left;
+}
+.ah .ah-steps button[aria-current] {
+  border-left-color: var(--rubric);
+  background: var(--paper, #f1e6c6);
+}
+.ah-num {
+  flex: none;
+  width: 1em;
+  font: 700 20px/1.1 var(--display);
+  color: var(--rubric);
+}
+.ah-steps small {
+  display: block;
+  margin-top: 3px;
+  color: var(--faded);
+  font-size: 14px;
+}
+.ah-note {
+  margin: 14px 0 0;
+  color: var(--faded);
+  font-size: 14.5px;
+}
+@media (max-width: 520px) {
+  .ah-show {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  /* smaller, with its button beside it: the steps in words stay in view under the picture */
+  .ah-view {
+    position: relative;
+  }
+  .ah-phone {
+    width: 160px;
+    height: 240px;
+  }
+  .ah .ah-view .ah-btn {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    padding-inline: 14px;
+  }
+  .ah .ah-steps button {
+    padding-block: 6px;
+  }
+}
+
+/* The picture. Every moving part rests in its end state, so without motion each step still shows what it should. */
+.ah-layer {
+  opacity: 0;
+  transition: opacity 0.3s, transform 0.4s ease-out;
+}
+.ah-rise {
+  transform: translateY(60px);
+}
+.ah-layer.ah-on {
+  opacity: 1;
+  transform: none;
+}
+.ah-finger {
+  transition: transform 0.6s ease-in-out;
+}
+.ah-press {
+  animation: ah-press 1.1s 0.7s ease-in-out 2 both;
+}
+.ah-finger-last {
+  opacity: 0;
+  animation: ah-gone 0.3s 1.9s backwards;
+}
+.ah-open {
+  transform-origin: 48px 124px;
+  animation: ah-open 0.5s 2s ease-out backwards;
+}
+.ah-notice {
+  animation: ah-notice 0.5s 3.4s ease-out backwards;
+}
+@keyframes ah-press {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(0.6);
+  }
+}
+@keyframes ah-gone {
+  from {
+    opacity: 1;
+  }
+}
+@keyframes ah-open {
+  from {
+    opacity: 0;
+    transform: scale(0.18);
+  }
+}
+@keyframes ah-notice {
+  from {
+    opacity: 0;
+    transform: translateY(-60px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ah * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
