@@ -30,7 +30,7 @@ describe("the safety net under the game", () => {
     act(() => root.render(<ErrorBoundary onMenu={() => {}}><Broken /></ErrorBoundary>));
     expect(host.textContent).toContain("Something went wrong");
     expect(host.textContent).toContain("No unit riflesC in this battle");
-    expect([...host.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Back to the menu", "Put the battle aside"]);
+    expect([...host.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Back to your battles", "Put the battle aside"]);
     act(() => root.unmount());
   });
 

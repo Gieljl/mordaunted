@@ -65,7 +65,7 @@ import { DEFAULT_LEVEL, Level, isLevel } from "./ai/index";
 import { playingTime, playingTimeText } from "./playTime";
 import { Seen, reportBattle, reportDue } from "./battleStats";
 import { CopyRecord, battleRecord } from "./BattleRecord";
-import { ActChip, ActIcon, CardIcon, DieIcon, FactionMark, Glyph, MordauntedLogo, PennantIcon, AnalyseIcon, ChatIcon, ClockIcon, LogIcon } from "./Glyph";
+import { ActChip, ActIcon, CardIcon, DieIcon, FactionMark, Glyph, MordauntedLogo, PennantIcon, AnalyseIcon, ChatIcon, ClockIcon, HourglassIcon, LogIcon } from "./Glyph";
 import { DefenceSum, DieFaces } from "./Dice";
 import { MapView } from "./MapView";
 import { TUTORIAL, TUTORIAL_VERSION, cardTypeOf, newTutorialGame } from "./tutorial";
@@ -407,6 +407,59 @@ function CardInfo({ type, side }: { type: CardType; side: Side }) {
       </dl>
       {!def.actions.length && <p>No actions. Bid it for initiative or discard it.</p>}
       {def.actions.length > 0 && <p className="md-muted md-info-foot">Instead of an action you can always discard the card, or let it fall back to your reserve. As a bid, only the initiative number counts.</p>}
+    </div>
+  );
+}
+
+/** What a side's score means: the banners it holds, its goal and how it wins. */
+function ScoreInfo({ sc, state, side, viewer }: { sc: Scenario; state: GameState; side: Side; viewer: Side | null }) {
+  const vp = state.players[side].vp;
+  const goal = goalOf(sc, side);
+  const banners = Object.entries(state.flags)
+    .filter(([, owner]) => owner === side)
+    .map(([hex]) => sc.objectives[Number(hex)] ?? 0)
+    .sort((a, b) => b - a);
+  const who = side === viewer ? "You" : `The ${SIDES[side].name}`;
+  const left = sc.roundCap !== undefined ? Math.max(0, sc.roundCap - state.round + 1) : null;
+  return (
+    <div>
+      <p className="md-init-who">
+        <FactionMark side={side} size={22} />
+        <b style={{ color: sideInk(side) }}>
+          {who} {side === viewer ? "control" : "controls"} {vp} victory point{vp === 1 ? "" : "s"}
+          {goal !== null ? ` of ${goal}` : ""}.
+        </b>
+      </p>
+      {banners.length > 0 && (
+        <p className="md-score-banners" aria-label={`Banners held: ${banners.join(", ")}`}>
+          {banners.map((v, i) => (
+            <PennantIcon key={i} value={v} owner={side} size={22} />
+          ))}
+        </p>
+      )}
+      <ul className="md-bullets">
+        <li>Victory points are the objectives a side holds now: each banner counts its number. A banner stays with a side until the enemy's infantry takes it.</li>
+        {goal !== null ? (
+          <li>
+            Reach {goal} and {side === viewer ? "you win" : "it wins"} at once, even in the middle of a round.{" "}
+            {vp < goal ? `${goal - vp} more to go.` : ""}
+          </li>
+        ) : left !== null ? (
+          <li>
+            {side === viewer ? "You have" : "It has"} no goal in points: {side === viewer ? "you win" : "it wins"} by holding out to the end of round {sc.roundCap}
+            {state.phase !== "over" ? ` (${left} round${left === 1 ? "" : "s"} to go, this one included)` : ""}, or by pinning the enemy.
+          </li>
+        ) : (
+          <li>{side === viewer ? "You have" : "It has"} no goal in points: {side === viewer ? "you win" : "it wins"} only by pinning the enemy.</li>
+        )}
+        {sc.targets && <li>On {sc.name}: {goalsText(sc)}</li>}
+        {sc.roundCap !== undefined && goal !== null && (
+          <li>
+            The battle ends after round {sc.roundCap}
+            {sc.capWinner !== undefined ? `: then the ${SIDES[sc.capWinner].name} wins` : ""}.
+          </li>
+        )}
+      </ul>
     </div>
   );
 }
@@ -812,7 +865,31 @@ function Setup({
           <MordauntedLogo size={44} /> Mordaunted
         </h1>
         <p className="md-tagline">Elves and Men against the armies of the Shadow</p>
-        {(tutorialOn || !tutorialDone) && (
+        {inProgress && (
+          <section className="md-area" aria-labelledby="md-progress">
+            <h2 id="md-progress">
+              Battles in progress
+              {waiting > 0 && <span className="md-badge" aria-label={`${waiting} waiting for your move`}>{waiting}</span>}
+            </h2>
+            {skirmish && currentSc && (
+              <ul className="md-online-list">
+                <li>
+                  <button className="md-choice md-choice-on" onClick={onResume}>
+                    <b>{skirmish.mode === "hotseat" ? "Skirmish · pass and play" : `Skirmish vs computer · ${LEVEL_INFO[skirmish.level].name}`}</b>
+                    <span>
+                      {currentSc.name} · round {skirmish.round} ·{" "}
+                      <span className="md-vp" style={{ color: sideInk(0) }}>{SIDES[0].name} {skirmish.vp[0]}</span> : <span className="md-vp" style={{ color: sideInk(1) }}>{skirmish.vp[1]} {SIDES[1].name}</span>
+                    </span>
+                    <span className="md-list-move">Continue</span>
+                  </button>
+                </li>
+              </ul>
+            )}
+            <OnlineList games={online} now={now} title="" onOpen={onOpenOnline} onForget={onForgetOnline} />
+          </section>
+        )}
+
+        {(tutorialOn || (!tutorialDone && !inProgress)) && (
           <section className="md-tut-card" aria-labelledby="md-tut">
             <TutorialIcon />
             <div>
@@ -860,30 +937,6 @@ function Setup({
                 Read the rulebook
               </button>
             </div>
-          </section>
-        )}
-
-        {inProgress && (
-          <section className="md-area" aria-labelledby="md-progress">
-            <h2 id="md-progress">
-              Games in progress
-              {waiting > 0 && <span className="md-badge" aria-label={`${waiting} waiting for your move`}>{waiting}</span>}
-            </h2>
-            {skirmish && currentSc && (
-              <ul className="md-online-list">
-                <li>
-                  <button className="md-choice md-choice-on" onClick={onResume}>
-                    <b>{skirmish.mode === "hotseat" ? "Skirmish · pass and play" : `Skirmish vs computer · ${LEVEL_INFO[skirmish.level].name}`}</b>
-                    <span>
-                      {currentSc.name} · round {skirmish.round} ·{" "}
-                      <span className="md-vp" style={{ color: sideInk(0) }}>{SIDES[0].name} {skirmish.vp[0]}</span> : <span className="md-vp" style={{ color: sideInk(1) }}>{skirmish.vp[1]} {SIDES[1].name}</span>
-                    </span>
-                    <span className="md-list-move">Continue</span>
-                  </button>
-                </li>
-              </ul>
-            )}
-            <OnlineList games={online} now={now} title="" onOpen={onOpenOnline} onForget={onForgetOnline} />
           </section>
         )}
 
@@ -965,9 +1018,9 @@ function Setup({
           </div>
         </section>
 
-        {tutorialDone && !tutorialOn && (
+        {!tutorialOn && (tutorialDone || inProgress) && (
           <button className="md-btn md-block md-tut-start" onClick={onTutorial}>
-            Play the tutorial again
+            {tutorialDone ? "Play the tutorial again" : "Play the tutorial"}
           </button>
         )}
         <button className="md-btn md-block" onClick={onExit}>
@@ -1030,7 +1083,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   // What's new since this device last opened the game: shown once, on the start screen.
   const [news, setNews] = React.useState<Release[]>(() => newsOnOpening(OPENED_FOR_TUTORIAL || open.askTutorial));
   const [dialog, setDialog] = React.useState<
-    null | "rules" | "settings" | "guide" | "tutorial" | "news" | "about" | "new" | "init" | "resign" | "links" | "battles" | "feedback" | "open" | { pinned: Side }
+    null | "rules" | "settings" | "guide" | "tutorial" | "news" | "about" | "new" | "init" | "resign" | "links" | "battles" | "feedback" | "open" | { pinned: Side } | { score: Side }
   >(open.askTutorial ? "tutorial" : news.length ? "news" : null);
   React.useEffect(() => {
     if (dialog === "news") markNewsSeen();
@@ -1628,7 +1681,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     <>
       {dialog === "rules" && (
         <Modal title="Rulebook" onClose={() => setDialog(null)} wide>
-          <Rules control={liveRule ?? undefined} />
+          <Rules control={liveRule ?? undefined} battle={game && !inSetup ? { sc: getScenario(game.scenarioId), round: game.round } : undefined} />
         </Modal>
       )}
       {dialog === "settings" && (
@@ -2012,7 +2065,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   else if (pending && chosenHex === null)
     prompt = dash
       ? easy ? `${pending.spec.name}: tap the first hex, then the second` : `${pending.spec.name}: tap a hex`
-      : easy ? `${pending.spec.name}: tap a highlighted hex` : `${pending.spec.name}: tap a hex`;
+      : // The panel below says which hex to tap: here only the order, not the same instruction twice.
+        pending.spec.name;
   else if (pending && !canConfirm) prompt = easy ? `${pending.spec.name}: now tap the second hex` : `${pending.spec.name}: second hex`;
   else if (pending && dashGoesOn) prompt = easy ? `${pending.spec.name}: tap a second hex, or confirm` : `${pending.spec.name}: second hex or confirm`;
   else if (pending) prompt = easy && !isBlast ? `${pending.spec.name}: confirm or pick another hex` : `${pending.spec.name}: confirm`;
@@ -2431,6 +2485,47 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         Pinned
       </button>
     ) : null;
+  /** Rounds a side still has to hold out, this one included, on a battlefield with a last round. */
+  const roundsLeft = sc.roundCap !== undefined ? Math.max(0, sc.roundCap - shown.round + 1) : null;
+  /** A side's score with its goal beside it: "6 /10", or the rounds left to hold out for a side without a goal in points. */
+  const scoreBtn = (side: Side) => {
+    const goal = goalOf(sc, side);
+    const vp = shown.players[side].vp;
+    const label =
+      `${SIDES[side].name}: ${vp} victory point${vp === 1 ? "" : "s"}` +
+      (goal !== null ? ` of ${goal}` : roundsLeft !== null ? `, holds out ${roundsLeft} more round${roundsLeft === 1 ? "" : "s"}` : "") +
+      ". About victory points";
+    const mark = <FactionMark side={side} size={16} />;
+    const name = <span className="md-score-name">{SIDES[side].name}</span>;
+    const count = (
+      <span className="md-score-count">
+        {vp}
+        {goal !== null ? (
+          <small className="md-goal">/{goal}</small>
+        ) : roundsLeft !== null ? (
+          <small className="md-goal">
+            <HourglassIcon size={13} />
+            {roundsLeft}
+          </small>
+        ) : null}
+      </span>
+    );
+    return (
+      <button className="md-score-btn" style={{ color: sideInk(side) }} onClick={() => setDialog({ score: side })} aria-label={label} title={label} data-tut="vp">
+        {side === 0 ? (
+          <>
+            {mark}
+            {name} {count}
+          </>
+        ) : (
+          <>
+            {count} {name}
+            {mark}
+          </>
+        )}
+      </button>
+    );
+  };
   const exitReplay = () => setReplay(null);
   /** Step back through earlier positions; online, fetch them first (again only when the battle moved on). */
   const startAnalyse = async () => {
@@ -2473,19 +2568,20 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   })();
   // While the coach points at hexes, the bar of what just happened makes way: it could cover them. Nor does it
   // come back after: shown again later, it would look as if it happened then.
-  if (rows.length > 0 && spot?.includes(".md-hex")) bannerGone.current = shown.events;
-  const barAway = !!spot?.includes(".md-hex") || bannerGone.current === shown.events;
+  // So does it while you pick a hex on the map: it lies over the top rows of hexes.
+  const picking = !inReplay && (!!pending || driving);
+  if (rows.length > 0 && (spot?.includes(".md-hex") || picking)) bannerGone.current = shown.events;
+  const barAway = !!spot?.includes(".md-hex") || picking || bannerGone.current === shown.events;
 
   return (
     <div className="md-root md-game">
       <header className="md-top">
         <button className="md-icon md-menu-btn" onClick={() => setMenu((m) => !m)} aria-label="Menu" aria-expanded={menu} title="Menu" data-tut="menu">☰</button>
         <div className="md-score" aria-label="Victory points" data-tut="score">
-          <b className="md-score-side" style={{ color: sideInk(0) }} title={`${SIDES[0].name}: victory points`} data-tut="vp">
-            <FactionMark side={0} size={16} />
-            <span className="md-score-name">{SIDES[0].name}</span> {shown.players[0].vp}
+          <span className="md-score-side">
+            {scoreBtn(0)}
             {pinnedTag(0)}
-          </b>
+          </span>
           <button
             className="md-init-btn"
             data-tut="init"
@@ -2496,22 +2592,13 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           >
             <FactionMark side={holder} size={22} />
           </button>
-          <b className="md-score-side" style={{ color: sideInk(1) }} title={`${SIDES[1].name}: victory points`} data-tut="vp">
+          <span className="md-score-side">
             {pinnedTag(1)}
-            {shown.players[1].vp} <span className="md-score-name">{SIDES[1].name}</span>
-            <FactionMark side={1} size={16} />
-          </b>
+            {scoreBtn(1)}
+          </span>
         </div>
-        <span className="md-round" title={`Round ${shown.round}${sc.roundCap !== undefined ? ` of ${sc.roundCap}` : ""}. ${sc.targets ? goalsText(sc) : `Goal: control ${sc.target} victory points to win.`}`} data-tut="round">
-          R{shown.round}
-          {sc.roundCap !== undefined ? `/${sc.roundCap}` : ""}
-          <small aria-label={`Goal ${sc.target} victory points`}><PennantIcon size={11} /> {sc.target}</small>
-        </span>
         <button className="md-icon md-top-btn" onClick={() => { setMenu(false); setDialog("rules"); }} aria-label="Rulebook" title="Rulebook" data-tut="rulebook">
           <BookIcon size={20} />
-        </button>
-        <button className="md-icon md-top-btn" onClick={() => { setMenu(false); setDialog("settings"); }} aria-label="Settings" title="Settings: view, music and sound" data-tut="settings">
-          <GearIcon size={20} />
         </button>
         {hasOthers && (
           <button
@@ -2526,28 +2613,37 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         {menu && <div className="md-menu-scrim" onClick={() => setMenu(false)} aria-hidden="true" />}
         {menu && (
           <div className="md-menu" onClick={() => setMenu(false)}>
-            <button onClick={onExit}>← Back to the homepage</button>
             <button onClick={() => setDialog("rules")}>Rulebook</button>
+            <button onClick={() => (net ? leaveOnline() : setInSetup(true))}>
+              Battles and new game{othersWaiting ? ` (${othersWaiting} waiting)` : ""}
+            </button>
+            {net && <button onClick={() => setDialog("links")}>Links for this battle</button>}
             <button onClick={() => setDialog("settings")}>Settings</button>
             <button onClick={() => setDialog("feedback")}>Send feedback</button>
             <button onClick={() => setDialog("about")}>About Mordaunted</button>
+            <hr />
             {net ? (
-              <>
-                <button onClick={() => setDialog("battles")}>All battles{othersWaiting ? ` (${othersWaiting} waiting)` : ""}</button>
-                <button onClick={() => setDialog("links")}>Links for this battle</button>
-                {net.view.status === "playing" && <button onClick={() => setDialog("resign")}>Yield the field (resign)</button>}
-              </>
+              net.view.status === "playing" && <button className="md-menu-danger" onClick={() => setDialog("resign")}>Yield the field (resign)</button>
             ) : (
-              <button onClick={() => setDialog("new")}>{saved?.tutorial ? "End the tutorial battle" : "End this battle"}</button>
+              <button className="md-menu-danger" onClick={() => setDialog("new")}>{saved?.tutorial ? "End the tutorial battle" : "End this battle"}</button>
             )}
+            <button onClick={onExit}>← Leave for the homepage</button>
           </div>
         )}
       </header>
 
       <div className={`md-prompt${myTurn && !inReplay ? " md-prompt-me" : ""}`} style={{ "--side": SIDES[viewer].color } as React.CSSProperties} data-tut="prompt">
-        <ol className="md-steps" aria-hidden="true">
+        <ol className="md-steps">
+          <li
+            className={`md-step-round${roundsLeft !== null && roundsLeft <= 3 && shown.phase !== "over" ? " md-step-late" : ""}`}
+            data-tut="round"
+            title={sc.roundCap !== undefined ? `Round ${shown.round} of ${sc.roundCap}: the battle ends after round ${sc.roundCap}` : `Round ${shown.round}`}
+          >
+            <span className="md-round-long">Round {shown.round}{sc.roundCap !== undefined ? ` of ${sc.roundCap}` : ""}</span>
+            <span className="md-round-short" aria-hidden="true">R{shown.round}{sc.roundCap !== undefined ? `/${sc.roundCap}` : ""}</span>
+          </li>
           {["Bid", "Orders"].map((label, i) => (
-            <li key={label} className={i === step ? "md-step-on" : undefined}>{i + 1} {label}</li>
+            <li key={label} className={i === step ? "md-step-on" : undefined} aria-hidden="true">{i + 1} {label}</li>
           ))}
         </ol>
         <p aria-live="polite">{prompt}</p>
@@ -2570,10 +2666,12 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
                 </span>
               );
             })}
-            <span className="md-muted">
-              {net.view.names?.[foe] ? `vs ${net.view.names[foe]} · ` : ""}
-              {CLOCKS[net.view.clock].name} · {link === "live" ? "● live" : link === "connecting" ? "connecting…" : link === "taken" ? "your seat is now on another device" : "offline, retrying…"}
-            </span>
+            {/* The names are on the clocks; the link shows as a dot while it is live, in words when it is not. */}
+            {link === "live" ? (
+              <span className="md-live" role="img" aria-label={`Live · ${CLOCKS[net.view.clock].name} clock`} title={`Live · ${CLOCKS[net.view.clock].name} clock`}>●</span>
+            ) : (
+              <span className="md-muted">{link === "connecting" ? "connecting…" : link === "taken" ? "your seat is now on another device" : "offline, retrying…"}</span>
+            )}
           </div>
         )}
       </div>
@@ -2813,7 +2911,12 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           <CardInfo type={info.type} side={info.side} />
         </Modal>
       )}
-      {dialog !== null && typeof dialog === "object" && (
+      {dialog !== null && typeof dialog === "object" && "score" in dialog && (
+        <Modal title="Victory points" onClose={() => setDialog(null)}>
+          <ScoreInfo sc={sc} state={shown} side={dialog.score} viewer={mode === "ai" || net ? viewer : null} />
+        </Modal>
+      )}
+      {dialog !== null && typeof dialog === "object" && "pinned" in dialog && (
         <Modal title="Pinned" onClose={() => setDialog(null)}>
           <p>
             <b style={{ color: sideInk(dialog.pinned) }}>{SIDES[dialog.pinned].name}</b> has no {lookName("rifles", dialog.pinned)} on the board.
@@ -2869,7 +2972,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       {sharedDialogs}
       {dialog === "new" && (
         <Modal title={saved?.tutorial ? "End the tutorial battle?" : "End this battle?"} onClose={() => setDialog(null)}>
-          <p>The battle stops here and is not kept. You go back to the start screen, where you can begin a new battle or the tutorial.</p>
+          <p>The battle stops here and is not kept. You go back to your battles, where you can begin a new battle or the tutorial.</p>
           <div className="md-row">
             <button className="md-btn" onClick={() => setDialog(null)}>Keep playing</button>
             <button className="md-btn md-primary" onClick={() => { setDialog(null); setSaved(null); localStorage.removeItem(STORAGE_KEY); setInSetup(true); }}>
@@ -2953,7 +3056,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <button className="md-btn" onClick={onExit}>Homepage</button>
             {net ? (
               <button className="md-btn md-primary" onClick={leaveOnline}>
-                To the menu
+                To your battles
               </button>
             ) : (
               <button className="md-btn md-primary" onClick={() => { setSaved(null); localStorage.removeItem(STORAGE_KEY); setInSetup(true); }}>

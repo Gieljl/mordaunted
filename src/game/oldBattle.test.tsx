@@ -47,7 +47,7 @@ describe("a battle saved by an older version", () => {
         // The battle screen, with its map and the forces of both sides.
         expect(root.querySelector(".md-forces")).not.toBeNull();
         expect(root.querySelectorAll(".md-forces section")).toHaveLength(2);
-        expect(root.querySelector(".md-round")?.textContent).toContain("3");
+        expect(root.querySelector(".md-step-round")?.textContent).toContain("Round 3");
       } finally {
         await act(async () => app.unmount());
         root.remove();

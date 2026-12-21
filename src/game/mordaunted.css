@@ -241,6 +241,35 @@ body {
   font-family: var(--display);
   font-size: inherit;
 }
+/* A side's score is a button: a tap explains it. Its goal follows the count, small and faded. */
+.md-root .md-score-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font: inherit;
+}
+.md-score-count {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 1px;
+}
+.md-goal {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  color: var(--faded);
+  font: italic 600 13px var(--book);
+}
+.md-score-banners {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 8px 0 !important;
+}
 .md-root .md-init-btn {
   display: inline-grid;
   place-items: center;
@@ -255,17 +284,6 @@ body {
 .md-root .md-init-static {
   width: 36px;
   height: 36px;
-}
-.md-round {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 40px;
-  font: 700 15px/1.1 var(--book);
-}
-.md-round small {
-  color: var(--faded);
-  font: italic 12px var(--book);
 }
 /* pinned: a side with no infantry on the board */
 .md-root .md-pinned-tag {
@@ -300,6 +318,20 @@ body {
   background: var(--paper);
   border: 1px solid var(--ink);
   box-shadow: 0 0 0 3px var(--paper), 0 0 0 4px var(--ink), 0 12px 30px #3b2a1455;
+}
+.md-live {
+  color: #3f8a4f;
+  font-size: 12px;
+}
+.md-menu hr {
+  width: 100%;
+  margin: 4px 0;
+  border: 0;
+  border-top: 1px solid var(--ink);
+}
+.md-menu .md-menu-danger {
+  color: var(--rubric);
+  font-weight: 700;
 }
 .md-menu button {
   padding: 12px 16px;
@@ -350,6 +382,17 @@ body {
   border: 1px solid color-mix(in srgb, var(--ink-soft) 60%, transparent);
   color: var(--ink-soft);
   font: 600 12.5px var(--book);
+}
+.md-steps .md-step-round {
+  border-style: dashed;
+}
+.md-steps .md-step-late {
+  border: 1px solid var(--rubric);
+  color: var(--rubric);
+  font-weight: 700;
+}
+.md-round-short {
+  display: none;
 }
 .md-steps .md-step-on {
   border-color: var(--bark);
@@ -1897,7 +1940,7 @@ body {
 
 /* ---------- narrow screens */
 @media (max-width: 520px) {
-  .md-steps li:not(.md-step-on) {
+  .md-steps li:not(.md-step-on):not(.md-step-round) {
     display: none;
   }
   .md-score {
@@ -2718,6 +2761,12 @@ a.md-btn {
   .md-top {
     gap: 5px;
     padding-inline: 5px;
+  }
+  .md-round-long {
+    display: none;
+  }
+  .md-round-short {
+    display: inline;
   }
   .md-root .md-top-btn {
     width: 36px;

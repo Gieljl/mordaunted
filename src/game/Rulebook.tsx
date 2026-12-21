@@ -758,10 +758,40 @@ const CHAPTERS: [string, string][] = [
   ["rb-maps", "Appendix: Battlefields"],
 ];
 
+/** During a battle the rulebook opens with the battlefield on screen: its goal, banners, last round and control rule. */
+function ThisBattlefield({ sc, round, control }: { sc: Scenario; round: number; control?: ControlRule }) {
+  const banners = startBannersText(sc);
+  return (
+    <section className="md-brief md-this-field" aria-labelledby="rb-this">
+      <h3 id="rb-this">This battlefield: {sc.name}</h3>
+      <ul className="md-field-facts">
+        <li>
+          <b>Goal:</b> {goalsText(sc) ?? `control ${sc.target} victory points and you win at once.`} <span className="md-muted">{totalVp(sc)} victory points on the map.</span>
+        </li>
+        <li>
+          <b>Starting banners:</b> {banners ? `${banners[0].toUpperCase()}${banners.slice(1)}.` : "none. Every objective started unclaimed."}
+        </li>
+        <li>
+          <b>Rounds:</b>{" "}
+          {sc.roundCap !== undefined
+            ? `round ${round} of ${sc.roundCap}. The battle ends after round ${sc.roundCap}${sc.capWinner !== undefined ? `: then the ${SIDES[sc.capWinner].name} wins` : ""}.`
+            : `round ${round}. No last round: the battle goes on until a side wins.`}
+        </li>
+        {control && (
+          <li>
+            <b>Control rule:</b> {CONTROL_RULES[control].name}. {CONTROL_RULES[control].short}
+          </li>
+        )}
+      </ul>
+    </section>
+  );
+}
+
 /** The rulebook; `control` is the control rule of the battle on screen, marked in the chapter on control. */
-export function Rules({ control }: { control?: ControlRule } = {}) {
+export function Rules({ control, battle }: { control?: ControlRule; battle?: { sc: Scenario; round: number } } = {}) {
   return (
     <div className="md-rules">
+      {battle && <ThisBattlefield sc={battle.sc} round={battle.round} control={control} />}
       <section className="md-brief" aria-labelledby="rb-brief">
         <h3 id="rb-brief">The rules in brief</h3>
         <ol>
