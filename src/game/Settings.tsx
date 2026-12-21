@@ -212,7 +212,7 @@ export function ButtonGuide() {
   return (
     <ul className="md-guide">
       <Row icon={<span className="md-guide-plate">☰</span>} name="Menu.">
-        Rulebook, your battles and a new game, Settings, feedback; apart at the bottom, ending this battle (online: resigning) and leaving for the homepage.
+        Rulebook, Settings, feedback; apart at the bottom, ending this battle (online: resigning) and the way out: back to camp, where your battles are and a new one begins.
       </Row>
       <Row
         icon={
@@ -253,7 +253,7 @@ export function ButtonGuide() {
         Online only: talk to your opponent. A dot means a new message.
       </Row>
       <Row icon={<span className="md-guide-plate">⚔</span>} name="Battles.">
-        Online only: your other battles; the number says how many wait for your move.
+        Online only: back to camp, to your other battles; the number says how many wait for your move.
       </Row>
       <Row icon={<span className="md-guide-plate">+ −</span>} name="Zoom.">
         With a mouse: zoom in and out; ⤢ shows the whole map again (on a touch screen only ⤢: pinch and drag the map). The mouse wheel zooms too.

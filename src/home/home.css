@@ -102,99 +102,18 @@ body {
   background: transparent;
   color: var(--rubric);
 }
-/* the tutorial again, for those who played it: a plain link */
-.hm-link {
-  color: var(--rubric);
-  font-size: 18px;
-  font-weight: 600;
-  text-underline-offset: 3px;
-}
-.hm-learn a {
-  color: var(--rubric);
-  font-weight: 600;
-  text-underline-offset: 3px;
-}
-.hm-small,
-.hm-note {
+.hm-small {
   margin: 12px 0 0;
   color: var(--faded);
   font-size: 15px;
   font-style: italic;
 }
-.hm-rules,
-.hm-roll,
-.hm-fields {
-  margin-top: 48px;
-}
-.hm-rules p {
-  position: relative;
-  margin: 0 0 10px;
-  max-width: 36em;
-}
-.hm-num {
-  position: absolute;
-  left: -36px;
-  width: 28px;
-  text-align: right;
-  font: 700 22px/1.2 var(--display);
-  color: var(--rubric);
-}
-.hm-roll table {
-  width: 100%;
-  margin-top: 14px;
-  border-collapse: collapse;
-}
-.hm-roll th,
-.hm-roll td {
-  padding: 7px 10px 7px 0;
-  border-bottom: 1px dotted var(--faded);
-  text-align: left;
-  vertical-align: middle;
-}
-.hm-roll thead th {
-  font: 700 20px/1.1 var(--display);
-  border-bottom: 2px solid var(--ink);
-}
-.hm-roll tbody th {
-  width: 5.5em;
-  color: var(--faded);
-  font-weight: 400;
-  font-style: italic;
-  font-size: 15px;
-}
-.hm-chip {
-  display: inline-grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  margin-right: 10px;
-  vertical-align: middle;
-  color: #fff;
-  border: 1.5px solid var(--ink);
-}
-.hm-fields p {
-  margin: 0 0 10px;
-  max-width: 36em;
-}
-.hm-fields b {
-  font: 700 22px var(--display);
-}
-.hm-footer {
-  margin-top: 56px;
-  padding-top: 26px;
-  border-top: 1px solid var(--ink);
-}
-.hm-footer p {
-  margin: 14px 0 0;
-  color: var(--faded);
-  font-size: 15px;
-}
 .hm-about {
-  margin-top: 28px;
+  margin-top: 40px;
 }
 .hm-about h2 {
   margin: 0;
-  font-size: 22px;
+  font-size: 30px;
 }
 .hm-about a {
   color: var(--rubric);
@@ -216,32 +135,5 @@ body {
   .hm-hero-crest svg {
     width: 150px;
     height: 150px;
-  }
-  .hm-roll thead th {
-    font-size: 16px;
-  }
-}
-.hm-cell {
-  display: flex;
-  align-items: center;
-  line-height: 1.2;
-}
-@media (max-width: 620px) {
-  .hm-roll td {
-    font-size: 15px;
-  }
-  .hm-chip {
-    flex: none;
-    width: 24px;
-    height: 24px;
-    margin-right: 6px;
-  }
-  .hm-chip svg {
-    width: 17px;
-    height: 17px;
-  }
-  .hm-roll tbody th {
-    width: 4.2em;
-    font-size: 13px;
   }
 }

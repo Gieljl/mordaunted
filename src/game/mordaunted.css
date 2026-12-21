@@ -1778,21 +1778,35 @@ body {
   padding: 9px 34px 11px;
   font-size: 24px;
 }
+/* the other buttons: a plate like the primary one, in a light wash of bark (never a bare text link) */
 .md-root .md-setup .md-btn:not(.md-primary) {
-  display: block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   width: auto;
-  min-height: 0;
+  min-height: 44px;
   margin-top: 12px;
-  padding: 2px 0;
+  padding: 8px 22px 9px;
   border: 0;
-  font-size: 19px;
-  text-align: left;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
+  background: color-mix(in srgb, var(--bark) 16%, transparent);
+  color: var(--ink);
+  font: 700 18px var(--display);
+  text-decoration: none;
+  clip-path: var(--banner);
 }
-.md-root .md-tut-start {
+.md-root .md-setup .md-btn.md-block:not(.md-primary) {
+  display: flex;
+  width: 100%;
+}
+.md-root .md-setup .md-btn:not(.md-primary):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--bark) 28%, transparent);
   color: var(--rubric);
+}
+.md-root .md-setup .md-btn:not(.md-primary):focus-visible {
+  outline: 3px solid var(--rubric);
+  outline-offset: 2px;
+  clip-path: none;
 }
 
 /* ---------- tutorial coach */
@@ -2281,21 +2295,7 @@ body {
   font-size: 14.5px;
 }
 
-/* ---------- start screen: games in progress, then a new game in two areas */
-.md-area {
-  margin-top: 36px;
-}
-.md-area > h2 {
-  display: flex;
-  align-items: center;
-  margin: 0 0 4px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--ink);
-  font-size: 31px;
-}
-.md-area > .md-online-list + .md-online-list {
-  margin-top: 2px;
-}
+/* ---------- tabs: the camp's three */
 .md-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -2347,33 +2347,9 @@ body {
   font-size: 20px;
   color: var(--rubric);
 }
-/* the battlefield: a dropdown with the map below it */
+/* the battlefield: a row of small maps; the chosen one large on a wide screen */
 .md-field {
   margin-top: 22px;
-}
-.md-field-label {
-  display: block;
-  margin-bottom: 8px;
-  font: 700 20px var(--display);
-  color: var(--rubric);
-}
-.md-select {
-  display: block;
-  width: 100%;
-  min-height: 44px;
-  padding: 8px 40px 8px 12px;
-  border: 1px solid var(--ink);
-  border-radius: 0;
-  background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23241a10' stroke-width='1.8'/%3E%3C/svg%3E") no-repeat right 14px center / 12px 8px;
-  color: var(--ink);
-  font: 700 18px var(--display);
-  appearance: none;
-  -webkit-appearance: none;
-  cursor: pointer;
-}
-.md-select:focus-visible {
-  outline: 3px solid var(--rubric);
-  outline-offset: 1px;
 }
 .md-map-preview {
   position: relative;
@@ -2441,32 +2417,11 @@ a.md-btn {
   color: inherit;
   text-decoration: none;
 }
-.md-feedback-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 18px;
-  padding: 4px 2px;
-  border: 0;
-  background: transparent;
-  color: var(--faded);
-  font: italic 15px var(--book);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.md-feedback-link:hover {
-  color: var(--rubric);
-}
+
 .md-center {
   text-align: center;
 }
-/* About: right under the feedback link */
-.md-about-link {
-  margin: 0;
-}
-.md-about-link .md-feedback-link {
-  margin-top: 2px;
-}
+
 .md-about p {
   margin: 0;
 }
@@ -3441,26 +3396,6 @@ a.md-btn {
   gap: 6px;
   margin: -32px 0 0;
 }
-.md-brief-setup {
-  margin: 18px 0 6px;
-  max-width: 36em;
-}
-.md-brief-setup h2 {
-  margin: 0;
-  font-size: 24px;
-}
-.md-brief-setup li {
-  margin: 4px 0;
-}
-.md-brief-acts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 10px 0 4px;
-}
-.md-brief-acts .md-btn {
-  flex: 0 1 auto;
-}
 
 /* ---------- tutorial spotlight: the screen dims around what the coach points at */
 .md-spot {
@@ -3685,4 +3620,186 @@ a.md-btn {
   white-space: pre-wrap;
   word-break: break-word;
   font-size: 12.5px;
+}
+
+/* ---------- the camp: battles in progress, a new skirmish, online play; one tab at a time */
+.md-camp-tabs {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 26px;
+}
+.md-camp-tabs .md-tab {
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 8px 6px;
+}
+.md-camp-tabs .md-tab b {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.md-camp-tabs .md-tab .md-badge {
+  margin: 0;
+  color: var(--paper);
+  font: 700 12px/1 var(--book);
+}
+.md-camp-tabs .md-tab-on .md-badge {
+  background: var(--vellum);
+  color: var(--bark);
+}
+.md-camp .md-tab-panel {
+  padding-top: 10px;
+}
+.md-camp-empty {
+  margin: 14px 0 0;
+  font-style: italic;
+}
+.md-camp-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+.md-root .md-setup .md-camp-acts .md-btn {
+  margin: 0;
+}
+.md-camp-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 44px;
+  padding-top: 18px;
+  border-top: 1px solid var(--ink);
+}
+.md-root .md-setup .md-camp-foot .md-btn {
+  margin: 0;
+  font-size: 16px;
+}
+/* the battlefields: a row of small maps, swiped sideways */
+.md-fields {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 5px 5px 8px;
+  margin: 0 -5px;
+}
+.md-field-tile {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 136px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  scroll-snap-align: start;
+}
+.md-field-map {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 104px;
+  border: 1px solid var(--ink);
+  outline: 3px solid transparent;
+  background-color: var(--umber);
+  background-image: radial-gradient(ellipse at 50% 45%, #ffffff0d 0%, transparent 55%, #1a120a4d 100%), var(--texture);
+  pointer-events: none;
+  overflow: hidden;
+}
+.md-field-map .md-zoom {
+  display: none;
+}
+.md-field-tile b {
+  font: 700 15px/1.15 var(--display);
+}
+.md-field-tile .md-beta {
+  font-size: 11px;
+}
+.md-field-tile-on .md-field-map {
+  outline-color: var(--rubric);
+  outline-offset: 1px;
+}
+.md-field-tile-on b,
+.md-field-tile:hover b {
+  color: var(--rubric);
+}
+.md-field-tile:focus-visible {
+  outline: none;
+}
+.md-field-tile:focus-visible .md-field-map {
+  outline-color: var(--ink);
+}
+.md-field-big {
+  display: none;
+}
+/* More options: the control rule, folded away */
+.md-more {
+  margin-top: 16px;
+  border-top: 1px dotted var(--faded);
+  border-bottom: 1px dotted var(--faded);
+}
+.md-more summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font: 700 18px var(--display);
+  cursor: pointer;
+  list-style: none;
+}
+.md-more summary::-webkit-details-marker {
+  display: none;
+}
+.md-more summary::after {
+  content: "▾";
+  margin-left: 4px;
+}
+.md-more[open] summary::after {
+  content: "▴";
+}
+.md-more summary .md-muted {
+  margin-left: auto;
+  font: italic 15px var(--book);
+}
+.md-more[open] {
+  padding-bottom: 12px;
+}
+.md-setup .md-tab-panel .md-more h3 {
+  margin-top: 4px;
+}
+/* a wide screen: the form on the left, the chosen battlefield large on the right */
+@media (min-width: 900px) {
+  .md-camp .md-setup-card {
+    max-width: 1040px;
+  }
+  .md-camp-opts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 40px;
+    grid-auto-flow: row dense;
+    align-items: start;
+  }
+  .md-camp-opts > *,
+  .md-camp-opts .md-field > * {
+    grid-column: 1;
+  }
+  .md-camp-opts .md-field {
+    display: contents;
+  }
+  .md-camp-opts .md-field-big {
+    display: block;
+    grid-column: 2;
+    grid-row: 1 / span 40;
+    position: sticky;
+    top: 0;
+    padding-top: 22px;
+  }
+  .md-field-big .md-map-preview {
+    height: 340px;
+  }
 }
