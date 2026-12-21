@@ -32,15 +32,19 @@ Play it at **https://gieljl.github.io/mordaunted/**.
 **Hosting and CI**
 - The site is on GitHub Pages, at the custom domain mordaunted.yasat.nl.
 - GitHub Actions:
-  - every push to main runs typecheck, tests and build, then deploys to Pages;
+  - every pull request runs typecheck, tests, `yarn test:saves` and build;
+  - every push to main runs tests, `yarn test:saves` and build, then deploys to Pages;
   - a separate workflow deploys the server, only when something in `server/` changes.
 - yarn, Node 22.12 or later.
 
 **Tests**
-- Vitest 5 with jsdom, for:
+- Vitest 5, for:
   - the rules engine, the computer opponent and the battlefields;
   - online play and the server.
-- Two tests open battles saved by an older version (`src/game/fixtures/`), in the engine and in the whole game on screen. See `CLAUDE.md`.
+- Tests run in Node; a test file that needs a browser (the DOM, localStorage) starts with `// @vitest-environment jsdom` and gets jsdom.
+- Battles in progress outlive updates (see `CLAUDE.md`):
+  - `savedBattles.test.ts` and `oldBattle.test.tsx` open every battle an older version saved (`src/game/fixtures/`): in the engine, by the computer, on the server and in the whole game on screen;
+  - `yarn test:saves` has the version before a change play battles in a git worktree, and opens them with this one. CI runs it on every pull request and before every deploy.
 - The arena (`src/game/ai/arena.test.ts`, skipped unless `ARENA` is set) has the computer play itself many times, to measure a battlefield's balance.
 
 ## Project
@@ -61,6 +65,7 @@ Play it at **https://gieljl.github.io/mordaunted/**.
 yarn install
 yarn dev        # local server
 yarn test       # unit tests (vitest)
+yarn test:saves # battles saved by the version before this change open in this one
 yarn build      # typecheck and build into dist/
 ```
 
