@@ -2964,7 +2964,10 @@ a.md-btn {
   margin: 0 0 14px;
 }
 .md-toc button {
-  padding: 3px 10px 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px 4px;
   border: 1px solid #241a1066;
   background: transparent;
   color: var(--ink);
@@ -3244,37 +3247,6 @@ a.md-btn {
   font-variant-numeric: tabular-nums;
 }
 
-/* each battlefield's starting forces: deck and reserve per card */
-.md-forces-start {
-  max-width: 560px;
-}
-.md-forces-start tbody th {
-  text-align: left;
-  white-space: normal;
-}
-.md-forces-start tbody th small {
-  display: block;
-  font: italic 400 12px var(--book);
-  color: var(--faded);
-}
-.md-forces-start .md-zero {
-  font-weight: 400;
-  color: var(--faded);
-}
-.md-forces-start .md-total th,
-.md-forces-start .md-total td {
-  border-top: 2px solid var(--ink);
-}
-.md-rules .md-field-facts {
-  margin: 4px 0 6px;
-  padding-left: 0;
-  list-style: none;
-  font-size: 14.5px;
-}
-.md-rules .md-field-facts li {
-  margin: 3px 0;
-}
-
 /* hill cover: the two sums side by side where they fit */
 .md-rules .md-hill-sums {
   display: flex;
@@ -3295,8 +3267,8 @@ a.md-btn {
 /* every card and its actions */
 .md-acts {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 8px;
   margin: 6px 0 12px;
 }
 .md-actcard {
@@ -3328,11 +3300,6 @@ a.md-btn {
   font-style: italic;
   color: var(--faded);
 }
-.md-rules .md-actcard-meta {
-  margin: 6px 0 2px;
-  font-size: 13.5px;
-  color: var(--faded);
-}
 .md-rules .md-actlist {
   margin: 0;
   padding: 0;
@@ -3343,12 +3310,8 @@ a.md-btn {
   grid-template-columns: 22px 1fr;
   gap: 8px;
   margin: 0;
-  padding: 7px 0;
+  padding: 4px 0;
   border-top: 1px dotted var(--faded);
-}
-.md-rules .md-actlist-plain li:first-child {
-  border-top: 0;
-  padding-top: 2px;
 }
 .md-actlist li > svg {
   margin-top: 1px;
@@ -3362,43 +3325,348 @@ a.md-btn {
   vertical-align: 1px;
 }
 .md-act-text {
-  display: block;
   font-size: 14px;
   line-height: 1.4;
 }
-.md-rules p.md-act-text {
-  margin: 6px 0 4px;
-}
 
-/* terrain tiles with their cover */
-.md-rules .md-terrain {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
-  gap: 8px 14px;
-  margin: 8px 0;
+/* ---------- rulebook: symbols and pictures in place of long text */
+.md-rules .md-trio,
+.md-rules .md-key,
+.md-rules .md-states,
+.md-rules .md-who,
+.md-rules .md-wins,
+.md-rules .md-flow,
+.md-rules .md-facts,
+.md-ground ul,
+.md-muster ul {
+  margin: 0;
   padding: 0;
   list-style: none;
 }
-.md-rules .md-terrain li {
+.md-rules .md-trio li,
+.md-rules .md-key li,
+.md-rules .md-states li,
+.md-rules .md-who li,
+.md-rules .md-wins li,
+.md-rules .md-flow li,
+.md-rules .md-facts li,
+.md-ground li,
+.md-muster li {
+  margin: 0;
+}
+/* the battle in three pictures */
+.md-rules .md-trio {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 8px;
+}
+.md-trio li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  font-size: 13.5px;
+  line-height: 1.3;
+}
+.md-trio svg {
+  color: var(--bark);
+}
+.md-trio b {
+  font: 700 19px var(--display);
+}
+/* the symbols and their names */
+.md-rules .md-key {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(144px, 1fr));
+  gap: 5px 10px;
+  padding: 8px 10px;
+  border: 1px dashed var(--faded);
+  font-size: 14px;
+}
+.md-key li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  line-height: 1.15;
+}
+.md-key-ico {
+  flex: none;
+  justify-content: center;
+  min-width: 44px;
+}
+.md-key-ico > svg:only-child:not(.md-camp-ico) {
+  width: 18px;
+  height: 20px;
+}
+/* what only matters now and then */
+.md-fine {
+  margin: 8px 0 0;
+  font-size: 14.5px;
+}
+.md-fine > summary,
+.md-battlefield > summary {
+  cursor: pointer;
+}
+.md-fine > summary {
+  width: fit-content;
+  padding: 3px 0;
+  font-style: italic;
+  color: var(--faded);
+}
+.md-fine[open] > div {
+  padding: 2px 0 2px 10px;
+  border-left: 2px solid var(--tan);
+}
+.md-fine ul {
+  margin: 0;
+  padding-left: 16px;
+}
+.md-fine .md-guide {
+  padding: 0;
+}
+/* the way of a card */
+.md-pile {
+  fill: var(--card);
+  stroke: var(--ink);
+  stroke-width: 1.2;
+}
+.md-pile-under {
+  fill: var(--tan);
+}
+.md-fig-label.md-fig-strong {
+  font-weight: 700;
+}
+.md-cycle-arrow {
+  fill: none;
+  stroke: var(--rubric);
+  stroke-width: 1.8;
+}
+/* a unit's armour and ways, in its card's head */
+.md-unit-marks {
+  gap: 5px;
+}
+.md-unit-marks small {
+  font: italic 12.5px var(--book);
+  color: var(--faded);
+}
+/* pictures with a few words beside them */
+.md-rules .md-states,
+.md-rules .md-who,
+.md-rules .md-wins {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 8px 16px;
+  margin: 6px 0;
+}
+.md-states li,
+.md-who li,
+.md-wins li {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.3;
 }
-.md-terrain svg {
+.md-states svg {
   flex: none;
-  width: 52px;
-  height: 59px;
+  width: 54px;
+  height: 54px;
 }
-.md-terrain li > span {
+.md-who-ico {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  width: 80px;
+  color: var(--bark);
+}
+.md-who-wrap {
+  flex-wrap: wrap;
+}
+.md-wins > li > :first-child {
+  flex: none;
+  width: 40px;
+}
+.md-hold {
+  text-align: center;
+}
+.md-rules p.md-muted {
+  font-size: 14.5px;
   line-height: 1.35;
 }
-.md-terrain b {
-  display: block;
+/* a struck-out unit: none left on the map */
+.md-pinned {
+  display: inline-grid;
+  place-items: center;
+  aspect-ratio: 1;
+  background: linear-gradient(to top right, transparent 47%, var(--ink) 47% 53%, transparent 53%);
 }
-.md-terrain li > span > span {
-  font-size: 14px;
+/* where a hit takes its card */
+.md-rules .md-flow {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 8px 0;
+}
+.md-flow li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 13.5px;
+  line-height: 1.2;
+  text-align: center;
+}
+.md-flow li + li::before {
+  content: "→";
+  position: absolute;
+  top: 8px;
+  left: -8px;
+  color: var(--rubric);
+}
+.md-flow-card {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 38px;
+  border: 1.2px solid var(--ink);
+  border-radius: 3px;
+  background: var(--card);
+  font-weight: 700;
+}
+.md-flow-gone {
+  opacity: 0.45;
+}
+/* the control rules side by side */
+.md-control-scene {
+  display: inline-flex;
+  align-items: center;
+}
+.md-yes {
+  color: #2f6b2c;
+}
+:root[data-theme="dark"] .md-yes {
+  color: #8fd08a;
+}
+.md-no {
+  color: var(--rubric);
+}
+.md-control tbody th small {
+  display: block;
+  font: italic 400 12px var(--book);
   color: var(--faded);
+}
+.md-control-on {
+  background: var(--paper);
+  outline: 2px solid var(--rubric);
+}
+/* the ground, by the cover it gives */
+.md-ground section {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 0;
+  border-bottom: 1px dotted var(--faded);
+}
+.md-ground section > .md-shieldbox {
+  flex: none;
+  margin: 0;
+}
+.md-ground ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+.md-ground li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 66px;
+  font-size: 12.5px;
+  line-height: 1.15;
+  text-align: center;
+}
+.md-ground svg {
+  width: 44px;
+  height: 50px;
+}
+/* facts, each behind its symbol */
+.md-rules .md-facts {
+  margin: 6px 0;
+  font-size: 14.5px;
+}
+.md-rules .md-facts li {
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  gap: 8px;
+  padding: 3px 0;
+  line-height: 1.35;
+}
+.md-fact-ico {
+  justify-content: center;
+  align-self: start;
+  min-height: 21px;
+}
+/* the battlefields: a line each, with map and mission inside */
+.md-battlefield {
+  margin: 6px 0;
+  border: 1px solid var(--tan);
+  background: var(--paper);
+}
+.md-battlefield > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 12px;
+  list-style: none;
+}
+.md-battlefield > summary::-webkit-details-marker {
+  display: none;
+}
+.md-battlefield-name {
+  font: 700 18px/1.15 var(--display);
+  color: var(--rubric);
+}
+.md-battlefield-name::before {
+  content: "▸ ";
+}
+.md-battlefield[open] .md-battlefield-name::before {
+  content: "▾ ";
+}
+.md-battlefield-goal {
+  flex: none;
+  gap: 6px;
+}
+.md-battlefield-body {
+  padding: 0 12px 10px;
+}
+/* a side's cards at the start, as emblems with a number */
+.md-muster {
+  margin-top: 8px;
+}
+.md-muster > div {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  align-items: center;
+  border-top: 1px dotted var(--faded);
+}
+.md-muster small {
+  font-style: italic;
+  color: var(--faded);
+}
+.md-muster ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  padding: 4px 0;
+}
+.md-muster li {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: 700;
 }
 
 /* the tutorial coach's dice: the sum and the faces side by side where they fit */
@@ -3573,7 +3841,7 @@ a.md-btn {
 .md-rules .md-rules-map {
   margin: 8px 0 6px;
 }
-.md-rules .md-actcard-name .md-beta {
+.md-battlefield-name .md-beta {
   margin: 0 0 0 8px;
   vertical-align: 2px;
 }
