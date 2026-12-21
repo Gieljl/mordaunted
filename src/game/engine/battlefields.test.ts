@@ -277,6 +277,96 @@ describe("extra battlefields", () => {
     }, 60_000);
   });
 
+  describe("Osgiliath: a city on the river, with forces of its own per side", () => {
+    const sc = getScenario("osgiliath");
+    const cell = (c: number, r: number) => r * sc.cols + c;
+    const sorted = (hexes: number[]) => [...hexes].sort((a, b) => a - b);
+
+    it("is listed with the balanced and tested battlefields, not in beta", () => {
+      expect(sc.status).toBe("tested");
+    });
+
+    it("has the shape of the scenario: 2, 3, 4, 4 and 5 hexes, the Alliance's forts at the bottom", () => {
+      expect([sc.cols, sc.rows]).toEqual([5, 5]);
+      const rows = Array.from({ length: sc.rows }, (_, r) => sc.terrain.slice(r * sc.cols, (r + 1) * sc.cols).map((t) => (t ? "x" : " ")).join(""));
+      expect(rows).toEqual(["  xx ", " xxx ", " xxxx", "xxxx ", "xxxxx"]);
+      expect(mirrored(sc)).toBe(false);
+      for (const h of [cell(0, 4), cell(1, 4), cell(4, 4)]) {
+        expect(sc.terrain[h]).toBe("fort");
+        expect(coverOf(sc, h, cell(2, 4))).toBe(3);
+        expect(coverOf(sc, h, cell(1, 4))).toBe(1);
+      }
+      expect([cell(3, 0), cell(3, 3)].map((h) => sc.terrain[h])).toEqual(["bridge", "bridge"]);
+      // Every hex can be reached.
+      const seen = new Set([cell(0, 4)]);
+      const queue = [cell(0, 4)];
+      for (let i = 0; i < queue.length; i++) for (const n of neighbors(sc, queue[i])) if (!seen.has(n)) (seen.add(n), queue.push(n));
+      expect(seen.size).toBe(18);
+    });
+
+    it("has seven unclaimed banners worth 10; 7 wins, and the Alliance holds the initiative", () => {
+      expect(Object.keys(sc.objectives)).toHaveLength(7);
+      expect(totalVp(sc)).toBe(10);
+      expect(sc.target).toBe(7);
+      const s = newGame("osgiliath", 3);
+      expect(s.flags).toEqual({});
+      expect([s.players[0].vp, s.players[1].vp]).toEqual([0, 0]);
+      expect(s.initiative).toBe(0);
+    });
+
+    it("sets up each side as the scenario does, with a camp per company", () => {
+      const s = newGame("osgiliath", 3);
+      const on = (side: 0 | 1) => Object.fromEntries(s.units.filter((u) => u.side === side && u.hex >= 0).map((u) => [u.id, u.hex]));
+      expect(on(0)).toEqual({ riflesA: cell(1, 4), pathA: cell(1, 4), riflesB: cell(0, 4), pathB: cell(0, 4) });
+      expect(on(1)).toEqual({ riflesA: cell(3, 2), heavyA: cell(3, 2), riflesB: cell(1, 1), riflesC: cell(2, 0) });
+      expect(["riflesA", "riflesB", "riflesC", "marksman"].map((id) => campHex(s, 0, id as never))).toEqual([cell(1, 4), cell(0, 4), cell(0, 4), cell(0, 4)]);
+      expect(["riflesA", "riflesB", "riflesC", "marksman"].map((id) => campHex(s, 1, id as never))).toEqual([cell(3, 2), cell(1, 1), cell(2, 0), cell(2, 0)]);
+      // Scouted at the start: the Alliance's forts and the fields before them; the Shadow's three quarters and the southern fort.
+      expect(sorted(s.paths[0])).toEqual(sorted([cell(0, 4), cell(1, 4), cell(2, 4), cell(0, 3), cell(1, 3)]));
+      expect(sorted(s.paths[1])).toEqual(sorted([cell(2, 0), cell(1, 1), cell(3, 2), cell(4, 4)]));
+    });
+
+    it("deals each side the cards of the scenario, with no siege engine", () => {
+      const s = newGame("osgiliath", 3);
+      const count = (side: 0 | 1) => {
+        const n: Record<string, number> = {};
+        for (const c of s.players[side].deck.concat(s.players[side].hand)) n[c.type] = (n[c.type] ?? 0) + 1;
+        return n;
+      };
+      expect(count(0)).toEqual({ major: 1, adjutantA: 1, adjutantB: 1, riflesA: 1, riflesB: 1, pathA: 1, pathB: 1, static: 2 });
+      expect(count(1)).toEqual({ major: 1, adjutantA: 1, adjutantB: 1, riflesA: 1, riflesB: 1, riflesC: 1, heavyA: 2, static: 2 });
+      const total = (side: 0 | 1) => Object.values(s.players[side].reserve).reduce((a, b) => a + b, 0);
+      expect([total(0), total(1)]).toEqual([42, 41]);
+      expect([s.players[0].reserve.mortar, s.players[1].reserve.mortar]).toEqual([0, 0]);
+      expect([s.players[1].reserve.heavyA, s.players[1].reserve.pathA]).toEqual([1, 3]);
+    });
+
+    it("plays to the end with the computer on both sides", () => {
+      for (let seed = 1; seed <= 4; seed++) {
+        let s = newGame("osgiliath", seed * 71);
+        for (let i = 0; i < 5000 && s.phase !== "over"; i++) s = applyAction(s, aiAction(s, s.phase === "bid" ? (s.bidReady[0] ? 1 : 0) : s.active)!);
+        expect(s.phase).toBe("over");
+      }
+    }, 30_000);
+
+    it("plays on when one side is pinned, as the scenario says, and ends when both are", () => {
+      expect(sc.pinBoth).toBe(true);
+      let s = newGame("osgiliath", 3);
+      s.phase = "play";
+      s.active = 0;
+      for (const id of ["riflesA", "riflesB", "riflesC"] as const) unitOf(s, 1, id).hex = -1;
+      s.players[0].hand = [{ id: 9601, type: "static" }];
+      s = applyAction(s, { t: "play", side: 0, cardId: 9601, act: "hold" });
+      expect(s.phase).not.toBe("over");
+      for (const id of ["riflesA", "riflesB"] as const) unitOf(s, 0, id).hex = -1;
+      s.active = 0;
+      s.players[0].hand = [{ id: 9602, type: "static" }];
+      s = applyAction(s, { t: "play", side: 0, cardId: 9602, act: "hold" });
+      expect(s.phase).toBe("over");
+      expect(s.log[s.log.length - 1].text).toContain("Both sides are pinned");
+    });
+  });
+
   for (const id of ["minastirith", "moria"]) {
     it(`${id}: the Alliance needs 2 victory points within 15 rounds, else the Shadow holds out`, () => {
       const sc = getScenario(id);

@@ -1062,6 +1062,58 @@ export const SCENARIOS: Scenario[] = [
       [[1, 4, 6, 4], [1, 4, 30, -8], [2, 3, -8, 0]],
     ],
   }),
+  makeScenario({
+    id: "osgiliath",
+    status: "tested",
+    name: "Osgiliath",
+    blurb: "A city on both banks of a great river. The Shadow holds the quarters at the top, the Alliance three forts on the heights at the bottom. Seven banners stand unclaimed in the streets between them. Each company has a camp of its own.",
+    // The sides do not mirror each other, and each starts with forces of its
+    // own. The river runs from the wooden bridge at the top through the city
+    // to the stone bridge, and on past the southern fort.
+    map: [
+      "  vb ",
+      " vv~ ",
+      " vtv~",
+      "..vb ",
+      "kk.~k",
+    ],
+    // The west gate, the watch house, the market and the quay 1 each; the north quarter, the great hall and the east quarter 2 each.
+    objectives: [
+      [2, 0, 1],
+      [1, 1, 1],
+      [2, 1, 1],
+      [1, 2, 2],
+      [2, 2, 2],
+      [3, 2, 1],
+      [2, 3, 2],
+    ],
+    // The Alliance (side 0): company A at the upper gate, company B in the high castle, where company C and the Wizard camp too.
+    starts: { riflesA: [1, 4], pathA: [1, 4], riflesB: [0, 4], pathB: [0, 4] },
+    spawn: [0, 4],
+    camps: { A: [1, 4], B: [0, 4], C: [0, 4], hero: [0, 4] },
+    paths: [
+      [0, 3],
+      [1, 3],
+      [2, 4],
+    ],
+    pathsNote: "the hexes the map marks with your path",
+    // The Shadow: company A with its Great Orcs on the quay, B at the watch house, C at the west gate, where the Wraith camps too. It has scouted the southern fort already.
+    side1: {
+      starts: { riflesA: [3, 2], heavyA: [3, 2], riflesB: [1, 1], riflesC: [2, 0] },
+      spawn: [2, 0],
+      camps: { A: [3, 2], B: [1, 1], C: [2, 0], hero: [2, 0] },
+      paths: [[4, 4]],
+      deck: { major: 1, adjutantA: 1, adjutantB: 1, riflesA: 1, riflesB: 1, riflesC: 1, heavyA: 2, static: 2 },
+      reserve: { captain: 1, adjutantC: 1, riflesA: 4, riflesB: 4, riflesC: 4, pathA: 3, pathB: 3, pathC: 3, heavyA: 1, heavyB: 3, heavyC: 3, marksman: 3, static: 8 },
+    },
+    target: 7,
+    // As the scenario says: a pinned side plays on; only when neither side has infantry on the board does the battle end, the most victory points winning.
+    pinBoth: true,
+    initiative: 0,
+    // The standard deck; the reserve without the siege engine, which stays home on both sides.
+    deck: START_DECK,
+    reserve: { captain: 1, adjutantC: 1, riflesA: 4, riflesB: 4, riflesC: 5, pathA: 2, pathB: 2, pathC: 3, heavyA: 3, heavyB: 3, heavyC: 3, marksman: 3, static: 8 },
+  }),
 ];
 
 /** All victory points on the map: the pennant values of every objective added up. */
