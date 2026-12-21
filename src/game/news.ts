@@ -33,6 +33,16 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-21c",
+    title: "Brandywine Bridge",
+    date: "21 December 2026",
+    items: [
+      { tag: "new", text: "A new battlefield: Brandywine Bridge – The Bridge of Stonebows. The Shadow holds the old bridge and both banks of the river; the Alliance comes down from the estate and the farmstead, its Wizard already behind the enemy lines by Brandy Hall. The Alliance holds the initiative; control 5 of the 8 victory points to win." },
+      { tag: "new", text: "Here each side has its own cards: the Alliance brings three Wizard cards and no archers, the Shadow its Great Orcs. A pinned side plays on: the battle ends only when neither side has infantry on the board, and then the most victory points win." },
+      { tag: "new", text: "New ground: hedged fields, ploughed land and meadows between hedgerows. Cover +2." },
+    ],
+  },
+  {
     id: "2026-12-21b",
     title: "The camp",
     date: "21 December 2026",

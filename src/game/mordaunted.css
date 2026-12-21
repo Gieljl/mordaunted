@@ -538,6 +538,9 @@ body {
 .md-t-grain {
   fill: #d5c28a;
 }
+.md-t-hedges {
+  fill: #c7c08a;
+}
 /* A road: a worn sandy track over the ground, under the houses and trees, soft at its edges. */
 .md-road,
 .md-road-edge {

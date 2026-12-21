@@ -44,6 +44,10 @@ import {
   startBannersText,
   startVp,
   totalVp,
+  sameCounts,
+  sameForces,
+  setupOf,
+  PIN_BOTH_TEXT,
 } from "./engine/data";
 import { isHit, newGame } from "./engine/engine";
 import { DefenceSum, Dice, DieFaces } from "./Dice";
@@ -525,15 +529,19 @@ function HillGuide() {
 
 // ------------------------------------------------------------ battlefields
 
-const sameCounts = (a: CardCounts, b: CardCounts) => CARD_TYPES.every((t) => (a[t] ?? 0) === (b[t] ?? 0));
-
-/** Battlefields grouped by the forces they deal: maps with the same deck and reserve share a column. */
+/** Battlefields grouped by the forces they deal: maps with the same deck and reserve share a column. Where the two sides get different cards, each side has a column of its own. */
 function forceGroups() {
-  const groups: { maps: Scenario[]; deck: CardCounts; reserve: CardCounts }[] = [];
+  const groups: { maps: Scenario[]; names: string[]; deck: CardCounts; reserve: CardCounts }[] = [];
   for (const sc of SCENARIOS) {
-    const g = groups.find((x) => sameCounts(x.deck, sc.deck) && sameCounts(x.reserve, sc.reserve));
-    if (g) g.maps.push(sc);
-    else groups.push({ maps: [sc], deck: sc.deck, reserve: sc.reserve });
+    for (const side of sameForces(sc) ? [null] : ([0, 1] as Side[])) {
+      const { deck, reserve } = setupOf(sc, side ?? 0);
+      const name = side === null ? sc.name : `${sc.name}: the ${SIDES[side].name}`;
+      const g = groups.find((x) => sameCounts(x.deck, deck) && sameCounts(x.reserve, reserve));
+      if (g) {
+        if (!g.maps.includes(sc)) g.maps.push(sc);
+        g.names.push(name);
+      } else groups.push({ maps: [sc], names: [name], deck, reserve });
+    }
   }
   return groups;
 }
@@ -547,7 +555,7 @@ function StartingForces() {
   return (
     <div className="md-chance-wrap">
       <table className="md-chance md-forces-start">
-        <caption>Each side's cards at the start. Both sides get the same. For Dread the reserve is the supply.</caption>
+        <caption>Each side's cards at the start. Both sides get the same, unless a column names a side. For Dread the reserve is the supply.</caption>
         <thead>
           <tr>
             <th scope="col" rowSpan={2}>
@@ -555,7 +563,7 @@ function StartingForces() {
             </th>
             {groups.map((g) => (
               <th key={g.maps[0].id} scope="colgroup" colSpan={2}>
-                {g.maps.length === SCENARIOS.length ? "Every battlefield" : g.maps.map((sc) => sc.name).join(", ")}
+                {g.names.length === SCENARIOS.length ? "Every battlefield" : g.names.join(", ")}
               </th>
             ))}
           </tr>
@@ -675,6 +683,11 @@ function Battlefields() {
                   <b>Sides:</b> the {SIDES[0].name} {sc.fronts[0]}, the {SIDES[1].name} {sc.fronts[1]}, each with a setup of its own.
                 </li>
               )}
+              {sc.pinBoth && (
+                <li>
+                  <b>Pinning:</b> {PIN_BOTH_TEXT}
+                </li>
+              )}
               <li>
                 <b>Initiative at the start:</b> {sc.initiative !== undefined ? `the ${SIDES[sc.initiative].name}.` : "chance decides."}
               </li>
@@ -689,7 +702,13 @@ function Battlefields() {
               </li>
               <li>
                 <b>Starting forces:</b>{" "}
-                {standard(sc) ? (
+                {!sameForces(sc) ? (
+                  ([0, 1] as Side[]).map((side) => (
+                    <React.Fragment key={side}>
+                      {side ? " " : ""}the {SIDES[side].name}: deck {countsText(setupOf(sc, side).deck)}; reserve {countsText(setupOf(sc, side).reserve)}.
+                    </React.Fragment>
+                  ))
+                ) : standard(sc) ? (
                   "the standard deck and reserve (see the table below)."
                 ) : (
                   <>
@@ -719,7 +738,7 @@ function BattlefieldMap({ sc }: { sc: Scenario }) {
 
 /** The kinds of ground, as tiles with their cover. */
 function TerrainTiles() {
-  const kinds: Terrain[] = ["plains", "woods", "ruins", "forest", "ridge", "summit", "fort", "village", "orchard", "farm", "grain", "town"];
+  const kinds: Terrain[] = ["plains", "woods", "ruins", "forest", "ridge", "summit", "fort", "village", "orchard", "farm", "grain", "hedges", "town"];
   return (
     <ul className="md-terrain">
       {kinds.map((t) => (
@@ -889,7 +908,7 @@ export function Rules({ control, battle }: { control?: ControlRule; battle?: { s
       <p>The battle ends in one of two ways, at once, in the middle of a round if need be:</p>
       <ul>
         <li><b>The goal.</b> Your victory points are the values of the objectives you control right now (the numbers on their pennants), the banners you started with included. As soon as you control the goal or more, you win at once, without completing the round.</li>
-        <li><b>Pinning the enemy.</b> If your opponent has no infantry ({look("rifles")}) on the board (routed infantry does not count), you have pinned the enemy and you win at once, whoever's turn it is: lose your own last infantry in your own turn and the battle is over too. If both sides are pinned but neither has won, the side with the most victory points wins; on a tie, the holder of the initiative.</li>
+        <li><b>Pinning the enemy.</b> If your opponent has no infantry ({look("rifles")}) on the board (routed infantry does not count), you have pinned the enemy and you win at once, whoever's turn it is: lose your own last infantry in your own turn and the battle is over too. If both sides are pinned but neither has won, the side with the most victory points wins; on a tie, the holder of the initiative. On {SCENARIOS.filter((sc) => sc.pinBoth).map((sc) => sc.name).join(", ")} a pinned side plays on: there only both sides pinned ends the battle.</li>
       </ul>
       <p>The battle goes on until one of the two happens, unless the battlefield sets a last round (see below).</p>
       {SCENARIOS.some((sc) => sc.targets) && (

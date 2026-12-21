@@ -1,4 +1,4 @@
-import { ARMOR_BY_KIND, CARDS, CARD_TYPES, CONTROL_ORDER, ControlRule, DEFAULT_CONTROL, SCENARIOS, Side, TERRAIN, cardDef, coverOf, distance, getScenario, mirrorHex, neighbors, startVp } from "./data";
+import { ARMOR_BY_KIND, CARDS, CARD_TYPES, CONTROL_ORDER, ControlRule, DEFAULT_CONTROL, SCENARIOS, Side, TERRAIN, cardDef, coverOf, distance, getScenario, mirrored, mirrorHex, neighbors, startVp } from "./data";
 import { HIT_SEED } from "../ai/dice";
 import { aiAction } from "./ai";
 import { GameState, applyAction, attackOdds, captureBlocked, cardOptions, isHit, isPinned, mustAct, newGame, newPaths, reachable, reinforceable, retreatHexes, routeOf, spawnHex, strength, unitOf, viewFor, waypoints, withControlRule } from "./engine";
@@ -30,9 +30,12 @@ describe("mordaunted hex grid", () => {
     for (const s of SCENARIOS) expect(s.rows % 2).toBe(1);
     for (const s of SCENARIOS) {
       for (let h = 0; h < s.cols * s.rows; h++) {
-        expect(s.terrain[mirrorHex(s, h)]).toBe(s.terrain[h]);
-        expect(s.objectives[mirrorHex(s, h)]).toBe(s.objectives[h]);
-        if (!s.terrain[h]) continue;
+        // A battlefield where each side has a setup of its own (Brandywine Bridge) need not look the same upside down.
+        if (mirrored(s)) {
+          expect(s.terrain[mirrorHex(s, h)]).toBe(s.terrain[h]);
+          expect(s.objectives[mirrorHex(s, h)]).toBe(s.objectives[h]);
+        }
+        if (!s.terrain[h] || !s.terrain[mirrorHex(s, h)]) continue;
         expect(neighbors(s, mirrorHex(s, h)).sort()).toEqual(neighbors(s, h).map((n) => mirrorHex(s, n)).sort());
       }
     }

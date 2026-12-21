@@ -335,7 +335,8 @@ export function evaluate(state: GameState, me: Side, w: Weights = WEIGHTS, parts
     }
     attacks.sort((a, b) => b - a);
     add("danger", -careful * w.danger * weight(y) * ((attacks[0] ?? 0) + (attacks[1] ?? 0) + (attacks[2] ?? 0)));
-    if (lastInf) pinRisk[x] = atLeast(I.vul[lastInf.id] + 1, pinLambda);
+    // Where a pinned side plays on, losing the last infantry does not lose the battle.
+    if (lastInf && !sc.pinBoth) pinRisk[x] = atLeast(I.vul[lastInf.id] + 1, pinLambda);
   }
 
   // The chance each side wins outright on its next turn: by its goal, or by pinning the other.
