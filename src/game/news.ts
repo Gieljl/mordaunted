@@ -33,6 +33,15 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-22a",
+    title: "Your draw and discard pile",
+    date: "22 December 2026",
+    items: [
+      { tag: "new", text: "Your draw and discard pile lie beside your hand, with the number of cards in each. Tap the discard pile to look through it, and tap a card there to read what it does. The cards you played this round are listed apart." },
+      { tag: "new", text: "Settings has two other places for the piles: on the map, or in a bar above your hand that shows at a glance what you discarded." },
+    ],
+  },
+  {
     id: "2026-12-21h",
     title: "A shorter rulebook, in pictures",
     date: "21 December 2026",

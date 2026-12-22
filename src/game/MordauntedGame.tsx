@@ -1,7 +1,8 @@
 import * as React from "react";
 import { sideInk, useThemeChoice } from "./theme";
 import "./mordaunted.css";
-import { DeckPile, DiscardPile, PileStrip, PileView, pileStyle } from "./Piles";
+import { DeckPile, DiscardPile, PileBar, PileView } from "./Piles";
+import { usePileStyle } from "./pileStyle";
 import {
   CARDS,
   ARMOR,
@@ -1167,7 +1168,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const [chatOpen, setChatOpen] = React.useState(false);
   /** The discard pile laid open over the map. */
   const [pileOpen, setPileOpen] = React.useState(false);
-  const [piles] = React.useState(pileStyle);
+  const piles = usePileStyle();
   /** The opponent's newest line, shown briefly over the map while the chat is closed. */
   const [chatToast, setChatToast] = React.useState<ChatMessage | null>(null);
   /** Online: every earlier position of the open battle, fetched for analysis. */
@@ -1722,6 +1723,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   useBattleMusic(battleOn && game?.phase !== "over", intensity);
   useEventSounds(game?.events ?? NO_EVENTS, liveCues);
   const cueKey = !session ? "none" : net ? `net:${net.entry.id}:${viewer}` : `local:${startId(session.start)}:${viewer}`;
+  // Another battle, another player at this device or the tutorial's next step: the discard pile closes.
+  React.useEffect(() => setPileOpen(false), [cueKey, battleOn, handover, saved?.tutorial?.step]);
   const justStarted = net ? net.view.version === 0 : !!session && session.actions.length === 0;
   const cues = useRoundCues(battleOn ? game : null, viewer, cueKey, justStarted, liveCues);
   useEndSound(game?.phase === "over", !game || game.winner === null ? null : mode === "hotseat" ? true : game.winner === viewer, liveCues);
@@ -2124,6 +2127,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     pending?.units ? unitsAt(game, hex).filter((u) => u.side === foe && pending.units!.includes(u.id)) : [];
 
   const onHexTap = (hex: number) => {
+    setPileOpen(false);
     if (inReplay) {
       setInspect(hex === inspect ? null : hex);
       return;
@@ -2681,7 +2685,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
 
   /** Tutorial: what the coach points at right now, as a CSS selector (null: nothing). */
   const spot = ((): string | null => {
-    if (!tutStep || inReplay || menu || drawer || logOpen || chatOpen || dialog !== null || info || reinforce) return null;
+    if (!tutStep || inReplay || menu || drawer || logOpen || chatOpen || pileOpen || dialog !== null || info || reinforce) return null;
     const ui = (names: string[]) => names.map((x) => `[data-tut="${x}"]`);
     const hexes = (list: number[]) => list.map((h) => `.md-hex[data-hex="${h}"]`);
     let parts: string[];
@@ -2905,7 +2909,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         <Slide show={!!panel && !inReplay && !pileOpen && (wide || (!logOpen && !chatOpen))} from="bottom">
           {panel}
         </Slide>
-        <Slide show={pileOpen && !needHandover} from="bottom" className="md-sheet-tall md-pile-sheet">
+        <Slide show={pileOpen && !needHandover} from="bottom" className="md-sheet-tall md-cardpile-sheet">
           <PileView discard={me.discard} played={me.played} deck={me.deck.length} side={viewer} easy={easy} onInfo={(type) => setInfo({ type, side: viewer })} onClose={() => setPileOpen(false)} />
         </Slide>
         {piles === "map" && !inReplay && (
@@ -2974,40 +2978,38 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             }}
           />
         )}
-        <div className={`md-hand-area md-piles-${piles}${easy ? " md-piles-easy" : ""}`}>
-        {piles === "strip" && <PileStrip deck={me.deck.length} cards={me.discard} side={viewer} open={pileOpen} onOpen={togglePile} />}
-        <div
-          className={`md-hand${inReplay ? " md-hand-off" : ""}${easy ? " md-hand-easy" : ""}`}
-          aria-label="Your hand"
-          data-tut="hand"
-          style={{ "--deal-delay": `${cues.dealDelay}s` } as React.CSSProperties}
-        >
-          {piles === "stack" && <div className="md-piles-col">{deckPile}{discardPile}</div>}
-          {piles === "sides" && deckPile}
-          {bidCard && <CardFace card={bidCard} side={viewer} dim tag="Your bid" easy={easy} />}
-          {hand.map((card) => (
-            <CardFace
-              key={card.id}
-              card={card}
-              side={viewer}
-              selected={card.id === sel}
-              easy={easy}
-              deal={cues.dealt.get(card.id)}
-              dim={!tutAllows(card)}
-              onClick={() => {
-                if (!tutAllows(card) || driving) return;
-                clearChoice();
-                setInspect(null);
-                setLogOpen(false);
-                setChatOpen(false);
-                setPileOpen(false);
-                setSel(card.id === sel ? null : card.id);
-              }}
-            />
-          ))}
-          {!hand.length && !bidCard && <p className="md-muted md-hand-empty">No cards in hand.</p>}
-          {piles === "sides" && discardPile}
-        </div>
+        <div className={`md-hand-area md-piles-${piles}${inReplay ? " md-hand-off" : ""}${easy ? " md-piles-easy" : ""}`}>
+          {piles === "bar" && <PileBar deck={me.deck.length} cards={me.discard} side={viewer} open={pileOpen} onOpen={togglePile} />}
+          <div
+            className={`md-hand${easy ? " md-hand-easy" : ""}`}
+            aria-label="Your hand"
+            data-tut="hand"
+            style={{ "--deal-delay": `${cues.dealDelay}s` } as React.CSSProperties}
+          >
+            {piles === "hand" && <div className="md-piles-col">{deckPile}{discardPile}</div>}
+            {bidCard && <CardFace card={bidCard} side={viewer} dim tag="Your bid" easy={easy} />}
+            {hand.map((card) => (
+              <CardFace
+                key={card.id}
+                card={card}
+                side={viewer}
+                selected={card.id === sel}
+                easy={easy}
+                deal={cues.dealt.get(card.id)}
+                dim={!tutAllows(card)}
+                onClick={() => {
+                  if (!tutAllows(card) || driving) return;
+                  clearChoice();
+                  setInspect(null);
+                  setLogOpen(false);
+                  setChatOpen(false);
+                  setPileOpen(false);
+                  setSel(card.id === sel ? null : card.id);
+                }}
+              />
+            ))}
+            {!hand.length && !bidCard && <p className="md-muted md-hand-empty">No cards in hand.</p>}
+          </div>
         </div>
       </footer>
 
