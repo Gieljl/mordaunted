@@ -7,10 +7,10 @@ import { CAMP_STYLES, useCampStyle } from "./campStyle";
 import { SIDES, Side } from "./engine/data";
 import { strength } from "./engine/engine";
 import { AimMark, CampMark, PathMark } from "./Glyph";
-import { LostCard } from "./AttackFx";
-import { targetSide, unitKey } from "./attackAnim";
+import { LostCard, reduceMotion } from "./AttackFx";
+import { ATTACK_END, targetSide, unitKey } from "./attackAnim";
 import { PENNANT_Y } from "./hexLayout";
-import { Board, Highlights, MapScene, Pennant, Route, TokenFace, Trail, campMarks, hexAt, hexCenter, mapSize, openHeight } from "./MapView";
+import { Board, Highlights, MapScene, Pennant, Route, TokenFace, Trail, CARD_ROOM, CLASH_MS, campMarks, coveredTop, hexAt, hexCenter, mapSize, openHeight } from "./MapView";
 import { Piece, Print, Table } from "./table3d";
 import { isDark, useThemeChoice } from "./theme";
 
@@ -169,13 +169,34 @@ export function TableMap(props: MapScene & { onFail: () => void }) {
     // Two frames on, so that a panel opening at the same moment is measured.
     let second = 0;
     const first = requestAnimationFrame(() => {
-      second = requestAnimationFrame(() => boxRef.current && table.current?.reveal(show.current.map((hex) => hexCenter(sc, hex)), openHeight(boxRef.current)));
+      second = requestAnimationFrame(() => boxRef.current && table.current?.reveal(show.current.flatMap((hex) => around(hexCenter(sc, hex))), openHeight(boxRef.current), { ms: reduceMotion() ? 0 : 320 }));
     });
     return () => {
       cancelAnimationFrame(first);
       cancelAnimationFrame(second);
     };
   }, [showKey, sc]);
+
+  // An attack: attacker and target come out from under the message with the dice, with room for the card that flies off.
+  const { clash } = props;
+  React.useEffect(() => {
+    if (!clash || performance.now() - clash.start > ATTACK_END * 1000) return;
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => {
+        const el = boxRef.current;
+        if (!el || down.current.size) return;
+        const [a, b] = [hexCenter(sc, clash.from), hexCenter(sc, clash.to)];
+        table.current?.reveal([...around(a), ...around(b), { ...b, h: CARD_ROOM + 10 }], openHeight(el), { top: coveredTop(el), ms: reduceMotion() ? 0 : CLASH_MS, zoom: true });
+      });
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
+    // Only a new attack moves the table.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clash?.id]);
 
   // Mouse: the left button slides the board, the right one turns and tilts it, the wheel zooms.
   // Touch: one finger turns and tilts, two fingers slide and zoom. A press that hardly moves is a tap on a hex.
@@ -275,4 +296,6 @@ export function TableMap(props: MapScene & { onFail: () => void }) {
   );
 }
 
+/** The outer points of a hex. */
+const around = ({ x, y }: { x: number; y: number }) => [{ x: x - 35, y }, { x: x + 35, y }, { x, y: y - 40 }, { x, y: y + 40 }];
 const within = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
