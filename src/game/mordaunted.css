@@ -3246,6 +3246,31 @@ a.md-btn {
   margin-bottom: 2px;
 }
 
+/* giants: who can hurt whom */
+.md-rules .md-giant-hits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 12px 10px;
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+}
+.md-rules .md-giant-hits li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.25;
+  text-align: center;
+}
+.md-giant-hits svg {
+  display: block;
+  width: 100%;
+  max-width: 170px;
+}
+
 /* every card and its actions */
 .md-acts {
   display: grid;

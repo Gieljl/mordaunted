@@ -24,6 +24,7 @@ import {
   KIND_NAME,
   SCENARIOS,
   SIDES,
+  REINFORCEMENTS,
   goalsText,
   SQUADS,
   SQUAD_COLOR_NAMES,
@@ -31,6 +32,7 @@ import {
   Side,
   TERRAIN,
   Terrain,
+  UnitId,
   actName,
   cardDef,
   lookName,
@@ -167,6 +169,14 @@ const COMMAND_ROWS: CardRow[] = [
   { type: "adjutantA", title: "Lieutenant A, B, C", names: look("adjutant") },
 ];
 
+/** The cards the Reinforcements add, in a chapter of their own. */
+const GIANT_ROWS: CardRow[] = [
+  { type: "giantCommander", title: CARDS.giantCommander.name, names: look("giantCommander") },
+  { type: "giantLight", title: KIND_NAME.giantLight, names: look("giantLight") },
+  { type: "giantHeavy1", title: `Two ${KIND_NAME.giantHeavy.toLowerCase()}s`, names: both(`${cardDef("giantHeavy1", 0).name}, ${cardDef("giantHeavy2", 0).name}`, `${cardDef("giantHeavy1", 1).name}, ${cardDef("giantHeavy2", 1).name}`) },
+];
+const GIANT_ACTS = { shoot: "Any enemy unit but a giant.", suppress: "Any enemy unit but a giant: a hit drives it into cover.", fell: "An enemy giant, and nothing else." };
+
 /**
  * What each action does, in the fewest words: its icon, name and chip (dice,
  * hexes, cards) say the rest. The full text is on the card in the game.
@@ -197,6 +207,12 @@ const BRIEF: Partial<Record<CardType, Partial<Record<ActionId, string>>>> = {
     aim: `Put or move your target marker, ${AIM_RANGE} or more hexes away.`,
     blast: "At every unit on the marked hex, yours too. Distance does not count.",
   },
+  giantCommander: {
+    reinforce: "Giants only, from your reserve to your discard pile.",
+    advance: "Any number of your giants on one hex, together, to a hex next to it with a unit of yours. No path needed.",
+  },
+  giantLight: { move: "Up to 2 hexes, on your paths.", ...GIANT_ACTS },
+  giantHeavy1: { move: "1 hex, on your paths.", ...GIANT_ACTS },
   major: {
     reinforce: "From your reserve to your discard pile.",
     rally: "Draw 2 and play them this turn.",
@@ -633,7 +649,9 @@ function AttackGuide() {
 function ChanceTable() {
   // Who rolls how many dice, read from the cards: an attack under the unit's kind, Suppress under its own name.
   const who: Record<number, string[]> = {};
-  for (const kind of Object.keys(KIND_NAME) as (keyof typeof KIND_NAME)[]) {
+  // The giants have a chapter of their own.
+  const kinds = (Object.keys(KIND_NAME) as (keyof typeof KIND_NAME)[]).filter((k) => k !== "giantLight" && k !== "giantHeavy");
+  for (const kind of kinds) {
     const card = Object.values(CARDS).find((c) => c.role === "unit" && c.kind === kind);
     for (const spec of card?.actions ?? []) {
       if (!spec.dice) continue;
@@ -643,7 +661,7 @@ function ChanceTable() {
   }
   const dice = Object.keys(who).map(Number).sort((a, b) => a - b);
   // From the lowest defence there is (the lowest armour, in the open, in the same hex) up to 10+, where only a 0 hits.
-  const needs = Array.from({ length: DIE - Math.min(...Object.values(ARMOR_BY_KIND)) + 1 }, (_, i) => DIE - i).reverse();
+  const needs = Array.from({ length: DIE - Math.min(...kinds.map((k) => ARMOR_BY_KIND[k])) + 1 }, (_, i) => DIE - i).reverse();
   return (
     <div className="md-chance-wrap">
       <table className="md-chance">
@@ -1159,6 +1177,100 @@ function BattlefieldMap({ sc }: { sc: Scenario }) {
   );
 }
 
+// ------------------------------------------------------------ the Reinforcements
+
+/** Who can hurt whom with giants about, and how giants advance: four small scenes on two hexes. */
+function GiantGuide() {
+  const hw = Math.sqrt(3) * 40;
+  const xs = [6 + hw / 2, 6 + 1.5 * hw];
+  const cy = 46;
+  type Token = { side: Side; id: UnitId };
+  const scenes: { title: string; text: string; left: Token[]; right: Token[]; ok: boolean }[] = [
+    { title: "A unit attacks a giant", text: "No harm: no attack, no Blast, no cover.", left: [{ side: 0, id: "heavyA" }], right: [{ side: 1, id: "giantHeavy1" }], ok: false },
+    { title: "A giant fells a giant", text: `Only ${bothAct("giantHeavy1", "fell")} takes its cards.`, left: [{ side: 0, id: "giantHeavy1" }], right: [{ side: 1, id: "giantHeavy2" }], ok: true },
+    { title: "A giant attacks a unit", text: "Like any other attack.", left: [{ side: 0, id: "giantLight" }], right: [{ side: 1, id: "riflesA" }], ok: true },
+    { title: bothAct("giantCommander", "advance"), text: "Giants go together to a unit of yours.", left: [{ side: 0, id: "giantHeavy1" }, { side: 0, id: "giantHeavy2" }], right: [{ side: 0, id: "riflesA" }], ok: true },
+  ];
+  const tokens = (list: Token[], x: number) =>
+    list.map((t, i) => (
+      <g key={t.id} transform={`translate(${x + (list.length > 1 ? i * 28 - 14 : 0)} ${cy + 3}) scale(${list.length > 1 ? 0.75 : 0.95})`}>
+        <TokenArt side={t.side} id={t.id} cards={3} />
+      </g>
+    ));
+  return (
+    <ul className="md-giant-hits">
+      {scenes.map((s) => (
+        <li key={s.title}>
+          <svg viewBox={`0 0 ${(12 + 2 * hw).toFixed(1)} 92`} aria-hidden="true">
+            {xs.map((x) => (
+              <HexTile key={x} terrain="plains" x={x} y={cy} />
+            ))}
+            {tokens(s.left, xs[0])}
+            {tokens(s.right, xs[1])}
+            <path d={`M${xs[0] + 8} 15H${xs[1] - 16}`} className="md-fig-arrow" />
+            <path d={`M${xs[1] - 8} 15l-9 -5.5v11z`} className="md-fig-arrowhead" />
+            <g transform={`translate(${(xs[0] + xs[1]) / 2} 15) scale(0.85)`}>
+              <circle r="11" className={s.ok ? "md-verdict-yes" : "md-verdict-no"} />
+              <path d={s.ok ? "M-5 0.5l3.5 3.5L5 -4" : "M-4 -4L4 4M4 -4L-4 4"} className="md-verdict-mark" />
+            </g>
+          </svg>
+          <b>{s.title}</b>
+          <span>{s.text}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The chapter on the Reinforcements: what they add, who can hurt a giant, their cards, and the exceptions. */
+function GiantChapter() {
+  const piles = [["Deck", REINFORCEMENTS.deck], ["Reserve", REINFORCEMENTS.reserve]] as const;
+  return (
+    <>
+      <p>
+        An option when you start a battle, on any battlefield and online too. <b>Ents</b> join the {SIDES[0].name} and <b>trolls</b> the {SIDES[1].name}. Each side adds:
+      </p>
+      {([0, 1] as Side[]).map((side) => (
+        <div key={side} className="md-muster">
+          <b style={{ color: sideInk(side) }}>{SIDES[side].name}</b>
+          {piles.map(([name, counts]) => (
+            <div key={name}>
+              <small>{name}</small>
+              <ul>
+                {CARD_TYPES.filter((t) => counts[t]).map((t) => (
+                  <li key={t} title={`${counts[t]} ${cardDef(t, side).name}`} aria-label={`${counts[t]} ${cardDef(t, side).name}`}>
+                    <Emblem type={t} side={side} size={24} />
+                    <span aria-hidden="true">{counts[t]}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      ))}
+      <h4>Only a giant can hurt a giant</h4>
+      <GiantGuide />
+      <h4>Their cards</h4>
+      <div className="md-acts">
+        {GIANT_ROWS.map((row) => (
+          <ActionCard key={row.type} row={row} />
+        ))}
+      </div>
+      <Fine>
+        <ul>
+          <li>A giant's defence is its armour, the cover of its hex and the distance, as for any unit. Its armour counts only against {bothAct("giantHeavy1", "fell")}.</li>
+          <li>Giants never take cover, so they never have to Regroup.</li>
+          <li>Giants cannot capture objectives and do not save their side from being pinned. Like any unit, they do keep enemy infantry from capturing the hex they stand on (see Control).</li>
+          <li>Giants cannot enter a walled town. The {look("captain")} can lead them like any other unit.</li>
+          <li>They start off the map and come in at your camp. Where each company has a camp of its own, the giants' camp has their mark: <Mark><CampMark side={0} camp="giants" /></Mark> <Mark><CampMark side={1} camp="giants" /></Mark></li>
+          <li>Any card that reinforces can bring giants in; the {look("giantCommander")} brings in nothing else.</li>
+          <li>The choice holds for the whole battle.</li>
+        </ul>
+      </Fine>
+    </>
+  );
+}
+
 // ------------------------------------------------------------ terrain
 
 /** The kinds of ground, by the cover they give. */
@@ -1205,12 +1317,13 @@ const CHAPTERS: [string, string, React.ReactNode][] = [
   ["rb-control", "Control", <ActIcon act="capture" size={16} />],
   ["rb-end", "Winning", <PennantIcon size={14} />],
   ["rb-camp", "Camp", <Mark size={16}><CampMark side={0} /></Mark>],
+  ["rb-giants", "Reinforcements", <ActIcon act="fell" size={16} />],
   ["rb-buttons", "Buttons", <span aria-hidden="true">☰</span>],
   ["rb-maps", "Battlefields", <HexIcon />],
 ];
 
 /** During a battle the rulebook opens with the battlefield on screen: its goal, banners, last round and control rule. */
-function ThisBattlefield({ sc, round, control }: { sc: Scenario; round: number; control?: ControlRule }) {
+function ThisBattlefield({ sc, round, control, reinforcements }: { sc: Scenario; round: number; control?: ControlRule; reinforcements?: boolean }) {
   return (
     <section className="md-brief md-this-field" aria-labelledby="rb-this">
       <h3 id="rb-this">This battlefield: {sc.name}</h3>
@@ -1229,18 +1342,23 @@ function ThisBattlefield({ sc, round, control }: { sc: Scenario; round: number; 
             {CONTROL_RULES[control].short}
           </Fact>
         )}
+        {reinforcements && (
+          <Fact icon={<Emblem type="giantHeavy1" side={0} size={22} />} name="Reinforcements.">
+            Ents and trolls take part: see their chapter.
+          </Fact>
+        )}
       </ul>
     </section>
   );
 }
 
 /** The rulebook; `control` is the control rule of the battle on screen, marked in the chapter on control. */
-export function Rules({ control, battle }: { control?: ControlRule; battle?: { sc: Scenario; round: number } } = {}) {
+export function Rules({ control, battle }: { control?: ControlRule; battle?: { sc: Scenario; round: number; reinforcements?: boolean } } = {}) {
   const pinMaps = SCENARIOS.filter((sc) => sc.pinWins).map(shortName);
   const holdMaps = SCENARIOS.filter((sc) => sc.capWinner !== undefined).map(shortName);
   return (
     <div className="md-rules">
-      {battle && <ThisBattlefield sc={battle.sc} round={battle.round} control={control} />}
+      {battle && <ThisBattlefield sc={battle.sc} round={battle.round} control={control} reinforcements={battle.reinforcements} />}
       <section className="md-brief" aria-labelledby="rb-brief">
         <h3 id="rb-brief">The rules in brief</h3>
         <ol className="md-trio">
@@ -1439,6 +1557,9 @@ export function Rules({ control, battle }: { control?: ControlRule; battle?: { s
           </li>
         )}
       </ul>
+
+      <h3 id="rb-giants">Reinforcements</h3>
+      <GiantChapter />
 
       <h3 id="rb-buttons">Buttons</h3>
       <Fine title="Every button on the battle screen">

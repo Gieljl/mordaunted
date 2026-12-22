@@ -150,6 +150,8 @@ export interface CreateOptions {
   now: number;
   /** The control rule, chosen by the host for the whole battle (missing: the default, from an app before the choice). */
   control?: ControlRule;
+  /** Play with the Reinforcements, the giants (missing: without, also from an app before the choice). */
+  reinforcements?: boolean;
 }
 
 export function createMatch(o: CreateOptions): Match {
@@ -169,7 +171,7 @@ export function createMatch(o: CreateOptions): Match {
     hostSide: o.hostSide,
     names: o.hostSide === 0 ? [cleanName(o.hostName), null] : [null, cleanName(o.hostName)],
     startedAt: null,
-    state: newGame(o.scenarioId, o.seed, { control: o.control ?? DEFAULT_CONTROL }),
+    state: newGame(o.scenarioId, o.seed, { control: o.control ?? DEFAULT_CONTROL, reinforcements: o.reinforcements === true }),
     actions: [],
     deadlines: [null, null],
     turnKeys: [null, null],
@@ -211,8 +213,9 @@ export function invitePreview(m: Match, invite: string) {
   if (!m.invite || m.invite !== invite) throw new MatchError("This invite has already been used or is not valid.", 410);
   const back = m.reopened ?? null;
   const control = controlRule(m.state);
-  if (back !== null) return { id: m.id, scenarioId: m.scenarioId, clock: m.clock, control, side: back, host: namesOf(m)[other(back)], rejoin: true };
-  return { id: m.id, scenarioId: m.scenarioId, clock: m.clock, control, side: guestSide(m), host: namesOf(m)[m.hostSide] };
+  const reinforcements = !!m.state.reinforcements;
+  if (back !== null) return { id: m.id, scenarioId: m.scenarioId, clock: m.clock, control, reinforcements, side: back, host: namesOf(m)[other(back)], rejoin: true };
+  return { id: m.id, scenarioId: m.scenarioId, clock: m.clock, control, reinforcements, side: guestSide(m), host: namesOf(m)[m.hostSide] };
 }
 
 /**
@@ -368,7 +371,7 @@ export function historyOf(m: Match, side: Side): GameState[] | null {
   if (m.seed === undefined) return null;
   const steps: GameState[] = [];
   // An online battle keeps the rule it was created with, so it is the rule of every earlier position too.
-  let s = newGame(m.scenarioId, m.seed, { control: controlRule(m.state) });
+  let s = newGame(m.scenarioId, m.seed, { control: controlRule(m.state), reinforcements: !!m.state.reinforcements });
   for (const action of m.actions) {
     try {
       s = applyAction(s, action);

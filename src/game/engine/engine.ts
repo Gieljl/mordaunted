@@ -35,6 +35,10 @@ import {
   TERRAIN,
   UNIT_IDS,
   UnitId,
+  GIANT_IDS,
+  canEnter,
+  isGiant,
+  withReinforcements,
   coverOf,
   distance,
   isHill,
@@ -168,6 +172,8 @@ export interface GameState {
   log: LogEntry[];
   /** The tutorial only: per side, card types to put on top at the side's first reshuffle, in draw order. */
   restack?: [CardType[], CardType[]];
+  /** The battle is played with the Reinforcements (the giants). Left out (not false) when it is not. */
+  reinforcements?: boolean;
   /** The control rule this battle is played by (see ControlRule). Battles saved before there was a choice get the default. */
   control?: ControlRule;
   /**
@@ -190,6 +196,8 @@ export type Action =
       back?: CardType;
       /** Guide: the friendly unit to move. */
       mover?: UnitId;
+      /** Advance: the giants to move together, all on one hex, in card order (as the option lists them). */
+      movers?: UnitId[];
       /** Destination of a move. */
       hex?: number;
       /**
@@ -211,6 +219,8 @@ export interface Option {
   back?: CardType;
   /** Guide: the friendly unit it moves. */
   mover?: UnitId;
+  /** Advance: the giants it moves together (mover is the first of them). */
+  movers?: UnitId[];
   spec: ActionSpec;
   enabled: boolean;
   reason?: string;
@@ -271,7 +281,7 @@ export const activeUnits = (state: GameState, side: Side): Unit[] => liveUnits(s
 export function retreatHexes(state: GameState, unit: Unit): number[] {
   const sc = scenarioOf(state);
   if (unit.hex < 0) return [];
-  return neighbors(sc, unit.hex).filter((h) => TERRAIN[sc.terrain[h]!].passable && (onPath(state, unit.side, h) || state.flags[h] === unit.side));
+  return neighbors(sc, unit.hex).filter((h) => canEnter(unit.id, sc.terrain[h]) && (onPath(state, unit.side, h) || state.flags[h] === unit.side));
 }
 
 /**
@@ -307,7 +317,7 @@ export function withControlRule(prev: GameState, rule: ControlRule): GameState {
  * the server, so every game state that is loaded goes through here: a saved
  * battle, a view or history the server sends, a match the server reads back.
  *
- * A unit added to the game since the battle began (the siege engine) joins
+ * A unit added to the game since the battle began (the siege engine, the giants) joins
  * off the board, with no cards and none in the reserve: the battle plays on
  * as it began, without it. Counts and fields added since start empty. A battle
  * from before the choice of control rule plays on under the default, Normandy.
@@ -341,12 +351,13 @@ function setAim(state: GameState, side: Side, hex: number) {
 
 /**
  * Who a side's Blast attacks, in order: every unit on the hex with its target
- * marker, the enemy's first, then its own, each side's in card order.
+ * marker, the enemy's first, then its own, each side's in card order. Giants
+ * are left out: a Blast cannot hurt them.
  */
 export function blastTargets(state: GameState, side: Side): Unit[] {
   const hex = aimOf(state, side);
   if (hex < 0) return [];
-  const here = unitsAt(state, hex);
+  const here = unitsAt(state, hex).filter((u) => !isGiant(u.id));
   const order = (u: Unit) => UNIT_IDS.indexOf(u.id);
   return [...here.filter((u) => u.side !== side).sort((a, b) => order(a) - order(b)), ...here.filter((u) => u.side === side).sort((a, b) => order(a) - order(b))];
 }
@@ -410,7 +421,7 @@ export function waypoints(state: GameState, unit: Unit, to: number): number[] {
   if (distance(sc, unit.hex, to) !== 2) return [];
   const free = movesFreely(unit.id);
   return neighbors(sc, unit.hex).filter(
-    (n) => distance(sc, n, to) === 1 && TERRAIN[sc.terrain[n]!].passable && (free || onPath(state, unit.side, n)),
+    (n) => distance(sc, n, to) === 1 && canEnter(unit.id, sc.terrain[n]) && (free || onPath(state, unit.side, n)),
   );
 }
 
@@ -477,6 +488,8 @@ export interface SetupOptions {
   initiative?: Side;
   /** The control rule (otherwise the default, Normandy). */
   control?: ControlRule;
+  /** Play with the Reinforcements: each side gets its giants and their commander. */
+  reinforcements?: boolean;
 }
 
 /** Move cards of the given types to the top of the deck so they are drawn in that order. */
@@ -514,11 +527,12 @@ export function newGame(scenarioId: string, seed: number, options: SetupOptions 
     eventCount: 0,
     log: [],
     control: options.control && options.control in CONTROL_RULES ? options.control : DEFAULT_CONTROL,
+    ...(options.reinforcements ? { reinforcements: true } : {}),
     ...(options.restacks ? { restack: [[...options.restacks[0]], [...options.restacks[1]]] as [CardType[], CardType[]] } : {}),
   };
   for (const side of [0, 1] as Side[]) {
     // This side's setup: its own, or the mirror image of the other side's.
-    const setup = setupOf(sc, side);
+    const setup = options.reinforcements ? withReinforcements(setupOf(sc, side)) : setupOf(sc, side);
     const deck: Card[] = [];
     for (const type of CARD_TYPES) {
       for (let i = 0; i < (setup.deck[type] ?? 0); i++) deck.push({ id: state.nextCardId++, type });
@@ -620,7 +634,7 @@ export function reachable(state: GameState, unit: Unit, steps: number): number[]
     const next: number[] = [];
     for (const hex of frontier) {
       for (const n of neighbors(sc, hex)) {
-        if (seen.has(n) || !TERRAIN[sc.terrain[n]!].passable) continue;
+        if (seen.has(n) || !canEnter(unit.id, sc.terrain[n])) continue;
         if (!free && !onPath(state, unit.side, n)) continue;
         seen.set(n, d);
         // Any number of units may share a hex, and enemies do not block a move.
@@ -656,7 +670,7 @@ export const isHit = (roll: number, need: number) => roll === 0 || roll >= need;
  * less cover when the attacker stands on a hill too (see coverOf). Against a
  * siege engine's Blast the distance adds nothing: it is 0 in the sum.
  */
-export function attackOdds(state: GameState, attacker: Unit, target: Unit, act: "shoot" | "suppress" | "blast"): Odds {
+export function attackOdds(state: GameState, attacker: Unit, target: Unit, act: "shoot" | "suppress" | "blast" | "fell"): Odds {
   const sc = scenarioOf(state);
   const spec = CARDS[attacker.id].actions.find((a) => a.id === act);
   const dice = spec?.dice ?? 1;
@@ -742,10 +756,14 @@ function unitOptions(state: GameState, side: Side, unit: Unit, specs: ActionSpec
           : off(movesFreely(unit.id) ? "No free hex in reach." : "No free hex on your paths in reach.", "hex");
       }
       case "shoot":
-      case "suppress": {
+      case "suppress":
+      case "fell": {
         // No range limit: distance only makes the shot harder (see attackOdds).
-        let enemies = liveUnits(state, other(side));
-        if (!enemies.length) return off("No enemy on the board.", "hex");
+        // Giants are hurt by Fell alone, and Fell hurts nothing else.
+        const onBoard = liveUnits(state, other(side));
+        if (!onBoard.length) return off("No enemy on the board.", "hex");
+        let enemies = onBoard.filter((e) => isGiant(e.id) === (spec.id === "fell"));
+        if (!enemies.length) return off(spec.id === "fell" ? "No enemy giant on the board." : "Only giants there: just another giant can hurt them.", "hex");
         if (spec.id === "suppress") {
           enemies = enemies.filter((e) => !e.takingCover);
           if (!enemies.length) return off("Every enemy is already taking cover.", "hex");
@@ -770,7 +788,7 @@ function unitOptions(state: GameState, side: Side, unit: Unit, specs: ActionSpec
       case "blast": {
         const hex = aimOf(state, side);
         if (hex < 0) return off(`Your target marker is not on the map: ${cardDef(unit.id, side).actions.find((a) => a.id === "aim")?.name ?? "aim"} first.`, "hex");
-        if (!unitsAt(state, hex).length) return off("No unit on the hex with your target marker.", "hex");
+        if (!blastTargets(state, side).length) return off(unitsAt(state, hex).length ? "Only giants on the hex with your target marker: a Blast cannot hurt them." : "No unit on the hex with your target marker.", "hex");
         return { key: "blast", act: "blast", spec, enabled: true, needs: "hex", targets: [hex] };
       }
       case "capture": {
@@ -796,6 +814,16 @@ function unitOptions(state: GameState, side: Side, unit: Unit, specs: ActionSpec
         return off("Not available.");
     }
   });
+}
+
+/** Every choice of one or more units that stand on the same hex, the largest groups first. */
+function groupsOnOneHex(units: Unit[]): Unit[][] {
+  const out: Unit[][] = [];
+  for (const hex of new Set(units.map((u) => u.hex))) {
+    const here = units.filter((u) => u.hex === hex);
+    for (let mask = 1; mask < 1 << here.length; mask++) out.push(here.filter((_, i) => mask & (1 << i)));
+  }
+  return out.sort((a, b) => b.length - a.length);
 }
 
 /** Every action the given card offers right now, including disabled ones. */
@@ -827,11 +855,11 @@ export function cardOptions(state: GameState, side: Side, card: Card): Option[] 
         break;
       case "reinforce": {
         // An Adjutant only brings in cards of its own squad.
-        const pool = def.squad ? squadTypes(def.squad) : undefined;
+        const pool = def.squad ? squadTypes(def.squad) : def.type === "giantCommander" ? GIANT_IDS : undefined;
         options.push(
           reinforceable(state, side, pool).length
             ? { key: "reinforce", act: "reinforce", spec, enabled: true, needs: "picks", pool }
-            : off(pool ? `No company ${def.squad} cards in your reserve.` : "Your reserve is empty.", "picks"),
+            : off(def.type === "giantCommander" ? "No giant cards in your reserve." : pool ? `No company ${def.squad} cards in your reserve.` : "Your reserve is empty.", "picks"),
         );
         break;
       }
@@ -845,7 +873,7 @@ export function cardOptions(state: GameState, side: Side, card: Card): Option[] 
         for (const u of movable) {
           // Led or driven, every unit keeps to tiles your side has scouted (your paths) or controls, scouts and the hero too.
           const targets = neighbors(scenarioOf(state), u.hex).filter(
-            (h) => TERRAIN[scenarioOf(state).terrain[h]!].passable && (onPath(state, side, h) || state.flags[h] === side),
+            (h) => canEnter(u.id, scenarioOf(state).terrain[h]) && (onPath(state, side, h) || state.flags[h] === side),
           );
           const who = cardDef(u.id, side).name;
           const guided: ActionSpec = { ...spec, name: `${spec.name} ${who}`, text: `Move ${who} 1 hex, onto your paths or a hex under your banner. It marks no new paths.` };
@@ -854,6 +882,34 @@ export function cardOptions(state: GameState, side: Side, card: Card): Option[] 
               ? { key: `guide-${u.id}`, act: "guide", mover: u.id, spec: guided, enabled: true, needs: "hex", targets }
               : { key: `guide-${u.id}`, act: "guide", mover: u.id, spec: guided, enabled: false, needs: "hex", reason: "No hex next to it on your paths or under your banner." },
           );
+        }
+        break;
+      }
+      case "advance": {
+        // One option per group of giants on one hex: any number of them move together, to a hex next to it
+        // with a friendly unit on it. No path is needed: the unit there shows the way.
+        const sc = scenarioOf(state);
+        const giants = activeUnits(state, side).filter((u) => isGiant(u.id));
+        if (!giants.length) {
+          options.push(off("None of your giants is on the board.", "hex"));
+          break;
+        }
+        for (const group of groupsOnOneHex(giants)) {
+          const targets = neighbors(sc, group[0].hex).filter(
+            (h) => group.every((u) => canEnter(u.id, sc.terrain[h])) && activeUnits(state, side).some((u) => u.hex === h),
+          );
+          const names = group.map((u) => cardDef(u.id, side).name);
+          const who = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0];
+          const ids = group.map((u) => u.id);
+          options.push({
+            key: `advance-${ids.join("-")}`,
+            act: "advance",
+            mover: ids[0],
+            movers: ids,
+            spec: { ...spec, name: `${spec.name}: ${who}`, text: `Move ${who} 1 hex${ids.length > 1 ? " together" : ""}, to a hex where you have a unit, on your paths or not.` },
+            needs: "hex",
+            ...(targets.length ? { enabled: true, targets } : { enabled: false, reason: "No unit of yours on a hex next to it." }),
+          });
         }
         break;
       }
@@ -916,7 +972,7 @@ export function applyAction(prev: GameState, action: Action): GameState {
   if (state.phase !== "play" || state.active !== action.side) throw new Error("It is not your turn.");
   const card = p.hand[index];
   const option = cardOptions(state, action.side, card).find(
-    (o) => o.act === action.act && o.back === action.back && o.mover === action.mover,
+    (o) => o.act === action.act && o.back === action.back && o.mover === action.mover && (o.movers ?? []).join() === (action.movers ?? []).join(),
   );
   if (!option || !option.enabled) throw new Error(option?.reason ?? "That action is not available.");
   if (option.units) {
@@ -1103,6 +1159,16 @@ function resolve(state: GameState, action: Extract<Action, { t: "play" }>, card:
       }
       return;
     }
+    case "advance": {
+      const giants = option.movers!.map((id) => unitOf(state, side, id));
+      log(state, side, `${who}: ${spec.name}, 1 hex.`);
+      for (const giant of giants) {
+        const from = giant.hex;
+        giant.hex = action.hex!;
+        emit(state, { kind: "move", side, unit: giant.id, from, to: giant.hex });
+      }
+      return;
+    }
     case "push": {
       const i = p.played.findIndex((c) => c.type === option.back && !state.bidIds.includes(c.id));
       p.hand.push(...p.played.splice(i, 1));
@@ -1125,7 +1191,8 @@ function resolve(state: GameState, action: Extract<Action, { t: "play" }>, card:
       return;
     }
     case "shoot":
-    case "suppress": {
+    case "suppress":
+    case "fell": {
       const target = unitOf(state, other(side), action.target!);
       const odds = attackOdds(state, unit!, target, action.act);
       const rolls = Array.from({ length: odds.dice }, () => Math.floor(rand(state) * DIE));

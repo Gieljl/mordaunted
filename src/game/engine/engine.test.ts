@@ -327,7 +327,7 @@ describe("mordaunted engine", () => {
       }
     }
     console.log("wins", wins, "avg rounds", rounds / (15 * SCENARIOS.length));
-    expect(Object.keys(CARDS)).toHaveLength(17);
+    expect(Object.keys(CARDS)).toHaveLength(21);
   }, 30_000); // An AI battle on every battlefield: more maps take longer.
 
   it("has the new command cards and initiatives", () => {
@@ -990,7 +990,7 @@ describe("mordaunted faction themes", () => {
   });
 
   it("armour: infantry 4, scouts 5, archers 4, hero 6, siege engine 4", () => {
-    expect(ARMOR_BY_KIND).toEqual({ rifles: 4, pathfinder: 5, heavy: 4, marksman: 6, mortar: 4 });
+    expect(ARMOR_BY_KIND).toMatchObject({ rifles: 4, pathfinder: 5, heavy: 4, marksman: 6, mortar: 4 });
   });
 
   it("hills give cover 3, but only 1 against an attacker on a hill", () => {

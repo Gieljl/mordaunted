@@ -4,8 +4,9 @@
 // stored them. Every new unit, card type or GameState field must keep them
 // working: extend upgradeState, and keep these tests passing.
 import battles from "../fixtures/battles-before-siege-engines.json";
-import { CARD_TYPES, Side, UNIT_IDS } from "./data";
-import { GameState, aimOf, applyAction, newGame, reinforceable, strength, unitOf, upgradeState, viewFor } from "./engine";
+import beforeGiants from "../fixtures/battles-before-reinforcements.json";
+import { CARD_TYPES, GIANT_IDS, Side, UNIT_IDS, isGiant } from "./data";
+import { Action, GameState, aimOf, applyAction, newGame, reinforceable, strength, unitOf, upgradeState, viewFor } from "./engine";
 import { aiAction } from "./ai";
 import { LEVELS, computerAction } from "../ai/index";
 import { Match, upgradeMatch } from "../../../server/src/match";
@@ -53,7 +54,7 @@ describe("battles saved by an older version", () => {
         expect(aimOf(g, side)).toBe(-1);
       }
       // Everything that was there stays as it was.
-      expect(g.units.filter((u) => u.id !== "mortar")).toEqual(before.units);
+      expect(g.units.filter((u) => u.id !== "mortar" && !isGiant(u.id))).toEqual(before.units);
       expect(g.players.map((p) => p.hand)).toEqual(before.players.map((p) => p.hand));
       expect(g.flags).toEqual(before.flags);
     }
@@ -112,5 +113,36 @@ describe("battles saved by an older version", () => {
     upgradeMatch(m);
     for (const side of [0, 1] as Side[]) expect(unitOf(m.state, side, "mortar").hex).toBe(-1);
     expect(m.state.aims).toEqual([-1, -1]);
+  });
+});
+
+// Osgiliath and Bree in round 4, saved by the version before the Reinforcements (the giants).
+describe("battles saved before the Reinforcements", () => {
+  const maps = Object.keys(beforeGiants) as (keyof typeof beforeGiants)[];
+  const load = (map: keyof typeof beforeGiants) => JSON.parse(JSON.stringify(beforeGiants[map].game)) as GameState;
+
+  it("play on to the end without giants", () => {
+    for (const map of maps) {
+      expect(load(map).units.some((u) => isGiant(u.id))).toBe(false);
+      const g = upgradeState(load(map));
+      expect(g.reinforcements).toBeUndefined();
+      for (const side of [0, 1] as Side[])
+        for (const id of [...GIANT_IDS, "giantCommander"] as const) {
+          expect(strength(g, side, id)).toBe(0);
+          expect(reinforceable(g, side)).not.toContain(id);
+        }
+      const end = playOn(g, aiAction, 800);
+      expect(end.phase).toBe("over");
+      expect(end.units.filter((u) => isGiant(u.id)).every((u) => u.hex === -1)).toBe(true);
+    }
+  });
+
+  it("replay from their start to the same position", () => {
+    for (const map of maps) {
+      let s = upgradeState(JSON.parse(JSON.stringify(beforeGiants[map].start)) as GameState);
+      for (const a of beforeGiants[map].actions) s = applyAction(s, a as Action);
+      expect(s.players).toEqual(upgradeState(load(map)).players);
+      expect(s.flags).toEqual(load(map).flags);
+    }
   });
 });

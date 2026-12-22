@@ -8,8 +8,9 @@
 //   GET  /vapid                      { publicKey } for push subscriptions
 //   POST /feedback                   { kind, message, context } → { number, url }: a GitHub issue
 //                                    (503 when no token is set: the app then opens GitHub's own form)
-//   POST /games                      { scenarioId, clock, side, name, control } → { id, token, side, invite, view }
-//                                    (control: the control rule for the whole battle, "normandy" when left out)
+//   POST /games                      { scenarioId, clock, side, name, control, reinforcements } → { id, token, side, invite, view }
+//                                    (control: the control rule for the whole battle, "normandy" when left out;
+//                                    reinforcements: true to play with the giants)
 //   POST /games/status               { games: [{ id, token }] } → { games: [summary | { id, error }] }
 //                                    the state of all of a player's battles in one request
 //   GET  /games/:id/invite/:key      what the invite is for (and who sent it), before accepting it
@@ -386,7 +387,7 @@ export class GameRoom extends DurableObject<Env> {
       // New match.
       if (parts[0] === "create" && req.method === "POST") {
         if (await this.ctx.storage.get("match")) throw new MatchError("Please try again.", 409);
-        const o = await body<{ scenarioId: string; clock: Clock; side: Side | "random"; name?: string; control?: ControlRule }>(req);
+        const o = await body<{ scenarioId: string; clock: Clock; side: Side | "random"; name?: string; control?: ControlRule; reinforcements?: boolean }>(req);
         const hostSide: Side = o.side === 0 || o.side === 1 ? o.side : Math.random() < 0.5 ? 0 : 1;
         const token = randomId(24);
         const invite = randomId(12);
@@ -401,6 +402,7 @@ export class GameRoom extends DurableObject<Env> {
           seed: crypto.getRandomValues(new Uint32Array(1))[0] | 0,
           now,
           control: o.control,
+          reinforcements: o.reinforcements,
         });
         await this.save(m);
         this.track(m, { country: req.headers.get(COUNTRY_HEADER) });

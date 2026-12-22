@@ -1,7 +1,7 @@
 // A simple greedy opponent for offline play. It scores every legal
 // (card, action, target) and plays the best one.
 
-import { CARDS, CardType, Side, TERRAIN, UnitId, colOf, distance, kindOf, other, rowOf } from "./data";
+import { CARDS, CardType, Side, TERRAIN, UnitId, colOf, distance, isGiant, kindOf, other, rowOf } from "./data";
 import {
   Action,
   Card,
@@ -57,6 +57,8 @@ function reinforcePicks(state: GameState, side: Side, n: number, pool?: CardType
 function blastValue(state: GameState, side: Side, engine: Unit, units: Unit[]): number {
   let worth = 0;
   for (const target of units) {
+    // A Blast cannot hurt giants.
+    if (isGiant(target.id)) continue;
     const chance = attackOdds(state, engine, target, "blast").chance;
     const value = 26 + (strength(state, target.side, target.id) === 1 ? 22 : 0) + (kindOf(target.id) === "rifles" ? 6 : 0);
     worth += (target.side === side ? -1.2 : 1) * chance * value;
@@ -79,8 +81,8 @@ function scoreCard(state: GameState, side: Side, card: Card): Scored[] {
     if (!option.enabled) continue;
     const unit = actingUnit(state, side, card, option);
     // Guide is a 1-hex move: score it as such.
-    const base = { ...cardBase, back: option.back, mover: option.mover };
-    const act = option.act === "guide" ? "move" : option.act;
+    const base = { ...cardBase, back: option.back, mover: option.mover, ...(option.movers ? { movers: option.movers } : {}) };
+    const act = option.act === "guide" || option.act === "advance" ? "move" : option.act;
     const at = out.length;
     switch (act) {
       case "hold":
@@ -132,6 +134,7 @@ function scoreCard(state: GameState, side: Side, card: Card): Scored[] {
         break;
       case "shoot":
       case "suppress":
+      case "fell":
         for (const id of option.units!) {
           const target = unitOf(state, other(side), id);
           const odds = attackOdds(state, unit!, target, act);
@@ -167,7 +170,7 @@ function scoreCard(state: GameState, side: Side, card: Card): Scored[] {
             if (hex in sc.objectives && state.flags[hex] !== side) score += 10;
           } else {
             const kind = kindOf(unit!.id);
-            const ideal = kind === "marksman" ? 5 : kind === "heavy" || kind === "mortar" ? 4 : 2;
+            const ideal = kind === "marksman" ? 5 : kind === "heavy" || kind === "mortar" ? 4 : isGiant(unit!.id) ? 1 : 2;
             const foeHexes = foes.map((f) => f.hex);
             score =
               4 * (Math.abs(nearest(unit!.hex, foeHexes) - ideal) - Math.abs(nearest(hex, foeHexes) - ideal)) +
@@ -178,6 +181,8 @@ function scoreCard(state: GameState, side: Side, card: Card): Scored[] {
               score += 10 * (nearest(unit!.hex, unscouted) - nearest(hex, unscouted)) + (onPath(state, side, hex) ? 0 : 4);
             }
           }
+          // An Advance moves every giant of the group.
+          if (option.movers) score *= option.movers.length;
           // Break ties the same way for both sides (maps mirror top to bottom):
           // prefer moving forward, then the same column choice.
           const forward = side === 0 ? -rowOf(sc, hex) : rowOf(sc, hex);

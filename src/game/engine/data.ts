@@ -23,7 +23,7 @@ export const SQUADS: Squad[] = ["A", "B", "C"];
 /** Company colours: the disc behind the company letter on each token. */
 export const SQUAD_COLORS: Record<Squad, string> = { A: "#d9a93a", B: "#aab1b8", C: "#74a94f" };
 export const SQUAD_COLOR_NAMES: Record<Squad, string> = { A: "gold", B: "silver", C: "green" };
-export type UnitKind = "rifles" | "pathfinder" | "heavy" | "marksman" | "mortar";
+export type UnitKind = "rifles" | "pathfinder" | "heavy" | "marksman" | "mortar" | "giantLight" | "giantHeavy";
 
 export type UnitId =
   | "riflesA"
@@ -36,7 +36,10 @@ export type UnitId =
   | "heavyB"
   | "heavyC"
   | "marksman"
-  | "mortar";
+  | "mortar"
+  | "giantLight"
+  | "giantHeavy1"
+  | "giantHeavy2";
 export const UNIT_IDS: UnitId[] = [
   "riflesA",
   "riflesB",
@@ -49,15 +52,21 @@ export const UNIT_IDS: UnitId[] = [
   "heavyC",
   "marksman",
   "mortar",
+  "giantLight",
+  "giantHeavy1",
+  "giantHeavy2",
 ];
+/** The giants of the Reinforcements: a light one and two heavy ones on each side. */
+export const GIANT_IDS: UnitId[] = ["giantLight", "giantHeavy1", "giantHeavy2"];
 
-export type CardType = UnitId | "major" | "captain" | "adjutantA" | "adjutantB" | "adjutantC" | "static";
+export type CardType = UnitId | "major" | "captain" | "adjutantA" | "adjutantB" | "adjutantC" | "giantCommander" | "static";
 export const CARD_TYPES: CardType[] = [
   "major",
   "captain",
   "adjutantA",
   "adjutantB",
   "adjutantC",
+  "giantCommander",
   ...UNIT_IDS,
   "static",
 ];
@@ -77,7 +86,9 @@ export type ActionId =
   | "hold"
   | "fallback"
   | "aim"
-  | "blast";
+  | "blast"
+  | "advance"
+  | "fell";
 
 export interface ActionSpec {
   id: ActionId;
@@ -116,9 +127,11 @@ export const KIND_NAME: Record<UnitKind, string> = {
   heavy: "Archers",
   marksman: "Hero",
   mortar: "Siege engine",
+  giantLight: "Light giant",
+  giantHeavy: "Heavy giant",
 };
 
-const squadUnit = (kind: Exclude<UnitKind, "marksman" | "mortar">, squad: Squad): CardDef => {
+const squadUnit = (kind: Exclude<UnitKind, "marksman" | "mortar" | "giantLight" | "giantHeavy">, squad: Squad): CardDef => {
   const base = { name: `${KIND_NAME[kind]} ${squad}`, squad, kind, role: "unit" as const };
   switch (kind) {
     case "rifles":
@@ -175,6 +188,23 @@ const adjutant = (squad: Squad): CardDef => ({
   actions: [
     { id: "reinforce", name: "Reinforce", n: 2, text: `Add up to 2 company ${squad} cards from your reserve to your discard pile.` },
     { id: "push", name: "Push", n: 1, text: `Take 1 company ${squad} card you played this round back into your hand, to play it again.` },
+  ],
+});
+
+/** A giant: on Undaunted's Stuart (light) and Sherman (heavy). */
+const giant = (type: UnitId, kind: "giantLight" | "giantHeavy", short: string, initiative: number, steps: number, fell: number): CardDef => ({
+  type,
+  name: KIND_NAME[kind],
+  short,
+  initiative,
+  role: "unit",
+  kind,
+  blurb: "A giant. Not part of a company. Only another giant's Fell can hurt it, and nothing drives it into cover.",
+  actions: [
+    { id: "move", name: "Move", n: steps, text: `Move ${steps === 1 ? "1 hex" : `up to ${steps} hexes`} along your paths. Giants cannot enter a walled town.` },
+    { id: "shoot", name: "Attack", dice: 1, text: "Attack any enemy unit but a giant with 1 d10." },
+    { id: "suppress", name: "Suppress", dice: 3, text: "Roll 3 d10 at an enemy unit, but not at a giant. A hit removes no card but drives it into cover: its next card must Regroup." },
+    { id: "fell", name: "Fell", dice: fell, text: `Attack an enemy giant with ${fell} d10. Only giants can be felled.` },
   ],
 });
 
@@ -251,6 +281,21 @@ export const CARDS: Record<CardType, CardDef> = {
       },
     ],
   },
+  giantCommander: {
+    type: "giantCommander",
+    name: "Giant commander",
+    short: "GC",
+    initiative: 5,
+    role: "command",
+    blurb: "Command card of the giants. Only one in the deck. No token on the map.",
+    actions: [
+      { id: "reinforce", name: "Reinforce", n: 2, text: "Add up to 2 giant cards from your reserve to your discard pile." },
+      { id: "advance", name: "Advance", n: 1, text: "Move any number of your giants on one hex together to a hex next to it where you have a unit, on your paths or not." },
+    ],
+  },
+  giantLight: giant("giantLight", "giantLight", "GL", 4, 2, 1),
+  giantHeavy1: giant("giantHeavy1", "giantHeavy", "G1", 2, 1, 2),
+  giantHeavy2: giant("giantHeavy2", "giantHeavy", "G2", 2, 1, 2),
   static: {
     type: "static",
     name: "Dread",
@@ -266,14 +311,18 @@ export const kindOf = (id: UnitId): UnitKind => CARDS[id].kind!;
 /** Card types belonging to a squad (its three units). */
 export const squadTypes = (squad: Squad): UnitId[] => UNIT_IDS.filter((id) => CARDS[id].squad === squad);
 
+/** Giants: only Fell hurts them, they never take cover, and they stay out of walled towns. */
+export const isGiant = (id: CardType): boolean => CARDS[id].kind === "giantLight" || CARDS[id].kind === "giantHeavy";
+
 /**
  * Whose camp a unit returns to on a battlefield with a camp per company: its
- * company's, the hero's, or the siege engine's. The siege engine camps with
- * the hero unless the battlefield gives it a camp of its own.
+ * company's, the hero's, the siege engine's or the giants'. The siege engine
+ * camps with the hero, and the giants on the spawn hex, unless the battlefield
+ * gives them a camp of their own.
  */
-export type CampKey = Squad | "hero" | "siege";
-export const CAMP_KEYS: CampKey[] = ["A", "B", "C", "hero", "siege"];
-export const campKey = (id: UnitId): CampKey => CARDS[id].squad ?? (kindOf(id) === "mortar" ? "siege" : "hero");
+export type CampKey = Squad | "hero" | "siege" | "giants";
+export const CAMP_KEYS: CampKey[] = ["A", "B", "C", "hero", "siege", "giants"];
+export const campKey = (id: UnitId): CampKey => CARDS[id].squad ?? (isGiant(id) ? "giants" : kindOf(id) === "mortar" ? "siege" : "hero");
 /** Units that may move where their side has no path yet. */
 export const movesFreely = (id: UnitId) => kindOf(id) === "pathfinder" || kindOf(id) === "marksman";
 
@@ -281,11 +330,13 @@ export const movesFreely = (id: UnitId) => kindOf(id) === "pathfinder" || kindOf
 // Each faction names its own cards and actions. Only names and blurbs change:
 // every number, rule and action id is the shared base definition above.
 
-type Look = "major" | "captain" | "adjutant" | "static" | UnitKind;
+type Look = "major" | "captain" | "adjutant" | "giantCommander" | "static" | UnitKind;
 interface Flavour {
   name: string;
   blurb: (squad?: Squad) => string;
   acts: Partial<Record<ActionId, string>>;
+  /** Names of their own for card types that share a look (the two heavy giants). */
+  names?: Partial<Record<CardType, string>>;
 }
 
 const THEMES: Record<Side, Record<Look, Flavour>> = {
@@ -314,6 +365,22 @@ const THEMES: Record<Side, Record<Look, Flavour>> = {
       name: "Trebuchet",
       blurb: () => "A trebuchet of Gondor and its crew. Not part of a company. It does not attack a unit but a hex: first it takes aim, then it hurls stones at every unit there.",
       acts: { move: "Reposition", aim: "Take Aim", blast: "Hurl Stones" },
+    },
+    giantLight: {
+      name: "Young Ent",
+      blurb: () => "A hasty young Ent, quicker than its elders. Not part of a company. Only a troll's blow can hurt it, and nothing drives it into cover.",
+      acts: { move: "Stride", shoot: "Strike", suppress: "Hurl Rocks", fell: "Break" },
+    },
+    giantHeavy: {
+      name: "Old Ent",
+      names: { giantHeavy1: "Oak Ent", giantHeavy2: "Ash Ent" },
+      blurb: () => "An old Ent, slow to rouse and hard to stop. Not part of a company. Only a troll's blow can hurt it, and nothing drives it into cover.",
+      acts: { move: "Stride", shoot: "Strike", suppress: "Hurl Rocks", fell: "Break" },
+    },
+    giantCommander: {
+      name: "Ent Elder",
+      blurb: () => "The eldest of the Ents, who calls the others to war. Only one in the deck. No token on the map.",
+      acts: { reinforce: "Entmoot", advance: "Rouse" },
     },
     major: {
       name: "King",
@@ -363,6 +430,22 @@ const THEMES: Record<Side, Record<Look, Flavour>> = {
       blurb: () => "A catapult of Mordor and its orc crew. Not part of a company. It does not attack a unit but a hex: first it takes aim, then it hurls fire at every unit there.",
       acts: { move: "Reposition", aim: "Take Aim", blast: "Hurl Fire" },
     },
+    giantLight: {
+      name: "Hill Troll",
+      blurb: () => "A hill troll, quick for its size. Not part of a company. Only an Ent's blow can hurt it, and nothing drives it into cover.",
+      acts: { move: "Lumber", shoot: "Club", suppress: "Hurl Rocks", fell: "Splinter" },
+    },
+    giantHeavy: {
+      name: "Great Troll",
+      names: { giantHeavy1: "Cave Troll", giantHeavy2: "Stone Troll" },
+      blurb: () => "A great troll with a hide like rock. Not part of a company. Only an Ent's blow can hurt it, and nothing drives it into cover.",
+      acts: { move: "Lumber", shoot: "Club", suppress: "Hurl Rocks", fell: "Splinter" },
+    },
+    giantCommander: {
+      name: "Troll Master",
+      blurb: () => "The keeper of the trolls, with chain and goad. Only one in the deck. No token on the map.",
+      acts: { reinforce: "Unchain", advance: "Goad" },
+    },
     major: {
       name: "Dark Lord",
       blurb: () => "The Dark Lord himself. Only one in the deck. No token on the map.",
@@ -393,7 +476,7 @@ function themed(side: Side, def: CardDef): CardDef {
   const t = THEMES[side][lookOf(def)];
   return {
     ...def,
-    name: def.squad ? `${t.name} ${def.squad}` : t.name,
+    name: def.squad ? `${t.name} ${def.squad}` : (t.names?.[def.type] ?? t.name),
     blurb: t.blurb(def.squad),
     actions: def.actions.map((a) => ({ ...a, name: t.acts[a.id] ?? a.name })),
   };
@@ -471,7 +554,10 @@ export const HAND_SIZE = 4;
 /** Attacks roll ten-sided dice numbered 0 to 9. A 0 always hits. */
 export const DIE = 10;
 /** Base defence of each unit kind. */
-export const ARMOR_BY_KIND: Record<UnitKind, number> = { rifles: 4, pathfinder: 5, heavy: 4, marksman: 6, mortar: 4 };
+/** The Sherman's armoured defence, on which the heavy giants are based. */
+const HEAVY_GIANT_ARMOR = 5;
+/** Armour per kind of unit. A giant's counts only against Fell: nothing else can attack it. */
+export const ARMOR_BY_KIND: Record<UnitKind, number> = { rifles: 4, pathfinder: 5, heavy: 4, marksman: 6, mortar: 4, giantLight: 3, giantHeavy: HEAVY_GIANT_ARMOR };
 export const ARMOR = Object.fromEntries(UNIT_IDS.map((id) => [id, ARMOR_BY_KIND[kindOf(id)]])) as Record<UnitId, number>;
 
 // ---------------------------------------------------------------- terrain
@@ -503,6 +589,8 @@ export interface TerrainDef {
    */
   hill?: number;
   passable: boolean;
+  /** Giants cannot enter (see canEnter). */
+  noGiants?: boolean;
   note: string;
 }
 
@@ -519,10 +607,13 @@ export const TERRAIN: Record<Terrain, TerrainDef> = {
   farm: { name: "Farm", cover: 1, passable: true, note: "A farmstead and its ploughed land. Cover +1." },
   grain: { name: "Grain fields", cover: 1, passable: true, note: "Tall grain around a barn. Cover +1." },
   hedges: { name: "Hedged fields", cover: 2, passable: true, note: "Ploughed fields and meadows between thick hedgerows and ditches. Cover +2." },
-  town: { name: "Walled town", cover: 1, passable: true, note: "Inside the town's wooden palisade. Cover +1." },
+  town: { name: "Walled town", cover: 1, passable: true, noGiants: true, note: "Inside the town's wooden palisade. Cover +1. No giants." },
   summit: { name: "Hilltop ruins", cover: 3, hill: 1, passable: true, note: "The broken ring of an old watchtower. A hill: cover +3, but only +1 against an attacker on a hill." },
   fort: { name: "Hill fort", cover: 3, hill: 1, passable: true, note: "Broken towers inside the old walls of a hilltop. A hill: cover +3, but only +1 against an attacker on a hill." },
 };
+
+/** May this unit enter such ground at all? Giants cannot enter a walled town. */
+export const canEnter = (id: UnitId, t: Terrain | null | undefined) => !!t && TERRAIN[t].passable && !(TERRAIN[t].noGiants && isGiant(id));
 
 /** Hill tiles: their cover drops when the attacker stands on a hill too. */
 export const isHill = (t: Terrain | null | undefined) => !!t && TERRAIN[t].hill !== undefined;
@@ -704,6 +795,18 @@ export function setupOf(sc: Scenario, side: Side): SideSetup {
     reserve: sc.reserve,
   };
 }
+
+/** What the Reinforcements add to each side's cards: the giants' commander to the deck, 3 cards of each giant to the reserve. */
+export const REINFORCEMENTS: { deck: CardCounts; reserve: CardCounts } = {
+  deck: { giantCommander: 1 },
+  reserve: { giantLight: 3, giantHeavy1: 3, giantHeavy2: 3 },
+};
+/** A side's setup with the Reinforcements' cards added. */
+export const withReinforcements = (setup: SideSetup): SideSetup => ({
+  ...setup,
+  deck: { ...setup.deck, ...REINFORCEMENTS.deck },
+  reserve: { ...setup.reserve, ...REINFORCEMENTS.reserve },
+});
 
 /** Do both sides start with the same cards here? */
 export const sameForces = (sc: Scenario) => !sc.side1 || (sameCounts(sc.side1.deck, sc.deck) && sameCounts(sc.side1.reserve, sc.reserve));

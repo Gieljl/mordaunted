@@ -371,10 +371,10 @@ export function upgradeIn<T>(data: T): T {
 }
 
 export const api = {
-  create: (scenarioId: string, clock: Clock, side: Side | "random", name: string, control: ControlRule) =>
-    call<{ id: string; token: string; side: Side; invite: string; view: MatchView }>("/games", { body: { scenarioId, clock, side, name, control } }),
+  create: (scenarioId: string, clock: Clock, side: Side | "random", name: string, control: ControlRule, reinforcements: boolean) =>
+    call<{ id: string; token: string; side: Side; invite: string; view: MatchView }>("/games", { body: { scenarioId, clock, side, name, control, reinforcements } }),
   preview: (id: string, invite: string) =>
-    call<{ id: string; scenarioId: string; clock: Clock; side: Side; host: string | null; rejoin?: boolean; control?: ControlRule }>(
+    call<{ id: string; scenarioId: string; clock: Clock; side: Side; host: string | null; rejoin?: boolean; control?: ControlRule; reinforcements?: boolean }>(
       `/games/${encodeURIComponent(id)}/invite/${encodeURIComponent(invite)}`,
     ),
   join: (id: string, invite: string, name: string) =>

@@ -6,7 +6,7 @@
 // enemy can do, and the cards each side has: the hits its units can take and
 // the worth of the average card drawn, which Dread and spare cards dilute.
 
-import { CARD_TYPES, CardType, Scenario, Side, TERRAIN, UnitKind, distance, goalOf, kindOf, neighbors, other } from "../engine/data";
+import { CARDS, CARD_TYPES, CardType, Scenario, Side, TERRAIN, UnitKind, distance, goalOf, isGiant, kindOf, neighbors, other } from "../engine/data";
 import { GameState, Unit, activeUnits, aimOf, attackOdds, captureBlocked, onPath, scenarioOf } from "../engine/engine";
 
 export interface Weights {
@@ -85,14 +85,14 @@ export const WEIGHTS: Weights = {
   scout: 2,
   win: 6,
   inf: 10,
-  hp: { rifles: 2, pathfinder: 1, heavy: 1.5, marksman: 2, mortar: 1.5 },
+  hp: { rifles: 2, pathfinder: 1, heavy: 1.5, marksman: 2, mortar: 1.5, giantLight: 1.5, giantHeavy: 2 },
   hpFade: 0.7,
   last: 25,
   pin: 40,
   pinFade: 0.75,
   danger: 1,
   deck: 12,
-  card: { rifles: 3, pathfinder: 1.5, heavy: 2.5, marksman: 2.5, mortar: 2 },
+  card: { rifles: 3, pathfinder: 1.5, heavy: 2.5, marksman: 2.5, mortar: 2, giantLight: 2, giantHeavy: 2.5 },
   command: 2.5,
   dread: 1,
   init: 3,
@@ -323,7 +323,10 @@ export function evaluate(state: GameState, me: Side, w: Weights = WEIGHTS, parts
       let best = 0;
       for (const t of I.units) {
         if (aim !== null && t.hex !== aim) continue;
-        const chance = attackOdds(state, a, t, aim !== null ? "blast" : "shoot").chance;
+        // Only another giant can hurt a giant.
+        const giant = isGiant(t.id);
+        if (giant && !isGiant(a.id)) continue;
+        const chance = attackOdds(state, a, t, aim !== null ? "blast" : giant ? "fell" : "shoot").chance;
         const k = kindOf(t.id);
         // A hit takes a card: one hit less to take, and a card less in the deck.
         let value = hpOf(w, k, I.own[t.id]) - hpOf(w, k, Math.max(0, I.own[t.id] - 1)) + (w.deck * w.card[k]) / Math.max(1, I.total);
@@ -348,5 +351,4 @@ export function evaluate(state: GameState, me: Side, w: Weights = WEIGHTS, parts
   return score[me] - score[other(me)];
 }
 
-const kindOfType = (t: CardType): UnitKind | null =>
-  t === "major" || t === "captain" || t === "adjutantA" || t === "adjutantB" || t === "adjutantC" || t === "static" ? null : kindOf(t);
+const kindOfType = (t: CardType): UnitKind | null => CARDS[t].kind ?? null;

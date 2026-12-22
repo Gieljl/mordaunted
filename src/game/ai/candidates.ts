@@ -2,7 +2,7 @@
 // its worth (the prior). The prior only decides which orders are looked at
 // closely; the plan itself is judged by evaluate().
 
-import { CARDS, CardType, Side, TERRAIN, UnitId, distance, kindOf, other } from "../engine/data";
+import { CARDS, CardType, Side, TERRAIN, UnitId, distance, isGiant, kindOf, other } from "../engine/data";
 import {
   Action,
   Card,
@@ -55,7 +55,7 @@ function reinforcePicks(state: GameState, side: Side, n: number, style: PickStyl
       const off = isOff(t) && !extra[t] ? 4 : 0;
       const k = kind(t);
       if (style === "infantry") return have(t) - off - (k === "rifles" ? 10 : 0);
-      if (style === "fire") return have(t) - off - (k === "heavy" || k === "marksman" || k === "mortar" ? 10 : 0);
+      if (style === "fire") return have(t) - off - (k === "heavy" || k === "marksman" || k === "mortar" || k === "giantLight" || k === "giantHeavy" ? 10 : 0);
       return have(t) - off - (k === "rifles" ? 1.5 : k === "heavy" ? 0.5 : 0);
     };
     choices.sort((a, b) => weight(a) - weight(b));
@@ -67,7 +67,7 @@ function reinforcePicks(state: GameState, side: Side, n: number, style: PickStyl
 }
 
 const keyOf = (a: PlayAction, type: CardType) =>
-  `${type}|${a.act}|${a.hex ?? ""}|${a.target ?? ""}|${a.back ?? ""}|${a.mover ?? ""}|${a.picks?.join(",") ?? ""}|${a.via ?? ""}`;
+  `${type}|${a.act}|${a.hex ?? ""}|${a.target ?? ""}|${a.back ?? ""}|${a.movers?.join(",") ?? a.mover ?? ""}|${a.picks?.join(",") ?? ""}|${a.via ?? ""}`;
 
 /**
  * The ways the scouts' Dash can go to `hex`: on a move of 2 each hex on the
@@ -94,6 +94,8 @@ function scoutWays(state: GameState, unit: Unit, hex: number): Array<number | un
 export function blastWorth(state: GameState, side: Side, engine: Unit, units: Unit[]): number {
   let worth = 0;
   for (const target of units) {
+    // A Blast cannot hurt giants.
+    if (isGiant(target.id)) continue;
     const chance = attackOdds(state, engine, target, "blast").chance;
     const left = strength(state, target.side, target.id);
     const value = 26 + (left <= 1 ? 22 : 0) + (kindOf(target.id) === "rifles" ? 8 : 0);
@@ -129,7 +131,7 @@ export function cardCandidates(state: GameState, side: Side, card: Card): Cand[]
   for (const option of cardOptions(state, side, card)) {
     if (!option.enabled) continue;
     const unit = actingUnit(state, side, card, option);
-    const base = { t: "play" as const, side, cardId: card.id, act: option.act, back: option.back, mover: option.mover };
+    const base = { t: "play" as const, side, cardId: card.id, act: option.act, back: option.back, mover: option.mover, ...(option.movers ? { movers: option.movers } : {}) };
     switch (option.act) {
       case "hold":
         add({ ...base }, card.type === "static" ? 0 : -6);
@@ -187,6 +189,7 @@ export function cardCandidates(state: GameState, side: Side, card: Card): Cand[]
       }
       case "shoot":
       case "suppress":
+      case "fell":
         for (const id of option.units!) {
           const target = unitOf(state, other(side), id);
           const odds = attackOdds(state, unit!, target, option.act);
@@ -205,6 +208,7 @@ export function cardCandidates(state: GameState, side: Side, card: Card): Cand[]
         break;
       case "move":
       case "guide":
+      case "advance":
         for (const hex of option.targets!) {
           const cover = TERRAIN[sc.terrain[hex]!].cover - TERRAIN[sc.terrain[unit!.hex]!].cover;
           const scouting = kindOf(unit!.id) === "pathfinder" && option.act === "move";
@@ -219,7 +223,7 @@ export function cardCandidates(state: GameState, side: Side, card: Card): Cand[]
             if (hex in sc.objectives && state.flags[hex] !== side) score += 10;
           } else {
             const kind = kindOf(unit!.id);
-            const ideal = kind === "marksman" || kind === "mortar" ? 4 : kind === "heavy" ? 3 : 2;
+            const ideal = kind === "marksman" || kind === "mortar" ? 4 : kind === "heavy" ? 3 : isGiant(unit!.id) ? 1 : 2;
             const foeHexes = foes.map((f) => f.hex);
             score =
               4 * (Math.abs(nearest(unit!.hex, foeHexes) - ideal) - Math.abs(nearest(hex, foeHexes) - ideal)) + 2 * cover;
@@ -228,6 +232,8 @@ export function cardCandidates(state: GameState, side: Side, card: Card): Cand[]
               score += 10 * (nearest(unit!.hex, unscouted) - nearest(hex, unscouted)) + (onPath(state, side, hex) ? 0 : 4);
             }
           }
+          // An Advance moves every giant of the group.
+          if (option.movers) score *= option.movers.length;
           // A Dash of 2 goes one way or the other round: each way that opens other paths is an order of its own.
           for (const via of scouting ? scoutWays(state, unit!, hex) : [undefined]) {
             const cost = scouting ? 3 * scoutCost(state, side, newPaths(state, unit!, hex, via).length) : 0;

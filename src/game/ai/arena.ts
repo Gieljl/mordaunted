@@ -103,7 +103,7 @@ export function cardsOwned(s: GameState, side: Side, type?: string): number {
 }
 
 export function playGame(map: string, seed: number, players: [Player, Player], maxRounds = Number(process.env.ARENA_MAX_ROUNDS ?? 60)): GameResult {
-  let s = newGame(map, seed, { control: process.env.ARENA_CONTROL as ControlRule | undefined });
+  let s = newGame(map, seed, { control: process.env.ARENA_CONTROL as ControlRule | undefined, reinforcements: !!process.env.ARENA_REINFORCEMENTS });
   const rng = makeRng(seed ^ 0x5bd1e995);
   const res: GameResult = {
     winner: 0,
@@ -128,7 +128,7 @@ export function playGame(map: string, seed: number, players: [Player, Player], m
     res.ms[side] += performance.now() - t0;
     res.choices[side] += 1;
     if (action.t === "play") {
-      const kind = action.act === "shoot" || action.act === "suppress" ? `${action.act}:${kindOf(unitType(s, side, action))}` : action.act;
+      const kind = action.act === "shoot" || action.act === "suppress" || action.act === "fell" ? `${action.act}:${kindOf(unitType(s, side, action))}` : action.act;
       res.orders[side][kind] = (res.orders[side][kind] ?? 0) + 1;
     }
     if (players[side].person) res.seconds += seconds ?? 0;
