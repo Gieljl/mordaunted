@@ -7,7 +7,7 @@ import { ATTACK_END, AttackEvent, DICE_ROLL, attackFrame, fightBetween, holdFor 
 import { SCENARIOS, Side, UNIT_IDS, UnitId, distance } from "./engine/data";
 import { GameState, applyAction, newGame } from "./engine/engine";
 import { setMapLook } from "./mapLook";
-import { MapView } from "./MapView";
+import { CARD_ROOM, MapView, hexCenter, mapSize } from "./MapView";
 
 beforeAll(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -94,6 +94,54 @@ describe("an attack on the map", () => {
         setMapLook({ table: false });
       }
     });
+
+  it("brings attacker and target out from under the message with the dice", async () => {
+    // A window of 390 by 500 pixels with a message over its upper 200, on a device without movement.
+    const sizes = { clientWidth: 390, clientHeight: 500, offsetTop: 8, offsetHeight: 192 };
+    const kept = Object.keys(sizes).map((key) => {
+      const owner = key.startsWith("client") ? Element.prototype : HTMLElement.prototype;
+      const old = Object.getOwnPropertyDescriptor(owner, key)!;
+      Object.defineProperty(owner, key, { configurable: true, get: () => sizes[key as keyof typeof sizes] });
+      return () => Object.defineProperty(owner, key, old);
+    });
+    const rect = vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ left: 0, top: 0, right: 390, bottom: 500, width: 390, height: 500, x: 0, y: 0 } as DOMRect);
+    // jsdom's own frames can stall after the fake clock of the tests above.
+    vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => window.setTimeout(() => f(performance.now()), 5));
+    vi.stubGlobal("cancelAnimationFrame", (id: number) => window.clearTimeout(id));
+    const media = window.matchMedia;
+    window.matchMedia = ((query: string) => ({ matches: query.includes("reduced-motion"), addEventListener() {}, removeEventListener() {} })) as unknown as typeof media;
+    const root = document.createElement("div");
+    root.className = "md-main";
+    const map = root.appendChild(document.createElement("div"));
+    root.appendChild(document.createElement("div")).className = "md-banner";
+    document.body.appendChild(root);
+    const app = createRoot(map);
+    const show = (state: GameState) =>
+      act(async () => app.render(<MapView state={state} scenario={sc} targets={[]} targetKind={null} chosenHex={null} focusHex={null} inspectHex={null} onHexTap={() => {}} />));
+    /** How far down the window a point of the map lies. */
+    const down = (y: number) => {
+      const { W, H } = mapSize(sc);
+      const fit = Math.min(390 / W, 500 / H);
+      const shift = [...map.querySelectorAll("svg")].map((s) => /translate\([-\d.]+px, ([-\d.]+)px\)/.exec(s.style.transform)).find(Boolean);
+      return Number(shift?.[1] ?? 0) + (500 - H * fit) / 2 + y * fit;
+    };
+    try {
+      const [before, after] = attack(true);
+      await show(before);
+      const [a, t] = [hexCenter(sc, from), hexCenter(sc, to)];
+      expect(down(t.y - CARD_ROOM)).toBeLessThan(200);
+      await show(after);
+      await vi.waitFor(() => expect(down(t.y - CARD_ROOM)).toBeGreaterThanOrEqual(200));
+      expect(down(Math.max(a.y, t.y) + 40)).toBeLessThanOrEqual(500);
+    } finally {
+      await act(async () => app.unmount());
+      root.remove();
+      kept.forEach((back) => back());
+      rect.mockRestore();
+      window.matchMedia = media;
+      vi.unstubAllGlobals();
+    }
+  });
 
   it("can be drawn for every unit, side, action and outcome, also between units on one spot", async () => {
     const [before] = attack(true);

@@ -14,18 +14,20 @@ export const reduceMotion = () => typeof window !== "undefined" && !!window.matc
 /**
  * The position the map shows, and the attack being played out on it. After an
  * attack the map keeps showing the position before it until the dice lie
- * still: otherwise the map gives their outcome away.
+ * still: otherwise the map gives their outcome away. `last` is the latest attack
+ * also where nothing is played out, because the device asks for no movement.
  */
-export function usePlayback(state: GameState): { shown: GameState; fight: Fight | null } {
+export function usePlayback(state: GameState): { shown: GameState; fight: Fight | null; last: Fight | null } {
   // Worked out while rendering, so the outcome never shows for even one frame.
-  const seen = React.useRef<{ state: GameState; fight: Fight | null }>({ state, fight: null });
+  const seen = React.useRef<{ state: GameState; fight: Fight | null; last: Fight | null }>({ state, fight: null, last: null });
   if (seen.current.state !== state) {
     const was = seen.current;
     // The same position once more (an online battle asks for it regularly) lets the attack play on.
     const same = was.state.eventCount === state.eventCount && was.state.scenarioId === state.scenarioId;
-    seen.current = { state, fight: same ? was.fight : reduceMotion() ? null : fightBetween(was.state, state, performance.now()) };
+    const last = same ? was.last : fightBetween(was.state, state, performance.now());
+    seen.current = { state, fight: same ? was.fight : reduceMotion() ? null : last, last };
   }
-  const { fight } = seen.current;
+  const { fight, last } = seen.current;
   const [step, setStep] = React.useState({ id: 0, landed: false, over: false });
   const at = fight && step.id === fight.id ? step : { landed: false, over: false };
   React.useEffect(() => {
@@ -38,7 +40,7 @@ export function usePlayback(state: GameState): { shown: GameState; fight: Fight 
       window.clearTimeout(end);
     };
   }, [fight]);
-  return { shown: fight && !at.landed ? fight.before : state, fight: at.over ? null : fight };
+  return { shown: fight && !at.landed ? fight.before : state, fight: at.over ? null : fight, last };
 }
 
 /** Seconds since the scene's attack began, again on every frame while it lasts. */

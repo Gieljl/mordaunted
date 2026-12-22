@@ -123,6 +123,8 @@ export interface Frame {
 
 export const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const ease = (v: number) => 1 - (1 - v) ** 3;
+/** Starts and stops gently, from 0 to 1. */
+export const gentle = (p: number) => (p < 0.5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2);
 /** A fixed scatter: the same number for the same i, between 0 and 1. */
 export const noise = (i: number) => {
   const v = Math.sin(i * 127.1 + 11.7) * 43758.5;

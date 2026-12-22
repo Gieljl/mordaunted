@@ -478,6 +478,8 @@ body {
   -webkit-touch-callout: none;
 }
 .md-map svg {
+  /* The card a unit loses may fly over the edge of the drawing; .md-map cuts it off at the edge of the box. */
+  overflow: visible;
   position: absolute;
   left: 0;
   top: 0;
