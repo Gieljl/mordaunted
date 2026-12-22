@@ -2,7 +2,7 @@ import * as React from "react";
 import { ARMOR, CARDS, CampKey, HEX_EDGES, HexEdge, SIDES, SQUAD_COLORS, Scenario, Side, TERRAIN, Terrain, UnitId, actName, UNIT_IDS, campKey, campSites, cardDef, colOf, neighbors, ownCamps, rowOf, setupOf, withReinforcements } from "./engine/data";
 import { GameState, Unit, aimOf, strength } from "./engine/engine";
 import { AttackFx, UnitMotion, reduceMotion, usePlayback } from "./AttackFx";
-import { Fight, Scene, targetSide } from "./attackAnim";
+import { ATTACK_END, Fight, Scene, gentle, targetSide } from "./attackAnim";
 import { AimMark, CampMark, GlyphShape, PathMark, VELLUM } from "./Glyph";
 import { COVER_Y, HILL_SHIELDS, HexLayout, PENNANT_Y, WALL_RADIUS, layoutHex } from "./hexLayout";
 import { setMapLook, useMapLook } from "./mapLook";
@@ -1027,6 +1027,8 @@ export interface MapProps {
 export interface MapScene extends MapProps {
   /** The attack being played out; null when there is none, or the player has the animations off. */
   scene: Scene | null;
+  /** The latest attack, also with the animations off: its hexes come into view. */
+  clash: Clash | null;
   /** The last move or attack may be drawn as a line: not while an attack plays out. */
   trail: boolean;
   /** Where each side's target marker lies (-1: not on the map). */
@@ -1036,6 +1038,18 @@ export interface MapScene extends MapProps {
   /** The button that switches between the flat map and the 3D table. */
   toggle: React.ReactNode;
 }
+
+/** An attack that plays out: its number, when it began (performance.now), and the hexes of the attacker and the target. */
+export interface Clash {
+  id: number;
+  start: number;
+  from: number;
+  to: number;
+}
+/** The map slides this long (ms) to bring an attack into view: calmly, and before the dice lie still. */
+export const CLASH_MS = 650;
+/** The lost card flies this far above the middle of its hex (map units): it must stay in sight too. */
+export const CARD_ROOM = 66;
 
 /** The size of the drawing of a battlefield. */
 export const mapSize = (sc: Scenario) => ({ W: HEX_W * (sc.cols + 0.5) + PAD * 2, H: 1.5 * S * (sc.rows - 1) + 2 * S + PAD * 2 });
@@ -1066,6 +1080,13 @@ export function openHeight(el: HTMLElement): number {
     if (top > 0 && top < bottom) bottom = top;
   }
   return bottom;
+}
+
+/** How far down the message of what just happened reaches over the map's box (CSS px from its top); 0 without one. */
+export function coveredTop(el: HTMLElement): number {
+  const banner = el.closest(".md-main")?.querySelector<HTMLElement>(".md-banner");
+  // Its place in the layout, without the drop it comes in with.
+  return banner ? banner.offsetTop + banner.offsetHeight : 0;
 }
 
 interface View {
@@ -1405,7 +1426,7 @@ type TableMap = typeof import("./TableMap").TableMap;
 export const MapView = React.memo(function MapView(props: MapProps) {
   const { scenario: sc } = props;
   const look = useMapLook();
-  const { shown, fight } = usePlayback(props.state);
+  const { shown, fight, last } = usePlayback(props.state);
   const waiting = shown !== props.state;
   const [aim0, aim1] = [aimOf(shown, 0), aimOf(shown, 1)];
   const giants = !!shown.reinforcements;
@@ -1413,6 +1434,8 @@ export const MapView = React.memo(function MapView(props: MapProps) {
   const aims = React.useMemo((): [number, number] => [aim0, aim1], [aim0, aim1]);
   const { byHex, layouts } = React.useMemo(() => layoutMap(sc, giants, shown.units, shown.paths, aims), [sc, giants, shown.units, shown.paths, aims]);
   const scene = React.useMemo(() => (fight && look.attacks ? sceneOf(sc, fight) : null), [sc, fight, look.attacks]);
+
+  const clash = React.useMemo((): Clash | null => last && { id: last.id, start: last.start, from: last.events[0].from, to: last.events[0].to }, [last]);
 
   const [Table, setTable] = React.useState<TableMap | null>(null);
   const [failed, setFailed] = React.useState(false);
@@ -1445,7 +1468,7 @@ export const MapView = React.memo(function MapView(props: MapProps) {
       {look.table && !failed ? "2D" : "3D"}
     </button>
   );
-  const map: MapScene = { ...props, state: shown, targets: props.targets.length && !waiting ? props.targets : NO_TARGETS, scene, trail: !waiting && !scene, aims, byHex, layouts, toggle };
+  const map: MapScene = { ...props, state: shown, targets: props.targets.length && !waiting ? props.targets : NO_TARGETS, scene, clash, trail: !waiting && !scene, aims, byHex, layouts, toggle };
   if (wanted && Table) return <Table {...map} onFail={fail} />;
   return (
     <>
@@ -1835,6 +1858,69 @@ function FlatMap(props: MapScene) {
       cancelAnimationFrame(frame2);
     };
   };
+
+  // An attack: attacker and target slide out from under the message with the dice (and any panel), with room for
+  // the card that flies off. Zoomed in too far for both, the map zooms out as far as it must.
+  const { clash } = props;
+  React.useEffect(() => {
+    // A map opened later leaves an old attack alone.
+    if (!clash || performance.now() - clash.start > ATTACK_END * 1000) return;
+    let second = 0;
+    // Two frames on, so that the message and the panels are measured as they are now.
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => {
+        const el = boxRef.current;
+        if (!el || pointers.current.size) return;
+        measureFree();
+        const { w, h } = box.current;
+        const v = view.current;
+        const fit = Math.min(w / W, h / H);
+        const [a, b] = [hexCenter(sc, clash.from), hexCenter(sc, clash.to)];
+        // What must be in sight, in pixels of the layer at zoom 1.
+        const [ox, oy] = [(w - W * fit) / 2, (h - H * fit) / 2];
+        const left = ox + (Math.min(a.x, b.x) - S) * fit;
+        const right = ox + (Math.max(a.x, b.x) + S) * fit;
+        const top = oy + Math.min(a.y - S, b.y - CARD_ROOM) * fit;
+        const bottom = oy + (Math.max(a.y, b.y) + S) * fit;
+        const EDGE = 8;
+        const low = Math.min(h, free.current) - EDGE;
+        const high = Math.min(coveredTop(el) + EDGE, low - 60);
+        const k = Math.max(1, Math.min(v.k, (w - 2 * EDGE) / (right - left), (low - high) / (bottom - top)));
+        // Where the map lies along one axis: at the new zoom round the middle of the attack, then no further than needed.
+        const along = (pos: number, lo: number, hi: number, from: number, to: number) => {
+          const at = pos + ((v.k - k) * (lo + hi)) / 2;
+          const [p, q] = [at + k * lo, at + k * hi];
+          return at + (q - p > to - from ? (from + to) / 2 - (p + q) / 2 : p < from ? from - p : q > to ? to - q : 0);
+        };
+        const goal = clamp({ k, x: along(v.x, left, right, EDGE, w - EDGE), y: along(v.y, top, bottom, high, low) });
+        stopGlide();
+        if (Math.abs(goal.x - v.x) < 1 && Math.abs(goal.y - v.y) < 1 && goal.k === v.k) return;
+        if (reduceMotion()) {
+          setView(() => goal);
+          return;
+        }
+        const from = { ...v };
+        const start = performance.now();
+        const step = (now: number) => {
+          const p = Math.min(1, Math.max(0, now - start) / CLASH_MS);
+          const e = gentle(p);
+          view.current = { k: from.k + (goal.k - from.k) * e, x: from.x + (goal.x - from.x) * e, y: from.y + (goal.y - from.y) * e };
+          cancelAnimationFrame(frame.current);
+          place();
+          glide.current = p < 1 ? requestAnimationFrame(step) : 0;
+          // At rest: draw the map sharp at its new zoom.
+          if (p === 1) setView((at) => at);
+        };
+        glide.current = requestAnimationFrame(step);
+      });
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
+    // Only a new attack moves the map.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clash?.id]);
 
   // A card picked: the hex of its unit (the white ring) comes into the open part of the map, if it is out of sight or under a panel.
   React.useEffect(() => {

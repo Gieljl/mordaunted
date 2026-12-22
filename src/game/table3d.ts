@@ -44,7 +44,7 @@ import {
   BoxGeometry,
   BufferGeometry,
 } from "three";
-import { ATTACK_END, Frame, Pt, Scene, Weapon, attackFrame, boltPath, cardFlight, dropColour, ease, fiery, noise, targetSide, unitKey } from "./attackAnim";
+import { ATTACK_END, Frame, Pt, Scene, Weapon, attackFrame, boltPath, cardFlight, dropColour, ease, fiery, gentle, noise, targetSide, unitKey } from "./attackAnim";
 
 /** A picture to print: SVG content, and the square (from -half to half) it fills. */
 export interface Print {
@@ -102,7 +102,7 @@ export class Table {
   private marks: Mesh<PlaneGeometry, MeshBasicMaterial> | null = null;
   private fight: { scene: Scene; cards: (Print | null)[] } | null = null;
   private frame = 0;
-  private glide: { from: { x: number; z: number }; to: { x: number; z: number }; since: number } | null = null;
+  private glide: { from: typeof START; to: typeof START; since: number; ms: number } | null = null;
   private gone = false;
 
   /** `onView` hears whether the camera is where it started. */
@@ -422,9 +422,9 @@ export class Table {
     this.frame = 0;
     const now = performance.now();
     if (this.glide) {
-      const { from, to, since } = this.glide;
-      const q = ease(within((now - since) / 320, [0, 1]));
-      Object.assign(this.view, { x: from.x + (to.x - from.x) * q, z: from.z + (to.z - from.z) * q });
+      const { from, to, since, ms } = this.glide;
+      const q = gentle(within((now - since) / ms, [0, 1]));
+      Object.assign(this.view, { x: from.x + (to.x - from.x) * q, z: from.z + (to.z - from.z) * q, zoom: from.zoom + (to.zoom - from.zoom) * q });
       if (q >= 1) this.glide = null;
     }
     this.aim();
@@ -498,6 +498,7 @@ export class Table {
     this.changed();
   }
   zoom(factor: number) {
+    this.glide = null;
     this.view.zoom = within(this.view.zoom * factor, ZOOM);
     this.changed();
   }
@@ -526,25 +527,49 @@ export class Table {
     return ground;
   }
 
-  /** Slide the board so that these points of the map lie in the open part of the window: above `open` pixels from its top. */
-  reveal(points: Pt[], open: number) {
-    this.aim();
-    const PAD = 34;
-    const seen = points.map((p) => {
-      const v = new Vector3(p.x - this.W / 2, 0, p.y - this.H / 2).project(this.camera);
-      return { x: ((v.x + 1) / 2) * this.size.w, y: ((1 - v.y) / 2) * this.size.h };
-    });
-    const shift = (all: number[], to: number) => {
-      const [lo, hi] = [Math.min(...all) - PAD, Math.max(...all) + PAD];
-      return hi - lo > to ? to / 2 - (lo + hi) / 2 : lo < 0 ? -lo : hi > to ? to - hi : 0;
+  /**
+   * Slide the board so that these points (h: height above the map) lie in the open part of the window: between
+   * `top` and `open` pixels from its top. With `zoom` it also moves back, where they do not fit at this zoom.
+   */
+  reveal(points: (Pt & { h?: number })[], open: number, { top = 0, ms = 320, zoom = false } = {}) {
+    const EDGE = 8;
+    const low = Math.min(open, this.size.h) - EDGE;
+    const high = Math.min(top + EDGE, low - 60);
+    const from = { ...this.view };
+    /** Where the points come on screen, as a box. */
+    const box = () => {
+      this.aim();
+      const seen = points.map((p) => {
+        const v = new Vector3(p.x - this.W / 2, p.h ?? 0, p.y - this.H / 2).project(this.camera);
+        return { x: ((v.x + 1) / 2) * this.size.w, y: ((1 - v.y) / 2) * this.size.h };
+      });
+      const [xs, ys] = [seen.map((p) => p.x), seen.map((p) => p.y)];
+      return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
     };
-    const [dx, dy] = [shift(seen.map((p) => p.x), this.size.w), shift(seen.map((p) => p.y), Math.max(80, Math.min(open, this.size.h)))];
-    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
-    const mid = { x: seen.reduce((s, p) => s + p.x, 0) / seen.length, y: seen.reduce((s, p) => s + p.y, 0) / seen.length };
-    const [a, b] = [this.ground(mid), this.ground({ x: mid.x + dx, y: mid.y + dy })];
-    if (!a || !b) return;
-    const { x, z } = this.view;
-    this.glide = { from: { x, z }, to: { x: within(x + a.x - b.x, [-this.W / 2, this.W / 2]), z: within(z + a.y - b.y, [-this.H / 2, this.H / 2]) }, since: performance.now() };
+    const shift = (lo: number, hi: number, a: number, b: number) => (hi - lo > b - a ? (a + b) / 2 - (lo + hi) / 2 : lo < a ? a - lo : hi > b ? b - hi : 0);
+    // In perspective a step changes the sizes a little: a few rounds come close enough.
+    for (let round = 0; round < 4; round++) {
+      let b = box();
+      const room = Math.min((this.size.w - 2 * EDGE) / (b.right - b.left), (low - high) / (b.bottom - b.top));
+      if (zoom && room < 1) {
+        this.view.zoom = within(this.view.zoom * room * 0.98, ZOOM);
+        b = box();
+      }
+      const [dx, dy] = [shift(b.left, b.right, EDGE, this.size.w - EDGE), shift(b.top, b.bottom, high, low)];
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) break;
+      const mid = { x: (b.left + b.right) / 2, y: (b.top + b.bottom) / 2 };
+      const [p, q] = [this.ground(mid), this.ground({ x: mid.x + dx, y: mid.y + dy })];
+      if (!p || !q) break;
+      this.view.x = within(this.view.x + p.x - q.x, [-this.W / 2, this.W / 2]);
+      this.view.z = within(this.view.z + p.y - q.y, [-this.H / 2, this.H / 2]);
+    }
+    const to = { ...this.view };
+    Object.assign(this.view, from);
+    this.glide = null;
+    if (Math.hypot(to.x - from.x, to.z - from.z) < 0.5 && to.zoom === from.zoom) return;
+    // Without movement on the device, it is there at once.
+    if (ms) this.glide = { from, to, since: performance.now(), ms };
+    else Object.assign(this.view, to);
     this.onView(false);
     this.redraw();
   }
