@@ -71,6 +71,8 @@ import { Seen, reportBattle, reportDue } from "./battleStats";
 import { CopyRecord, battleRecord } from "./BattleRecord";
 import { ActChip, ActIcon, CardIcon, DieIcon, FactionMark, Glyph, MordauntedLogo, PennantIcon, AnalyseIcon, ChatIcon, ClockIcon, HourglassIcon, LogIcon } from "./Glyph";
 import { DefenceSum, DieFaces } from "./Dice";
+import { reduceMotion } from "./AttackFx";
+import { ATTACK_END, DICE_ROLL } from "./attackAnim";
 import { MapView } from "./MapView";
 import { TUTORIAL, TUTORIAL_VERSION, cardTypeOf, newTutorialGame } from "./tutorial";
 import { Coach } from "./Coach";
@@ -590,6 +592,26 @@ function UnitState({ unit, ownCard }: { unit: Unit; ownCard?: boolean }) {
   return null;
 }
 
+/** Whether an attack that came on screen just now still plays out on the map. */
+function useSettling(game: GameState | null): boolean {
+  const attack = game?.events.find((e) => e.kind === "attack")?.n ?? 0;
+  const seen = React.useRef({ game, attack });
+  const [settled, setSettled] = React.useState(attack);
+  if (seen.current.attack !== attack) {
+    // Not in a battle that was only just opened: its last attack is not played out.
+    const fresh = !!game && seen.current.game?.scenarioId === game.scenarioId && game.events[0]?.n === seen.current.game.eventCount + 1 && !reduceMotion();
+    seen.current = { game, attack: fresh ? attack : settled };
+  }
+  seen.current.game = game;
+  const waits = seen.current.attack;
+  React.useEffect(() => {
+    if (waits === settled) return;
+    const t = window.setTimeout(() => setSettled(waits), ATTACK_END * 1000);
+    return () => window.clearTimeout(t);
+  }, [waits, settled]);
+  return waits !== settled;
+}
+
 function AttackRow({ ev, sc }: { ev: Extract<GameEvent, { kind: "attack" }>; sc: Scenario }) {
   const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const [rolling, setRolling] = React.useState(!reduce && !ROLLED.has(ev));
@@ -598,7 +620,7 @@ function AttackRow({ ev, sc }: { ev: Extract<GameEvent, { kind: "attack" }>; sc:
     if (!rolling) return;
     ROLLED.add(ev);
     const spin = window.setInterval(() => setFaces(ev.rolls.map(() => Math.floor(Math.random() * DIE))), 80);
-    const stop = window.setTimeout(() => setRolling(false), 900);
+    const stop = window.setTimeout(() => setRolling(false), DICE_ROLL * 1000);
     return () => {
       window.clearInterval(spin);
       window.clearTimeout(stop);
@@ -1192,6 +1214,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const viewHeld = view === "beginner" && short && !net && !!saved?.tutorial;
   const easy = view === "beginner" && !viewHeld;
   const [link, setLink] = React.useState<LinkStatus>("connecting");
+  /** Online: the opponent has this battle on screen (null: not known). */
+  const [foeOnline, setFoeOnline] = React.useState<boolean | null>(null);
   const [onlineList, setOnlineList] = React.useState<OnlineEntry[]>(() => sortGames(listGames()));
   const [name, setNameState] = React.useState(playerName);
   const setName = (n: string) => {
@@ -1350,7 +1374,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const netKey = net ? `${net.entry.id}:${net.entry.token}` : null;
   React.useEffect(() => {
     if (!net) return;
-    return connect(net.entry, takeView, setLink);
+    return connect(net.entry, takeView, setLink, setFoeOnline);
     // Reconnect only when another battle is opened.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [netKey, takeView]);
@@ -1754,6 +1778,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       return () => window.clearTimeout(timer);
     }
   }, [saved, inSetup, net, cues.dealDelay]);
+
+  // The attack that ends a battle plays out before the outcome covers the map.
+  const settling = useSettling(game);
 
   // The control rule of the battle on screen. Offline it can change at any time; online the host chose it for the
   // whole battle, and the tutorial follows the Normandy rule it was written for.
@@ -2573,6 +2600,27 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     );
   }
 
+  /**
+   * Online: the dot before a player's name on their clock, filled while they are connected. Yours is your own link
+   * to the server, the opponent's whether they have this battle on screen.
+   */
+  const onlineDot = (side: Side) => {
+    if (!net) return null;
+    const mine = side === viewer;
+    const on = mine ? link === "live" : foeOnline;
+    if (on === null) return null;
+    const text = mine
+      ? on
+        ? `You are connected: moves arrive at once. ${CLOCKS[net.view.clock].name} clock`
+        : "You are not connected"
+      : on
+        ? `${foeName} is online: they have this battle open`
+        : `${foeName} is offline: they do not have this battle open`;
+    return <span className={on ? "md-link-dot md-link-dot-on" : "md-link-dot"} role="img" aria-label={text} title={text} />;
+  };
+  /** Your link to the server in words, while it is not live. */
+  const linkText = link === "connecting" ? "connecting…" : link === "taken" ? "your seat is now on another device" : link === "offline" ? "offline, retrying…" : null;
+
   const bidCard = game.phase === "bid" ? game.bids[viewer] : null;
   /** In the bid: whether a side is still choosing or has bid, with its clock online while it chooses. */
   const bidChip = (side: Side, deadline: number | null = null, short = false) => {
@@ -2584,7 +2632,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         className={`md-clock-run${done ? " md-bidder-in" : ""}${short && !done ? " md-clock-short" : ""}`}
         title={`${side === viewer ? (done ? "Your bid is in" : "You are choosing your bid") : done ? `${foeName} has bid` : `${foeName} is choosing a bid`}. Both bids are revealed together.`}
       >
+        {onlineDot(side)}
         <b style={{ color: sideInk(side) }}>{who}</b>{" "}
+        {net && side === viewer && linkText && <span className="md-muted">{linkText} </span>}
         {done ? (
           "✓ bid in"
         ) : (
@@ -2805,19 +2855,23 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               const short = d !== null && d - now < (net.view.clock === "realtime" ? 60_000 : 3_600_000);
               // In the bid both sides choose at once: each keeps its place, with a check once its bid is in.
               if (bidding) return bidChip(side, d, short);
-              if (d === null) return null;
+              const mine = side === viewer;
               return (
-                <span key={side} className={short ? "md-clock-run md-clock-short" : "md-clock-run"} title={side === viewer ? "Time left for your move" : "Time left for the enemy's move"}>
-                  <b style={{ color: sideInk(side) }}>{side === viewer ? "You" : net.view.names?.[side] ?? SIDES[side].name}</b> <ClockIcon /> {timeLeft(d, now)}
+                <span key={side} className={short ? "md-clock-run md-clock-short" : "md-clock-run"} title={d === null ? undefined : mine ? "Time left for your move" : "Time left for the enemy's move"}>
+                  {onlineDot(side)}
+                  <b style={{ color: sideInk(side) }}>{mine ? "You" : foeName}</b>
+                  {mine && linkText && <span className="md-muted"> {linkText}</span>}
+                  {d !== null ? (
+                    <>
+                      {" "}
+                      <ClockIcon /> {timeLeft(d, now)}
+                    </>
+                  ) : (
+                    !mine && foeOnline !== null && <span className="md-muted"> {foeOnline ? "online" : "offline"}</span>
+                  )}
                 </span>
               );
             })}
-            {/* The names are on the clocks; the link shows as a dot while it is live, in words when it is not. */}
-            {link === "live" ? (
-              <span className="md-live" role="img" aria-label={`Live · ${CLOCKS[net.view.clock].name} clock`} title={`Live · ${CLOCKS[net.view.clock].name} clock`}>●</span>
-            ) : (
-              <span className="md-muted">{link === "connecting" ? "connecting…" : link === "taken" ? "your seat is now on another device" : "offline, retrying…"}</span>
-            )}
           </div>
         )}
       </div>
@@ -2835,6 +2889,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           followFocus={myTurn && !tutStep}
           inspectHex={inspect}
           onHexTap={onHexTap}
+          // The tutorial's spotlight points at places on the flat map.
+          table={!tutStep}
         />
         {cues.banner && (
           <div key={cues.banner.n} className="md-round-banner" aria-live="polite">
@@ -3184,7 +3240,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           </div>
         </div>
       )}
-      {game.phase === "over" && !overSeen && (
+      {game.phase === "over" && !overSeen && !settling && (
         <Modal title={mode === "ai" || net ? (game.winner === viewer ? "Victory" : "Defeat") : `${SIDES[game.winner!].name} wins`} onClose={() => setOverSeen(true)}>
           <p>
             Final control: <b style={{ color: sideInk(0) }}>{SIDES[0].name} {game.players[0].vp}</b> : <b style={{ color: sideInk(1) }}>{game.players[1].vp} {SIDES[1].name}</b> after {game.round} rounds

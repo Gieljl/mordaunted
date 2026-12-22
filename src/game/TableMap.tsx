@@ -1,0 +1,278 @@
+// The battle map as a 3D table (table3d.ts). The board, the counters and the
+// marks are the same drawings as on the flat map: they are drawn out of sight
+// and printed on the pieces, so both maps always show the same.
+
+import * as React from "react";
+import { CAMP_STYLES, useCampStyle } from "./campStyle";
+import { SIDES, Side } from "./engine/data";
+import { strength } from "./engine/engine";
+import { AimMark, CampMark, PathMark } from "./Glyph";
+import { LostCard } from "./AttackFx";
+import { targetSide, unitKey } from "./attackAnim";
+import { PENNANT_Y } from "./hexLayout";
+import { Board, Highlights, MapScene, Pennant, Route, TokenFace, Trail, campMarks, hexAt, hexCenter, mapSize, openHeight } from "./MapView";
+import { Piece, Print, Table } from "./table3d";
+import { isDark, useThemeChoice } from "./theme";
+
+/** What a stylesheet can say about a drawing: written into the drawing itself, as a picture takes no stylesheet along. */
+const STYLED = ["fill", "fill-opacity", "stroke", "stroke-opacity", "stroke-width", "stroke-dasharray", "stroke-linecap", "stroke-linejoin", "opacity", "display", "font-family", "font-size", "font-weight", "font-style", "letter-spacing"];
+
+/** The drawing inside `el` as SVG text that stands on its own. */
+function drawing(el: Element): string {
+  const copy = el.cloneNode(true) as Element;
+  const styled = [...el.querySelectorAll("[class]")];
+  copy.querySelectorAll("[class]").forEach((c, i) => {
+    const css = getComputedStyle(styled[i]);
+    c.setAttribute("style", STYLED.map((p) => `${p}:${css.getPropertyValue(p)}`).join(";"));
+    c.removeAttribute("class");
+  });
+  copy.querySelectorAll("title").forEach((t) => t.remove());
+  const text = new XMLSerializer();
+  return [...copy.childNodes].map((n) => text.serializeToString(n)).join("");
+}
+
+/** A piece on the table, with the drawing to print on it. */
+interface Laid extends Omit<Piece, "print"> {
+  art: string;
+  half: number;
+  node: React.ReactNode;
+}
+
+/** Everything that lies on the board. */
+function piecesOf({ state, scenario: sc, layouts, byHex, aims }: MapScene, camp: (typeof CAMP_STYLES)[number]): Laid[] {
+  const out: Laid[] = [];
+  const camps = campMarks(sc, !!state.reinforcements);
+  for (const [hex, l] of layouts) {
+    const c = hexCenter(sc, hex);
+    const at = (spot: { x: number; y: number }) => ({ x: c.x + spot.x, y: c.y + spot.y });
+    const value = sc.objectives[hex];
+    if (value !== undefined) {
+      const owner = state.flags[hex] as Side | undefined;
+      out.push({ id: `flag-${hex}`, kind: "flag", ...at({ x: 0, y: PENNANT_Y }), scale: 1, round: false, edge: owner === undefined ? "#5b4a31" : SIDES[owner].dark, art: `flag-${value}-${owner}`, half: 10, node: <Pennant x={0} y={-PENNANT_Y} value={value} owner={owner} /> });
+    }
+    (camps.get(hex) ?? []).forEach(({ side, key }, i) => {
+      const spot = l.camps[i];
+      if (!spot) return;
+      const letter = camp !== "letter" && !!key && key !== "hero" && key !== "siege" && key !== "giants";
+      out.push({ id: `camp-${hex}-${i}`, kind: "camp", ...at(spot), scale: 0.8 * spot.s, round: false, edge: camp === "solid" ? SIDES[side].dark : SIDES[side].color, letter, art: `camp-${side}-${key}-${camp}`, half: 10, node: <CampMark side={side} camp={key} /> });
+    });
+    ([0, 1] as Side[])
+      .filter((side) => state.paths[side].includes(hex))
+      .forEach((side, i) => {
+        const spot = l.paths[i];
+        out.push({ id: `path-${side}-${hex}`, kind: "path", ...at(spot), scale: 0.8 * spot.s, round: true, edge: SIDES[side].color, art: `path-${side}`, half: 10, node: <PathMark x={0} y={0} side={side} title="" scale={1.25} /> });
+      });
+    ([0, 1] as Side[])
+      .filter((side) => aims[side] === hex)
+      .forEach((side, i) => {
+        const spot = l.aims[i];
+        if (spot) out.push({ id: `aim-${side}`, kind: "aim", ...at(spot), scale: 0.9 * spot.s, round: side === 0, edge: SIDES[side].color, art: `aim-${side}`, half: 10, node: <AimMark side={side} /> });
+      });
+    (byHex.get(hex) ?? []).forEach((u, i) => {
+      const spot = l.units[i];
+      const cards = strength(state, u.side, u.id);
+      const grey = u.takingCover || !!u.routed;
+      out.push({
+        id: unitKey(u.side, u.id),
+        kind: "unit",
+        ...at(spot),
+        scale: spot.s,
+        round: u.side === 0,
+        edge: grey ? "#a39d92" : SIDES[u.side].color,
+        art: `unit-${u.side}-${u.id}-${cards}-${u.takingCover}-${!!u.routed}`,
+        half: 20,
+        node: <TokenFace side={u.side} id={u.id} cards={cards} takingCover={u.takingCover} routed={!!u.routed} />,
+      });
+    });
+  }
+  return out;
+}
+
+export function TableMap(props: MapScene & { onFail: () => void }) {
+  const { state, scenario: sc, targets, targetKind, chosenHex, route, focusHex, inspectHex, scene, trail, onFail } = props;
+  const { W, H } = mapSize(sc);
+  const camp = useCampStyle();
+  useThemeChoice();
+  const dark = isDark();
+  const boxRef = React.useRef<HTMLDivElement>(null);
+  const canvasRef = React.useRef<HTMLCanvasElement>(null);
+  const artRef = React.useRef<SVGSVGElement>(null);
+  const table = React.useRef<Table | null>(null);
+  /** The marks as last printed. */
+  const marks = React.useRef<string | null>(null);
+  const [atStart, setAtStart] = React.useState(true);
+  const tap = React.useRef(props.onHexTap);
+  tap.current = props.onHexTap;
+
+  // The table itself, for as long as this battlefield is on screen.
+  React.useLayoutEffect(() => {
+    const canvas = canvasRef.current!;
+    try {
+      table.current = new Table(canvas, W, H, setAtStart);
+    } catch {
+      // No WebGL on this device: back to the flat map.
+      onFail();
+      return;
+    }
+    marks.current = null;
+    const size = () => table.current?.resize(canvas.clientWidth, canvas.clientHeight);
+    size();
+    const ro = new ResizeObserver(size);
+    ro.observe(canvas);
+    canvas.addEventListener("webglcontextlost", onFail);
+    return () => {
+      canvas.removeEventListener("webglcontextlost", onFail);
+      ro.disconnect();
+      table.current?.dispose();
+      table.current = null;
+    };
+  }, [W, H, sc, onFail]);
+
+  const pieces = piecesOf(props, camp);
+  const events = scene?.fight.events ?? [];
+  // One drawing for all pieces that look the same.
+  const arts = new Map(pieces.map((p) => [p.art, p.node]));
+  const cardArt = (i: number) => (events[i].result === "hit" ? `card-${targetSide(events[i])}-${events[i].target}` : null);
+  events.forEach((e, i) => {
+    const art = cardArt(i);
+    if (art) arts.set(art, <LostCard side={targetSide(e)} id={e.target} />);
+  });
+
+  // The drawings are on the page: print the new ones, and lay everything where it goes.
+  const drawn = React.useRef(new Map<string, string>());
+  const get = (art: string) => artRef.current!.querySelector(`[data-art="${art}"]`)!;
+  const print = (art: string, half: number): Print => {
+    let svg = drawn.current.get(art);
+    if (svg === undefined) drawn.current.set(art, (svg = drawing(get(art))));
+    return { key: art, svg, half };
+  };
+  React.useLayoutEffect(() => {
+    table.current?.setBoard(`board-${dark}`, drawing(get("board")));
+  }, [W, H, sc, dark, onFail]);
+  React.useLayoutEffect(() => {
+    const t = table.current;
+    if (!t) return;
+    t.setPieces(pieces.map(({ art, half, node: _, ...p }) => ({ ...p, print: print(art, half) })));
+    const svg = drawing(get("marks"));
+    // Empty groups draw nothing.
+    const some = /<(polygon|polyline|circle|path)/.test(svg) ? svg : "";
+    if (some !== marks.current) t.setMarks((marks.current = some));
+    t.play(scene, events.map((_, i) => (cardArt(i) ? print(cardArt(i)!, 0) : null)));
+  });
+
+  // A card picked, or hexes to tap: they come into the open part of the window, above the panels.
+  const show = React.useRef<number[]>([]);
+  show.current = targets.length ? targets : props.followFocus && focusHex !== null && focusHex >= 0 ? [focusHex] : [];
+  const showKey = show.current.join(",");
+  React.useEffect(() => {
+    if (!showKey) return;
+    // Two frames on, so that a panel opening at the same moment is measured.
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => boxRef.current && table.current?.reveal(show.current.map((hex) => hexCenter(sc, hex)), openHeight(boxRef.current)));
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
+  }, [showKey, sc]);
+
+  // Mouse: the left button slides the board, the right one turns and tilts it, the wheel zooms.
+  // Touch: one finger turns and tilts, two fingers slide and zoom. A press that hardly moves is a tap on a hex.
+  const down = React.useRef(new Map<number, { x: number; y: number }>());
+  const travel = React.useRef(0);
+  const inBox = (e: { clientX: number; clientY: number }) => {
+    const r = canvasRef.current!.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+  const onDown = (e: React.PointerEvent) => {
+    if (!down.current.size) travel.current = 0;
+    else travel.current = Infinity;
+    down.current.set(e.pointerId, inBox(e));
+    try {
+      canvasRef.current!.setPointerCapture(e.pointerId);
+    } catch {
+      /* the pointer is already gone */
+    }
+  };
+  const onMove = (e: React.PointerEvent) => {
+    const was = down.current.get(e.pointerId);
+    const t = table.current;
+    if (!was || !t) return;
+    const now = inBox(e);
+    travel.current += Math.abs(now.x - was.x) + Math.abs(now.y - was.y);
+    if (travel.current <= 8) return;
+    down.current.set(e.pointerId, now);
+    if (down.current.size === 2) {
+      const other = [...down.current].find(([id]) => id !== e.pointerId)![1];
+      const mid = (p: { x: number; y: number }) => ({ x: (p.x + other.x) / 2, y: (p.y + other.y) / 2 });
+      const [before, after] = [Math.hypot(was.x - other.x, was.y - other.y), Math.hypot(now.x - other.x, now.y - other.y)];
+      if (before > 0) t.zoom(after / before);
+      t.slide(mid(was), mid(now));
+    } else if (e.pointerType === "touch" || e.buttons & 2) t.turn(now.x - was.x, now.y - was.y);
+    else t.slide(was, now);
+  };
+  const onUp = (e: React.PointerEvent) => {
+    if (!down.current.delete(e.pointerId) || e.type !== "pointerup" || e.button !== 0 || travel.current > 8) return;
+    const at = table.current?.pick(inBox(e));
+    const hex = at ? hexAt(sc, at.x, at.y) : null;
+    if (hex !== null) tap.current(hex);
+  };
+  React.useEffect(() => {
+    const el = canvasRef.current!;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const px = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? el.clientHeight : 1);
+      table.current?.zoom(within(Math.exp(-px * (e.ctrlKey ? 0.01 : 0.0018)), 0.5, 2));
+    };
+    // Fingers on the table must not scroll or zoom the page.
+    const still = (e: Event) => e.preventDefault();
+    el.addEventListener("wheel", onWheel, { passive: false });
+    for (const n of ["touchmove", "gesturestart", "gesturechange"]) el.addEventListener(n, still, { passive: false });
+    return () => {
+      el.removeEventListener("wheel", onWheel);
+      for (const n of ["touchmove", "gesturestart", "gesturechange"]) el.removeEventListener(n, still);
+    };
+  }, []);
+
+  return (
+    <div className="md-map md-table" ref={boxRef}>
+      <canvas
+        ref={canvasRef}
+        role="img"
+        aria-label="Battlefield on a 3D table"
+        onPointerDown={onDown}
+        onPointerMove={onMove}
+        onPointerUp={onUp}
+        onPointerCancel={onUp}
+        onContextMenu={(e) => e.preventDefault()}
+      />
+      <svg className="md-table-art" ref={artRef} aria-hidden="true">
+        <g data-art="board">
+          <Board sc={sc} />
+        </g>
+        <g data-art="marks">
+          <Highlights sc={sc} targets={targets} targetKind={targetKind} focusHex={focusHex} inspectHex={inspectHex} chosenHex={chosenHex} />
+          {route && route.length > 1 && <Route sc={sc} route={route} part="line" />}
+          {trail && <Trail sc={sc} events={state.events} />}
+          {route && route.length > 1 && <Route sc={sc} route={route} part="marks" />}
+        </g>
+        {[...arts].map(([art, node]) => (
+          <g key={art} data-art={art}>
+            {node}
+          </g>
+        ))}
+      </svg>
+      <div className="md-zoom">
+        {props.toggle}
+        <button className="md-zoom-step" onClick={() => table.current?.zoom(1.4)} aria-label="Zoom in" title="Zoom in">+</button>
+        <button className="md-zoom-step" onClick={() => table.current?.zoom(1 / 1.4)} aria-label="Zoom out" title="Zoom out">−</button>
+        <button onClick={() => table.current?.reset()} aria-label="Show whole map" title="Show the whole map, from where you started" disabled={atStart}>
+          ⤢
+        </button>
+      </div>
+    </div>
+  );
+}
+
+const within = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));

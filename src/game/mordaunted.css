@@ -376,10 +376,6 @@ body {
   border: 1px solid var(--ink);
   box-shadow: 0 0 0 3px var(--paper), 0 0 0 4px var(--ink), 0 12px 30px #3b2a1455;
 }
-.md-live {
-  color: #3f8a4f;
-  font-size: 12px;
-}
 .md-menu hr {
   width: 100%;
   margin: 4px 0;
@@ -651,6 +647,19 @@ body {
 .md-tok-letter.md-camp-letter.md-camp-big {
   font-size: 9.5px;
 }
+/* The card a unit loses, flying off the map. */
+.md-lost-name {
+  font: 700 3.7px var(--book);
+  fill: #fff;
+}
+.md-lost-init {
+  font: 800 4.8px system-ui, sans-serif;
+  fill: #fff;
+}
+.md-lost-squad {
+  font: 800 4.4px system-ui, sans-serif;
+  fill: #241a10;
+}
 .md-tok-armor {
   font: 700 5.2px var(--book);
 }
@@ -741,6 +750,49 @@ body {
   height: 44px;
   font-size: 22px;
   line-height: 1;
+}
+.md-root .md-zoom .md-map-3d {
+  font: 700 16px/1 var(--book);
+}
+.md-zoom .md-map-3d[aria-busy="true"] {
+  opacity: 0.6;
+}
+/* The 3D table: the canvas fills the map's box, on the same ground as the flat map. */
+.md-table canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+.md-table canvas:active {
+  cursor: grabbing;
+}
+/* The drawings printed on the table's pieces: on the page, but out of sight. */
+.md-map .md-table-art {
+  width: 0;
+  height: 0;
+  visibility: hidden;
+}
+.md-map-note {
+  position: absolute;
+  z-index: 3;
+  left: 8px;
+  bottom: 8px;
+  max-width: min(260px, 60%);
+  margin: 0;
+  padding: 8px 10px;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  font-size: 15px;
+}
+.md-counter-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.md-counter-note svg {
+  flex: none;
 }
 /* On a touch screen fingers zoom: only "whole map" stays. */
 @media (pointer: coarse) {
@@ -2270,6 +2322,19 @@ body {
   padding: 1px 7px;
   border: 1px solid var(--ink);
   background: var(--paper);
+}
+/* before a player's name: filled while they are online, an empty ring while they are not */
+.md-link-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 5px;
+  border: 1.5px solid var(--faded);
+  border-radius: 50%;
+}
+.md-link-dot-on {
+  border-color: #3f8a4f;
+  background: #3f8a4f;
 }
 .md-clock-short {
   border-color: var(--rubric);

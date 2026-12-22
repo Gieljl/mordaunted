@@ -8,6 +8,7 @@
 import { isIos, isStandalone } from "./device";
 import type { ControlRule, Side } from "./engine/data";
 import { upgradeState } from "./engine/engine";
+import { statusShown, watchStatusShown } from "./onlineStatus";
 import type { Action, GameState } from "./engine/engine";
 
 export type Clock = "realtime" | "async";
@@ -484,9 +485,12 @@ export type LinkStatus = "connecting" | "live" | "offline" | "taken";
 /**
  * Keep a WebSocket to the battle open: every change arrives as a new view.
  * Reconnects with backoff, and tells the server whether the app is on screen
- * so it only sends push notifications when it is not.
+ * so it only sends push notifications when it is not, and can show the
+ * opponent who is there. `onFoe`: whether the opponent has the battle on
+ * screen, or null while that is unknown (no connection, an older server, or
+ * either player has the online status turned off).
  */
-export function connect(entry: OnlineEntry, onView: (v: MatchView) => void, onStatus: (s: LinkStatus) => void): () => void {
+export function connect(entry: OnlineEntry, onView: (v: MatchView) => void, onStatus: (s: LinkStatus) => void, onFoe: (online: boolean | null) => void): () => void {
   let ws: WebSocket | null = null;
   let closed = false;
   let retry = 0;
@@ -494,11 +498,12 @@ export function connect(entry: OnlineEntry, onView: (v: MatchView) => void, onSt
   let ping = 0;
   const visible = () => document.visibilityState === "visible";
   const sendVisible = () => {
-    if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "visible", visible: visible() }));
+    if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "visible", visible: visible(), hidden: !statusShown() }));
   };
   const open = () => {
     if (closed) return;
     onStatus("connecting");
+    onFoe(null);
     const url = `${SERVER.replace(/^http/, "ws")}/games/${entry.id}/ws?token=${encodeURIComponent(entry.token)}`;
     ws = new WebSocket(url);
     ws.onopen = () => {
@@ -509,8 +514,9 @@ export function connect(entry: OnlineEntry, onView: (v: MatchView) => void, onSt
     };
     ws.onmessage = (e) => {
       try {
-        const msg = JSON.parse(e.data as string) as { type: string; view?: MatchView };
+        const msg = JSON.parse(e.data as string) as { type: string; view?: MatchView; foe?: boolean | null };
         if (msg.type === "view" && msg.view) onView(upgradeIn(msg.view));
+        else if (msg.type === "presence") onFoe(msg.foe ?? null);
       } catch {
         /* ignore */
       }
@@ -518,6 +524,7 @@ export function connect(entry: OnlineEntry, onView: (v: MatchView) => void, onSt
     ws.onclose = (e) => {
       window.clearInterval(ping);
       if (closed) return;
+      onFoe(null);
       if (e.code === 4001) return onStatus("taken");
       onStatus("offline");
       // 1008/4xxx-like closes from a deleted battle: stop trying.
@@ -535,12 +542,14 @@ export function connect(entry: OnlineEntry, onView: (v: MatchView) => void, onSt
     }
   };
   document.addEventListener("visibilitychange", onVisibility);
+  const unwatchStatus = watchStatusShown(sendVisible);
   open();
   return () => {
     closed = true;
     window.clearTimeout(timer);
     window.clearInterval(ping);
     document.removeEventListener("visibilitychange", onVisibility);
+    unwatchStatus();
     ws?.close(1000);
   };
 }

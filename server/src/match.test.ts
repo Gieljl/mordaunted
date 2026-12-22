@@ -2,7 +2,7 @@
 import { aiAction } from "../../src/game/engine/ai";
 import type { Side } from "../../src/game/engine/data";
 import { mustAct } from "../../src/game/engine/engine";
-import { CLOCK_MS, Match, MatchError, WARN_BEFORE, act, addPush, dropPushFor, cleanName, dueWarnings, historyOf, warningNotice, createMatch, invitePreview, joinMatch, nextAlarm, notice, reopenSeat, resign, sideOf, summaryOf, timeouts, viewOf } from "./match";
+import { CLOCK_MS, ONLINE_FOR, isOnline, presenceFor, setHidden, Match, MatchError, WARN_BEFORE, act, addPush, dropPushFor, cleanName, dueWarnings, historyOf, warningNotice, createMatch, invitePreview, joinMatch, nextAlarm, notice, reopenSeat, resign, sideOf, summaryOf, timeouts, viewOf } from "./match";
 
 const T0 = 1_700_000_000_000;
 
@@ -70,6 +70,32 @@ describe("online match", () => {
     expect(sideOf(m, "guest")).toBe(1);
     expect(() => sideOf(m, "nope")).toThrow(MatchError);
     expect(() => sideOf(m, null)).toThrow(MatchError);
+  });
+
+  it("a player is online while a device that still answers has the battle on screen", () => {
+    expect(isOnline([], T0)).toBe(false);
+    expect(isOnline([{ visible: true, at: T0 }], T0 + 30_000)).toBe(true);
+    // In the background, or out of signal without closing the connection.
+    expect(isOnline([{ visible: false, at: T0 }], T0)).toBe(false);
+    expect(isOnline([{ visible: true, at: T0 }], T0 + ONLINE_FOR)).toBe(false);
+    // One of two devices is enough; a connection from before the time was kept counts from its next ping.
+    expect(isOnline([{ visible: false, at: T0 }, { visible: true, at: T0 }], T0)).toBe(true);
+    expect(isOnline([{ visible: true }], T0)).toBe(false);
+  });
+
+  it("the online status is hidden from both once either player turns it off", () => {
+    const m = started();
+    expect(presenceFor(m, true)).toBe(true);
+    expect(presenceFor(m, false)).toBe(false);
+    expect(setHidden(m, 1, false)).toBe(false);
+    expect(m.hidden).toBeUndefined();
+    expect(setHidden(m, 1, true)).toBe(true);
+    // Not "offline" either: that would tell the opponent something.
+    expect(presenceFor(m, true)).toBeNull();
+    expect(presenceFor(m, false)).toBeNull();
+    expect(setHidden(m, 1, true)).toBe(false);
+    expect(setHidden(m, 1, false)).toBe(true);
+    expect(presenceFor(m, true)).toBe(true);
   });
 
   it("the host may play either side", () => {

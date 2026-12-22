@@ -9,6 +9,7 @@ import { REINFORCEMENTS_NOTE } from "./ReinforcementsPicker";
 import { CONTROL_RULES, ControlRule, DEFAULT_CONTROL, SIDES, Side, getScenario, missionText } from "./engine/data";
 import { ChatIcon, ClockIcon, MordauntedLogo } from "./Glyph";
 import { OnOff } from "./Settings";
+import { setStatusShown, useStatusShown } from "./onlineStatus";
 import {
   CLOCKS,
   Clock,
@@ -802,12 +803,22 @@ function BackupLink() {
 
 /** Settings → Online: everything about online play on this device. */
 export function OnlineSettings({ name, setName, onLink }: { name: string; setName: (n: string) => void; onLink: (code: LinkCode) => void }) {
+  const status = useStatusShown();
   return (
     <>
       <section>
         <h3>Online</h3>
         <NameField name={name} setName={setName} />
         <DevicePush />
+        <div className="md-setting-row">
+          <span>Online status</span>
+          <OnOff label="Online status" on={status} set={setStatusShown} />
+        </div>
+        <p className="md-muted md-note">
+          {status
+            ? "On: you and your opponent see whether the other has the battle open."
+            : "Off: your opponent does not see whether you are online, and you do not see it of them."}
+        </p>
       </section>
       <section>
         <h3>Open a link</h3>
