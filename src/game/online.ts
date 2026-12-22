@@ -484,9 +484,11 @@ export type LinkStatus = "connecting" | "live" | "offline" | "taken";
 /**
  * Keep a WebSocket to the battle open: every change arrives as a new view.
  * Reconnects with backoff, and tells the server whether the app is on screen
- * so it only sends push notifications when it is not.
+ * so it only sends push notifications when it is not, and can show the
+ * opponent who is there. `onFoe`: whether the opponent has the battle on
+ * screen, or null while that is unknown (no connection, or an older server).
  */
-export function connect(entry: OnlineEntry, onView: (v: MatchView) => void, onStatus: (s: LinkStatus) => void): () => void {
+export function connect(entry: OnlineEntry, onView: (v: MatchView) => void, onStatus: (s: LinkStatus) => void, onFoe: (online: boolean | null) => void): () => void {
   let ws: WebSocket | null = null;
   let closed = false;
   let retry = 0;
@@ -499,6 +501,7 @@ export function connect(entry: OnlineEntry, onView: (v: MatchView) => void, onSt
   const open = () => {
     if (closed) return;
     onStatus("connecting");
+    onFoe(null);
     const url = `${SERVER.replace(/^http/, "ws")}/games/${entry.id}/ws?token=${encodeURIComponent(entry.token)}`;
     ws = new WebSocket(url);
     ws.onopen = () => {
@@ -509,8 +512,9 @@ export function connect(entry: OnlineEntry, onView: (v: MatchView) => void, onSt
     };
     ws.onmessage = (e) => {
       try {
-        const msg = JSON.parse(e.data as string) as { type: string; view?: MatchView };
+        const msg = JSON.parse(e.data as string) as { type: string; view?: MatchView; foe?: boolean };
         if (msg.type === "view" && msg.view) onView(upgradeIn(msg.view));
+        else if (msg.type === "presence") onFoe(!!msg.foe);
       } catch {
         /* ignore */
       }
@@ -518,6 +522,7 @@ export function connect(entry: OnlineEntry, onView: (v: MatchView) => void, onSt
     ws.onclose = (e) => {
       window.clearInterval(ping);
       if (closed) return;
+      onFoe(null);
       if (e.code === 4001) return onStatus("taken");
       onStatus("offline");
       // 1008/4xxx-like closes from a deleted battle: stop trying.

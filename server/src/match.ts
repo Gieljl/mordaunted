@@ -469,6 +469,24 @@ export function notice(m: Match, side: Side, before: GameState): { title: string
   return { title: `${s.phase === "bid" ? "Your bid" : "Your turn"}${vs ? ` vs ${vs}` : ""}`, body: changed && last ? last.text : fallback };
 }
 
+// ------------------------------------------------------------------ online or not
+
+/** One open connection of a player: whether the app is on screen there, and when it was last heard from. */
+export interface Presence {
+  visible: boolean;
+  /** Missing on a connection from before this was kept. */
+  at?: number;
+}
+
+/**
+ * The app pings every 30 seconds. A phone that loses its signal does not close its connection, so one that
+ * missed two pings no longer counts.
+ */
+export const ONLINE_FOR = 75_000;
+
+/** A player is online while one of their devices has this battle on screen. */
+export const isOnline = (connections: Presence[], now: number) => connections.some((c) => c.visible && now - (c.at ?? 0) < ONLINE_FOR);
+
 // ------------------------------------------------------------------ chat
 
 /** A chat line: no control characters, single spaces, at most CHAT_MAX characters. */
