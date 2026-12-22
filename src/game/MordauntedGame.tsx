@@ -1185,6 +1185,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const viewHeld = view === "beginner" && short && !net && !!saved?.tutorial;
   const easy = view === "beginner" && !viewHeld;
   const [link, setLink] = React.useState<LinkStatus>("connecting");
+  /** Online: the opponent has this battle on screen (null: not known). */
+  const [foeOnline, setFoeOnline] = React.useState<boolean | null>(null);
   const [onlineList, setOnlineList] = React.useState<OnlineEntry[]>(() => sortGames(listGames()));
   const [name, setNameState] = React.useState(playerName);
   const setName = (n: string) => {
@@ -1343,7 +1345,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const netKey = net ? `${net.entry.id}:${net.entry.token}` : null;
   React.useEffect(() => {
     if (!net) return;
-    return connect(net.entry, takeView, setLink);
+    return connect(net.entry, takeView, setLink, setFoeOnline);
     // Reconnect only when another battle is opened.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [netKey, takeView]);
@@ -2562,6 +2564,27 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     );
   }
 
+  /**
+   * Online: the dot before a player's name on their clock, filled while they are connected. Yours is your own link
+   * to the server, the opponent's whether they have this battle on screen.
+   */
+  const onlineDot = (side: Side) => {
+    if (!net) return null;
+    const mine = side === viewer;
+    const on = mine ? link === "live" : foeOnline;
+    if (on === null) return null;
+    const text = mine
+      ? on
+        ? `You are connected: moves arrive at once. ${CLOCKS[net.view.clock].name} clock`
+        : "You are not connected"
+      : on
+        ? `${foeName} is online: they have this battle open`
+        : `${foeName} is offline: they do not have this battle open`;
+    return <span className={on ? "md-link-dot md-link-dot-on" : "md-link-dot"} role="img" aria-label={text} title={text} />;
+  };
+  /** Your link to the server in words, while it is not live. */
+  const linkText = link === "connecting" ? "connecting…" : link === "taken" ? "your seat is now on another device" : link === "offline" ? "offline, retrying…" : null;
+
   const bidCard = game.phase === "bid" ? game.bids[viewer] : null;
   /** In the bid: whether a side is still choosing or has bid, with its clock online while it chooses. */
   const bidChip = (side: Side, deadline: number | null = null, short = false) => {
@@ -2573,7 +2596,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         className={`md-clock-run${done ? " md-bidder-in" : ""}${short && !done ? " md-clock-short" : ""}`}
         title={`${side === viewer ? (done ? "Your bid is in" : "You are choosing your bid") : done ? `${foeName} has bid` : `${foeName} is choosing a bid`}. Both bids are revealed together.`}
       >
+        {onlineDot(side)}
         <b style={{ color: sideInk(side) }}>{who}</b>{" "}
+        {net && side === viewer && linkText && <span className="md-muted">{linkText} </span>}
         {done ? (
           "✓ bid in"
         ) : (
@@ -2794,19 +2819,23 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               const short = d !== null && d - now < (net.view.clock === "realtime" ? 60_000 : 3_600_000);
               // In the bid both sides choose at once: each keeps its place, with a check once its bid is in.
               if (bidding) return bidChip(side, d, short);
-              if (d === null) return null;
+              const mine = side === viewer;
               return (
-                <span key={side} className={short ? "md-clock-run md-clock-short" : "md-clock-run"} title={side === viewer ? "Time left for your move" : "Time left for the enemy's move"}>
-                  <b style={{ color: sideInk(side) }}>{side === viewer ? "You" : net.view.names?.[side] ?? SIDES[side].name}</b> <ClockIcon /> {timeLeft(d, now)}
+                <span key={side} className={short ? "md-clock-run md-clock-short" : "md-clock-run"} title={d === null ? undefined : mine ? "Time left for your move" : "Time left for the enemy's move"}>
+                  {onlineDot(side)}
+                  <b style={{ color: sideInk(side) }}>{mine ? "You" : foeName}</b>
+                  {mine && linkText && <span className="md-muted"> {linkText}</span>}
+                  {d !== null ? (
+                    <>
+                      {" "}
+                      <ClockIcon /> {timeLeft(d, now)}
+                    </>
+                  ) : (
+                    !mine && foeOnline !== null && <span className="md-muted"> {foeOnline ? "online" : "offline"}</span>
+                  )}
                 </span>
               );
             })}
-            {/* The names are on the clocks; the link shows as a dot while it is live, in words when it is not. */}
-            {link === "live" ? (
-              <span className="md-live" role="img" aria-label={`Live · ${CLOCKS[net.view.clock].name} clock`} title={`Live · ${CLOCKS[net.view.clock].name} clock`}>●</span>
-            ) : (
-              <span className="md-muted">{link === "connecting" ? "connecting…" : link === "taken" ? "your seat is now on another device" : "offline, retrying…"}</span>
-            )}
           </div>
         )}
       </div>

@@ -77,6 +77,8 @@ export interface Match {
   chat?: ChatMessage[];
   /** Per side: this player has muted the opponent's chat (no chat notifications). */
   muted?: [boolean, boolean];
+  /** Per side: this player keeps their online status to themselves (missing: shown). */
+  hidden?: [boolean, boolean];
   /** How the match ended, once it has. */
   result: null | { winner: Side; by: "victory" | "resign" | "timeout"; at: number };
   updatedAt: number;
@@ -468,6 +470,34 @@ export function notice(m: Match, side: Side, before: GameState): { title: string
   const fallback = s.phase === "bid" ? "Place your bid." : "Give your orders.";
   return { title: `${s.phase === "bid" ? "Your bid" : "Your turn"}${vs ? ` vs ${vs}` : ""}`, body: changed && last ? last.text : fallback };
 }
+
+// ------------------------------------------------------------------ online or not
+
+/** One open connection of a player: whether the app is on screen there, and when it was last heard from. */
+export interface Presence {
+  visible: boolean;
+  /** Missing on a connection from before this was kept. */
+  at?: number;
+}
+
+/**
+ * The app pings every 30 seconds. A phone that loses its signal does not close its connection, so one that
+ * missed two pings no longer counts.
+ */
+export const ONLINE_FOR = 75_000;
+
+/** A player is online while one of their devices has this battle on screen. */
+export const isOnline = (connections: Presence[], now: number) => connections.some((c) => c.visible && now - (c.at ?? 0) < ONLINE_FOR);
+
+/** Show or hide this side's online status. True when that is a change. */
+export function setHidden(m: Match, side: Side, hidden: boolean): boolean {
+  if (!!m.hidden?.[side] === hidden) return false;
+  (m.hidden ??= [false, false])[side] = hidden;
+  return true;
+}
+
+/** What a player hears of the opponent's status: null when either of them has it turned off. */
+export const presenceFor = (m: Match, foeOnline: boolean): boolean | null => (m.hidden?.some(Boolean) ? null : foeOnline);
 
 // ------------------------------------------------------------------ chat
 

@@ -376,10 +376,6 @@ body {
   border: 1px solid var(--ink);
   box-shadow: 0 0 0 3px var(--paper), 0 0 0 4px var(--ink), 0 12px 30px #3b2a1455;
 }
-.md-live {
-  color: #3f8a4f;
-  font-size: 12px;
-}
 .md-menu hr {
   width: 100%;
   margin: 4px 0;
@@ -2270,6 +2266,19 @@ body {
   padding: 1px 7px;
   border: 1px solid var(--ink);
   background: var(--paper);
+}
+/* before a player's name: filled while they are online, an empty ring while they are not */
+.md-link-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 5px;
+  border: 1.5px solid var(--faded);
+  border-radius: 50%;
+}
+.md-link-dot-on {
+  border-color: #3f8a4f;
+  background: #3f8a4f;
 }
 .md-clock-short {
   border-color: var(--rubric);
