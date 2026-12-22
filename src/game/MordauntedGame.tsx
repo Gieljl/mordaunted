@@ -386,6 +386,13 @@ function CardFace({ card, side, selected, tag, dim, easy, deal, onClick }: { car
       </span>
       <span className="md-card-name">{def.name}</span>
       {easy && <span className="md-card-acts">{def.actions.map((a) => a.name).join(" · ") || "No action"}</span>}
+      {easy && (
+        <span className="md-card-icons" aria-hidden="true">
+          {def.actions.map((a) => (
+            <ActIcon key={a.id} act={a.id} size={15} />
+          ))}
+        </span>
+      )}
       {tag && <span className="md-card-tag">{tag}</span>}
     </button>
   );
@@ -2981,10 +2988,10 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         <div className={`md-hand-area md-piles-${piles}${inReplay ? " md-hand-off" : ""}${easy ? " md-piles-easy" : ""}`}>
           {piles === "bar" && <PileBar deck={me.deck.length} cards={me.discard} side={viewer} open={pileOpen} onOpen={togglePile} />}
           <div
-            className={`md-hand${easy ? " md-hand-easy" : ""}`}
+            className={`md-hand md-fit-${localStorage.getItem("mordaunted:hand") ?? "now"}${hand.length + (bidCard ? 1 : 0) < 3 ? " md-hand-few" : hand.length + (bidCard ? 1 : 0) > 4 ? " md-hand-many" : ""}${easy ? " md-hand-easy" : ""}`}
             aria-label="Your hand"
             data-tut="hand"
-            style={{ "--deal-delay": `${cues.dealDelay}s` } as React.CSSProperties}
+            style={{ "--deal-delay": `${cues.dealDelay}s`, "--n": hand.length + (bidCard ? 1 : 0), "--cols": Math.max(2, Math.ceil((hand.length + (bidCard ? 1 : 0)) / 2)) } as React.CSSProperties}
           >
             {piles === "hand" && <div className="md-piles-col">{deckPile}{discardPile}</div>}
             {bidCard && <CardFace card={bidCard} side={viewer} dim tag="Your bid" easy={easy} />}

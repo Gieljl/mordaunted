@@ -4501,3 +4501,199 @@ a.md-btn {
 .md-guide-pile {
   border-top: 4px solid var(--side-ink-0);
 }
+
+/* ---------- proposals: every card of the hand in view on a phone */
+.md-card-icons {
+  display: none;
+  color: var(--faded);
+}
+@media (max-width: 520px) {
+  .md-hand[class*="md-fit-"]:not(.md-fit-now) {
+    overflow: hidden;
+    gap: 5px;
+  }
+  /* narrow: the cards share the width; actions as signs */
+  .md-hand.md-fit-narrow .md-card,
+  .md-hand.md-fit-narrow.md-hand-easy .md-card {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 1px;
+  }
+  .md-fit-narrow .md-card-name {
+    font-size: min(15px, 3.55vw);
+    letter-spacing: -0.15px;
+  }
+  .md-fit-narrow .md-init {
+    top: 2px;
+    left: 2px;
+    min-width: 22px;
+    height: 22px;
+    font-size: 14px;
+  }
+  .md-fit-narrow .md-card-glyph {
+    top: 2px;
+    right: 1px;
+  }
+  .md-fit-narrow .md-card-glyph svg {
+    width: 27px;
+    height: 27px;
+  }
+  .md-fit-narrow.md-hand-easy .md-card,
+  .md-fit-fan.md-hand-easy .md-card {
+    min-height: 100px;
+  }
+  .md-fit-narrow .md-card-acts,
+  .md-fit-fan .md-card-acts {
+    display: none;
+  }
+  .md-fit-narrow .md-card-icons,
+  .md-fit-fan .md-card-icons {
+    display: flex;
+    gap: 0;
+    margin-top: auto;
+  }
+  .md-fit-narrow .md-card-icons svg,
+  .md-fit-fan .md-card-icons svg {
+    width: 13px;
+    height: 13px;
+  }
+  /* fan: whole cards that overlap; number, sign and name on the free left edge */
+  .md-hand.md-hand.md-hand.md-fit-fan {
+    gap: 0;
+  }
+  .md-fit-fan .md-piles-col {
+    margin-right: 12px;
+  }
+  .md-hand.md-fit-fan .md-card,
+  .md-hand.md-fit-fan.md-hand-easy .md-card {
+    flex: none;
+    width: 78px;
+    align-items: flex-start;
+    padding: 34px 3px 6px 4px;
+    text-align: left;
+    box-shadow: -3px 0 6px #1a120a55;
+  }
+  .md-fit-fan .md-card + .md-card {
+    margin-left: min(5px, calc((100% - var(--taken, 0px) - 78px * var(--n)) / (var(--n) - 1)));
+  }
+  .md-piles-hand .md-fit-fan {
+    --taken: 67px;
+  }
+  .md-fit-fan .md-card-glyph {
+    right: auto;
+    left: 30px;
+  }
+  .md-fit-fan .md-card-glyph svg {
+    width: 25px;
+    height: 25px;
+  }
+  .md-fit-fan .md-init {
+    left: 2px;
+  }
+  .md-fit-fan .md-card-name {
+    font-size: min(14px, 3.6vw);
+    letter-spacing: -0.15px;
+    width: calc((100vw - 170px) / 3);
+  }
+  .md-hand.md-fit-fan .md-card-sel {
+    z-index: 3;
+    box-shadow: 0 0 0 2px var(--rubric), 0 8px 16px #3b2a1466;
+  }
+  .md-fit-fan .md-card:not(.md-card-sel) {
+    z-index: 0;
+  }
+  /* grid: two rows of low, wide cards beside the two piles */
+  .md-hand.md-fit-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    grid-template-rows: 1fr 1fr;
+    gap: 6px;
+  }
+  .md-piles-hand .md-fit-grid {
+    grid-template-columns: auto repeat(var(--cols), minmax(0, 1fr));
+  }
+  .md-fit-grid .md-piles-col {
+    grid-row: 1 / 3;
+  }
+  .md-hand.md-fit-grid .md-card,
+  .md-hand.md-fit-grid.md-hand-easy .md-card {
+    max-width: none;
+    min-width: 0;
+    min-height: 46px;
+  }
+  .md-fit-grid.md-hand-few .md-card {
+    grid-row: 1 / 3;
+  }
+  .md-fit-grid:not(.md-hand-few) .md-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: 1fr;
+    align-items: center;
+    gap: 1px 4px;
+    padding: 2px 3px;
+    text-align: left;
+  }
+  .md-fit-grid:not(.md-hand-few) .md-init,
+  .md-fit-grid:not(.md-hand-few) .md-card-glyph {
+    position: static;
+    display: grid;
+    place-items: center;
+  }
+  .md-fit-grid:not(.md-hand-few) .md-init {
+    min-width: 23px;
+    height: 23px;
+  }
+  .md-fit-grid:not(.md-hand-few) .md-card-glyph {
+    grid-area: 1 / 3;
+  }
+  .md-fit-grid:not(.md-hand-few) .md-card-glyph svg {
+    width: 24px;
+    height: 24px;
+  }
+  .md-fit-grid:not(.md-hand-few) .md-card-name {
+    grid-area: 1 / 2;
+    font-size: min(15px, 3.75vw);
+    letter-spacing: -0.15px;
+  }
+  .md-fit-grid:not(.md-hand-few) .md-card-acts {
+    display: none;
+  }
+  .md-fit-grid:not(.md-hand-few) .md-card-icons {
+    grid-area: 2 / 2 / 3 / 4;
+    display: flex;
+    gap: 3px;
+  }
+  .md-fit-grid.md-hand-easy:not(.md-hand-few) .md-init {
+    grid-row: 1 / 3;
+  }
+  /* five or six cards: three beside each other, the name under the number */
+  .md-fit-grid.md-hand-many .md-card {
+    grid-template-columns: auto 1fr;
+    gap: 0;
+    padding: 1px 2px;
+  }
+  .md-fit-grid.md-hand-many .md-init {
+    grid-row: 1 !important;
+    min-width: 18px;
+    height: 18px;
+    font-size: 13px;
+  }
+  .md-fit-grid.md-hand-many .md-card-glyph {
+    grid-area: 1 / 2;
+    justify-self: end;
+  }
+  .md-fit-grid.md-hand-many .md-card-glyph svg {
+    width: 20px;
+    height: 20px;
+  }
+  .md-fit-grid.md-hand-many .md-card-name {
+    grid-area: 2 / 1 / 3 / 3;
+    font-size: 11px;
+  }
+  .md-fit-grid.md-hand-many .md-card-icons {
+    display: none;
+  }
+  .md-fit-grid .md-card-sel {
+    transform: none;
+  }
+}
