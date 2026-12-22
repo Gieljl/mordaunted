@@ -3987,8 +3987,9 @@ a.md-btn {
     border-bottom: 0;
     border-top: 1px solid var(--ink);
   }
-  .md-bottom > .md-hand {
+  .md-bottom > .md-hand-area {
     grid-area: bottom;
+    min-width: 0;
     border-top: 1px solid var(--ink);
     background-color: var(--vellum);
     background-image: var(--texture);
@@ -4247,4 +4248,287 @@ a.md-btn {
   align-items: center;
   justify-content: center;
   gap: 6px;
+}
+
+/* ---------- the draw and the discard pile */
+.md-hand-area {
+  min-width: 0;
+}
+.md-pile {
+  position: relative;
+  flex: none;
+  width: 48px;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 3px 2px;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  /* the cards under the top one */
+  box-shadow: 2px 2px 0 -0.5px var(--card), 2px 2px 0 0.5px var(--ink), 4px 4px 0 -0.5px var(--card), 4px 4px 0 0.5px var(--ink);
+  line-height: 1;
+}
+.md-pile b {
+  font: 700 16px/1 var(--book);
+}
+.md-pile span {
+  display: none;
+  font: 600 11px/1 var(--book);
+}
+.md-piles-easy .md-pile span {
+  display: block;
+}
+.md-pile-deck {
+  background: var(--bark);
+  color: var(--vellum);
+  outline: 1px solid var(--vellum);
+  outline-offset: -4px;
+}
+.md-pile-deck svg {
+  filter: brightness(0) invert(0.9) sepia(0.25);
+}
+:root[data-theme="dark"] .md-pile-deck svg {
+  filter: brightness(0) opacity(0.75);
+}
+.md-root .md-pile-discard {
+  background: var(--card);
+  color: var(--ink);
+  border-top: 4px solid var(--side);
+}
+.md-pile-discard svg {
+  color: var(--side);
+}
+.md-root .md-pile[aria-expanded="true"] {
+  outline: 2px solid var(--rubric);
+  outline-offset: 0;
+}
+.md-pile-none {
+  box-shadow: none;
+  border-style: dashed;
+  opacity: 0.7;
+}
+
+/* stack: one above the other, left of the hand; they stay while the hand scrolls under them */
+.md-piles-col {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-right: 4px;
+}
+.md-piles-col::before {
+  content: "";
+  position: absolute;
+  inset: -10px -8px -9px -8px;
+  background-color: var(--vellum);
+}
+.md-piles-col .md-pile {
+  flex: 1 0 44px;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 1px 3px;
+  width: 54px;
+  align-content: center;
+}
+.md-piles-col .md-pile svg {
+  width: 18px;
+  height: 18px;
+}
+.md-piles-col .md-pile span {
+  flex-basis: 100%;
+  text-align: center;
+}
+
+/* sides: draw left, discard right, as on a table */
+.md-piles-sides .md-pile {
+  position: sticky;
+  z-index: 2;
+  gap: 5px;
+}
+.md-piles-sides .md-pile-deck {
+  left: 0;
+  margin-right: 4px;
+}
+.md-piles-sides .md-pile-discard {
+  right: 4px;
+  margin-left: auto;
+  margin-right: 4px;
+}
+
+/* map: on the map's lower left corner */
+.md-map-piles {
+  position: absolute;
+  left: 8px;
+  bottom: 12px;
+  z-index: 2;
+  display: flex;
+  gap: 10px;
+}
+.md-map-piles .md-pile {
+  height: 58px;
+}
+.md-main:has(> .md-slide-bottom.md-slide-open) .md-map-piles {
+  visibility: hidden;
+}
+
+/* strip: one line above the hand */
+.md-pile-strip {
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid var(--ink);
+  background: var(--desk);
+  font-size: 14.5px;
+}
+.md-strip-deck {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 12px 0 8px;
+  border-right: 1px solid var(--ink);
+}
+.md-strip-deck i {
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 24px;
+  background: var(--bark);
+}
+.md-strip-deck svg {
+  filter: brightness(0) invert(0.9) sepia(0.25);
+}
+.md-root .md-pile-strip button {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+}
+.md-strip-signs {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 5px;
+  height: 20px;
+  margin-left: 5px;
+  overflow: hidden;
+  flex-wrap: wrap;
+}
+.md-pile-strip em {
+  font-style: normal;
+}
+
+/* the pile laid open */
+.md-pile-view p {
+  margin: 0 0 10px;
+  font-size: 14.5px;
+}
+.md-pile-view h4 {
+  margin: 14px 0 6px;
+  padding-top: 10px;
+  border-top: 1px dotted var(--faded);
+  font: 700 17px var(--display);
+}
+.md-pile-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
+  gap: 8px;
+}
+.md-pile-cards-easy {
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+}
+.md-root .md-minicard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 70px;
+  padding: 4px 3px 6px;
+  border: 1px solid var(--ink);
+  border-top: 4px solid var(--side);
+  border-radius: 0;
+  background: var(--card);
+}
+.md-root .md-minicard.md-role-command {
+  background: var(--card-command);
+}
+.md-minicard-top {
+  align-self: stretch;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--side);
+}
+.md-minicard-top i {
+  min-width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  background: var(--bark);
+  color: var(--vellum);
+  font: 700 13px var(--book);
+}
+.md-minicard b {
+  font: 700 13.5px/1.1 var(--display);
+}
+.md-minicard small {
+  font-size: 11px;
+  line-height: 1.2;
+  font-style: italic;
+  color: var(--faded);
+}
+.md-minicard-n {
+  position: absolute;
+  right: -5px;
+  top: -9px;
+  padding: 2px 5px;
+  background: var(--rubric);
+  color: var(--paper);
+  font: 700 13px/1.1 var(--book);
+}
+
+/* sides, on a phone: narrower cards, and the hand slides under the piles (the outer ring covers it) */
+.md-piles-sides .md-pile {
+  box-shadow: 2px 2px 0 -0.5px var(--card), 2px 2px 0 0.5px var(--ink), 4px 4px 0 -0.5px var(--card), 4px 4px 0 0.5px var(--ink), 0 0 0 11px var(--vellum);
+}
+@media (max-width: 520px) {
+  .md-piles-sides:not(.md-piles-easy) .md-card {
+    flex-basis: 60px;
+  }
+  /* four cards beside the piles on a 360 px phone */
+  .md-piles-stack:not(.md-piles-easy) .md-card {
+    flex-basis: 65px;
+  }
+}
+
+/* a phone on its side: the open pile takes the whole map, in lower cards and without the explanation */
+@media (orientation: landscape) and (max-height: 520px) {
+  .md-pile-sheet {
+    max-height: 100%;
+  }
+  .md-pile-view {
+    max-width: none;
+    padding: 4px 10px 8px;
+  }
+  .md-pile-view > header {
+    margin-bottom: 10px;
+    padding-bottom: 2px;
+  }
+  .md-pile-view p,
+  .md-pile-view small {
+    display: none;
+  }
+  .md-root .md-minicard {
+    min-height: 60px;
+  }
 }
