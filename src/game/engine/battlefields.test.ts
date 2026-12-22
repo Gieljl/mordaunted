@@ -1,7 +1,7 @@
 import { EXTRA_BATTLEFIELDS } from "./battlefields";
 import { campSites, coverOf, getScenario, goalsText, mirrored, mirrorHex, missionText, neighbors, SCENARIOS, TERRAIN, totalVp, UNIT_IDS } from "./data";
 import { aiAction } from "./ai";
-import { applyAction, campHex, newGame, spawnHex, unitOf } from "./engine";
+import { applyAction, campHex, newGame, spawnHex, unitOf, upgradeState } from "./engine";
 
 describe("extra battlefields", () => {
   it("uses unique IDs without replacing existing scenarios", () => {
@@ -324,7 +324,26 @@ describe("extra battlefields", () => {
       expect(["riflesA", "riflesB", "riflesC", "marksman", "mortar"].map((id) => campHex(s, 1, id as never))).toEqual([cell(3, 2), cell(1, 1), cell(2, 0), cell(2, 0), cell(4, 4)]);
       // Scouted at the start: the Alliance's forts and the fields before them; the Shadow's three quarters and the southern fort.
       expect(sorted(s.paths[0])).toEqual(sorted([cell(0, 4), cell(1, 4), cell(2, 4), cell(0, 3), cell(1, 3)]));
-      expect(sorted(s.paths[1])).toEqual(sorted([cell(2, 0), cell(1, 1), cell(3, 2), cell(4, 4)]));
+      // The southern fort, where the Catapult starts and camps, carries no Shadow path mark.
+      expect(sorted(s.paths[1])).toEqual(sorted([cell(2, 0), cell(1, 1), cell(3, 2)]));
+      expect(unitOf(s, 1, "mortar").hex).toBe(cell(4, 4));
+    });
+
+    it("takes the Shadow's path mark off the southern fort in a battle begun before, once", () => {
+      // A battle begun before the fix: the Shadow had a path on the fort, and no fixes noted.
+      const old = newGame("osgiliath", 5);
+      old.paths[1].push(cell(4, 4));
+      delete old.fixes;
+      const up = upgradeState(old);
+      expect(up.paths[1]).not.toContain(cell(4, 4));
+      expect(up.fixes).toContain("osgiliath-fort-path");
+      // Once fixed, a path the Shadow's scouts mark there later stays.
+      up.paths[1].push(cell(4, 4));
+      expect(upgradeState(up).paths[1]).toContain(cell(4, 4));
+      // Other battlefields keep their paths; they only note the fix.
+      const bree = newGame("walledtown", 5);
+      delete bree.fixes;
+      expect(upgradeState(bree).paths).toEqual(bree.paths);
     });
 
     it("deals each side the cards of the scenario: the Shadow's Catapult in its deck, the Alliance's Trebuchet in reserve", () => {
