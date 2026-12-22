@@ -1,8 +1,11 @@
 import * as React from "react";
 import { ARMOR, CARDS, CampKey, HEX_EDGES, HexEdge, SIDES, SQUAD_COLORS, Scenario, Side, TERRAIN, Terrain, UnitId, actName, UNIT_IDS, campKey, campSites, cardDef, colOf, neighbors, ownCamps, rowOf, setupOf } from "./engine/data";
 import { GameState, Unit, aimOf, strength } from "./engine/engine";
+import { AttackFx, UnitMotion, reduceMotion, usePlayback } from "./AttackFx";
+import { Fight, Scene, targetSide } from "./attackAnim";
 import { AimMark, CampMark, GlyphShape, PathMark, VELLUM } from "./Glyph";
 import { COVER_Y, HILL_SHIELDS, HexLayout, PENNANT_Y, WALL_RADIUS, layoutHex } from "./hexLayout";
+import { setMapLook, useMapLook } from "./mapLook";
 
 const S = 40;
 const HEX_W = Math.sqrt(3) * S;
@@ -616,7 +619,7 @@ function Stream({ sc, hex, bridge }: { sc: Scenario; hex: number; bridge: boolea
  * vellum while nobody holds it, the holder's colour once they raise their
  * banner there.
  */
-function Pennant({ x, y, value, owner }: { x: number; y: number; value: number; owner: Side | undefined }) {
+export function Pennant({ x, y, value, owner }: { x: number; y: number; value: number; owner: Side | undefined }) {
   const held = owner !== undefined;
   return (
     <g transform={`translate(${x} ${y + PENNANT_Y})`} pointerEvents="none">
@@ -886,8 +889,73 @@ function RoutedBand({ clip }: { clip: string }) {
   );
 }
 
-/** A unit counter. Taking cover greys the whole of it out, rim and dots too; routed also puts a ROUTED band across it. */
-export function TokenArt({ side, id, cards, takingCover, routed }: { side: Side; id: UnitId; cards: number; takingCover?: boolean; routed?: boolean }) {
+export interface TokenProps {
+  side: Side;
+  id: UnitId;
+  cards: number;
+  takingCover?: boolean;
+  routed?: boolean;
+}
+
+/** The sides of a raised counter, lit from the left: light, plain and dark of its side's colour. */
+const WOOD = [
+  ["#5a8bd0", "#3d6fb6", "#1d3a66"],
+  ["#c9503f", "#b0382c", "#5c1711"],
+];
+const GREY_WOOD = ["#bdb7ab", "#a39d92", "#77726a"];
+/** How much of a raised counter's side shows, and how far its top face is foreshortened: together it takes the room of a flat one. */
+const RAISE = 4;
+const SLANT = 0.85;
+
+/**
+ * A unit counter: cut from wood, about as thick as a poker chip, or flat where the player chose so.
+ * Taking cover greys the whole of it out, rim and dots too; routed also puts a ROUTED band across it.
+ */
+export function TokenArt(props: TokenProps) {
+  const { side, id, takingCover, routed } = props;
+  const { raised } = useMapLook();
+  const wood = `md-wood-${React.useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const title = <title>{`${SIDES[side].name} ${cardDef(id, side).name}${routed ? " (routed)" : ""}${takingCover ? " (taking cover)" : ""}`}</title>;
+  // A plain shape below the counter is its shadow: much cheaper to draw than a filter.
+  if (!raised)
+    return (
+      <>
+        {side === 0 ? (
+          <circle cy="1.8" r={TOKEN_R + RIM / 2 + 0.5} fill="#241a10" fillOpacity="0.3" />
+        ) : (
+          <path d={chamfer(TOKEN_H + RIM / 2 + 0.5, 5.4)} transform="translate(0 1.8)" fill="#241a10" fillOpacity="0.3" />
+        )}
+        <TokenFace {...props} />
+        {title}
+      </>
+    );
+  const [top, bottom] = [-RAISE / 2, RAISE / 2];
+  const [w, cut, low] = [TOKEN_H + RIM / 2, (TOKEN_H + RIM / 2 - 5) * SLANT, (TOKEN_H + RIM / 2) * SLANT];
+  const r = TOKEN_R + RIM / 2;
+  return (
+    <>
+      <defs>
+        <linearGradient id={wood}>
+          {(takingCover || routed ? GREY_WOOD : WOOD[side]).map((c, i) => (
+            <stop key={c} offset={[0, 0.35, 1][i]} stopColor={c} />
+          ))}
+        </linearGradient>
+      </defs>
+      <ellipse cx="3" cy="6" rx="20.5" ry="15.5" fill="#1a1008" fillOpacity="0.32" />
+      <path
+        d={side === 0 ? `M${-r} ${top}V${bottom}A${r} ${r * SLANT} 0 0 0 ${r} ${bottom}V${top}Z` : `M${-w} ${top}V${bottom + cut}L${-w + 5} ${bottom + low}H${w - 5}L${w} ${bottom + cut}V${top}Z`}
+        fill={`url(#${wood})`}
+      />
+      <g transform={`translate(0 ${top}) scale(1 ${SLANT})`}>
+        <TokenFace {...props} />
+      </g>
+      {title}
+    </>
+  );
+}
+
+/** The printed face of a counter: rim, emblem, company letter, armour and one dot per card. */
+export function TokenFace({ side, id, cards, takingCover, routed }: TokenProps) {
   const grey = routed || takingCover;
   const look = grey ? { ...SIDES[side], color: GREY_RIM, ink: GREY_INK } : SIDES[side];
   const face = grey ? GREY_FACE : VELLUM;
@@ -901,17 +969,10 @@ export function TokenArt({ side, id, cards, takingCover, routed }: { side: Side;
           <clipPath id={clip}>{side === 0 ? <circle r={TOKEN_R - RIM / 2} /> : <path d={chamfer(TOKEN_H - RIM / 2, 5 - (RIM / 2) * (2 - Math.SQRT2))} />}</clipPath>
         </defs>
       )}
-      {/* A plain shape below the counter is its shadow: much cheaper to draw than a filter. */}
       {side === 0 ? (
-        <>
-          <circle cy="1.8" r={TOKEN_R + RIM / 2 + 0.5} fill="#241a10" fillOpacity="0.3" />
-          <circle r={TOKEN_R} fill={face} stroke={look.color} strokeWidth={RIM} />
-        </>
+        <circle r={TOKEN_R} fill={face} stroke={look.color} strokeWidth={RIM} />
       ) : (
-        <>
-          <path d={chamfer(TOKEN_H + RIM / 2 + 0.5, 5.4)} transform="translate(0 1.8)" fill="#241a10" fillOpacity="0.3" />
-          <path d={chamfer(TOKEN_H, 5)} fill={face} stroke={look.color} strokeWidth={RIM} strokeLinejoin="round" />
-        </>
+        <path d={chamfer(TOKEN_H, 5)} fill={face} stroke={look.color} strokeWidth={RIM} strokeLinejoin="round" />
       )}
       {/* The emblem on the top half; company letter and armour below. */}
       <g transform="translate(-6.75 -11.35) scale(0.5625)" color={look.ink}>
@@ -936,7 +997,6 @@ export function TokenArt({ side, id, cards, takingCover, routed }: { side: Side;
         <circle key={i} cx={cx} cy={cy} r="1.35" fill={grey ? GREY_DOT : look.color} />
       ))}
       {routed && <RoutedBand clip={clip} />}
-      <title>{`${look.name} ${cardDef(id, side).name}${routed ? " (routed)" : ""}${takingCover ? " (taking cover)" : ""}`}</title>
     </>
   );
 }
@@ -959,6 +1019,53 @@ export interface MapProps {
   followFocus?: boolean;
   inspectHex: number | null;
   onHexTap: (hex: number) => void;
+  /** Offer the 3D table: a button on the map switches to it and back. */
+  table?: boolean;
+}
+
+/** What both forms of the map draw: the props, with the position to show and the attack being played out on it. */
+export interface MapScene extends MapProps {
+  /** The attack being played out; null when there is none, or the player has the animations off. */
+  scene: Scene | null;
+  /** The last move or attack may be drawn as a line: not while an attack plays out. */
+  trail: boolean;
+  /** Where each side's target marker lies (-1: not on the map). */
+  aims: [number, number];
+  byHex: Map<number, Unit[]>;
+  layouts: Map<number, HexLayout>;
+  /** The button that switches between the flat map and the 3D table. */
+  toggle: React.ReactNode;
+}
+
+/** The size of the drawing of a battlefield. */
+export const mapSize = (sc: Scenario) => ({ W: HEX_W * (sc.cols + 0.5) + PAD * 2, H: 1.5 * S * (sc.rows - 1) + 2 * S + PAD * 2 });
+/** The hex at a point of the drawing, or null beside the board. */
+export function hexAt(sc: Scenario, x: number, y: number): number | null {
+  let best: { hex: number; d: number } | null = null;
+  sc.terrain.forEach((terrain, hex) => {
+    if (!terrain) return;
+    const c = hexCenter(sc, hex);
+    const d = Math.hypot(c.x - x, c.y - y);
+    if (d < S && (!best || d < best.d)) best = { hex, d };
+  });
+  return (best as { hex: number } | null)?.hex ?? null;
+}
+
+/**
+ * How far down the map's box is not covered by a panel slid up over it (CSS px from its top),
+ * measured without the panel's slide.
+ */
+export function openHeight(el: HTMLElement): number {
+  const r = el.getBoundingClientRect();
+  let bottom = r.height;
+  const host = el.closest(".md-main") ?? el.parentElement;
+  for (const s of host?.querySelectorAll<HTMLElement>('.md-slide-bottom[aria-hidden="false"]') ?? []) {
+    const p = (s.offsetParent as HTMLElement | null)?.getBoundingClientRect();
+    if (!p) continue;
+    const top = p.bottom - s.offsetHeight - r.top;
+    if (top > 0 && top < bottom) bottom = top;
+  }
+  return bottom;
 }
 
 interface View {
@@ -974,7 +1081,6 @@ const GLIDE_MS = 325;
 /** until it is slower than this (px per ms); never thrown faster than GLIDE_MAX. */
 const GLIDE_MIN = 0.05;
 const GLIDE_MAX = 4;
-const reduceMotion = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 const NO_TARGETS: number[] = [];
 
@@ -984,7 +1090,7 @@ const NO_TARGETS: number[] = [];
  * changes during a battle, so it renders once; taps reach the map through the
  * data-hex attribute of each tile.
  */
-const Board = React.memo(function Board({ sc }: { sc: Scenario }) {
+export const Board = React.memo(function Board({ sc }: { sc: Scenario }) {
   const hexes = sc.terrain.flatMap((terrain, hex) => (terrain ? [{ terrain, hex, ...hexCenter(sc, hex) }] : []));
   // All roads in one path, so that where they meet they do not darken.
   const roads = sc.roads.map((road) => roadPath(road.map(([x, y]) => ({ x, y })))).join("");
@@ -1047,7 +1153,7 @@ const Pennants = React.memo(function Pennants({ sc, flags }: { sc: Scenario; fla
 });
 
 /** Hexes to tap for the pending action, and the hexes of the selected unit, the inspected hex and the chosen one. */
-const Highlights = React.memo(function Highlights({
+export const Highlights = React.memo(function Highlights({
   sc,
   targets,
   targetKind,
@@ -1082,7 +1188,7 @@ const Highlights = React.memo(function Highlights({
  * enters, numbered in order just inside each hex (clear of the tokens), and
  * a ring on the hex it passes through.
  */
-const Route = React.memo(function Route({ sc, route, part }: { sc: Scenario; route: number[]; part: "line" | "marks" }) {
+export const Route = React.memo(function Route({ sc, route, part }: { sc: Scenario; route: number[]; part: "line" | "marks" }) {
   const pts = route.map((hex) => hexCenter(sc, hex));
   if (part === "line")
     return (
@@ -1118,7 +1224,7 @@ const Route = React.memo(function Route({ sc, route, part }: { sc: Scenario; rou
  * units share a camp; where each company has its own, a tent per company with
  * its letter, and the hero's mark.
  */
-function campMarks(sc: Scenario): Map<number, { side: Side; key?: CampKey }[]> {
+export function campMarks(sc: Scenario): Map<number, { side: Side; key?: CampKey }[]> {
   const out = new Map<number, { side: Side; key?: CampKey }[]>();
   const own = ownCamps(sc);
   for (const side of [0, 1] as Side[]) {
@@ -1188,7 +1294,7 @@ const Markers = React.memo(function Markers({ sc, layouts, paths, aims }: { sc: 
 });
 
 /** The last move or attack, as a line from where it came from to where it went (a Dash of 2 through the hex on its way). */
-const Trail = React.memo(function Trail({ sc, events }: { sc: Scenario; events: GameState["events"] }) {
+export const Trail = React.memo(function Trail({ sc, events }: { sc: Scenario; events: GameState["events"] }) {
   const ev = events.find((e) => e.kind === "move" || e.kind === "attack");
   if (!ev || (ev.kind !== "move" && ev.kind !== "attack")) return null;
   const way = [ev.from, ...(ev.kind === "move" && ev.via !== undefined ? [ev.via] : []), ev.to].map((hex) => hexCenter(sc, hex));
@@ -1212,7 +1318,7 @@ const Trail = React.memo(function Trail({ sc, events }: { sc: Scenario; events: 
 });
 
 /** The unit tokens: parchment counters, each in its spot on its hex. */
-const Tokens = React.memo(function Tokens({ state, sc, layouts, byHex }: { state: GameState; sc: Scenario; layouts: Map<number, HexLayout>; byHex: Map<number, Unit[]> }) {
+const Tokens = React.memo(function Tokens({ state, sc, layouts, byHex, scene }: { state: GameState; sc: Scenario; layouts: Map<number, HexLayout>; byHex: Map<number, Unit[]>; scene: Scene | null }) {
   return (
     <g pointerEvents="none">
       {state.units
@@ -1223,9 +1329,11 @@ const Tokens = React.memo(function Tokens({ state, sc, layouts, byHex }: { state
           const x = c.x + at.x;
           const y = c.y + at.y;
           return (
-            <g key={`${u.side}-${u.id}`} className="md-token" style={{ transform: `translate(${x}px, ${y}px) scale(${at.s})` }}>
-              <TokenArt side={u.side} id={u.id} cards={strength(state, u.side, u.id)} takingCover={u.takingCover} routed={!!u.routed} />
-            </g>
+            <UnitMotion key={`${u.side}-${u.id}`} scene={scene} side={u.side} id={u.id}>
+              <g className="md-token" style={{ transform: `translate(${x}px, ${y}px) scale(${at.s})` }}>
+                <TokenArt side={u.side} id={u.id} cards={strength(state, u.side, u.id)} takingCover={u.takingCover} routed={!!u.routed} />
+              </g>
+            </UnitMotion>
           );
         })}
     </g>
@@ -1242,13 +1350,116 @@ const sameMap = (a: MapProps, b: MapProps) =>
   a.focusHex === b.focusHex &&
   a.followFocus === b.followFocus &&
   a.inspectHex === b.inspectHex &&
+  a.table === b.table &&
   (a.targets === b.targets || (a.targets.length === b.targets.length && a.targets.every((h, i) => h === b.targets[i])));
 
+/**
+ * Lay out every hex so that no token, marker or print hides another: units
+ * in the middle, markers in the free corners, all shrinking when crowded.
+ */
+function layoutMap(sc: Scenario, units: Unit[], paths: GameState["paths"], aims: [number, number]) {
+  const byHex = new Map<number, Unit[]>();
+  for (const u of units) if (u.hex >= 0) byHex.set(u.hex, [...(byHex.get(u.hex) ?? []), u]);
+  const camps = campMarks(sc);
+  const layouts = new Map<number, HexLayout>();
+  sc.terrain.forEach((terrain, hex) => {
+    if (!terrain) return;
+    const value = sc.objectives[hex];
+    layouts.set(
+      hex,
+      layoutHex({
+        units: (byHex.get(hex) ?? []).map((u) => ({ side: u.side })),
+        objective: value !== undefined,
+        cover: TERRAIN[terrain].cover,
+        hill: TERRAIN[terrain].hill !== undefined,
+        camps: camps.get(hex)?.length ?? 0,
+        walls: sc.walls.find((w) => w.hex === hex)?.edges,
+        paths: ([0, 1] as Side[]).filter((side) => paths[side].includes(hex)),
+        aims: ([0, 1] as Side[]).filter((side) => aims[side] === hex),
+      }),
+    );
+  });
+  return { byHex, layouts };
+}
+
+/** Where a fight's attacker and targets stand: their places on the map before the attack. */
+function sceneOf(sc: Scenario, fight: Fight): Scene {
+  const { units, paths } = fight.before;
+  const { byHex, layouts } = layoutMap(sc, units, paths, [aimOf(fight.before, 0), aimOf(fight.before, 1)]);
+  const at = (side: Side, id: UnitId, hex: number) => {
+    const c = hexCenter(sc, hex);
+    const spot = layouts.get(hex)!.units[byHex.get(hex)!.findIndex((u) => u.side === side && u.id === id)];
+    return { x: c.x + spot.x, y: c.y + spot.y };
+  };
+  const [e] = fight.events;
+  return { fight, A: at(e.side, e.unit, e.from), T: fight.events.map((ev) => at(targetSide(ev), ev.target, ev.to)) };
+}
+
+type TableMap = typeof import("./TableMap").TableMap;
+
+/**
+ * The battle map: flat, or as a 3D table, with every attack played out on it.
+ * The table and its 3D library load only when a player first asks for them.
+ */
 export const MapView = React.memo(function MapView(props: MapProps) {
-  const { state, scenario: sc, targetKind, chosenHex, route, focusHex, inspectHex } = props;
-  const targets = props.targets.length ? props.targets : NO_TARGETS;
-  const W = HEX_W * (sc.cols + 0.5) + PAD * 2;
-  const H = 1.5 * S * (sc.rows - 1) + 2 * S + PAD * 2;
+  const { scenario: sc } = props;
+  const look = useMapLook();
+  const { shown, fight } = usePlayback(props.state);
+  const waiting = shown !== props.state;
+  const [aim0, aim1] = [aimOf(shown, 0), aimOf(shown, 1)];
+  // A pair that only changes when a marker moves, so that the layout does too.
+  const aims = React.useMemo((): [number, number] => [aim0, aim1], [aim0, aim1]);
+  const { byHex, layouts } = React.useMemo(() => layoutMap(sc, shown.units, shown.paths, aims), [sc, shown.units, shown.paths, aims]);
+  const scene = React.useMemo(() => (fight && look.attacks ? sceneOf(sc, fight) : null), [sc, fight, look.attacks]);
+
+  const [Table, setTable] = React.useState<TableMap | null>(null);
+  const [failed, setFailed] = React.useState(false);
+  const wanted = !!props.table && look.table && !failed;
+  React.useEffect(() => {
+    if (!wanted || Table) return;
+    let live = true;
+    import("./TableMap").then(
+      (m) => live && setTable(() => m.TableMap),
+      () => live && setFailed(true),
+    );
+    return () => {
+      live = false;
+    };
+  }, [wanted, Table]);
+  const fail = React.useCallback(() => setFailed(true), []);
+
+  const name = look.table && !failed ? "Show the flat map" : "Show the battle on a 3D table";
+  const toggle = props.table && (
+    <button
+      className="md-map-3d"
+      onClick={() => {
+        setMapLook({ table: failed || !look.table });
+        setFailed(false);
+      }}
+      aria-label={name}
+      title={name}
+      aria-busy={wanted && !Table}
+    >
+      {look.table && !failed ? "2D" : "3D"}
+    </button>
+  );
+  const map: MapScene = { ...props, state: shown, targets: props.targets.length && !waiting ? props.targets : NO_TARGETS, scene, trail: !waiting && !scene, aims, byHex, layouts, toggle };
+  if (wanted && Table) return <Table {...map} onFail={fail} />;
+  return (
+    <>
+      <FlatMap {...map} />
+      {failed && look.table && props.table && (
+        <p className="md-map-note" role="status">
+          The 3D table could not open here. The flat map stays.
+        </p>
+      )}
+    </>
+  );
+}, sameMap);
+
+function FlatMap(props: MapScene) {
+  const { state, scenario: sc, targets, targetKind, chosenHex, route, focusHex, inspectHex, scene, aims, byHex, layouts } = props;
+  const { W, H } = mapSize(sc);
   const boxRef = React.useRef<HTMLDivElement>(null);
   const svgRef = React.useRef<SVGSVGElement>(null);
   const tapRef = React.useRef(props.onHexTap);
@@ -1282,18 +1493,7 @@ export const MapView = React.memo(function MapView(props: MapProps) {
 
   /** Measure the free part of the box: panels that slide up from below cover the rest (measured without their slide). */
   const measureFree = React.useCallback(() => {
-    const el = boxRef.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    let bottom = r.height;
-    const host = el.closest(".md-main") ?? el.parentElement;
-    for (const s of host?.querySelectorAll<HTMLElement>('.md-slide-bottom[aria-hidden="false"]') ?? []) {
-      const p = (s.offsetParent as HTMLElement | null)?.getBoundingClientRect();
-      if (!p) continue;
-      const top = p.bottom - s.offsetHeight - r.top;
-      if (top > 0 && top < bottom) bottom = top;
-    }
-    free.current = bottom;
+    if (boxRef.current) free.current = openHeight(boxRef.current);
   }, []);
 
   /**
@@ -1576,36 +1776,6 @@ export const MapView = React.memo(function MapView(props: MapProps) {
     if (tile) tapRef.current(Number(tile.getAttribute("data-hex")));
   };
 
-  // Lay out every hex so that no token, marker or print hides another: units
-  // in the middle, markers in the free corners, all shrinking when crowded.
-  // Where each side's target marker lies (-1: not on the map); a pair, so that the layout only changes when a marker moves.
-  const [aim0, aim1] = [aimOf(state, 0), aimOf(state, 1)];
-  const aims = React.useMemo((): [number, number] => [aim0, aim1], [aim0, aim1]);
-  const { byHex, layouts } = React.useMemo(() => {
-    const byHex = new Map<number, Unit[]>();
-    for (const u of state.units) if (u.hex >= 0) byHex.set(u.hex, [...(byHex.get(u.hex) ?? []), u]);
-    const camps = campMarks(sc);
-    const layouts = new Map<number, HexLayout>();
-    sc.terrain.forEach((terrain, hex) => {
-      if (!terrain) return;
-      const value = sc.objectives[hex];
-      layouts.set(
-        hex,
-        layoutHex({
-          units: (byHex.get(hex) ?? []).map((u) => ({ side: u.side })),
-          objective: value !== undefined,
-          cover: TERRAIN[terrain].cover,
-          hill: TERRAIN[terrain].hill !== undefined,
-          camps: camps.get(hex)?.length ?? 0,
-          walls: sc.walls.find((w) => w.hex === hex)?.edges,
-          paths: ([0, 1] as Side[]).filter((side) => state.paths[side].includes(hex)),
-          aims: ([0, 1] as Side[]).filter((side) => aims[side] === hex),
-        }),
-      );
-    });
-    return { byHex, layouts };
-  }, [state.units, state.paths, aims, sc]);
-
   /**
    * Glide the map so that hexes lie in the open part of the box (above the panels slid up over it):
    * "fit" moves only as far as needed; "show" leaves hexes that are in sight where they are, and
@@ -1702,11 +1872,14 @@ export const MapView = React.memo(function MapView(props: MapProps) {
         <Highlights sc={sc} targets={targets} targetKind={targetKind} focusHex={focusHex} inspectHex={inspectHex} chosenHex={chosenHex} />
         {route && route.length > 1 && <Route sc={sc} route={route} part="line" />}
         <Markers sc={sc} layouts={layouts} paths={state.paths} aims={aims} />
-        <Trail sc={sc} events={state.events} />
-        <Tokens state={state} sc={sc} layouts={layouts} byHex={byHex} />
+        {props.trail && <Trail sc={sc} events={state.events} />}
+        {scene && <AttackFx scene={scene} part="under" />}
+        <Tokens state={state} sc={sc} layouts={layouts} byHex={byHex} scene={scene} />
+        {scene && <AttackFx scene={scene} part="over" />}
         {route && route.length > 1 && <Route sc={sc} route={route} part="marks" />}
       </svg>
       <div className="md-zoom" data-tut="zoom">
+        {props.toggle}
         <button className="md-zoom-step" onClick={() => (stopGlide(), zoomAt(centre().x, centre().y, 1.4))} aria-label="Zoom in" title="Zoom in">+</button>
         <button className="md-zoom-step" onClick={() => (stopGlide(), zoomAt(centre().x, centre().y, 1 / 1.4))} aria-label="Zoom out" title="Zoom out">−</button>
         <button onClick={() => (stopGlide(), setView(() => ({ x: 0, y: 0, k: 1 })))} aria-label="Show whole map" title="Show the whole map" disabled={whole}>
@@ -1715,4 +1888,4 @@ export const MapView = React.memo(function MapView(props: MapProps) {
       </div>
     </div>
   );
-}, sameMap);
+}

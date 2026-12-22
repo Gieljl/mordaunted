@@ -33,6 +33,17 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-22b",
+    title: "Attacks you can see, and a 3D table",
+    date: "22 December 2026",
+    items: [
+      { tag: "new", text: "Every attack plays out on the map: spears and arrows fly, the wizard's lightning strikes, siege engines hurl stones and fire. A unit that is hit loses a card before your eyes. Settings can switch this off." },
+      { tag: "new", text: "The 3D button on the map lays the battle out on a table. Turn it, tilt it, slide it and zoom in; you give your orders there as on the flat map." },
+      { tag: "improved", text: "Units are wooden counters now, as thick as a poker chip. Settings still has the flat ones." },
+      { tag: "fixed", text: "The map no longer gives an attack's outcome away while the dice still roll." },
+    ],
+  },
+  {
     id: "2026-12-22a",
     title: "Your draw and discard pile",
     date: "22 December 2026",

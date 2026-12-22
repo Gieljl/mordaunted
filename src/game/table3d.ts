@@ -1,0 +1,564 @@
+// The battle as a 3D table, drawn with three.js: a printed board, the units as
+// wooden counters, banners, camps and path marks as thinner pieces, and every
+// attack in the air above it. The camera turns, tilts, slides and zooms.
+//
+// This file knows nothing of the game's rules or of React: TableMap.tsx tells
+// it what lies where, with the pictures to print on it (as SVG).
+//
+// Map units throughout: x to the right, z down the map (the drawing's y), y up.
+
+import {
+  CanvasTexture,
+  CircleGeometry,
+  Color,
+  CurvePath,
+  CylinderGeometry,
+  DirectionalLight,
+  DodecahedronGeometry,
+  DoubleSide,
+  ExtrudeGeometry,
+  Group,
+  HemisphereLight,
+  LineCurve3,
+  Material,
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  Object3D,
+  PCFShadowMap,
+  PerspectiveCamera,
+  Plane,
+  PlaneGeometry,
+  Raycaster,
+  SRGBColorSpace,
+  Scene as Scene3,
+  Shape,
+  SphereGeometry,
+  Sprite,
+  SpriteMaterial,
+  TorusGeometry,
+  TubeGeometry,
+  Vector2,
+  Vector3,
+  WebGLRenderer,
+  BoxGeometry,
+  BufferGeometry,
+} from "three";
+import { ATTACK_END, Frame, Pt, Scene, Weapon, attackFrame, boltPath, cardFlight, dropColour, ease, noise, targetSide, unitKey } from "./attackAnim";
+
+/** A picture to print: SVG content, and the square (from -half to half) it fills. */
+export interface Print {
+  key: string;
+  svg: string;
+  half: number;
+}
+
+/** Anything that lies on the board. */
+export interface Piece extends Pt {
+  id: string;
+  kind: "unit" | "flag" | "camp" | "path" | "aim";
+  scale: number;
+  /** Round, or square with cut corners (the Shadow's counters and target marker). */
+  round: boolean;
+  /** The colour of its sides. */
+  edge: string;
+  print: Print;
+  /** A camp with a company letter on its corner. */
+  letter?: boolean;
+}
+
+/** How thick each kind of piece is: a counter as a poker chip, the smaller pieces thinner. */
+const THICK: Record<Piece["kind"], number> = { unit: 4.5, flag: 2.4, camp: 2.4, path: 2.4, aim: 2.4 };
+/** Pieces slide to their new place in this many ms. */
+const SLIDE_MS = 450;
+const START = { tilt: 38, turn: 0, zoom: 1, x: 0, z: 0 };
+const TILT: [number, number] = [1, 78];
+const ZOOM: [number, number] = [0.7, 5];
+const within = (v: number, [a, b]: [number, number]) => Math.min(b, Math.max(a, v));
+const rad = (deg: number) => (deg * Math.PI) / 180;
+
+/** An outline through points, with y upwards. */
+function outline(points: [number, number][]): Shape {
+  return new Shape(points.map(([x, y]) => new Vector2(x, y)));
+}
+/** A square of half-size h with its corners cut by c. */
+const cutSquare = (h: number, c: number) => outline([[-h + c, -h], [h - c, -h], [h, -h + c], [h, h - c], [h - c, h], [-h + c, h], [-h, h - c], [-h, -h + c]]);
+const PENNANT = outline([[-6.5, 8], [6.5, 8], [6.5, -8.4], [0, -4.2], [-6.5, -8.4]]);
+
+export class Table {
+  private readonly renderer: WebGLRenderer;
+  private readonly scene = new Scene3();
+  private readonly camera = new PerspectiveCamera(30, 1, 10, 9000);
+  private readonly sun = new DirectionalLight("#fff0cf", 2);
+  private readonly view = { ...START };
+  private readonly size = { w: 1, h: 1 };
+  private readonly prints = new Map<string, CanvasTexture>();
+  private readonly stuff = new Map<string, MeshStandardMaterial>();
+  private readonly shapes = new Map<string, BufferGeometry>();
+  private readonly pieces = new Map<string, { group: Group; look: string; at: Pt; from: Pt; since: number }>();
+  /** What an attack puts in the air: made anew for every frame of it. */
+  private readonly air = new Group();
+  private board: Mesh<PlaneGeometry, MeshStandardMaterial> | null = null;
+  private marks: Mesh<PlaneGeometry, MeshBasicMaterial> | null = null;
+  private fight: { scene: Scene; cards: (Print | null)[] } | null = null;
+  private frame = 0;
+  private glide: { from: { x: number; z: number }; to: { x: number; z: number }; since: number } | null = null;
+  private gone = false;
+
+  /** `onView` hears whether the camera is where it started. */
+  constructor(
+    canvas: HTMLCanvasElement,
+    private readonly W: number,
+    private readonly H: number,
+    private readonly onView: (atStart: boolean) => void,
+  ) {
+    this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
+    this.renderer.setClearColor(0, 0);
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = PCFShadowMap;
+    this.scene.add(new HemisphereLight("#fff3da", "#6b5236", 1.25), this.sun, this.air);
+    this.sun.position.set(-190, 330, 120);
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.shadow.bias = -0.002;
+    const r = Math.max(W, H) * 0.66;
+    Object.assign(this.sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 10, far: 1200 });
+  }
+
+  // ---------- pictures
+
+  /** The texture of a picture, drawn once; it appears as soon as the browser has drawn it. */
+  private texture(key: string, svg: string, box: string, w: number, h: number): CanvasTexture {
+    const known = this.prints.get(key);
+    if (known) return known;
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const texture = new CanvasTexture(canvas);
+    texture.colorSpace = SRGBColorSpace;
+    texture.anisotropy = 8;
+    this.prints.set(key, texture);
+    const image = new Image();
+    image.onload = () => {
+      if (this.gone) return;
+      canvas.getContext("2d")?.drawImage(image, 0, 0, w, h);
+      texture.needsUpdate = true;
+      this.redraw();
+    };
+    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" width="${w}" height="${h}">${svg}</svg>`)}`;
+    return texture;
+  }
+  private printed = ({ key, svg, half }: Print) => this.texture(key, svg, `${-half} ${-half} ${2 * half} ${2 * half}`, 256, 256);
+
+  /** A sheet as large as the map, lying at height y. */
+  private sheet<M extends MeshStandardMaterial | MeshBasicMaterial>(material: M, y: number, order: number): Mesh<PlaneGeometry, M> {
+    const mesh = new Mesh(new PlaneGeometry(this.W, this.H).rotateX(-Math.PI / 2), material);
+    mesh.position.y = y;
+    // The sheets see through in places: draw them first, the lowest before the other.
+    mesh.renderOrder = order;
+    this.scene.add(mesh);
+    return mesh;
+  }
+  private mapPicture(key: string, svg: string, largest: number) {
+    const k = largest / Math.max(this.W, this.H);
+    return this.texture(key, svg, `0 0 ${this.W} ${this.H}`, Math.round(this.W * k), Math.round(this.H * k));
+  }
+
+  /** The printed board: the ground with all that is drawn on it. */
+  setBoard(key: string, svg: string) {
+    this.board ??= this.sheet(new MeshStandardMaterial({ transparent: true, roughness: 0.9 }), 0, -2);
+    this.board.receiveShadow = true;
+    this.board.material.map = this.mapPicture(key, svg, 2048);
+    this.board.material.needsUpdate = true;
+    this.redraw();
+  }
+
+  /** What changes with every choice and is not a thing on the table: the hexes to tap, the route, the last move. */
+  setMarks(svg: string) {
+    this.marks ??= this.sheet(new MeshBasicMaterial({ transparent: true, depthWrite: false }), 0.3, -1);
+    const old = this.marks.material.map;
+    this.marks.visible = svg !== "";
+    this.marks.material.map = null;
+    if (old) this.forget(old as CanvasTexture);
+    if (svg) this.marks.material.map = this.mapPicture("marks", svg, 1400);
+    this.marks.material.needsUpdate = true;
+    this.redraw();
+  }
+  private forget(texture: CanvasTexture) {
+    for (const [key, t] of this.prints) if (t === texture) this.prints.delete(key);
+    texture.dispose();
+  }
+
+  // ---------- things
+
+  private material(colour: string) {
+    let m = this.stuff.get(colour);
+    if (!m) this.stuff.set(colour, (m = new MeshStandardMaterial({ color: new Color(colour), roughness: 0.8 })));
+    return m;
+  }
+  private shape(key: string, make: () => BufferGeometry) {
+    let g = this.shapes.get(key);
+    if (!g) this.shapes.set(key, (g = make()));
+    return g;
+  }
+  private solid(key: string, make: () => BufferGeometry, colour: string | Material, x = 0, y = 0, z = 0) {
+    const mesh = new Mesh(this.shape(key, make), typeof colour === "string" ? this.material(colour) : colour);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = mesh.receiveShadow = true;
+    return mesh;
+  }
+
+  private build(p: Piece): Group {
+    const g = new Group();
+    const h = THICK[p.kind];
+    const disc = (r: number, x = 0, z = 0) => this.solid(`disc${r}-${h}`, () => new CylinderGeometry(r, r, h, 40), p.edge, x, h / 2, z);
+    const slab = (key: string, shape: () => Shape) => this.solid(`${key}-${h}`, () => new ExtrudeGeometry(shape(), { depth: h, bevelEnabled: false }).rotateX(-Math.PI / 2), p.edge);
+    if (p.kind === "flag") g.add(slab("flag", () => PENNANT));
+    else if (p.kind === "camp") g.add(slab("camp", () => cutSquare(7, 1)));
+    else if (p.round) g.add(disc(p.kind === "unit" ? 19.9 : p.kind === "aim" ? 9.4 : 7.3));
+    else g.add(slab(p.kind, () => (p.kind === "unit" ? cutSquare(18.9, 5.4) : cutSquare(9, 1.4))));
+    if (p.letter) g.add(disc(3.7, 5.6, 5.6));
+    const face = new Mesh(
+      this.shape(`face${p.print.half}`, () => new PlaneGeometry(2 * p.print.half, 2 * p.print.half).rotateX(-Math.PI / 2)),
+      new MeshStandardMaterial({ map: this.printed(p.print), transparent: true, depthWrite: false, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2 }),
+    );
+    face.position.y = h + 0.15;
+    face.receiveShadow = true;
+    g.add(face);
+    // A piece is as thick as its kind, however small a crowded hex makes it.
+    g.scale.set(p.scale, Math.max(0.7, p.scale), p.scale);
+    g.rotation.order = "YXZ";
+    return g;
+  }
+  private drop(id: string) {
+    const known = this.pieces.get(id);
+    if (!known) return;
+    this.scene.remove(known.group);
+    const face = known.group.children[known.group.children.length - 1] as Mesh;
+    (face.material as Material).dispose();
+    this.pieces.delete(id);
+  }
+
+  /** Lay out all pieces: the ones that moved slide to their place. */
+  setPieces(all: Piece[]) {
+    const now = performance.now();
+    const ids = new Set(all.map((p) => p.id));
+    for (const id of [...this.pieces.keys()]) if (!ids.has(id)) this.drop(id);
+    for (const p of all) {
+      const look = `${p.print.key} ${p.edge} ${p.scale} ${p.round} ${p.letter}`;
+      const known = this.pieces.get(p.id);
+      const at = { x: p.x, y: p.y };
+      if (known?.look === look) {
+        if (known.at.x !== at.x || known.at.y !== at.y) Object.assign(known, { from: this.placeOf(known, now), at, since: now });
+        continue;
+      }
+      const from = known ? this.placeOf(known, now) : at;
+      this.drop(p.id);
+      const group = this.build(p);
+      this.scene.add(group);
+      this.pieces.set(p.id, { group, look, at, from, since: now });
+    }
+    this.redraw();
+  }
+  private placeOf({ at, from, since }: { at: Pt; from: Pt; since: number }, now: number): Pt {
+    const q = ease(within((now - since) / SLIDE_MS, [0, 1]));
+    return { x: from.x + (at.x - from.x) * q, y: from.y + (at.y - from.y) * q };
+  }
+
+  // ---------- attacks
+
+  /** Play an attack out (null: none). `cards`: the card each target loses, if it does. */
+  play(scene: Scene | null, cards: (Print | null)[] = []) {
+    if (scene?.fight.id === this.fight?.scene.fight.id) return;
+    this.fight = scene && { scene, cards };
+    // The card's picture is ready by the time it flies.
+    for (const c of cards) if (c) this.cardPicture(c);
+    this.clearAir();
+    this.redraw();
+  }
+  private cardPicture = (c: Print) => this.texture(c.key, c.svg, "-13 -17.5 26 35", 416, 560);
+
+  private clearAir() {
+    this.air.traverse((o) => {
+      const m = o as Mesh;
+      // Shared shapes and materials stay; what was made for one frame goes.
+      if (m.userData.own) (m.geometry as BufferGeometry | undefined)?.dispose();
+      if (m.userData.own || m.userData.ownMaterial) (m.material as Material | undefined)?.dispose();
+    });
+    this.air.clear();
+  }
+  private glassy(key: string, make: () => BufferGeometry, colour: string, opacity: number, own = false) {
+    const mesh = new Mesh(own ? make() : this.shape(key, make), new MeshBasicMaterial({ color: colour, transparent: true, opacity, depthWrite: false, side: DoubleSide }));
+    mesh.userData[own ? "own" : "ownMaterial"] = true;
+    this.air.add(mesh);
+    return mesh;
+  }
+  private weapon(kind: Weapon): Object3D {
+    const g = new Group();
+    const rod = (r: number, l: number, colour: string) => g.add(this.solid(`rod${r}-${l}`, () => new CylinderGeometry(r, r, l, 6), colour));
+    const tip = (r: number, l: number, y: number, colour: string) => g.add(this.solid(`tip${r}-${l}`, () => new CylinderGeometry(0, r, l, 4), colour, 0, y));
+    if (kind === "spear") (rod(0.9, 38, "#8a6236"), tip(2.6, 8, 22, "#d5dde2"));
+    if (kind === "arrow") (rod(0.6, 20, "#f1e6c6"), tip(1.7, 5, 12, "#d5dde2"));
+    if (kind === "bolt") (rod(0.9, 14, "#8a5b38"), tip(2, 5, 9, "#8b8f93"));
+    if (kind === "axe") {
+      rod(1, 20, "#8a6236");
+      g.add(this.solid("blade", () => new BoxGeometry(9, 8, 1.4), "#a3a8ab", 5, 8));
+    }
+    if (kind === "stone") g.add(this.solid("stone", () => new DodecahedronGeometry(6.5), "#8d9298"));
+    if (kind === "fire") {
+      let m = this.stuff.get("fire");
+      if (!m) this.stuff.set("fire", (m = new MeshStandardMaterial({ color: "#ff9a2e", emissive: "#ff5a00", emissiveIntensity: 1 })));
+      g.add(this.solid("fire", () => new SphereGeometry(7, 14, 10), m));
+    }
+    return g;
+  }
+  private ball = () => new SphereGeometry(1, 14, 10);
+
+  /** Puts everything of the attack in the air at time t, and moves the units that take part. */
+  private drawFight(t: number) {
+    this.clearAir();
+    const { scene, cards } = this.fight!;
+    const { A, fight } = scene;
+    const at = (x: number, y: number, h: number) => new Vector3(x - this.W / 2, h, y - this.H / 2);
+    const move = (key: string, dx: number, dy: number) => {
+      const g = this.pieces.get(key)?.group;
+      g?.position.add(new Vector3(dx, 0, dy));
+      return g;
+    };
+    fight.events.forEach((e, i) => {
+      const T = scene.T[i];
+      const side = targetSide(e);
+      const f = attackFrame(e, t, A, T);
+      if (i === 0) {
+        move(unitKey(e.side, e.unit), f.attacker.dx, f.attacker.dy);
+        for (const s of f.shots) {
+          if (s.opacity < 0.3) continue;
+          const m = this.weapon(s.weapon);
+          m.position.copy(at(s.x, s.y, s.h + 4));
+          if (s.spin !== null) m.rotation.z = -rad(s.spin);
+          else m.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), new Vector3(s.vx, s.vh, s.vy).normalize());
+          this.air.add(m);
+        }
+      }
+      const unit = move(unitKey(side, e.target), f.target.dx, f.target.dy);
+      if (unit) {
+        unit.rotation.z = -rad(f.target.tilt);
+        if (f.target.opacity < 1) unit.position.y = -(1 - f.target.opacity) * 24;
+        unit.visible = f.target.opacity > 0.3;
+      }
+      this.drawMagic(f, A, T, e.side === 1, e.result === "miss", at);
+      const red = dropColour(side, e.target);
+      for (const d of f.drops) {
+        const m = this.solid("ball", this.ball, red);
+        m.position.copy(at(d.x, d.y, d.h));
+        m.scale.setScalar(d.r * 1.1);
+        this.air.add(m);
+      }
+      f.stains.forEach((s, k) => {
+        const m = this.solid("stain", () => new CircleGeometry(1, 14).rotateX(-Math.PI / 2), red);
+        m.castShadow = false;
+        m.position.copy(at(s.x, s.y, 0.4 + k * 0.02));
+        m.scale.set(s.r, 1, s.r);
+        this.air.add(m);
+      });
+      if (f.dust > 0 && f.dust < 1)
+        for (let k = 0; k < 9; k++) {
+          const a = (k / 9) * 2 * Math.PI;
+          const r = 10 + ease(f.dust) * 26;
+          const m = this.glassy("ball", this.ball, e.side === 1 && k % 2 ? "#f0681e" : "#e6d6ad", 0.85 * (1 - f.dust));
+          m.position.copy(at(T.x + Math.cos(a) * r, T.y + Math.sin(a) * r, 6));
+          m.scale.setScalar(3 + noise(k) * 5);
+        }
+      if (f.target.flash > 0) {
+        const m = this.glassy("ball", this.ball, "#ffffff", 0.45 * f.target.flash);
+        m.position.copy(at(T.x, T.y, 6));
+        m.scale.setScalar(20);
+      }
+      const card = cards[i];
+      if (card && f.card > 0 && f.card < 1) this.drawCard(card, f.card, T, at);
+      if (f.shield > 0) this.drawShield(f.shield, T, at);
+    });
+  }
+  private drawMagic(f: Frame, A: Pt, T: Pt, dark: boolean, missed: boolean, at: (x: number, y: number, h: number) => Vector3) {
+    if (f.glow > 0) {
+      const m = this.glassy("ball", this.ball, dark ? "#7a3fb0" : "#bfe8ff", 0.5 * f.glow);
+      m.position.copy(at(A.x, A.y, 14));
+      m.scale.setScalar(5 + f.glow * 10);
+    }
+    for (const r of f.rings) this.glassy("", () => new TorusGeometry(r.r, 1.6, 6, 28).rotateX(Math.PI / 2), "#6b2fa0", r.opacity, true).position.copy(at(r.x, r.y, 16));
+    if (!f.bolt) return;
+    const way = new CurvePath<Vector3>();
+    const pts = boltPath(A, { x: T.x + (missed ? 22 : 0), y: T.y }, f.bolt).map((p, i, all) => at(p.x, p.y, 22 - (missed ? 20 : 14) * (i / (all.length - 1)) + (i % 2 ? 6 * noise(i + f.bolt) : 0)));
+    for (let i = 1; i < pts.length; i++) way.add(new LineCurve3(pts[i - 1], pts[i]));
+    for (const [r, colour, opacity] of [[4, "#4d8fe0", 0.45], [1.4, "#ffffff", 1]] as const) this.glassy("", () => new TubeGeometry(way, 42, r, 5), colour, opacity, true);
+  }
+  /** A picture hanging in the air: it faces the camera, so it can be read from every side. */
+  private hang(map: CanvasTexture, opacity: number, turn: number, w: number, h: number, where: Vector3) {
+    const s = new Sprite(new SpriteMaterial({ map, transparent: true, opacity, depthTest: false, rotation: -rad(turn) }));
+    s.userData.ownMaterial = true;
+    s.scale.set(w, h, 1);
+    s.position.copy(where);
+    s.renderOrder = 6;
+    this.air.add(s);
+  }
+  private drawCard(card: Print, v: number, T: Pt, at: (x: number, y: number, h: number) => Vector3) {
+    const q = cardFlight(v);
+    const a = rad(this.view.turn);
+    this.hang(this.cardPicture(card), q.opacity, q.turn, 26 * q.size, 35 * q.size, at(T.x + q.x * Math.cos(a), T.y - q.x * Math.sin(a), 10 + q.h));
+  }
+  private drawShield(v: number, T: Pt, at: (x: number, y: number, h: number) => Vector3) {
+    const art = `<path d="M-6 -6Q-2 -6.4 0 -8Q2 -6.4 6 -6V0C6 4 3 6 0 7.4C-3 6 -6 4 -6 0Z" fill="#f1e6c6" stroke="#241a10"/><path d="M0 -4.6V4M-3.4 -1.6H3.4" stroke="#6e5a3c" stroke-width="1.5"/>`;
+    const fade = this.fightTime() > 1.8 ? Math.max(0, (ATTACK_END - this.fightTime()) / (ATTACK_END - 1.8)) : 1;
+    this.hang(this.printed({ key: "shield", svg: art, half: 9 }), v * fade, 0, 27, 27, at(T.x, T.y, 24 + (1 - ease(v)) * 22));
+  }
+  private fightTime = () => (this.fight ? (performance.now() - this.fight.scene.fight.start) / 1000 : Infinity);
+
+  // ---------- drawing
+
+  private redraw() {
+    if (!this.frame && !this.gone) this.frame = requestAnimationFrame(this.draw);
+  }
+  private draw = () => {
+    this.frame = 0;
+    const now = performance.now();
+    if (this.glide) {
+      const { from, to, since } = this.glide;
+      const q = ease(within((now - since) / 320, [0, 1]));
+      Object.assign(this.view, { x: from.x + (to.x - from.x) * q, z: from.z + (to.z - from.z) * q });
+      if (q >= 1) this.glide = null;
+    }
+    this.aim();
+    // Pieces turn with the camera, so they can be read from every side.
+    let moving = false;
+    for (const p of this.pieces.values()) {
+      const at = this.placeOf(p, now);
+      moving ||= now - p.since < SLIDE_MS;
+      p.group.position.set(at.x - this.W / 2, 0, at.y - this.H / 2);
+      p.group.rotation.set(0, rad(this.view.turn), 0);
+      p.group.visible = true;
+    }
+    const t = this.fightTime();
+    if (this.fight && t < ATTACK_END) this.drawFight(t);
+    else if (this.air.children.length) this.clearAir();
+    this.renderer.render(this.scene, this.camera);
+    if (moving || this.glide || t < ATTACK_END + 0.1) this.redraw();
+  };
+
+  // ---------- the camera
+
+  resize(w: number, h: number) {
+    if (w < 1 || h < 1) return;
+    Object.assign(this.size, { w, h });
+    this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.redraw();
+  }
+  private aim() {
+    const v = this.view;
+    const [el, az] = [rad(v.tilt), rad(v.turn)];
+    // The board's width and depth as seen from this side.
+    const side = Math.abs(Math.sin(az));
+    const w = this.W + (this.H - this.W) * side;
+    const h = this.H + (this.W - this.H) * side;
+    // Far enough back that the whole board fits, whatever the shape of the window; zoom brings it closer.
+    const dist = Math.max((2.02 * w) / this.camera.aspect, 2.12 * h * Math.max(0.72, Math.cos(el))) / v.zoom;
+    // Seen at a slant the near edge looks larger: look a little towards it.
+    const near = (0.085 * h * Math.sin(el)) / v.zoom;
+    const [x, z] = [v.x + Math.sin(az) * near, v.z + Math.cos(az) * near];
+    this.camera.position.set(x + Math.sin(az) * Math.sin(el) * dist, Math.cos(el) * dist, z + Math.cos(az) * Math.sin(el) * dist);
+    this.camera.up.set(-Math.sin(az), 0.001, -Math.cos(az));
+    this.camera.lookAt(x, 0, z);
+    this.camera.updateProjectionMatrix();
+    this.camera.updateMatrixWorld();
+  }
+  private changed() {
+    const v = this.view;
+    v.x = within(v.x, [-this.W / 2, this.W / 2]);
+    v.z = within(v.z, [-this.H / 2, this.H / 2]);
+    this.onView((Object.keys(START) as (keyof typeof START)[]).every((k) => Math.abs(v[k] - START[k]) < 0.01));
+    this.redraw();
+  }
+  /** Turn and tilt by a drag of dx, dy pixels. */
+  turn(dx: number, dy: number) {
+    this.glide = null;
+    this.view.turn -= (dx / this.size.w) * 180;
+    this.view.tilt = within(this.view.tilt - (dy / this.size.h) * 90, TILT);
+    this.changed();
+  }
+  /** Slide the board along with a drag from one point of the window to another. */
+  slide(from: Pt, to: Pt) {
+    const [a, b] = [this.ground(from), this.ground(to)];
+    if (!a || !b) return;
+    this.glide = null;
+    // Near the horizon a pixel is a long way: never more than a tenth of the board at once.
+    const most = Math.max(this.W, this.H) / 10;
+    this.view.x += within(a.x - b.x, [-most, most]);
+    this.view.z += within(a.y - b.y, [-most, most]);
+    this.changed();
+  }
+  zoom(factor: number) {
+    this.view.zoom = within(this.view.zoom * factor, ZOOM);
+    this.changed();
+  }
+  reset() {
+    this.glide = null;
+    Object.assign(this.view, START);
+    this.changed();
+  }
+
+  /** The point of the map under a point of the window, on the board's surface; null above the horizon. */
+  private ground(p: Pt): Pt | null {
+    this.aim();
+    const hit = this.ray(p).ray.intersectPlane(new Plane(new Vector3(0, 1, 0), 0), new Vector3());
+    return hit && { x: hit.x + this.W / 2, y: hit.z + this.H / 2 };
+  }
+  private ray(p: Pt) {
+    const r = new Raycaster();
+    r.setFromCamera(new Vector2((p.x / this.size.w) * 2 - 1, 1 - (p.y / this.size.h) * 2), this.camera);
+    return r;
+  }
+  /** What a tap points at: the place of the piece under it, or else the point of the map. */
+  pick(p: Pt): Pt | null {
+    const ground = this.ground(p);
+    const hit = this.ray(p).intersectObjects([...this.pieces.values()].map((q) => q.group), true)[0];
+    if (hit) for (const q of this.pieces.values()) if (q.group.children.includes(hit.object)) return q.at;
+    return ground;
+  }
+
+  /** Slide the board so that these points of the map lie in the open part of the window: above `open` pixels from its top. */
+  reveal(points: Pt[], open: number) {
+    this.aim();
+    const PAD = 34;
+    const seen = points.map((p) => {
+      const v = new Vector3(p.x - this.W / 2, 0, p.y - this.H / 2).project(this.camera);
+      return { x: ((v.x + 1) / 2) * this.size.w, y: ((1 - v.y) / 2) * this.size.h };
+    });
+    const shift = (all: number[], to: number) => {
+      const [lo, hi] = [Math.min(...all) - PAD, Math.max(...all) + PAD];
+      return hi - lo > to ? to / 2 - (lo + hi) / 2 : lo < 0 ? -lo : hi > to ? to - hi : 0;
+    };
+    const [dx, dy] = [shift(seen.map((p) => p.x), this.size.w), shift(seen.map((p) => p.y), Math.max(80, Math.min(open, this.size.h)))];
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+    const mid = { x: seen.reduce((s, p) => s + p.x, 0) / seen.length, y: seen.reduce((s, p) => s + p.y, 0) / seen.length };
+    const [a, b] = [this.ground(mid), this.ground({ x: mid.x + dx, y: mid.y + dy })];
+    if (!a || !b) return;
+    const { x, z } = this.view;
+    this.glide = { from: { x, z }, to: { x: within(x + a.x - b.x, [-this.W / 2, this.W / 2]), z: within(z + a.y - b.y, [-this.H / 2, this.H / 2]) }, since: performance.now() };
+    this.onView(false);
+    this.redraw();
+  }
+
+  dispose() {
+    this.gone = true;
+    cancelAnimationFrame(this.frame);
+    this.clearAir();
+    for (const id of [...this.pieces.keys()]) this.drop(id);
+    for (const m of [this.board, this.marks]) (m?.geometry.dispose(), m?.material.dispose());
+    for (const t of this.prints.values()) t.dispose();
+    for (const m of this.stuff.values()) m.dispose();
+    for (const g of this.shapes.values()) g.dispose();
+    this.sun.shadow.map?.dispose();
+    this.renderer.dispose();
+  }
+}

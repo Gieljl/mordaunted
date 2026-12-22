@@ -6,6 +6,8 @@ import * as React from "react";
 import { ThemeChoice, setThemeChoice, useThemeChoice } from "./theme";
 import { PileStyle, setPileStyle, usePileStyle } from "./pileStyle";
 import { CampStyle, setCampStyle, useCampStyle } from "./campStyle";
+import { setMapLook, useMapLook } from "./mapLook";
+import { TokenArt } from "./MapView";
 import { SIDES } from "./engine/data";
 import { HISTORY_SHOWN } from "./news";
 import { AnalyseIcon, CampMark, ChatIcon, FactionMark, LogIcon } from "./Glyph";
@@ -102,6 +104,7 @@ export function SettingsPanel({
     ["map", "Map"],
     ["bar", "Bar"],
   ];
+  const map = useMapLook();
   const themes: [ThemeChoice, string][] = [
     ["light", "Light"],
     ["dark", "Dark"],
@@ -140,6 +143,30 @@ export function SettingsPanel({
         <p className="md-muted md-note">
           {theme === "device" ? "Light or dark, as your device is set." : theme === "dark" ? "Dark: easy on the eyes at night." : "Light: the parchment page."}
         </p>
+      </section>
+      <section>
+        <h3>Battle map</h3>
+        <div className="md-seg" role="group" aria-label="Unit counters">
+          {([[true, "Wooden"], [false, "Flat"]] as const).map(([raised, label]) => (
+            <button key={label} aria-pressed={map.raised === raised} className={map.raised === raised ? "md-seg-on" : undefined} onClick={() => setMapLook({ raised })}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <p className="md-muted md-note md-counter-note">
+          <svg viewBox="-22 -22 90 46" width="82" height="42" aria-hidden="true">
+            <TokenArt side={0} id="riflesA" cards={3} />
+            <g transform="translate(46 0)">
+              <TokenArt side={1} id="riflesA" cards={3} />
+            </g>
+          </svg>
+          {map.raised ? "Wooden: every unit is a counter as thick as a poker chip." : "Flat: printed counters, as on paper."}
+        </p>
+        <div className="md-setting-row">
+          <span>Attack animations</span>
+          <OnOff label="Attack animations" on={map.attacks} set={(attacks) => setMapLook({ attacks })} />
+        </div>
+        <p className="md-muted md-note">The 3D button on the map lays the battle out on a table that you can turn and tilt.</p>
       </section>
       <section>
         <h3>Camp marks</h3>
@@ -332,6 +359,9 @@ export function ButtonGuide() {
       </Row>
       <Row icon={<span className="md-guide-plate">+ −</span>} name="Zoom.">
         With a mouse: zoom in and out; ⤢ shows the whole map again (on a touch screen only ⤢: pinch and drag the map). The mouse wheel zooms too.
+      </Row>
+      <Row icon={<span className="md-guide-plate">3D</span>} name="3D table.">
+        Lays the battle out on a table, and 2D brings the flat map back. With a mouse: drag to slide the board, drag with the right button to turn and tilt it. On a touch screen one finger turns and tilts, two fingers slide and zoom. Not during the tutorial.
       </Row>
       <Row icon={<span className="md-guide-plate md-guide-hex" />} name="A hex.">
         Tap a hex to see its terrain, its objective and the units on it. Tap a unit there for its card.
