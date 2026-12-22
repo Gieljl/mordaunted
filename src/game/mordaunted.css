@@ -945,21 +945,6 @@ body {
   opacity: 0.45;
   pointer-events: none;
 }
-.md-hand-label {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  flex: none;
-  font-size: 12.5px;
-  line-height: 1.35;
-}
-.md-hand-label b {
-  font: 700 16px var(--display);
-}
-.md-hand-label span {
-  color: var(--faded);
-  font-style: italic;
-}
 .md-root .md-hand-empty {
   align-self: center;
   padding: 20px 0;
@@ -2053,9 +2038,6 @@ body {
   .md-hand {
     gap: 6px;
     padding-inline: 6px;
-  }
-  .md-hand:not(.md-hand-easy) .md-hand-label {
-    display: none;
   }
   .md-card {
     min-height: 78px;
@@ -3987,8 +3969,9 @@ a.md-btn {
     border-bottom: 0;
     border-top: 1px solid var(--ink);
   }
-  .md-bottom > .md-hand {
+  .md-bottom > .md-hand-area {
     grid-area: bottom;
+    min-width: 0;
     border-top: 1px solid var(--ink);
     background-color: var(--vellum);
     background-image: var(--texture);
@@ -4247,4 +4230,274 @@ a.md-btn {
   align-items: center;
   justify-content: center;
   gap: 6px;
+}
+
+/* ---------- the draw and the discard pile */
+.md-hand-area {
+  min-width: 0;
+}
+.md-cardpile {
+  position: relative;
+  flex: none;
+  width: 48px;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 3px 2px;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  /* the cards under the top one */
+  box-shadow: 2px 2px 0 -0.5px var(--card), 2px 2px 0 0.5px var(--ink), 4px 4px 0 -0.5px var(--card), 4px 4px 0 0.5px var(--ink);
+  line-height: 1;
+}
+.md-cardpile b {
+  font: 700 16px/1 var(--book);
+}
+.md-cardpile span {
+  display: none;
+  font: 600 11px/1 var(--book);
+}
+.md-piles-easy .md-cardpile span {
+  display: block;
+}
+.md-cardpile-deck {
+  background: var(--bark);
+  color: var(--vellum);
+  outline: 1px solid var(--vellum);
+  outline-offset: -4px;
+}
+.md-cardpile-deck svg {
+  filter: brightness(0) invert(0.9) sepia(0.25);
+}
+:root[data-theme="dark"] .md-cardpile-deck svg {
+  filter: brightness(0) opacity(0.75);
+}
+.md-root .md-cardpile-discard {
+  background: var(--card);
+  color: var(--ink);
+  border-top: 4px solid var(--side);
+}
+.md-cardpile-discard svg {
+  color: var(--side);
+}
+.md-root .md-cardpile[aria-expanded="true"] {
+  outline: 2px solid var(--rubric);
+  outline-offset: 0;
+}
+.md-cardpile-none {
+  box-shadow: none;
+  border-style: dashed;
+  opacity: 0.7;
+}
+
+/* by the hand: one above the other, left of the hand; they stay while the hand scrolls under them */
+.md-piles-col {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-right: 4px;
+}
+.md-piles-col::before {
+  content: "";
+  position: absolute;
+  inset: -10px -8px -9px -8px;
+  background-color: var(--vellum);
+}
+.md-piles-col .md-cardpile {
+  flex: 1 0 44px;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 1px 2px;
+  padding-inline: 1px;
+  width: 54px;
+  align-content: center;
+}
+.md-piles-col .md-cardpile svg {
+  width: 23px;
+  height: 23px;
+}
+.md-piles-col .md-cardpile span {
+  flex-basis: 100%;
+  text-align: center;
+}
+
+/* on the map: its lower left corner */
+.md-map-piles {
+  position: absolute;
+  left: 8px;
+  bottom: 12px;
+  z-index: 2;
+  display: flex;
+  gap: 10px;
+}
+.md-map-piles .md-cardpile {
+  height: 58px;
+}
+.md-main:has(> .md-slide-bottom.md-slide-open) .md-map-piles {
+  visibility: hidden;
+}
+
+/* in a bar above the hand */
+.md-cardpile-bar {
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid var(--ink);
+  background: var(--desk);
+  font-size: 14.5px;
+}
+.md-bar-deck {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 12px 0 8px;
+  border-right: 1px solid var(--ink);
+}
+.md-bar-deck i {
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 24px;
+  background: var(--bark);
+}
+.md-bar-deck svg {
+  filter: brightness(0) invert(0.9) sepia(0.25);
+}
+.md-root .md-cardpile-bar button {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+}
+.md-bar-signs {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 5px;
+  height: 20px;
+  margin-left: 5px;
+  overflow: hidden;
+  flex-wrap: wrap;
+}
+.md-cardpile-bar em {
+  font-style: normal;
+}
+
+/* the pile laid open */
+.md-cardpile-view p {
+  margin: 0 0 10px;
+  font-size: 14.5px;
+}
+.md-cardpile-view h4 {
+  margin: 14px 0 6px;
+  padding-top: 10px;
+  border-top: 1px dotted var(--faded);
+  font: 700 17px var(--display);
+}
+.md-cardpile-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
+  gap: 8px;
+}
+.md-cardpile-cards-easy {
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+}
+.md-root .md-minicard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 70px;
+  padding: 4px 3px 6px;
+  border: 1px solid var(--ink);
+  border-top: 4px solid var(--side);
+  border-radius: 0;
+  background: var(--card);
+}
+.md-root .md-minicard.md-role-command {
+  background: var(--card-command);
+}
+.md-minicard-top {
+  align-self: stretch;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--side);
+}
+.md-minicard-top i {
+  min-width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  background: var(--bark);
+  color: var(--vellum);
+  font: 700 13px var(--book);
+}
+.md-minicard b {
+  font: 700 13.5px/1.1 var(--display);
+}
+.md-minicard small {
+  font-size: 11px;
+  line-height: 1.2;
+  font-style: italic;
+  color: var(--faded);
+}
+.md-minicard-n {
+  position: absolute;
+  right: -5px;
+  top: -9px;
+  padding: 2px 5px;
+  background: var(--rubric);
+  color: var(--paper);
+  font: 700 13px/1.1 var(--book);
+}
+
+/* on a phone: in the advanced view four cards fit beside the piles from 360 px */
+@media (max-width: 520px) {
+  .md-piles-hand:not(.md-piles-easy) .md-card {
+    flex-basis: 65px;
+  }
+}
+/* a card brought into view stops beside the piles, not under them */
+.md-piles-hand .md-hand {
+  scroll-padding-left: 68px;
+}
+
+/* a phone on its side: the open pile takes the whole map, in lower cards and without the explanation */
+@media (orientation: landscape) and (max-height: 520px) {
+  .md-cardpile-sheet {
+    max-height: 100%;
+  }
+  .md-cardpile-view {
+    max-width: none;
+    padding: 4px 10px 8px;
+  }
+  .md-cardpile-view > header {
+    margin-bottom: 10px;
+    padding-bottom: 2px;
+  }
+  .md-cardpile-view p,
+  .md-cardpile-view small {
+    display: none;
+  }
+  .md-root .md-minicard {
+    min-height: 60px;
+  }
+}
+
+/* the discard pile in the button guide */
+.md-guide-pile {
+  border-top: 4px solid var(--side-ink-0);
 }

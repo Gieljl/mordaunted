@@ -4,6 +4,7 @@
 
 import * as React from "react";
 import { ThemeChoice, setThemeChoice, useThemeChoice } from "./theme";
+import { PileStyle, setPileStyle, usePileStyle } from "./pileStyle";
 import { CampStyle, setCampStyle, useCampStyle } from "./campStyle";
 import { SIDES } from "./engine/data";
 import { HISTORY_SHOWN } from "./news";
@@ -95,6 +96,12 @@ export function SettingsPanel({
     ["solid", "Filled"],
     ["letter", "Letter"],
   ];
+  const piles = usePileStyle();
+  const pilePlaces: [PileStyle, string][] = [
+    ["hand", "Hand"],
+    ["map", "Map"],
+    ["bar", "Bar"],
+  ];
   const themes: [ThemeChoice, string][] = [
     ["light", "Light"],
     ["dark", "Dark"],
@@ -153,6 +160,24 @@ export function SettingsPanel({
               ? "Letter: the company's letter in its colour, without the tent."
               : "Light: a small parchment square with the tent and the company's letter."}{" "}
           Where reinforced units return to the board.
+        </p>
+      </section>
+      <section>
+        <h3>Draw and discard pile</h3>
+        <div className="md-seg" role="group" aria-label="Draw and discard pile">
+          {pilePlaces.map(([p, label]) => (
+            <button key={p} aria-pressed={piles === p} className={piles === p ? "md-seg-on" : undefined} onClick={() => setPileStyle(p)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <p className="md-muted md-note">
+          {piles === "map"
+            ? "Map: in its lower left corner, so the hand keeps the full width."
+            : piles === "bar"
+              ? "Bar: above the hand, with signs of what you discarded. The map gets a little lower."
+              : "Hand: one above the other, left of your cards."}{" "}
+          Tap the discard pile to look through it.
         </p>
       </section>
       <section>
@@ -298,6 +323,9 @@ export function ButtonGuide() {
       </Row>
       <Row icon={<span className="md-guide-plate"><ChatIcon size={17} /></span>} name="Chat.">
         Online only: talk to your opponent. A dot means a new message.
+      </Row>
+      <Row icon={<span className="md-guide-plate md-guide-pile">7</span>} name="Draw and discard pile.">
+        How many cards each holds. Tap the discard pile to see its cards, and those you played this round. Settings has other places for the piles.
       </Row>
       <Row icon={<span className="md-guide-plate">⚔</span>} name="Battles.">
         Online only: back to camp, to your other battles; the number says how many wait for your move.
