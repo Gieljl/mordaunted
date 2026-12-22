@@ -25,9 +25,11 @@
 //   POST /games/:id/chat             { text } → view (both players get the new view)
 //   POST /games/:id/mute             { muted } → view: no chat notifications from the opponent
 //   GET  /games/:id/ws?token=…       WebSocket: { type: "view", view } on every change;
-//                                    send { type: "visible", visible } when the app is shown or hidden;
+//                                    send { type: "visible", visible, hidden } when the app is shown or hidden
+//                                    (hidden: this player has turned the online status off);
 //                                    { type: "presence", foe } tells whether the opponent has the battle on
-//                                    screen: on connecting, on every change and in answer to { type: "ping" }
+//                                    screen (null: turned off by either player): on connecting, on every
+//                                    change and in answer to { type: "ping" }
 //   POST /stats/game                 { id, mode, scenario, ageMs, ended, … } → 204: the app reports an
 //                                    offline battle (begun, or over) for the statistics
 //   GET  /stats                      → summary of all battles; needs "Authorization: Bearer <STATS_TOKEN>"
@@ -60,6 +62,8 @@ import {
   nextAlarm,
   notice,
   resign,
+  presenceFor,
+  setHidden,
   sideOf,
   summaryOf,
   timeouts,
@@ -333,17 +337,17 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   /** Tell one connection whether the opponent is online. */
-  private sendPresence(ws: WebSocket, foe: boolean) {
+  private sendPresence(m: Match, ws: WebSocket, foe: boolean) {
     try {
-      ws.send(JSON.stringify({ type: "presence", foe }));
+      ws.send(JSON.stringify({ type: "presence", foe: presenceFor(m, foe) }));
     } catch {
       /* closed meanwhile */
     }
   }
 
   /** Tell the opponent of `side` whether `side` is online. */
-  private tellFoe(side: Side, online: boolean) {
-    for (const ws of this.ctx.getWebSockets(String(side === 0 ? 1 : 0))) this.sendPresence(ws, online);
+  private tellFoe(m: Match, side: Side, online: boolean) {
+    for (const ws of this.ctx.getWebSockets(String(side === 0 ? 1 : 0))) this.sendPresence(m, ws, online);
   }
 
   /**
@@ -447,7 +451,7 @@ export class GameRoom extends DurableObject<Env> {
         if (back !== null) {
           // The lost device lets go of the seat: its live connection closes.
           for (const ws of this.ctx.getWebSockets(String(side))) ws.close(4001, "This seat was taken on another device.");
-          this.tellFoe(side, false);
+          this.tellFoe(m, side, false);
           await this.changed(m, m.state, side, {
             title: `${m.names[side] ?? "Your opponent"} is back`,
             body: `${callOf(m, side)} took their seat again. The battle goes on.`,
@@ -470,7 +474,7 @@ export class GameRoom extends DurableObject<Env> {
         pair[1].serializeAttachment({ side, visible: true, at: now } satisfies SocketInfo);
         pair[1].send(JSON.stringify({ type: "view", view: viewOf(m, side) }));
         // The opponent hears of this player with the app's first "visible", which it sends at once: it may be in the background.
-        this.sendPresence(pair[1], this.online(side === 0 ? 1 : 0));
+        this.sendPresence(m, pair[1], this.online(side === 0 ? 1 : 0));
         return new Response(null, { status: 101, webSocket: pair[0] });
       }
 
@@ -535,20 +539,27 @@ export class GameRoom extends DurableObject<Env> {
     const info = ws.deserializeAttachment() as SocketInfo | null;
     if (!info || typeof message !== "string") return;
     try {
-      const msg = JSON.parse(message) as { type?: string; visible?: boolean };
+      const msg = JSON.parse(message) as { type?: string; visible?: boolean; hidden?: boolean };
+      const foe: Side = info.side === 0 ? 1 : 0;
       if (msg.type === "visible") {
         ws.serializeAttachment({ ...info, visible: !!msg.visible, at: Date.now() } satisfies SocketInfo);
-        this.tellFoe(info.side, this.online(info.side));
+        const m = await this.load();
+        if (typeof msg.hidden === "boolean" && setHidden(m, info.side, msg.hidden)) {
+          await this.save(m);
+          this.tellFoe(m, foe, this.online(foe));
+        }
+        this.tellFoe(m, info.side, this.online(info.side));
       } else if (msg.type === "ping") {
         const was = this.online(info.side);
         ws.serializeAttachment({ ...info, at: Date.now() } satisfies SocketInfo);
         ws.send(JSON.stringify({ type: "pong" }));
         // Nothing announces an opponent whose signal dropped, so every ping asks again.
-        this.sendPresence(ws, this.online(info.side === 0 ? 1 : 0));
-        if (!was && this.online(info.side)) this.tellFoe(info.side, true);
+        const m = await this.load();
+        this.sendPresence(m, ws, this.online(foe));
+        if (!was && this.online(info.side)) this.tellFoe(m, info.side, true);
       }
     } catch {
-      /* ignore malformed messages */
+      /* ignore malformed messages, and a battle that is gone */
     }
   }
 
@@ -558,17 +569,22 @@ export class GameRoom extends DurableObject<Env> {
     } catch {
       /* already closed */
     }
-    this.left(ws);
+    await this.left(ws);
   }
 
   async webSocketError(ws: WebSocket) {
-    this.left(ws);
+    await this.left(ws);
   }
 
   /** A connection is gone: the opponent hears whether this player is still online on another device. */
-  private left(ws: WebSocket) {
+  private async left(ws: WebSocket) {
     const info = ws.deserializeAttachment() as SocketInfo | null;
-    if (info) this.tellFoe(info.side, this.online(info.side, ws));
+    if (!info) return;
+    try {
+      this.tellFoe(await this.load(), info.side, this.online(info.side, ws));
+    } catch {
+      /* the battle is gone */
+    }
   }
 
   async alarm() {
