@@ -177,6 +177,12 @@ export interface GameState {
   /** The control rule this battle is played by (see ControlRule). Battles saved before there was a choice get the default. */
   control?: ControlRule;
   /**
+   * The corrections to a battlefield's setup this battle already has (see
+   * SETUP_FIXES): a new battle has them all, a battle begun before one gets
+   * it once, in upgradeState. Battles saved before there were any have none.
+   */
+  fixes?: string[];
+  /**
    * The Stalingrad rule: units the order just given routed, which its player may still drive back, the first one
    * now. While one waits, nothing else can be played. Left out when none waits.
    */
@@ -325,7 +331,40 @@ export function withControlRule(prev: GameState, rule: ControlRule): GameState {
  * waiting to be driven back) need nothing: an older battle has none.
  * A state that already has everything comes back as it is.
  */
+/**
+ * Corrections to a battlefield's setup after battles on it had begun: each
+ * one is put right once in a battle in progress, by upgradeState, and then
+ * noted in GameState.fixes so it is never applied again (by then the same
+ * thing may have come about in play).
+ */
+const SETUP_FIXES: { id: string; scenario: string; apply: (state: GameState) => void }[] = [
+  {
+    // Osgiliath: the southern fort, where the Shadow's Catapult starts and camps, gave the Shadow a path mark there.
+    id: "osgiliath-fort-path",
+    scenario: "osgiliath",
+    apply: (state) => {
+      const sc = scenarioOf(state);
+      const hexes = setupOf(sc, 1).unscouted;
+      state.paths[1] = state.paths[1].filter((hex) => !hexes.includes(hex));
+    },
+  },
+];
+const FIX_IDS = SETUP_FIXES.map((f) => f.id);
+
+/** Put right in a battle in progress the setup corrections it does not have yet. */
+function applyFixes(state: GameState): GameState {
+  const due = SETUP_FIXES.filter((f) => !state.fixes?.includes(f.id));
+  if (!due.length) return state;
+  const next: GameState = { ...state, paths: [[...state.paths[0]], [...state.paths[1]]], fixes: [...(state.fixes ?? []), ...due.map((f) => f.id)] };
+  for (const f of due) if (f.scenario === state.scenarioId) f.apply(next);
+  return next;
+}
+
 export function upgradeState(state: GameState): GameState {
+  return applyFixes(upgradeFields(state));
+}
+
+function upgradeFields(state: GameState): GameState {
   const missing: Unit[] = [];
   for (const side of [0, 1] as Side[])
     for (const id of UNIT_IDS) if (!state.units.some((u) => u.side === side && u.id === id)) missing.push({ id, side, hex: -1, takingCover: false });
@@ -528,6 +567,8 @@ export function newGame(scenarioId: string, seed: number, options: SetupOptions 
     log: [],
     control: options.control && options.control in CONTROL_RULES ? options.control : DEFAULT_CONTROL,
     ...(options.reinforcements ? { reinforcements: true } : {}),
+    // A new battle is set up right: it needs none of the corrections.
+    fixes: [...FIX_IDS],
     ...(options.restacks ? { restack: [[...options.restacks[0]], [...options.restacks[1]]] as [CardType[], CardType[]] } : {}),
   };
   for (const side of [0, 1] as Side[]) {
@@ -558,6 +599,8 @@ export function newGame(scenarioId: string, seed: number, options: SetupOptions 
       if (hex >= 0) add(hex);
     }
     for (const hex of new Set([setup.spawn, ...Object.values(setup.camps)])) add(hex);
+    // Hexes the battlefield leaves unscouted, although a unit starts or camps there.
+    state.paths[side] = state.paths[side].filter((hex) => !setup.unscouted.includes(hex));
     if (setup.paths) {
       // The battlefield marks the starting paths.
       for (const hex of setup.paths) add(hex);

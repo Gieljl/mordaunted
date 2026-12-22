@@ -696,6 +696,8 @@ export interface Scenario {
    * images): each side starts with their victory points, and can lose them.
    */
   held: number[];
+  /** Hexes side 0 leaves without its path mark, although a unit starts or camps there (side 1 is mirrored). */
+  unscouted: number[];
   /** Starting hex per unit, for side 0 (bottom); -1 for units that start off the board. Side 1 is mirrored. */
   starts: Record<UnitId, number>;
   /** Spawn hex for side 0, where reinforced units return to the board. Side 1 is mirrored. */
@@ -763,6 +765,8 @@ export interface SideSetup {
   paths: number[] | null;
   /** Objectives this side controls at the start. */
   held: number[];
+  /** Hexes left without this side's path mark, although a unit of it starts or camps there. */
+  unscouted: number[];
   /** This side's starting deck. */
   deck: CardCounts;
   /** This side's reserve, with the Dread supply. */
@@ -791,6 +795,7 @@ export function setupOf(sc: Scenario, side: Side): SideSetup {
     camps: Object.fromEntries(CAMP_KEYS.map((key) => [key, mine(sc.camps[key])])) as Record<CampKey, number>,
     paths: sc.paths ? sc.paths.map(mine) : null,
     held: sc.held.map(mine),
+    unscouted: sc.unscouted.map(mine),
     deck: sc.deck,
     reserve: sc.reserve,
   };
@@ -847,6 +852,8 @@ function makeScenario(def: {
   map: string[];
   objectives: Array<[col: number, row: number, value: number]>;
   held?: Cell[];
+  /** Hexes left without the side's path mark, although a unit starts or camps there. */
+  unscouted?: Cell[];
   starts: Partial<Record<UnitId, Cell>>;
   spawn: [col: number, row: number];
   /** Camps of their own, per company, for the hero or for the siege engine (else at the hero's); the others use the spawn hex. */
@@ -870,6 +877,7 @@ function makeScenario(def: {
     camps?: Partial<Record<CampKey, Cell>>;
     paths?: Cell[];
     held?: Cell[];
+    unscouted?: Cell[];
     deck?: CardCounts;
     reserve?: CardCounts;
   };
@@ -899,6 +907,7 @@ function makeScenario(def: {
     terrain,
     objectives,
     held: (def.held ?? []).map(cell),
+    unscouted: (def.unscouted ?? []).map(cell),
     starts,
     spawn: cell(def.spawn),
     camps: campsOf(def.camps, def.spawn),
@@ -920,6 +929,7 @@ function makeScenario(def: {
           camps: campsOf(side1.camps, side1.spawn),
           paths: side1.paths ? side1.paths.map(cell) : null,
           held: (side1.held ?? []).map(cell),
+          unscouted: (side1.unscouted ?? []).map(cell),
           deck: side1.deck ?? def.deck ?? START_DECK,
           reserve: side1.reserve ?? def.reserve ?? START_RESERVE,
         }
@@ -1211,6 +1221,8 @@ export const SCENARIOS: Scenario[] = [
       spawn: [2, 0],
       camps: { A: [3, 2], B: [1, 1], C: [2, 0], hero: [2, 0], siege: [4, 4] },
       paths: [],
+      // The southern fort is not scouted: the Catapult stands there, but the Shadow's other units have no path to it.
+      unscouted: [[4, 4]],
       deck: { major: 1, adjutantA: 1, adjutantB: 1, riflesA: 1, riflesB: 1, riflesC: 1, heavyA: 2, mortar: 2, static: 2 },
       reserve: { captain: 1, adjutantC: 1, riflesA: 4, riflesB: 4, riflesC: 4, pathA: 3, pathB: 3, pathC: 3, heavyA: 1, heavyB: 3, heavyC: 3, marksman: 3, mortar: 1, static: 8 },
     },
