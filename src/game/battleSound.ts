@@ -5,6 +5,7 @@ import * as React from "react";
 import { HAND_SIZE, Side } from "./engine/data";
 import { GameEvent, GameState } from "./engine/engine";
 import { Sfx, musicOutput, onAudioUnlocked, playSfx, unlockAudio, useSoundSettings } from "./audio";
+import { DICE_ROLL } from "./attackAnim";
 import { BattleMusic, prepareHall } from "./music";
 
 type IdleWindow = Window & {
@@ -118,8 +119,6 @@ export function useEventSounds(events: Array<GameEvent & { n: number }>, live: b
   }, [events, live]);
 }
 
-/** The dice on screen tumble this long before they show their faces. */
-const DICE_ROLL = 0.9;
 /** Time to read what the dice did before the next thing claims the eye. */
 const READ_ROLL = 1.8;
 /** Time to read the end of a round on the banner before the next round opens. */

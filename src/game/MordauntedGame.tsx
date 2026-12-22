@@ -70,6 +70,8 @@ import { Seen, reportBattle, reportDue } from "./battleStats";
 import { CopyRecord, battleRecord } from "./BattleRecord";
 import { ActChip, ActIcon, CardIcon, DieIcon, FactionMark, Glyph, MordauntedLogo, PennantIcon, AnalyseIcon, ChatIcon, ClockIcon, HourglassIcon, LogIcon } from "./Glyph";
 import { DefenceSum, DieFaces } from "./Dice";
+import { reduceMotion } from "./AttackFx";
+import { ATTACK_END, DICE_ROLL } from "./attackAnim";
 import { MapView } from "./MapView";
 import { TUTORIAL, TUTORIAL_VERSION, cardTypeOf, newTutorialGame } from "./tutorial";
 import { Coach } from "./Coach";
@@ -586,6 +588,26 @@ function UnitState({ unit, ownCard }: { unit: Unit; ownCard?: boolean }) {
   return null;
 }
 
+/** Whether an attack that came on screen just now still plays out on the map. */
+function useSettling(game: GameState | null): boolean {
+  const attack = game?.events.find((e) => e.kind === "attack")?.n ?? 0;
+  const seen = React.useRef({ game, attack });
+  const [settled, setSettled] = React.useState(attack);
+  if (seen.current.attack !== attack) {
+    // Not in a battle that was only just opened: its last attack is not played out.
+    const fresh = !!game && seen.current.game?.scenarioId === game.scenarioId && game.events[0]?.n === seen.current.game.eventCount + 1 && !reduceMotion();
+    seen.current = { game, attack: fresh ? attack : settled };
+  }
+  seen.current.game = game;
+  const waits = seen.current.attack;
+  React.useEffect(() => {
+    if (waits === settled) return;
+    const t = window.setTimeout(() => setSettled(waits), ATTACK_END * 1000);
+    return () => window.clearTimeout(t);
+  }, [waits, settled]);
+  return waits !== settled;
+}
+
 function AttackRow({ ev, sc }: { ev: Extract<GameEvent, { kind: "attack" }>; sc: Scenario }) {
   const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const [rolling, setRolling] = React.useState(!reduce && !ROLLED.has(ev));
@@ -594,7 +616,7 @@ function AttackRow({ ev, sc }: { ev: Extract<GameEvent, { kind: "attack" }>; sc:
     if (!rolling) return;
     ROLLED.add(ev);
     const spin = window.setInterval(() => setFaces(ev.rolls.map(() => Math.floor(Math.random() * DIE))), 80);
-    const stop = window.setTimeout(() => setRolling(false), 900);
+    const stop = window.setTimeout(() => setRolling(false), DICE_ROLL * 1000);
     return () => {
       window.clearInterval(spin);
       window.clearTimeout(stop);
@@ -1749,6 +1771,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     }
   }, [saved, inSetup, net, cues.dealDelay]);
 
+  // The attack that ends a battle plays out before the outcome covers the map.
+  const settling = useSettling(game);
+
   // The control rule of the battle on screen. Offline it can change at any time; online the host chose it for the
   // whole battle, and the tutorial follows the Normandy rule it was written for.
   const liveRule = game && !inSetup ? controlRule(game) : null;
@@ -2853,6 +2878,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           followFocus={myTurn && !tutStep}
           inspectHex={inspect}
           onHexTap={onHexTap}
+          // The tutorial's spotlight points at places on the flat map.
+          table={!tutStep}
         />
         {cues.banner && (
           <div key={cues.banner.n} className="md-round-banner" aria-live="polite">
@@ -3202,7 +3229,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           </div>
         </div>
       )}
-      {game.phase === "over" && !overSeen && (
+      {game.phase === "over" && !overSeen && !settling && (
         <Modal title={mode === "ai" || net ? (game.winner === viewer ? "Victory" : "Defeat") : `${SIDES[game.winner!].name} wins`} onClose={() => setOverSeen(true)}>
           <p>
             Final control: <b style={{ color: sideInk(0) }}>{SIDES[0].name} {game.players[0].vp}</b> : <b style={{ color: sideInk(1) }}>{game.players[1].vp} {SIDES[1].name}</b> after {game.round} rounds
