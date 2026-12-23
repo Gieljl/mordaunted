@@ -1029,6 +1029,8 @@ export interface MapProps {
   followFocus?: boolean;
   inspectHex: number | null;
   onHexTap: (hex: number) => void;
+  /** The tutorial: whenever this changes, the map shows the whole battlefield again. */
+  wholeAt?: number;
   /** Offer the 3D table: a button on the map switches to it and back. */
   table?: boolean;
   /**
@@ -1419,6 +1421,7 @@ const sameMap = (a: MapProps, b: MapProps) =>
   (a.route ?? []).join(",") === (b.route ?? []).join(",") &&
   a.focusHex === b.focusHex &&
   a.followFocus === b.followFocus &&
+  a.wholeAt === b.wholeAt &&
   a.inspectHex === b.inspectHex &&
   a.table === b.table &&
   a.previous === b.previous &&
@@ -1991,6 +1994,12 @@ function FlatMap(props: MapScene) {
     // Only a new set of hexes to tap moves the map; a redraw of the same set does not.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [targetKey]);
+
+  React.useEffect(() => {
+    if (props.wholeAt === undefined) return;
+    stopGlide();
+    setView(() => ({ x: 0, y: 0, k: 1 }));
+  }, [props.wholeAt, stopGlide]);
 
   const centre = () => ({ x: box.current.w / 2, y: box.current.h / 2 });
   return (

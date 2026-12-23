@@ -6,7 +6,7 @@ import { Action, GameState, actingUnit, applyAction, captureBlocked, cardOptions
 import { aiAction } from "./engine/ai";
 import { CARDS } from "./engine/data";
 import { COACH_ICONS, coachParts } from "./Coach";
-import { TUTORIAL, TutorialStep, newTutorialGame } from "./tutorial";
+import { TUTORIAL, TutorialStep, furthest, goToStep, newTutorialGame, stepBefore } from "./tutorial";
 
 /**
  * The order the coach leads the player to: its card, action and hex. Strict:
@@ -66,7 +66,7 @@ function playThrough(): { step: TutorialStep; game: GameState }[] {
       throw new Error(`The game never gets to where "${step.title}" waits for it`);
     }
   }
-  seen.push({ step: { title: "after", text: "" }, game: g });
+  seen.push({ step: { title: "after", text: "", brief: "" }, game: g });
   return seen;
 }
 
@@ -153,9 +153,42 @@ describe("the tutorial", () => {
 
   it("uses only icons the coach knows", () => {
     for (const step of TUTORIAL) {
-      for (const part of coachParts(step.text)) if (typeof part !== "string") expect(COACH_ICONS[part.icon], `${step.title}: {${part.icon}}`).toBeDefined();
+      for (const part of [...coachParts(step.text), ...coachParts(step.brief)]) if (typeof part !== "string") expect(COACH_ICONS[part.icon], `${step.title}: {${part.icon}}`).toBeDefined();
       // Every brace is part of an icon.
       expect(coachParts(step.text).filter((p) => typeof p === "string").join("")).not.toMatch(/[{}]/);
     }
+  });
+
+  it("goes back any number of steps, and on again to where the player was", () => {
+    const start = newTutorialGame();
+    const orders: Action[] = [];
+    let g = start;
+    const give = (a: Action) => (orders.push(a), (g = applyAction(g, a)));
+    const enemy = () => {
+      while (g.phase !== "over" && ((g.phase === "bid" && !g.bidReady[1]) || (g.phase === "play" && g.active === 1))) give(aiAction(g, 1)!);
+    };
+    enemy();
+    for (const step of TUTORIAL) {
+      if (step.expect) (give(orderFor(g, step)!), enemy());
+    }
+    const last = TUTORIAL.length - 1;
+    const here = { step: last, mark: orders.length, v: 1 };
+    for (let to = 0; to <= last; to++) {
+      const back = goToStep(start, orders, here, to);
+      expect(back.tutorial.step).toBe(to);
+      expect(furthest(back.tutorial, back.actions)).toBe(last);
+      // The order the step asks for can be given again.
+      if (TUTORIAL[to].expect) expect(orderFor(back.game.phase === "bid" ? back.game : computer(back.game), TUTORIAL[to]), TUTORIAL[to].title).not.toBeNull();
+      const on = goToStep(start, back.actions, back.tutorial, last);
+      expect(on.actions).toEqual(orders);
+      expect(on.game).toEqual(g);
+    }
+    // Another order than before: there is no going on to what came after it.
+    const back = goToStep(start, orders, here, 5);
+    const other = back.game.players[0].hand.find((c) => c.type !== "static")!;
+    expect(furthest(back.tutorial, [...back.actions, { t: "bid", side: 0, cardId: other.id }])).toBe(5);
+    // Back never stops at a step that only waits for the enemy.
+    for (let i = 1; i <= last; i++) expect(TUTORIAL[stepBefore(i)!].when).toBeUndefined();
+    expect(stepBefore(0)).toBeNull();
   });
 });

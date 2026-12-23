@@ -233,7 +233,7 @@ function AttackSum({ game, aim }: { game: GameState; aim: NonNullable<TutorialSt
   );
 }
 
-function Figure({ step, game, attack }: { step: TutorialStep; game: GameState; attack: Extract<GameEvent, { kind: "attack" }> | null }) {
+export function Figure({ step, game, attack }: { step: TutorialStep; game: GameState; attack: Extract<GameEvent, { kind: "attack" }> | null }) {
   switch (step.figure) {
     case "sides":
       return (
@@ -307,74 +307,4 @@ function Figure({ step, game, attack }: { step: TutorialStep; game: GameState; a
     default:
       return null;
   }
-}
-
-// ------------------------------------------------------------ the coach
-
-/** The tutorial coach: one step of explanation at a time. */
-export function Coach({
-  step,
-  index,
-  total,
-  game,
-  compact,
-  attack,
-  stuck,
-  onNext,
-  onSkip,
-  onEnd,
-  onFinish,
-}: {
-  step: TutorialStep;
-  index: number;
-  total: number;
-  game: GameState;
-  compact?: boolean;
-  /** The player's latest attack, for the step that goes over its dice. */
-  attack: Extract<GameEvent, { kind: "attack" }> | null;
-  /** The order the step asks for cannot be given now: the player may go on without it. */
-  stuck?: boolean;
-  onNext: () => void;
-  onSkip: () => void;
-  onEnd: () => void;
-  onFinish: () => void;
-}) {
-  const waits = !!(step.expect || step.when);
-  const last = index === total - 1;
-  const figure = step.figure ? <Figure step={step} game={game} attack={attack} /> : null;
-  return (
-    <section className={compact ? "md-coach md-coach-compact" : figure ? "md-coach md-coach-figure" : "md-coach"} aria-live="polite" aria-label="Tutorial">
-      <header>
-        <span className="md-muted">
-          Tutorial · step {index + 1} of {total}
-        </span>
-        <button className="md-link" onClick={onEnd}>
-          End tutorial
-        </button>
-      </header>
-      <h3>{step.title}</h3>
-      <div className="md-coach-body">
-        <p>
-          <CoachText text={step.text} />
-        </p>
-        {figure}
-      </div>
-      <div className="md-row">
-        {waits && stuck ? (
-          <>
-            <em className="md-muted">The battle went another way: this cannot be done now.</em>
-            <button className="md-btn md-primary" onClick={onSkip}>
-              Next
-            </button>
-          </>
-        ) : waits ? (
-          <em className="md-muted">{step.expect ? "Do this to continue." : "Wait for it…"}</em>
-        ) : (
-          <button className="md-btn md-primary" onClick={last ? onFinish : onNext}>
-            {last ? "Finish tutorial" : "Next"}
-          </button>
-        )}
-      </div>
-    </section>
-  );
 }
