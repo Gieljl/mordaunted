@@ -115,7 +115,7 @@ const STEP_MS = 3200;
 const LAST_MS = 6500;
 
 const PAPER = "#f6edd2";
-const VELLUM = "#e6d6ad";
+const VELLUM = "#d6c295";
 const INK = "#241a10";
 const GREY = "#c4b089";
 
