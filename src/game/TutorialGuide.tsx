@@ -1,16 +1,13 @@
-// The tutorial's guide: the step the player is at, a way back to any earlier
-// one, and the way out. Three proposals share the same parts (tutorialGuide.ts):
-// "bar", at the bottom with the full text; "bubble", a short text beside the
-// thing it is about; "trail", a row of steps along the top with the task under it.
+// The tutorial's guide: a bubble beside the thing the step is about, with a
+// short text ("More about this" gives the whole of it), a way back to any
+// earlier step, and the way out.
 
 import * as React from "react";
 import { GameEvent, GameState } from "./engine/engine";
 import { CoachText, Figure } from "./Coach";
 import { CHAPTERS, TUTORIAL, TutorialStep, chapterOf, stepBefore } from "./tutorial";
-import { GuideStyle } from "./tutorialGuide";
 
 interface GuideProps {
-  guide: GuideStyle;
   step: TutorialStep;
   index: number;
   /** The furthest step reached: further on than `index` after going back. */
@@ -19,8 +16,6 @@ interface GuideProps {
   attack: Extract<GameEvent, { kind: "attack" }> | null;
   /** The order the step asks for cannot be given now: the player may go on without it. */
   stuck: boolean;
-  /** A card is open: its panel needs the room. */
-  busy: boolean;
   /** What the outline points at, as a CSS selector. */
   target: string | null;
   onGo: (step: number) => void;
@@ -30,7 +25,7 @@ interface GuideProps {
 }
 
 /** Back, what to do now, and Next once there is nothing (more) to do. */
-function Controls(p: GuideProps) {
+function Controls(p: GuideProps & { away: boolean }) {
   const before = stepBefore(p.index);
   const last = p.index === TUTORIAL.length - 1;
   const ahead = p.far > p.index;
@@ -41,8 +36,8 @@ function Controls(p: GuideProps) {
       <button className="md-btn md-tutor-back" disabled={before === null} onClick={() => before !== null && p.onGo(before)} aria-label="Back one step">
         ‹ Back
       </button>
-      {p.guide === "trail" ? <span className="md-tutor-gap" /> : <Where index={p.index} onList={p.onList} />}
-      {!free && <span className="md-tutor-do">{asks ? "Tap the gold" : "Watch the enemy…"}</span>}
+      <Where index={p.index} onList={p.onList} />
+      {!free && <span className="md-tutor-do">{!asks ? "Watch the enemy…" : p.away ? "Slide the map" : "Tap the gold"}</span>}
       {free && (
         <button className={`md-btn md-tutor-next${asks ? "" : " md-primary"}`} onClick={p.onNext}>
           {last ? "Finish" : asks || p.step.when ? "Skip ›" : "Next ›"}
@@ -69,21 +64,6 @@ const Where = ({ index, onList }: { index: number; onList: () => void }) => (
   </button>
 );
 
-/** One bar per chapter, filled as far as the player is. */
-const Progress = ({ index }: { index: number }) => (
-  <div className="md-tutor-progress" aria-hidden="true">
-    {CHAPTERS.map((c, i) => {
-      const end = CHAPTERS[i + 1]?.from ?? TUTORIAL.length;
-      const done = Math.max(0, Math.min(1, (index + 1 - c.from) / (end - c.from)));
-      return (
-        <i key={c.name} style={{ flexGrow: end - c.from }}>
-          <b style={{ width: `${done * 100}%` }} />
-        </i>
-      );
-    })}
-  </div>
-);
-
 function Words({ p, brief }: { p: GuideProps; brief: boolean }) {
   return (
     <div className="md-coach-body">
@@ -95,25 +75,7 @@ function Words({ p, brief }: { p: GuideProps; brief: boolean }) {
   );
 }
 
-// ------------------------------------------------------------ 1: the bar at the bottom
-
-function Bar(p: GuideProps) {
-  return (
-    <section className={`md-tutor md-tutor-bar${p.busy ? " md-tutor-busy" : ""}`} data-guide aria-label="Tutorial">
-      <Progress index={p.index} />
-      <header>
-        <h3>{p.step.title}</h3>
-        <Close onLeave={p.onLeave} />
-      </header>
-      <div className="md-tutor-text" key={p.index} aria-live="polite">
-        <Words p={p} brief={p.busy || innerHeight <= 720} />
-      </div>
-      <Controls {...p} />
-    </section>
-  );
-}
-
-// ------------------------------------------------------------ 2: a bubble beside the thing itself
+// ------------------------------------------------------------ where the bubble goes
 
 interface Rect {
   l: number;
@@ -126,6 +88,22 @@ const rectOf = (el: Element): Rect | null => {
   return b.width && b.height && b.right > 0 && b.bottom > 0 && b.left < innerWidth && b.top < innerHeight ? { l: b.left, t: b.top, r: b.right, b: b.bottom } : null;
 };
 const rects = (selector: string) => [...document.querySelectorAll(selector)].map(rectOf).filter((r): r is Rect => !!r);
+/** What the step points at, as far as it is in sight: a hex counts while its middle lies in the open part of the map. */
+function aimsAt(selector: string): { aims: Rect[]; away: boolean } {
+  const map = rects(".md-map")[0];
+  const panels = rects(".md-main .md-panel");
+  const inSight = (r: Rect) => {
+    const [x, y] = [(r.l + r.r) / 2, (r.t + r.b) / 2];
+    const inside = (b: Rect) => x > b.l && x < b.r && y > b.t && y < b.b;
+    return !!map && inside(map) && !panels.some(inside);
+  };
+  const all = [...document.querySelectorAll(selector)];
+  const aims = all.flatMap((el) => {
+    const r = rectOf(el);
+    return r && (!el.closest(".md-map") || inSight(r)) ? [r] : [];
+  });
+  return { aims, away: all.length > 0 && !aims.length };
+}
 const overlap = (a: Rect, b: Rect) => Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l)) * Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t));
 /** Room between the bubble and what it points at, for the arrow. */
 const GAP = 16;
@@ -136,11 +114,17 @@ interface Place {
   y: number;
   /** The arrow: the side of the bubble it sits on and how far along. */
   arrow: { side: "top" | "bottom"; at: number } | null;
+  /** What the step is about has slid off the map's part of the screen. */
+  away: boolean;
 }
 
-/** The spot where a bubble of w × h covers the least of what matters and lies nearest to what it is about. */
-function placeFor(w: number, h: number, target: string | null, was: Place | null): Place {
-  const aims = target ? rects(target) : [];
+/**
+ * The spot where a bubble of w × h covers the least of what matters and lies
+ * nearest to what it is about. `held`: it stays where it was, and only its
+ * arrow follows.
+ */
+function placeFor(w: number, h: number, target: string | null, was: Place | null, held: boolean): Place {
+  const { aims, away } = target ? aimsAt(target) : { aims: [], away: false };
   const near = aims.map((r) => ({ l: r.l - 10, t: r.t - GAP, r: r.r + 10, b: r.b + GAP }));
   // Also kept free, if it can be: an open card's panel and the hand.
   const rest = [...rects(".md-panel").map((r) => [r, 4] as const), ...rects(".md-hand").map((r) => [r, 1.5] as const), ...rects(".md-top").map((r) => [r, 1] as const)];
@@ -150,7 +134,8 @@ function placeFor(w: number, h: number, target: string | null, was: Place | null
   const xs = [...new Set([Math.max(EDGE, Math.min(maxX, mid - w / 2)), EDGE, maxX])];
   let best = { x: xs[0], y: maxY / 2 };
   let least = Infinity;
-  for (const x of xs)
+  if (held && was) best = { x: Math.min(was.x, maxX), y: Math.min(was.y, maxY) };
+  else for (const x of xs)
     for (let y = EDGE; y <= maxY; y += 4) {
       const me = { l: x, t: y, r: x + w, b: y + h };
       let cost = near.reduce((s, r) => s + overlap(me, r) * 12, 0) + rest.reduce((s, [r, k]) => s + overlap(me, r) * k, 0);
@@ -170,10 +155,11 @@ function placeFor(w: number, h: number, target: string | null, was: Place | null
     if (over >= 0 && over < gap) ((gap = over), (arrow = { side: "top", at: cx - best.x }));
     if (under >= 0 && under < gap) ((gap = under), (arrow = { side: "bottom", at: cx - best.x }));
   }
-  return { ...best, arrow };
+  return { ...best, arrow, away };
 }
 
-function Bubble(p: GuideProps) {
+/** One step of the tutorial, in its bubble. */
+export function TutorialGuide(p: GuideProps) {
   const ref = React.useRef<HTMLElement>(null);
   const [place, setPlace] = React.useState<Place | null>(null);
   const [more, setMore] = React.useState(false);
@@ -182,10 +168,13 @@ function Bubble(p: GuideProps) {
   React.useLayoutEffect(() => {
     let last = "";
     let was: Place | null = null;
+    // Once the player slides the map, the bubble keeps still: it would otherwise follow the hex it was meant to uncover.
+    let held = false;
+    let down: [number, number] | null = null;
     const put = () => {
       const el = ref.current;
       if (!el) return;
-      const next = placeFor(el.offsetWidth, el.offsetHeight, target, was);
+      const next = placeFor(el.offsetWidth, el.offsetHeight, target, was, held);
       const key = JSON.stringify(next);
       if (key === last) return;
       last = key;
@@ -196,13 +185,24 @@ function Bubble(p: GuideProps) {
     // Panels slide in, cards are dealt, the map settles: look again while the step is up.
     const timer = window.setInterval(put, 150);
     window.addEventListener("resize", put);
+    const press = (e: PointerEvent) => (down = (e.target as Element | null)?.closest?.(".md-map") ? [e.clientX, e.clientY] : null);
+    const move = (e: PointerEvent) => {
+      if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) held = true;
+    };
+    const lift = () => (down = null);
+    window.addEventListener("pointerdown", press, true);
+    window.addEventListener("pointermove", move, true);
+    window.addEventListener("pointerup", lift, true);
     return () => {
+      window.removeEventListener("pointerdown", press, true);
+      window.removeEventListener("pointermove", move, true);
+      window.removeEventListener("pointerup", lift, true);
       window.clearInterval(timer);
       window.removeEventListener("resize", put);
     };
   }, [target, index, more]);
   return (
-    <section ref={ref} className="md-tutor md-tutor-bubble" data-guide aria-label="Tutorial" style={place ? { transform: `translate(${place.x}px, ${place.y}px)` } : { visibility: "hidden" }}>
+    <section ref={ref} className="md-tutor" data-guide aria-label="Tutorial" style={place ? { transform: `translate(${place.x}px, ${place.y}px)` } : { visibility: "hidden" }}>
       {place?.arrow && <i className={`md-tutor-arrow md-tutor-arrow-${place.arrow.side}`} style={{ left: place.arrow.at }} aria-hidden="true" />}
       <header>
         <h3>{p.step.title}</h3>
@@ -214,66 +214,10 @@ function Bubble(p: GuideProps) {
           {more ? "Less" : "More about this"}
         </button>
       </div>
-      <Controls {...p} />
+      <Controls {...p} away={!!place?.away} />
     </section>
   );
 }
-
-// ------------------------------------------------------------ 3: the trail along the top
-
-function Trail(p: GuideProps) {
-  const rail = React.useRef<HTMLOListElement>(null);
-  const [more, setMore] = React.useState(false);
-  React.useEffect(() => setMore(false), [p.index]);
-  React.useLayoutEffect(() => {
-    const el = rail.current;
-    const on = el?.querySelector<HTMLElement>("[aria-current]");
-    // The step before it stays in sight too: the way back.
-    if (el && on) el.scrollLeft = on.offsetLeft - Math.min(110, (el.clientWidth - on.offsetWidth) / 2);
-  }, [p.index]);
-  return (
-    <section className="md-tutor md-tutor-trail" data-guide aria-label="Tutorial">
-      <header>
-        <ol className="md-rail" ref={rail}>
-          {TUTORIAL.map((s, i) => {
-            const chapter = CHAPTERS.find((c) => c.from === i);
-            if (s.when && i !== p.index) return null;
-            return (
-              <React.Fragment key={i}>
-                {chapter && (
-                  <li className="md-rail-chapter" aria-hidden="true">
-                    {chapter.name}
-                  </li>
-                )}
-                <li>
-                  <button
-                    className={i === p.index ? "md-rail-on" : i < p.index ? "md-rail-done" : undefined}
-                    disabled={i > p.far}
-                    aria-current={i === p.index ? "step" : undefined}
-                    onClick={() => i !== p.index && p.onGo(i)}
-                  >
-                    {i < p.index && <span aria-hidden="true">✓ </span>}
-                    {s.title}
-                  </button>
-                </li>
-              </React.Fragment>
-            );
-          })}
-        </ol>
-        <Close onLeave={p.onLeave} />
-      </header>
-      <div className="md-tutor-text" key={p.index} aria-live="polite">
-        <Words p={p} brief={!more} />
-        <button className="md-tutor-more" onClick={() => setMore((m) => !m)} aria-expanded={more}>
-          {more ? "Less" : "More about this"}
-        </button>
-      </div>
-      <Controls {...p} />
-    </section>
-  );
-}
-
-export const TutorialGuide = (p: GuideProps) => (p.guide === "bubble" ? <Bubble {...p} /> : p.guide === "trail" ? <Trail {...p} /> : <Bar {...p} />);
 
 /** Every step by chapter: the ones reached can be tapped. */
 export function StepList({ index, far, onGo }: { index: number; far: number; onGo: (step: number) => void }) {

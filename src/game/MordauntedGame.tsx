@@ -75,7 +75,6 @@ import { ATTACK_END, DICE_ROLL } from "./attackAnim";
 import { MapView } from "./MapView";
 import { TUTORIAL, TUTORIAL_VERSION, TutorialProgress, cardTypeOf, furthest, goToStep, newTutorialGame } from "./tutorial";
 import { StepList, TutorialGuide } from "./TutorialGuide";
-import { GUIDE } from "./tutorialGuide";
 import { useTutorialLock } from "./useTutorialLock";
 import { Spotlight } from "./Spotlight";
 import {
@@ -2835,14 +2834,12 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
 
   const guide = tutStep && (
     <TutorialGuide
-      guide={GUIDE}
       step={tutStep}
       index={tutIndex}
       far={tutFar}
       game={game}
       attack={myAttack}
       stuck={tutStuck}
-      busy={!!selCard}
       target={spot}
       onGo={goTo}
       onNext={() => {
@@ -2858,7 +2855,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   );
 
   return (
-    <div className={`md-root md-game${wide ? " md-game-wide" : ""}${tutStep ? ` md-guided md-guided-${GUIDE}${tutStep.spot?.includes("prompt") ? " md-guided-prompt" : ""}${tutStep.spot?.includes("tools") ? "" : " md-guided-still"}${nudge ? " md-nudge" : ""}` : ""}`}>
+    <div className={`md-root md-game${wide ? " md-game-wide" : ""}${tutStep ? ` md-guided${tutStep.spot?.includes("tools") ? "" : " md-guided-still"}${nudge ? " md-nudge" : ""}` : ""}`}>
       <header className="md-top">
         <button className="md-icon md-menu-btn" onClick={() => setMenu((m) => !m)} aria-label="Menu" aria-expanded={menu} title="Menu" data-tut="menu">☰</button>
         <div className="md-score" aria-label="Victory points" data-tut="score">
@@ -2961,7 +2958,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         )}
       </div>
 
-      {GUIDE === "trail" && guide}
       <main className="md-main">
         <MapView
           state={shown}
@@ -2975,7 +2971,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           followFocus={myTurn && !tutStep}
           inspectHex={inspect}
           onHexTap={onHexTap}
-          // Each step of the tutorial begins with the whole map: the player cannot move it.
+          // Each step of the tutorial begins with the whole map, however the player left it.
           wholeAt={tutStep ? tutIndex : undefined}
           // The tutorial's spotlight points at places on the flat map.
           table={!tutStep}
@@ -3117,7 +3113,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       </main>
 
       <footer className="md-bottom">
-        {GUIDE !== "trail" && guide}
         <div className={`md-hand-area md-piles-${piles}${inReplay ? " md-hand-off" : ""}${easy ? " md-piles-easy" : ""}`}>
           {piles === "bar" && <PileBar deck={me.deck.length} cards={me.discard} side={viewer} open={pileOpen} onOpen={togglePile} />}
           <div
@@ -3186,6 +3181,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         </>
       )}
       {spot && <Spotlight selector={spot} />}
+      {guide}
 
       {reinforce && selCard && (
         <ReinforceDialog
