@@ -704,19 +704,24 @@ function TileShield({ terrain, x, y }: { terrain: Terrain; x: number; y: number 
 }
 
 /**
- * One hex tile as printed on the map, centred on x, y: the ground, its art
- * and its cover shield. Anything drawn between the art and the shield (the
- * stream) goes in as children. The rulebook draws its pictures with it too.
+ * One hex tile of the map on its own, centred on x, y: the ground, its art and
+ * its cover shield. The rulebook and the coach draw their pictures with it; its
+ * inked edge sets it off from the page, which is about as light.
  */
-export function HexTile({ terrain, x, y, children }: { terrain: Terrain; x: number; y: number; children?: React.ReactNode }) {
+export function HexTile({ terrain, x, y, scale = 1 }: { terrain: Terrain; x: number; y: number; scale?: number }) {
+  // Where a tile lies scatters its grass; at 0, 0 every tuft would land on the same spot.
+  const [ax, ay] = [x + 137, y + 53];
   return (
-    <>
-      <Ground terrain={terrain} x={x} y={y} />
-      <TerrainArt terrain={isRiver(terrain) ? "plains" : terrain} x={x} y={y} />
-      {terrain === "town" && <TownArt centres={[{ x, y }]} />}
-      {children}
-      <TileShield terrain={terrain} x={x} y={y} />
-    </>
+    <g transform={`translate(${x} ${y}) scale(${scale})`}>
+      <Ground terrain={terrain} x={0} y={0} />
+      <polygon points={hexPoints(0, 0, TILE)} className="md-tile-edge" />
+      {/* The art a little smaller than on the map, so that it stays clear of the edge. */}
+      <g transform={`scale(0.88) translate(${-ax} ${-ay})`}>
+        <TerrainArt terrain={isRiver(terrain) ? "plains" : terrain} x={ax} y={ay} />
+        {terrain === "town" && <TownArt centres={[{ x: ax, y: ay }]} />}
+        <TileShield terrain={terrain} x={ax} y={ay} />
+      </g>
+    </g>
   );
 }
 
@@ -941,7 +946,12 @@ export function TokenArt(props: TokenProps) {
           ))}
         </linearGradient>
       </defs>
-      <ellipse cx="3" cy="6" rx="20.5" ry="15.5" fill="#1a1008" fillOpacity="0.32" />
+      {/* The shadow: the counter's own shape, a little to the right and below. */}
+      {side === 0 ? (
+        <ellipse cx="3" cy="6" rx="20.5" ry="15.5" fill="#1a1008" fillOpacity="0.32" />
+      ) : (
+        <path d={chamfer(w, 5)} transform={`translate(2.6 ${bottom + 2.6}) scale(1 ${SLANT})`} fill="#1a1008" fillOpacity="0.32" />
+      )}
       <path
         d={side === 0 ? `M${-r} ${top}V${bottom}A${r} ${r * SLANT} 0 0 0 ${r} ${bottom}V${top}Z` : `M${-w} ${top}V${bottom + cut}L${-w + 5} ${bottom + low}H${w - 5}L${w} ${bottom + cut}V${top}Z`}
         fill={`url(#${wood})`}
@@ -1019,6 +1029,8 @@ export interface MapProps {
   followFocus?: boolean;
   inspectHex: number | null;
   onHexTap: (hex: number) => void;
+  /** The tutorial: whenever this changes, the map shows the whole battlefield again. */
+  wholeAt?: number;
   /** Offer the 3D table: a button on the map switches to it and back. */
   table?: boolean;
   /**
@@ -1410,6 +1422,7 @@ const sameMap = (a: MapProps, b: MapProps) =>
   (a.route ?? []).join(",") === (b.route ?? []).join(",") &&
   a.focusHex === b.focusHex &&
   a.followFocus === b.followFocus &&
+  a.wholeAt === b.wholeAt &&
   a.inspectHex === b.inspectHex &&
   a.table === b.table &&
   a.previous === b.previous &&
@@ -1983,6 +1996,12 @@ function FlatMap(props: MapScene) {
     // Only a new set of hexes to tap moves the map; a redraw of the same set does not.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [targetKey]);
+
+  React.useEffect(() => {
+    if (props.wholeAt === undefined) return;
+    stopGlide();
+    setView(() => ({ x: 0, y: 0, k: 1 }));
+  }, [props.wholeAt, stopGlide]);
 
   const centre = () => ({ x: box.current.w / 2, y: box.current.h / 2 });
   return (

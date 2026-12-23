@@ -1890,90 +1890,6 @@ body {
   clip-path: none;
 }
 
-/* ---------- tutorial coach */
-.md-coach {
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--ink);
-  border-left: 4px solid var(--rubric);
-  background-color: var(--paper);
-  background-image: var(--texture);
-  max-height: 34vh;
-  overflow-y: auto;
-}
-.md-coach header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 13px;
-  font-style: italic;
-}
-.md-coach h3 {
-  margin: 4px 0;
-  font-size: 21px;
-}
-.md-coach p {
-  margin: 0 0 8px;
-  line-height: 1.45;
-  font-size: 14.5px;
-}
-/* Next (or what to do to go on) stays at the foot of the coach while a long step scrolls above it: on a short phone
-   it would otherwise sit below the hand, out of reach. The margins undo the coach's padding. */
-.md-coach > .md-row {
-  position: sticky;
-  bottom: -10px;
-  margin: 0 -14px -10px;
-  padding: 4px 14px 10px;
-  background-color: var(--paper);
-  background-image: var(--texture);
-}
-.md-coach em {
-  margin-right: auto;
-}
-/* a short screen (a small phone, or a phone browser with its bars): a tighter coach, so its buttons stay in view */
-@media (max-height: 720px) {
-  .md-coach {
-    padding: 6px 12px;
-    max-height: 38vh;
-  }
-  .md-coach > .md-row {
-    bottom: -6px;
-    margin: 0 -12px -6px;
-    padding: 4px 12px 6px;
-  }
-  .md-coach header {
-    font-size: 12px;
-  }
-  .md-coach h3 {
-    margin: 1px 0 3px;
-    font-size: 18px;
-  }
-  .md-coach p {
-    margin-bottom: 6px;
-    line-height: 1.35;
-    font-size: 14px;
-  }
-}
-/* while a card's actions are open, the coach shrinks to keep the map visible */
-.md-coach-compact {
-  padding: 6px 14px;
-}
-.md-coach-compact header,
-.md-coach-compact .md-row {
-  display: none;
-}
-.md-coach-compact h3 {
-  margin: 0 0 2px;
-  font-size: 16px;
-}
-.md-coach-compact p {
-  margin: 0;
-  font-size: 13px;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
 /* the coach's words and its picture: the picture beside the words where there is room, below them on a phone */
 .md-coach-body {
   display: flex;
@@ -2014,9 +1930,6 @@ body {
 }
 .md-coach-token .md-fig-label {
   font-size: 12.5px;
-}
-.md-coach-compact .md-coach-fig {
-  display: none;
 }
 /* icons in the coach's words: small versions of the shapes on the map and in the action panel */
 .md-ico {
@@ -3118,6 +3031,13 @@ a.md-btn {
   font-style: italic;
   color: var(--faded);
 }
+/* a tile on the page: edged in ink, as its ground is about as light as the parchment */
+.md-tile-edge {
+  fill: none;
+  stroke: #5f4730;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
 .md-fig-label {
   font: 11px var(--book);
   fill: var(--ink);
@@ -3759,7 +3679,8 @@ a.md-btn {
 }
 .md-objective {
   display: block;
-  width: 92px;
+  width: 104px;
+  max-width: 100%;
 }
 .md-control-score {
   display: inline-flex;
@@ -3927,13 +3848,6 @@ a.md-btn {
 .md-lesson.md-roll {
   font-size: 14.5px;
 }
-.md-coach-compact .md-lesson {
-  display: none;
-}
-/* a step with dice gets a little more room, so its button stays in view */
-.md-coach-figure {
-  max-height: 46vh;
-}
 
 /* ---------- start screen: rulebook and settings at hand, the game in brief */
 /* the rulebook and settings sit at the top right, tucked into the page's top margin */
@@ -3944,10 +3858,13 @@ a.md-btn {
   margin: -32px 0 0;
 }
 
-/* ---------- tutorial spotlight: the screen dims around what the coach points at */
+/* ---------- tutorial spotlight: a gold outline between dark edges around what the coach points at.
+   The same colours in both themes: it has to stand out on parchment, on the dark table and on every terrain */
 .md-spot {
   position: fixed;
   inset: 0;
+  --spot: #ffc31f;
+  --spot-edge: #241a10;
   z-index: 48; /* over the top bar, under dialogs */
   pointer-events: none;
 }
@@ -3956,31 +3873,27 @@ a.md-btn {
   left: 0;
   top: 0;
 }
-.md-spot-dim {
-  fill: #241a10;
-  fill-opacity: 0.5;
-}
 .md-spot-ring {
   position: absolute;
   left: 0;
   top: 0;
-  border: 3px solid var(--rubric);
+  border: 4px solid var(--spot);
   border-radius: 8px;
-  box-shadow: 0 0 0 2px var(--cream);
+  box-shadow: 0 0 0 2px var(--spot-edge), inset 0 0 0 1.5px var(--spot-edge), 0 0 14px 4px #ffc31f99;
 }
-/* a hex of the map: outlined just inside the tile, a pale edge outside the outline */
+/* a hex of the map: outlined just inside the tile, a wider dark line under the gold one */
 .md-spot-hex,
-.md-spot-halo {
+.md-spot-edge {
   fill: none;
   stroke-linejoin: round;
 }
 .md-spot-hex {
-  stroke: var(--rubric);
-  stroke-width: 3;
+  stroke: var(--spot);
+  stroke-width: 4;
 }
-.md-spot-halo {
-  stroke: var(--cream);
-  stroke-width: 2;
+.md-spot-edge {
+  stroke: var(--spot-edge);
+  stroke-width: 7;
 }
 .md-spot-pulse {
   transform-box: fill-box;
@@ -3990,8 +3903,8 @@ a.md-btn {
 .md-spot-ring::after {
   content: "";
   position: absolute;
-  inset: -3px;
-  border: 3px solid var(--rubric);
+  inset: -4px;
+  border: 4px solid var(--spot);
   border-radius: inherit;
   animation: md-spot-pulse 1.5s ease-out infinite;
 }
@@ -4100,34 +4013,6 @@ a.md-btn {
   display: inline-block;
   vertical-align: -5px;
   margin: 0 1px;
-}
-
-/* ---------- a phone on its side: the tutorial's coach beside the map, not above the hand
-   (stacked, coach and hand took the whole height and left no map at all) */
-@media (orientation: landscape) and (max-height: 520px) {
-  .md-game {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "top top" "prompt prompt" "main coach" "bottom bottom";
-  }
-  /* The footer's two parts take their own places in the game's grid. */
-  .md-bottom {
-    display: contents;
-  }
-  .md-bottom > .md-coach {
-    grid-area: coach;
-    width: min(320px, 44vw);
-    min-height: 0;
-    max-height: none;
-    border-bottom: 0;
-    border-top: 1px solid var(--ink);
-  }
-  .md-bottom > .md-hand-area {
-    grid-area: bottom;
-    min-width: 0;
-    border-top: 1px solid var(--ink);
-    background-color: var(--vellum);
-    background-image: var(--texture);
-  }
 }
 
 /* ---------- the safety net: what the player sees when the screen could not be drawn */
@@ -4652,4 +4537,205 @@ a.md-btn {
 /* the discard pile in the button guide */
 .md-guide-pile {
   border-top: 4px solid var(--side-ink-0);
+}
+
+/* ---------- the tutorial's guide: a bubble beside what it is about */
+.md-tutor {
+  background-color: var(--paper);
+  background-image: var(--texture);
+}
+.md-tutor header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-right: -12px;
+}
+.md-root .md-tutor h3 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.15;
+}
+.md-tutor p {
+  margin: 0 0 6px;
+  font-size: 15px;
+  line-height: 1.42;
+}
+.md-tutor .md-coach-body > p {
+  flex-basis: 240px;
+}
+.md-tutor-text {
+  animation: md-tutor-in 0.22s ease-out;
+}
+@keyframes md-tutor-in {
+  from {
+    opacity: 0;
+  }
+}
+.md-root .md-tutor-x {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  font-size: 17px;
+}
+.md-tutor header {
+  margin-bottom: -4px;
+}
+.md-root .md-tutor-where {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-right: auto;
+  white-space: nowrap;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font-size: 14px;
+}
+.md-tutor-where b {
+  color: var(--rubric);
+}
+.md-tutor-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.md-root .md-tutor-nav .md-btn {
+  flex: none;
+  min-height: 44px;
+}
+.md-root .md-tutor-back {
+  padding: 7px 14px;
+}
+.md-tutor-do {
+  font-size: 14px;
+  font-style: italic;
+  text-align: right;
+}
+.md-root .md-tutor-more {
+  min-height: 32px;
+  margin: -4px 0 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--rubric);
+  font-size: 13.5px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* What the tutorial does not point at rests: the round buttons fade a little, the map and the cards do not. */
+.md-guided-still .md-top > .md-icon,
+.md-guided-still .md-tools {
+  opacity: 0.4;
+}
+/* An open card: its own ways back rest too, "Back" is the guide's. */
+.md-guided .md-panel header .md-icon,
+.md-guided .md-panel .md-info-btn,
+.md-guided .md-confirm .md-btn:not(.md-primary) {
+  visibility: hidden;
+}
+/* A tap on something else: the way on flashes. */
+.md-nudge .md-tutor-next,
+.md-nudge .md-tutor-do {
+  animation: md-nudge 0.32s ease-in-out 2;
+}
+.md-nudge .md-spot-ring,
+.md-nudge .md-spot-hex {
+  animation: md-nudge-spot 0.32s ease-in-out 2;
+}
+@keyframes md-nudge {
+  50% {
+    transform: scale(1.1);
+  }
+}
+@keyframes md-nudge-spot {
+  50% {
+    stroke-width: 9;
+    border-width: 8px;
+  }
+}
+
+.md-tutor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 49;
+  width: min(350px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  overflow: visible;
+  padding: 0 14px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 0 6px 22px #0009;
+  transition: transform 0.25s ease-out;
+}
+.md-tutor .md-tutor-text {
+  max-height: 46vh;
+  overflow-y: auto;
+}
+.md-tutor-arrow {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-right: 0;
+  border-bottom: 0;
+}
+.md-tutor-arrow-top {
+  top: -11px;
+  transform: rotate(45deg);
+}
+.md-tutor-arrow-bottom {
+  bottom: -11px;
+  transform: rotate(225deg);
+}
+
+/* the list of all steps */
+.md-steplist h3 {
+  margin: 14px 0 2px;
+  color: var(--rubric);
+}
+.md-steplist ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.md-root .md-steplist button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 6px;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+  background: none;
+  text-align: left;
+}
+.md-steplist button span {
+  width: 20px;
+  color: var(--rubric);
+}
+.md-root .md-steplist button:disabled {
+  opacity: 0.45;
+}
+.md-root .md-steplist [aria-current] {
+  background: color-mix(in srgb, var(--rubric) 14%, transparent);
+  font-weight: 700;
+}
+.md-tutor-leave {
+  flex-wrap: wrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .md-tutor *,
+  .md-tutor {
+    animation: none !important;
+    transition: none;
+  }
 }

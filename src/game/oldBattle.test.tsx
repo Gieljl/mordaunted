@@ -7,6 +7,7 @@ import { createRoot } from "react-dom/client";
 import { act } from "react";
 import beforeSiege from "./fixtures/battles-before-siege-engines.json";
 import beforeGiants from "./fixtures/battles-before-reinforcements.json";
+import tutorial from "./fixtures/tutorial-before-going-back.json";
 import { MordauntedGame } from "./MordauntedGame";
 import { RELEASES } from "./news";
 
@@ -62,4 +63,44 @@ describe("a battle saved by an older version", () => {
       }
     });
   }
+});
+
+describe("a tutorial begun before it could go back", () => {
+  it("opens where it was left, and goes back from there", async () => {
+    localStorage.clear();
+    localStorage.setItem("mordaunted:v1", JSON.stringify(tutorial));
+    localStorage.setItem("mordaunted:news-seen", RELEASES[0].id);
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    const app = createRoot(root);
+    const click = (el: Element | null | undefined) => act(async () => (el as HTMLElement).click());
+    const title = () => root.querySelector("[data-guide] h3")?.textContent;
+    const actions = () => JSON.parse(localStorage.getItem("mordaunted:v1")!).actions.length;
+    try {
+      await act(async () => app.render(<MordauntedGame onExit={() => {}} />));
+      await click([...root.querySelectorAll("button")].find((b) => /Continue/.test(b.textContent ?? "")));
+      expect(title()).toBe("Round 2");
+      expect(root.querySelector(".md-step-round")?.textContent).toContain("Round 2");
+      // One step back: the last order of round 1 is still to be given.
+      await click(root.querySelector(".md-tutor-back"));
+      expect(title()).toBe("Into Bree");
+      expect(root.querySelector(".md-step-round")?.textContent).toContain("Round 1");
+      // Many steps back, by the list.
+      await click(root.querySelector(".md-tutor-where"));
+      await click([...root.querySelectorAll(".md-steplist button")].find((b) => /The goal/.test(b.textContent ?? "")));
+      expect(title()).toBe("The goal");
+      expect(actions()).toBeLessThan(2);
+      // Only the guide takes a tap: the menu stays shut.
+      await click(root.querySelector(".md-menu-btn"));
+      expect(root.querySelector(".md-menu")).toBeNull();
+      // And on again to where it was left.
+      await click(root.querySelector(".md-tutor-where"));
+      await click([...root.querySelectorAll(".md-steplist button")].filter((b) => /Round 2/.test(b.textContent ?? "")).at(-1));
+      expect(title()).toBe("Round 2");
+      expect(actions()).toBe(tutorial.actions.length);
+    } finally {
+      await act(async () => app.unmount());
+      root.remove();
+    }
+  });
 });
