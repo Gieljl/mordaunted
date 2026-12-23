@@ -706,7 +706,8 @@ function TileShield({ terrain, x, y }: { terrain: Terrain; x: number; y: number 
 /**
  * One hex tile as printed on the map, centred on x, y: the ground, its art
  * and its cover shield. Anything drawn between the art and the shield (the
- * stream) goes in as children. The rulebook draws its pictures with it too.
+ * stream) goes in as children. The rulebook and the coach draw their pictures
+ * with it; its inked edge sets it off from the page, which is about as light.
  */
 export function HexTile({ terrain, x, y, children }: { terrain: Terrain; x: number; y: number; children?: React.ReactNode }) {
   return (
@@ -715,6 +716,7 @@ export function HexTile({ terrain, x, y, children }: { terrain: Terrain; x: numb
       <TerrainArt terrain={isRiver(terrain) ? "plains" : terrain} x={x} y={y} />
       {terrain === "town" && <TownArt centres={[{ x, y }]} />}
       {children}
+      <polygon points={hexPoints(x, y, TILE)} className="md-tile-edge" />
       <TileShield terrain={terrain} x={x} y={y} />
     </>
   );
@@ -941,7 +943,12 @@ export function TokenArt(props: TokenProps) {
           ))}
         </linearGradient>
       </defs>
-      <ellipse cx="3" cy="6" rx="20.5" ry="15.5" fill="#1a1008" fillOpacity="0.32" />
+      {/* The shadow: the counter's own shape, a little to the right and below. */}
+      {side === 0 ? (
+        <ellipse cx="3" cy="6" rx="20.5" ry="15.5" fill="#1a1008" fillOpacity="0.32" />
+      ) : (
+        <path d={chamfer(w, 5)} transform={`translate(2.6 ${bottom + 2.6}) scale(1 ${SLANT})`} fill="#1a1008" fillOpacity="0.32" />
+      )}
       <path
         d={side === 0 ? `M${-r} ${top}V${bottom}A${r} ${r * SLANT} 0 0 0 ${r} ${bottom}V${top}Z` : `M${-w} ${top}V${bottom + cut}L${-w + 5} ${bottom + low}H${w - 5}L${w} ${bottom + cut}V${top}Z`}
         fill={`url(#${wood})`}

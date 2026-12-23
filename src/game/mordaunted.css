@@ -3118,6 +3118,13 @@ a.md-btn {
   font-style: italic;
   color: var(--faded);
 }
+/* a tile on the page: edged in ink, as its ground is about as light as the parchment */
+.md-tile-edge {
+  fill: none;
+  stroke: #5f4730;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
 .md-fig-label {
   font: 11px var(--book);
   fill: var(--ink);
