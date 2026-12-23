@@ -608,9 +608,10 @@ function useSettling(game: GameState | null): boolean {
   return waits !== settled;
 }
 
-function AttackRow({ ev, sc }: { ev: Extract<GameEvent, { kind: "attack" }>; sc: Scenario }) {
+/** One attack with its dice. They roll once, but `again` every time it comes on screen (in Analyse, along with the map). */
+function AttackRow({ ev, sc, again }: { ev: Extract<GameEvent, { kind: "attack" }>; sc: Scenario; again?: boolean }) {
   const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  const [rolling, setRolling] = React.useState(!reduce && !ROLLED.has(ev));
+  const [rolling, setRolling] = React.useState(!reduce && (again || !ROLLED.has(ev)));
   const [faces, setFaces] = React.useState(() => ev.rolls.map(() => Math.floor(Math.random() * DIE)));
   React.useEffect(() => {
     if (!rolling) return;
@@ -1710,8 +1711,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   // Analysis: the engine is deterministic, so every earlier position can be
   // rebuilt from the start state and the list of actions. Online the server
   // does that and sends each position as this player saw it.
+  const analysing = replay !== null;
   const replaySteps = React.useMemo(() => {
-    if (replay === null || !session) return [];
+    if (!analysing || !session) return [];
     if (net) return netHistory?.id === net.entry.id ? netHistory.steps : [];
     const steps: GameState[] = [];
     let s = session.start;
@@ -1728,7 +1730,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       if (s.events.length) steps.push(s);
     }
     return steps;
-  }, [replay, session, net, netHistory]);
+  }, [analysing, session, net, netHistory]);
 
   // ---- sound and round cues (hooks: before any early return)
   useAudioUnlock();
@@ -2223,7 +2225,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     .map((ev) => {
       let row: React.ReactNode = null;
       if (ev.kind === "attack") {
-        row = <AttackRow ev={ev} sc={sc} />;
+        row = <AttackRow ev={ev} sc={sc} again={inReplay} />;
       } else if (ev.kind === "bid") {
         const you = ev.winner === viewer && !inReplay && mode === "ai";
         row = (
@@ -2267,7 +2269,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       return row ? <div key={ev.n}>{row}</div> : null;
     })
     .filter(Boolean);
-  const bannerKey = shown.events[0]?.n ?? 0;
+  const bannerKey = `${inReplay ? "analyse" : "live"}-${shown.events[0]?.n ?? 0}`;
 
   // ---- inspect box
   let inspectBox: React.ReactNode = null;
@@ -2880,7 +2882,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           onHexTap={onHexTap}
           // The tutorial's spotlight points at places on the flat map.
           table={!tutStep}
-          keepLine={inReplay}
+          previous={inReplay ? (replaySteps[replayIndex - 1] ?? null) : undefined}
         />
         {cues.banner && (
           <div key={cues.banner.n} className="md-round-banner" aria-live="polite">

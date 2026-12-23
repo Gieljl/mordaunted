@@ -107,8 +107,8 @@ describe("an attack on the map", () => {
     const root = document.createElement("div");
     document.body.appendChild(root);
     const app = createRoot(root);
-    const show = (state: GameState, keepLine = false) =>
-      act(async () => app.render(<MapView state={state} scenario={sc} targets={[]} targetKind={null} chosenHex={null} focusHex={null} inspectHex={null} onHexTap={() => {}} keepLine={keepLine} />));
+    const show = (state: GameState, previous?: GameState) =>
+      act(async () => app.render(<MapView state={state} scenario={sc} targets={[]} targetKind={null} chosenHex={null} focusHex={null} inspectHex={null} onHexTap={() => {}} previous={previous} />));
     const line = () => root.querySelector('polyline[stroke="#c21f1f"]');
     const wait = (ms: number) => act(async () => vi.advanceTimersByTime(ms));
     try {
@@ -121,9 +121,20 @@ describe("an attack on the map", () => {
       expect(line()).not.toBeNull();
       await wait(ATTACK_END * 1000);
       expect(line()).toBeNull();
-      await show(after, true);
-      await wait(20000);
-      expect(line()).not.toBeNull();
+      // In Analyse it plays out every time it comes on screen: on opening, and after a step away and back.
+      const playing = () => root.querySelector(".md-attack");
+      for (let i = 0; i < 3; i++) {
+        await show(after, before);
+        expect(playing()).not.toBeNull();
+        await wait(20000);
+        expect(playing()).toBeNull();
+        expect(line()).not.toBeNull();
+        await show(before, { ...before });
+        expect(line()).toBeNull();
+      }
+      // Back in the battle itself nothing plays out.
+      await show(after);
+      expect(playing()).toBeNull();
       // An attack that was not played out, as in a battle opened later: a while longer.
       await show({ ...after, scenarioId: "another", eventCount: 30, events: [{ ...after.events[0], n: 30 }] });
       expect(line()).not.toBeNull();
@@ -197,7 +208,7 @@ describe("an attack on the map", () => {
               const A = { x: 10, y: 10 };
               for (let t = 0; t <= ATTACK_END; t += 0.15) expect(JSON.stringify(attackFrame(e, t, A, T))).not.toMatch(/null,"v|NaN/);
               if (result === "hit") {
-                const scene = { fight: { id: 1, start: performance.now() - 1200, before, events: [e] }, A, T: [T] };
+                const scene = { fight: { id: 1, count: 1, start: performance.now() - 1200, before, events: [e] }, A, T: [T] };
                 await act(async () => app.render(<><AttackFx scene={scene} part="under" /><AttackFx scene={scene} part="over" /></>));
                 expect(root.innerHTML).not.toContain("NaN");
               }

@@ -16,16 +16,24 @@ export const reduceMotion = () => typeof window !== "undefined" && !!window.matc
  * attack the map keeps showing the position before it until the dice lie
  * still: otherwise the map gives their outcome away. `last` is the latest attack
  * also where nothing is played out, because the device asks for no movement.
+ *
+ * In Analyse `previous` is the position before the one shown (null for the
+ * first): there every attack plays out that comes on screen, also after a step
+ * back or a jump.
  */
-export function usePlayback(state: GameState): { shown: GameState; fight: Fight | null; last: Fight | null } {
+export function usePlayback(state: GameState, previous?: GameState | null): { shown: GameState; fight: Fight | null; last: Fight | null } {
   // Worked out while rendering, so the outcome never shows for even one frame.
-  const seen = React.useRef<{ state: GameState; fight: Fight | null; last: Fight | null }>({ state, fight: null, last: null });
-  if (seen.current.state !== state) {
+  const seen = React.useRef<{ state: GameState; analyse: boolean; fight: Fight | null; last: Fight | null }>({ state, analyse: false, fight: null, last: null });
+  const analyse = previous !== undefined;
+  if (seen.current.state !== state || seen.current.analyse !== analyse) {
     const was = seen.current;
     // The same position once more (an online battle asks for it regularly) lets the attack play on.
-    const same = was.state.eventCount === state.eventCount && was.state.scenarioId === state.scenarioId;
-    const last = same ? was.last : fightBetween(was.state, state, performance.now());
-    seen.current = { state, fight: same ? was.fight : reduceMotion() ? null : last, last };
+    const turned = was.analyse !== analyse;
+    const same = !turned && was.state.eventCount === state.eventCount && was.state.scenarioId === state.scenarioId;
+    // Back from Analyse to the battle itself: nothing new happened there.
+    const before = analyse ? previous : turned ? null : was.state;
+    const last = same ? was.last : before && fightBetween(before, state, performance.now());
+    seen.current = { state, analyse, fight: same ? was.fight : reduceMotion() ? null : last, last };
   }
   const { fight, last } = seen.current;
   const [step, setStep] = React.useState({ id: 0, landed: false, over: false });
