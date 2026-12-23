@@ -33,12 +33,20 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
-    id: "2026-12-22c",
+    id: "2026-12-23b",
     title: "Reinforcements: Ents and trolls",
-    date: "22 December 2026",
+    date: "23 December 2026",
     items: [
       { tag: "new", text: "Start a battle with Reinforcements and giants take the field: Ents for the Alliance, trolls for the Shadow. Each side gets one light giant, two heavy ones and a commander who calls them in. It works on every battlefield, offline and online." },
       { tag: "new", text: "Only a giant can hurt a giant, and nothing drives one into cover. But giants raise no banners and cannot enter a walled town. The rulebook has a chapter on them." },
+    ],
+  },
+  {
+    id: "2026-12-23",
+    title: "Brandywine Bridge",
+    date: "23 December 2026",
+    items: [
+      { tag: "fixed", text: "Brandywine Bridge starts as its scenario does: only the Alliance's estate and farmstead fly banners. The bridge, both banks and Brandy Hall start neutral, so the Shadow starts with 0 victory points. Battles already under way keep their banners." },
     ],
   },
   {

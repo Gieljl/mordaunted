@@ -5,8 +5,8 @@
 
 import * as React from "react";
 
-/** Always open: the guide, the zoom buttons, and any dialog on top of the battle. */
-const OPEN = "[data-guide], .md-zoom, .md-backdrop";
+/** Always open: the guide, the zoom buttons, and any dialog on top of the battle, and the popup for a new version. */
+const OPEN = "[data-guide], .md-zoom, .md-backdrop, .nv";
 /** A press that moves further than this (px) slides the map: its end is no tap. */
 const SLIDE = 8;
 

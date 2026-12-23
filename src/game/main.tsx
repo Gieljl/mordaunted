@@ -2,6 +2,7 @@ import * as React from "react";
 import { createRoot } from "react-dom/client";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { MordauntedGame } from "./MordauntedGame";
+import { NewVersion } from "./NewVersion";
 import { watchKeyboard } from "./keyboard";
 
 // "Back to the homepage" leaves the game for the site's front page.
@@ -29,5 +30,7 @@ createRoot(document.getElementById("root")!).render(
     <ErrorBoundary>
       <MordauntedGame onExit={home} />
     </ErrorBoundary>
+    {/* Outside the boundary: a new version may be what puts an error right. */}
+    <NewVersion />
   </React.StrictMode>,
 );
