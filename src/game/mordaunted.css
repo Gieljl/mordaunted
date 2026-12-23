@@ -830,6 +830,13 @@ body {
   pointer-events: none;
   animation: md-drop 0.25s ease-out, md-fade 0.6s ease-in 7s forwards;
 }
+/* The dotted line of an attack: gone when the attack has played out (ATTACK_END, 2.1 s), or, not played out, with the message. */
+.md-map:not(.md-table) .md-line-attack {
+  animation: md-fade 0.6s ease-in 1.5s forwards;
+}
+.md-map:not(.md-table) .md-line-later {
+  animation: md-fade 0.6s ease-in 7s forwards;
+}
 @keyframes md-fade {
   to {
     opacity: 0;

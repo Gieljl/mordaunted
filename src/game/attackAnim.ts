@@ -36,10 +36,11 @@ export function fightBetween(before: GameState, after: GameState, now: number): 
   if (before.scenarioId !== after.scenarioId || after.events[0]?.n !== before.eventCount + 1) return null;
   const events = after.events.filter((e): e is AttackEvent => e.kind === "attack");
   if (!events.length) return null;
-  // All units involved must stand where the attack found them.
-  const there = (side: Side, id: UnitId, hex: number) => before.units.some((u) => u.side === side && u.id === id && u.hex === hex);
-  if (!events.every((e) => there(e.side, e.unit, e.from) && there(targetSide(e), e.target, e.to))) return null;
-  return { id: after.eventCount, start: now, before, events };
+  // All units involved stand where the attack found them: a routed unit may have come back to its camp in the same action.
+  const at = new Map(events.flatMap((e) => [[unitKey(e.side, e.unit), e.from] as const, [unitKey(targetSide(e), e.target), e.to] as const]));
+  const moved = before.units.some((u) => (at.get(unitKey(u.side, u.id)) ?? u.hex) !== u.hex);
+  const stood = moved ? { ...before, units: before.units.map((u) => ({ ...u, hex: at.get(unitKey(u.side, u.id)) ?? u.hex })) } : before;
+  return { id: after.eventCount, start: now, before: stood, events };
 }
 
 export const targetSide = (e: AttackEvent): Side => e.targetSide ?? ((1 - e.side) as Side);

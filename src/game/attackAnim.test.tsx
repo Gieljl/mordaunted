@@ -95,6 +95,47 @@ describe("an attack on the map", () => {
       }
     });
 
+  it("is also played out when a routed unit first came back to its camp", () => {
+    const [before, after] = attack(true);
+    const away = { ...before, units: before.units.map((u) => (u.side === 0 && u.id === "riflesA" ? { ...u, hex: hexes[0] } : u)) };
+    const fight = fightBetween(away, after, 0)!;
+    expect(fight.before.units.find((u) => u.side === 0 && u.id === "riflesA")!.hex).toBe(from);
+  });
+
+  it("draws its line from the start until it has played out; in Analyse the line stays", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    const app = createRoot(root);
+    const show = (state: GameState, keepLine = false) =>
+      act(async () => app.render(<MapView state={state} scenario={sc} targets={[]} targetKind={null} chosenHex={null} focusHex={null} inspectHex={null} onHexTap={() => {}} keepLine={keepLine} />));
+    const line = () => root.querySelector('polyline[stroke="#c21f1f"]');
+    const wait = (ms: number) => act(async () => vi.advanceTimersByTime(ms));
+    try {
+      const [before, after] = attack(true);
+      await show(before);
+      expect(line()).toBeNull();
+      await show(after);
+      expect(line()).not.toBeNull();
+      await wait(1400);
+      expect(line()).not.toBeNull();
+      await wait(ATTACK_END * 1000);
+      expect(line()).toBeNull();
+      await show(after, true);
+      await wait(20000);
+      expect(line()).not.toBeNull();
+      // An attack that was not played out, as in a battle opened later: a while longer.
+      await show({ ...after, scenarioId: "another", eventCount: 30, events: [{ ...after.events[0], n: 30 }] });
+      expect(line()).not.toBeNull();
+      await wait(20000);
+      expect(line()).toBeNull();
+    } finally {
+      await act(async () => app.unmount());
+      root.remove();
+      vi.useRealTimers();
+    }
+  });
+
   it("brings attacker and target out from under the message with the dice", async () => {
     // A window of 390 by 500 pixels with a message over its upper 200, on a device without movement.
     const sizes = { clientWidth: 390, clientHeight: 500, offsetTop: 8, offsetHeight: 192 };
