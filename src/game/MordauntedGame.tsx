@@ -2987,7 +2987,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           </div>
         </Slide>
         {net && (
-          <Slide show={chatOpen && !wide} from="bottom" className="md-sheet-tall">
+          <Slide show={chatOpen && !wide} from="bottom" className="md-sheet-tall md-chat-sheet">
             {chatPanel}
           </Slide>
         )}
