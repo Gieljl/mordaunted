@@ -18,6 +18,7 @@ body {
   /* light parchment: small chips and letters on filled buttons, and the prompt bar */
   --cream: #e6d6ad;
   --prompt: #e6d6ad;
+  --menu: var(--vellum);
   --paper: #f1e6c6;
   --desk: #d9c596;
   --ink: #241a10;
@@ -67,6 +68,8 @@ body {
   --vellum: #151a22;
   --cream: #151a22;
   --prompt: #2c3442;
+  /* a shade above the page, so the menu stands out at night */
+  --menu: var(--paper);
   --paper: #1e2430;
   --desk: #262d3a;
   --ink: #e8e0cc;
@@ -378,9 +381,9 @@ body {
   display: flex;
   flex-direction: column;
   min-width: 240px;
-  background: var(--paper);
+  background: var(--menu);
   border: 1px solid var(--ink);
-  box-shadow: 0 0 0 3px var(--paper), 0 0 0 4px var(--ink), 0 12px 30px #3b2a1455;
+  box-shadow: 0 0 0 3px var(--menu), 0 0 0 4px var(--ink), 0 12px 30px #3b2a1455;
 }
 .md-menu hr {
   width: 100%;
