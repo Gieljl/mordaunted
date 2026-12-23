@@ -1319,7 +1319,7 @@ export function Rules({ control, battle }: { control?: ControlRule; battle?: { s
       <WhoGoesWhere />
       <Fine>
         <ul>
-          <li>Paths stay for good. A hex already on your paths costs no Dread, so choose the way: tap the hex the scouts pass, then the hex they stop on.</li>
+          <li>Paths stay for good. A hex already on your paths costs no Dread, so choose the way: tap the hex the scouts pass, then the hex they stop on. Both may lie next to where they start.</li>
           <li>The Dread comes from your own supply, onto your discard pile. If the supply runs short, take what is left.</li>
         </ul>
       </Fine>

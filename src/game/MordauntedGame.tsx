@@ -2168,10 +2168,15 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     }
     if (pending && pendingTargets.includes(hex)) {
       if (dash) {
-        // A Dash of 2 goes on from the hex tapped first (or keeps the way it had), else the way that opens the fewest new paths.
         const ways = waypoints(game, actor!, hex);
-        const first = chosenHex !== null && ways.includes(chosenHex) ? chosenHex : via;
-        setChosenVia(!ways.length ? null : first !== undefined && ways.includes(first) ? first : routeOf(game, actor!, hex)[0]);
+        if (distance(sc, actor!.hex, hex) === 1) {
+          // Next to the scouts: the second hex of a Dash that has only its first, else (tapped again too) straight there.
+          setChosenVia(chosenHex !== null && via === undefined && ways.includes(chosenHex) ? chosenHex : null);
+        } else {
+          // A Dash of 2 goes on from the hex tapped first (or keeps the way it had), else the way that opens the fewest new paths.
+          const first = chosenHex !== null && ways.includes(chosenHex) ? chosenHex : via;
+          setChosenVia(first !== undefined && ways.includes(first) ? first : routeOf(game, actor!, hex)[0]);
+        }
       }
       setChosenHex(hex);
       setChosenTarget(targetsAt(hex)[0]?.id ?? null);
@@ -2463,11 +2468,16 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         const marks = dash ? newPaths(game, actor, chosenHex, via).length : 0;
         const dread = scoutCost(game, viewer, marks);
         const viaName = via !== undefined ? TERRAIN[sc.terrain[via]!].name : null;
-        const goOn = dashGoesOn && <span className="md-muted"> {easy ? "Tap a lit hex next to it to go one hex further." : "Or tap a second hex."}</span>;
+        const steps = route ? route.length : distance(sc, actor.hex, chosenHex);
+        // Both hexes lie next to the scouts: they could also go straight to the second one.
+        const detour = via !== undefined && distance(sc, actor.hex, chosenHex) === 1;
+        const goOn = detour ? (
+          <span className="md-muted"> {easy ? `Tap ${t.name} again to go straight there.` : "Tap again to go straight."}</span>
+        ) : dashGoesOn && <span className="md-muted"> {easy ? "Tap a lit hex next to it to go one hex further." : "Or tap a second hex."}</span>;
         detail = easy ? (
           <span>
             Move {actor.id !== selUnit?.id ? `${cardDef(actor.id, viewer).name} ` : ""}
-            {distance(sc, actor.hex, chosenHex) === 1 ? "1 hex" : `${distance(sc, actor.hex, chosenHex)} hexes`} to <b>{t.name}</b> <span className="md-muted">({t.note})</span>
+            {steps === 1 ? "1 hex" : `${steps} hexes`} to <b>{t.name}</b> <span className="md-muted">({t.note})</span>
             {viaName && <> by way of <b>{viaName}</b>.</>}
             {marks > 0 && (
               <>

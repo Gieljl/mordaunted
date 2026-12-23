@@ -142,7 +142,7 @@ const squadUnit = (kind: Exclude<UnitKind, "marksman" | "mortar">, squad: Squad)
         initiative: 6,
         blurb: `Scouts of company ${squad}. They open paths for the other units and fill the enemy deck with Dread.`,
         actions: [
-          { id: "move", name: "Dash", n: 2, text: "Move up to 2 hexes, anywhere. You choose each hex they enter, the one on the way first. Every hex they enter becomes a path for your other units. Each new path marker costs 1 Dread from your supply onto your discard pile." },
+          { id: "move", name: "Dash", n: 2, text: "Move up to 2 hexes, anywhere. You choose each hex they enter, the one on the way first; both may lie next to where they start. Every hex they enter becomes a path for your other units. Each new path marker costs 1 Dread from your supply onto your discard pile." },
           { id: "shoot", name: "Attack", dice: 1, text: "Attack any enemy unit with 1 d10." },
           { id: "fix", name: "Fix", n: 1, text: "Remove 1 Dread in your hand from the game and draw 1 card." },
           { id: "conceal", name: "Conceal", n: 1, text: "Put 1 Dread from the enemy's supply on the enemy's discard pile." },
