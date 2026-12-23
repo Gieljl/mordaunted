@@ -1014,7 +1014,7 @@ export const SCENARIOS: Scenario[] = [
     id: "brandywine",
     status: "tested",
     name: "Brandywine Bridge – The Bridge of Stonebows",
-    blurb: "The Shadow has crossed into the farmlands and holds the old stone bridge over the Brandywine and both its banks. The Alliance comes down from the estate and the farmstead in the north, its Wizard already behind the enemy lines by Brandy Hall in the south.",
+    blurb: "The Shadow has crossed into the farmlands and stands on both banks of the Brandywine, by the old stone bridge, but has raised no banner there yet. The Alliance comes down from the estate and the farmstead in the north, its Wizard already behind the enemy lines by Brandy Hall in the south.",
     // The sides do not mirror each other: the Alliance holds the estate and
     // the farmstead in the north, the Shadow the river in the middle, and
     // Brandy Hall in the south is still neutral. Rows of 3, 4, 3, 4 and 3 hexes.
@@ -1057,11 +1057,8 @@ export const SCENARIOS: Scenario[] = [
       spawn: [1, 2],
       camps: { A: [1, 2], B: [3, 2] },
       paths: [],
-      held: [
-        [1, 2],
-        [2, 2],
-        [3, 2],
-      ],
+      // The banks and the bridge start unclaimed, like Brandy Hall: only the Alliance's estate and farmstead fly banners.
+      held: [],
       deck: { major: 1, adjutantA: 1, adjutantB: 1, riflesA: 1, riflesB: 1, pathA: 1, pathB: 1, heavyA: 1, heavyB: 1, static: 2 },
       reserve: { riflesA: 4, riflesB: 4, pathA: 2, pathB: 2, heavyA: 2, heavyB: 2, static: 8 },
     },
