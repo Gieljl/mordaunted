@@ -33,6 +33,14 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-23",
+    title: "Brandywine Bridge",
+    date: "23 December 2026",
+    items: [
+      { tag: "fixed", text: "Brandywine Bridge starts as its scenario does: only the Alliance's estate and farmstead fly banners. The bridge, both banks and Brandy Hall start neutral, so the Shadow starts with 0 victory points. Battles already under way keep their banners." },
+    ],
+  },
+  {
     id: "2026-12-22b",
     title: "Attacks you can see, and a 3D table",
     date: "22 December 2026",

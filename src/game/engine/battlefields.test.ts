@@ -212,14 +212,15 @@ describe("extra battlefields", () => {
       expect([0, 1, 2, 3, 4].map(cover)).toEqual([[1, 3, 1], [2, 2, 2, 1], [0, 0, 0], [0, 0, 0, 0], [1, 1, 3]]);
     });
 
-    it("has 8 victory points and a goal of 5, the Alliance holding 3 and the Shadow 4 at the start", () => {
+    it("has 8 victory points and a goal of 5, only the Alliance holding banners at the start, worth 3", () => {
       expect(sc.objectives).toEqual({ [estate]: 1, [farmstead]: 2, [westBank]: 1, [bridge]: 2, [eastBank]: 1, [hall]: 1 });
       expect(totalVp(sc)).toBe(8);
       expect(sc.target).toBe(5);
       expect(sc.targets).toBeUndefined();
       const s = newGame("brandywine", 3);
-      expect(s.flags).toEqual({ [estate]: 0, [farmstead]: 0, [westBank]: 1, [bridge]: 1, [eastBank]: 1 });
-      expect([s.players[0].vp, s.players[1].vp]).toEqual([3, 4]);
+      // The banks, the bridge and Brandy Hall start neutral.
+      expect(s.flags).toEqual({ [estate]: 0, [farmstead]: 0 });
+      expect([s.players[0].vp, s.players[1].vp]).toEqual([3, 0]);
       expect(s.initiative).toBe(0);
     });
 
@@ -263,7 +264,8 @@ describe("extra battlefields", () => {
       s.players[0].hand = [{ id: 9503, type: "static" }];
       s = applyAction(s, { t: "play", side: 0, cardId: 9503, act: "hold" });
       expect(s.phase).toBe("over");
-      expect(s.winner).toBe(1);
+      // The Alliance holds 3 victory points, the Shadow none.
+      expect(s.winner).toBe(0);
       expect(s.log[s.log.length - 1].text).toContain("Both sides are pinned");
       expect(sc.pinWins).toBeUndefined();
     });
