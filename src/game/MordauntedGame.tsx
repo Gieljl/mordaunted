@@ -119,6 +119,7 @@ import { BookIcon, ButtonGuide, GearIcon, SettingsPanel, View } from "./Settings
 import { Rules } from "./Rulebook";
 import { NEWS_TAG_NAME, Release, latestReleases, markNewsSeen, newsOnOpening } from "./news";
 import { AddToHome } from "./AddToHome";
+import { resumeAt } from "./versionCheck";
 import { About } from "./About";
 import { useAudioUnlock, useBattleMusic, useEndSound, useEventSounds, useRoundCues } from "./battleSound";
 import { ControlRulePicker, storeControl, storedControl } from "./ControlRulePicker";
@@ -1748,6 +1749,12 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   useAudioUnlock();
   const replaying = replay !== null && replaySteps.length > 0;
   const battleOn = !!game && !inSetup && !(invite && !net) && !(net && net.view.status === "waiting");
+  // A restart into a new version (NewVersion.tsx) comes back to the battle on screen.
+  const onScreen = net?.entry.id;
+  React.useEffect(() => {
+    resumeAt(onScreen ? { key: "game", value: onScreen } : battleOn ? { key: "continue", value: "1" } : null);
+    return () => resumeAt(null);
+  }, [onScreen, battleOn]);
   const viewer: Side = !game
     ? 0
     : net
