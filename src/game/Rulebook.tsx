@@ -99,6 +99,9 @@ const Armour = ({ n }: { n: number }) => (
   </span>
 );
 
+/** From one tile to the next in a row of the pictures: a hex's width and a little air between the edges. */
+const TILE_STEP = Math.sqrt(3) * 40 + 4;
+
 /** What the symbols in this book and on the map mean. */
 function SymbolKey() {
   const items: [React.ReactNode, string][] = [
@@ -553,7 +556,7 @@ function TokenGuide() {
 
 /** The example attack: three hexes in a row, the attacker, the target in a forest, and the dice. */
 function AttackGuide() {
-  const hw = Math.sqrt(3) * 40;
+  const hw = TILE_STEP;
   const cy = 62;
   const xs = [0, 1, 2].map((i) => 6 + hw / 2 + i * hw);
   const ground: Terrain[] = ["plains", "plains", "woods"];
@@ -725,7 +728,7 @@ export function RollLesson({ rolls, need, result }: { rolls: number[]; need: num
  * the next hill (cover 1). Three tiles in a row: fields, hill, hill.
  */
 function HillGuide() {
-  const hw = Math.sqrt(3) * 40;
+  const hw = TILE_STEP;
   const cy = 50;
   const xs = [0, 1, 2].map((i) => 6 + hw / 2 + i * hw);
   const ground: Terrain[] = ["plains", "ridge", "ridge"];
@@ -774,7 +777,7 @@ function HillGuide() {
 
 /** A siege engine's attack: the target marker three hexes away, on an enemy, with the distance counted. */
 function SiegeGuide() {
-  const hw = Math.sqrt(3) * 40;
+  const hw = TILE_STEP;
   const cy = 62;
   const xs = Array.from({ length: AIM_RANGE + 1 }, (_, i) => 6 + hw / 2 + i * hw);
   const last = xs[AIM_RANGE];
@@ -860,22 +863,25 @@ function HitOrder() {
 
 // ------------------------------------------------------------ control
 
+/** How much larger than on the map a tile is drawn where a lot stands on it, to keep that clear of its edge. */
+const ROOMY = 1.18;
+
 /** An objective's hex: its pennant in the holder's colour, the units on it, and a verdict in the corner. */
 function ObjectiveHex({ owner, units = [], verdict }: { owner?: Side; units?: { side: Side; routed?: boolean; gone?: boolean }[]; verdict?: boolean }) {
-  const scale = units.length > 1 ? 0.82 : 1;
+  const scale = units.length > 1 ? 0.78 : 1;
   return (
-    <svg viewBox="-37 -42 74 84" className="md-objective" aria-hidden="true">
-      <HexTile terrain="plains" x={0} y={0} />
-      <g transform="translate(-10.7 -35)">
+    <svg viewBox="-42 -47.5 84 95" className="md-objective" aria-hidden="true">
+      <HexTile terrain="plains" x={0} y={0} scale={ROOMY} />
+      <g transform="translate(-10.7 -36)">
         <PennantIcon value={2} owner={owner} size={26} />
       </g>
       {units.map((u, i) => (
-        <g key={u.side} transform={`translate(${units.length > 1 ? i * 31 - 15.5 : 0} 12) scale(${scale})`}>
+        <g key={u.side} transform={`translate(${units.length > 1 ? i * 30 - 15 : 0} 12) scale(${scale})`}>
           {u.gone ? <circle r="16" className="md-fig-gone" /> : <TokenArt side={u.side} id="riflesA" cards={u.routed ? 0 : 2} routed={u.routed} />}
         </g>
       ))}
       {verdict !== undefined && (
-        <g transform="translate(23 -26)">
+        <g transform="translate(28 -30)">
           <circle r="11" className={verdict ? "md-verdict-yes" : "md-verdict-no"} />
           <path d={verdict ? "M-5 0.5l3.5 3.5L5 -4" : "M-4 -4L4 4M4 -4L-4 4"} className="md-verdict-mark" />
         </g>
@@ -962,25 +968,25 @@ function ControlRules({ control }: { control?: ControlRule }) {
 
 /** Scouts open a way of two hexes: a path on each, and a Dread for each. */
 function PathGuide() {
-  const hw = Math.sqrt(3) * 40;
-  const cy = 46;
+  const hw = TILE_STEP * ROOMY;
+  const cy = 50;
   const xs = [0, 1, 2].map((i) => 6 + hw / 2 + i * hw);
   return (
     <figure className="md-fig">
-      <svg viewBox={`0 0 ${(12 + 3 * hw).toFixed(1)} 92`} className="md-fig-svg" role="img" aria-label="Scouts go two hexes from a hex on your paths: each new hex becomes a path and costs 1 Dread.">
+      <svg viewBox={`0 0 ${(12 + 3 * hw).toFixed(1)} 100`} className="md-fig-svg" role="img" aria-label="Scouts go two hexes from a hex on your paths: each new hex becomes a path and costs 1 Dread.">
         {xs.map((x, i) => (
-          <HexTile key={i} terrain="plains" x={x} y={cy} />
+          <HexTile key={i} terrain="plains" x={x} y={cy} scale={ROOMY} />
         ))}
         {xs.map((x) => (
-          <PathMark key={x} x={x - 6} y={cy + 25} side={0} title="path" scale={1.2} />
+          <PathMark key={x} x={x - 14} y={cy + 23} side={0} title="path" scale={1.2} />
         ))}
-        <path d={`M${xs[0]} ${cy - 6}H${xs[2] - 31}`} className="md-fig-arrow" />
-        <path d={`M${xs[2] - 23} ${cy - 6}l-9 -5.5v11z`} className="md-fig-arrowhead" />
-        <g transform={`translate(${xs[2]} ${cy - 6})`}>
+        <path d={`M${xs[0]} ${cy - 9}H${xs[2] - 31}`} className="md-fig-arrow" />
+        <path d={`M${xs[2] - 23} ${cy - 9}l-9 -5.5v11z`} className="md-fig-arrowhead" />
+        <g transform={`translate(${xs[2]} ${cy - 9})`}>
           <TokenArt side={0} id="pathA" cards={2} />
         </g>
         {[1, 2].map((i) => (
-          <g key={i} transform={`translate(${xs[i] + 7} ${cy + 17})`}>
+          <g key={i} transform={`translate(${xs[i] - 3} ${cy + 15.5})`}>
             <rect x="0" y="0" width="26" height="15" rx="7.5" className="md-pile" />
             <text x="4" y="11" className="md-fig-label md-fig-strong">
               +1

@@ -17,6 +17,7 @@ import {
   DodecahedronGeometry,
   DoubleSide,
   ExtrudeGeometry,
+  FrontSide,
   Group,
   HemisphereLight,
   LineCurve3,
@@ -120,7 +121,8 @@ export class Table {
     this.sun.position.set(-190, 330, 120);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
-    this.sun.shadow.bias = -0.002;
+    this.sun.shadow.bias = -0.0003;
+    this.sun.shadow.normalBias = 0.4;
     const r = Math.max(W, H) * 0.66;
     Object.assign(this.sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 10, far: 1200 });
   }
@@ -193,7 +195,8 @@ export class Table {
 
   private material(colour: string) {
     let m = this.stuff.get(colour);
-    if (!m) this.stuff.set(colour, (m = new MeshStandardMaterial({ color: new Color(colour), roughness: 0.8 })));
+    // The lit side casts the shadow: by default the underside does, and that lies on the board, so a flat piece would cast next to none.
+    if (!m) this.stuff.set(colour, (m = new MeshStandardMaterial({ color: new Color(colour), roughness: 0.8, shadowSide: FrontSide })));
     return m;
   }
   private shape(key: string, make: () => BufferGeometry) {

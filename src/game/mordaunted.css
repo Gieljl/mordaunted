@@ -3741,7 +3741,8 @@ a.md-btn {
 }
 .md-objective {
   display: block;
-  width: 92px;
+  width: 104px;
+  max-width: 100%;
 }
 .md-control-score {
   display: inline-flex;

@@ -704,21 +704,24 @@ function TileShield({ terrain, x, y }: { terrain: Terrain; x: number; y: number 
 }
 
 /**
- * One hex tile as printed on the map, centred on x, y: the ground, its art
- * and its cover shield. Anything drawn between the art and the shield (the
- * stream) goes in as children. The rulebook and the coach draw their pictures
- * with it; its inked edge sets it off from the page, which is about as light.
+ * One hex tile of the map on its own, centred on x, y: the ground, its art and
+ * its cover shield. The rulebook and the coach draw their pictures with it; its
+ * inked edge sets it off from the page, which is about as light.
  */
-export function HexTile({ terrain, x, y, children }: { terrain: Terrain; x: number; y: number; children?: React.ReactNode }) {
+export function HexTile({ terrain, x, y, scale = 1 }: { terrain: Terrain; x: number; y: number; scale?: number }) {
+  // Where a tile lies scatters its grass; at 0, 0 every tuft would land on the same spot.
+  const [ax, ay] = [x + 137, y + 53];
   return (
-    <>
-      <Ground terrain={terrain} x={x} y={y} />
-      <TerrainArt terrain={isRiver(terrain) ? "plains" : terrain} x={x} y={y} />
-      {terrain === "town" && <TownArt centres={[{ x, y }]} />}
-      {children}
-      <polygon points={hexPoints(x, y, TILE)} className="md-tile-edge" />
-      <TileShield terrain={terrain} x={x} y={y} />
-    </>
+    <g transform={`translate(${x} ${y}) scale(${scale})`}>
+      <Ground terrain={terrain} x={0} y={0} />
+      <polygon points={hexPoints(0, 0, TILE)} className="md-tile-edge" />
+      {/* The art a little smaller than on the map, so that it stays clear of the edge. */}
+      <g transform={`scale(0.88) translate(${-ax} ${-ay})`}>
+        <TerrainArt terrain={isRiver(terrain) ? "plains" : terrain} x={ax} y={ay} />
+        {terrain === "town" && <TownArt centres={[{ x: ax, y: ay }]} />}
+        <TileShield terrain={terrain} x={ax} y={ay} />
+      </g>
+    </g>
   );
 }
 
