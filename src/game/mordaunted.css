@@ -14,7 +14,7 @@ body {
    banner-cut buttons. The map is an inked campaign map on that page. */
 .md-root {
   /* the page itself: the top bar, the menus, the dialogs */
-  --vellum: #b59b6b;
+  --vellum: #c6ae7d;
   /* light parchment: small chips and letters on filled buttons, and the prompt bar */
   --cream: #e6d6ad;
   --prompt: #e6d6ad;

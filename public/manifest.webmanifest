@@ -8,8 +8,8 @@
   "launch_handler": { "client_mode": ["navigate-existing", "auto"] },
   "handle_links": "preferred",
   "share_target": { "action": "play/", "method": "GET", "params": { "title": "title", "text": "text", "url": "url" } },
-  "background_color": "#b59b6b",
-  "theme_color": "#b59b6b",
+  "background_color": "#c6ae7d",
+  "theme_color": "#c6ae7d",
   "icons": [
     { "src": "icons/icon-192.png?v=2", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-512.png?v=2", "sizes": "512x512", "type": "image/png", "purpose": "any" },
