@@ -2880,6 +2880,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           onHexTap={onHexTap}
           // The tutorial's spotlight points at places on the flat map.
           table={!tutStep}
+          keepLine={inReplay}
         />
         {cues.banner && (
           <div key={cues.banner.n} className="md-round-banner" aria-live="polite">
