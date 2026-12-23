@@ -89,7 +89,7 @@ function piecesOf({ state, scenario: sc, layouts, byHex, aims }: MapScene, camp:
 }
 
 export function TableMap(props: MapScene & { onFail: () => void }) {
-  const { state, scenario: sc, targets, targetKind, chosenHex, route, focusHex, inspectHex, scene, trail, onFail } = props;
+  const { scenario: sc, targets, targetKind, chosenHex, route, focusHex, inspectHex, scene, trail, onFail } = props;
   const { W, H } = mapSize(sc);
   const camp = useCampStyle();
   useThemeChoice();
@@ -275,7 +275,7 @@ export function TableMap(props: MapScene & { onFail: () => void }) {
         <g data-art="marks">
           <Highlights sc={sc} targets={targets} targetKind={targetKind} focusHex={focusHex} inspectHex={inspectHex} chosenHex={chosenHex} />
           {route && route.length > 1 && <Route sc={sc} route={route} part="line" />}
-          {trail && <Trail sc={sc} events={state.events} />}
+          {trail && <Trail sc={sc} line={trail} />}
           {route && route.length > 1 && <Route sc={sc} route={route} part="marks" />}
         </g>
         {[...arts].map(([art, node]) => (

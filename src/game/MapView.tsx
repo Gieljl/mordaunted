@@ -1021,6 +1021,8 @@ export interface MapProps {
   onHexTap: (hex: number) => void;
   /** Offer the 3D table: a button on the map switches to it and back. */
   table?: boolean;
+  /** The line of the last attack stays until the next action (Analyse), and does not fade. */
+  keepLine?: boolean;
 }
 
 /** What both forms of the map draw: the props, with the position to show and the attack being played out on it. */
@@ -1029,14 +1031,45 @@ export interface MapScene extends MapProps {
   scene: Scene | null;
   /** The latest attack, also with the animations off: its hexes come into view. */
   clash: Clash | null;
-  /** The last move or attack may be drawn as a line: not while an attack plays out. */
-  trail: boolean;
+  /** The last move or attack, drawn as a line; null for none. */
+  trail: Line | null;
   /** Where each side's target marker lies (-1: not on the map). */
   aims: [number, number];
   byHex: Map<number, Unit[]>;
   layouts: Map<number, HexLayout>;
   /** The button that switches between the flat map and the 3D table. */
   toggle: React.ReactNode;
+}
+
+/** What the line on the map shows: the events it is looked up in, and for an attack how it goes away. */
+export interface Line {
+  events: GameState["events"];
+  /** With the end of the attack that plays out, later (an attack that was not played out), or not at all. */
+  ends: "attack" | "later" | null;
+}
+/** The line of an attack that was not played out goes with the message about it (.md-banner): after this long (ms). */
+const LINE_MS = 7600;
+
+/**
+ * The line for the last move or attack. That of an attack is there from its
+ * start until it has played out, the same for every attack, whatever follows.
+ * A move, and in Analyse an attack too, keeps its line until the next action.
+ */
+function useLine(shown: GameState, fight: Fight | null, last: Fight | null, keep: boolean): Line | null {
+  const [gone, setGone] = React.useState(0);
+  const attack = shown.events.find((e) => e.kind === "move" || e.kind === "attack");
+  const n = !fight && !keep && attack?.kind === "attack" ? attack.n : 0;
+  const played = !!n && !reduceMotion() && last?.id === shown.eventCount;
+  React.useEffect(() => {
+    if (!n || played) return;
+    const t = window.setTimeout(() => setGone(n), LINE_MS);
+    return () => window.clearTimeout(t);
+  }, [n, played]);
+  return React.useMemo(() => {
+    if (fight) return { events: fight.events, ends: keep ? null : "attack" };
+    if (played || (n && gone === n)) return null;
+    return { events: shown.events, ends: n ? "later" : null };
+  }, [fight, keep, played, n, gone, shown.events]);
 }
 
 /** An attack that plays out: its number, when it began (performance.now), and the hexes of the attacker and the target. */
@@ -1316,14 +1349,14 @@ const Markers = React.memo(function Markers({ sc, giants, layouts, paths, aims }
 });
 
 /** The last move or attack, as a line from where it came from to where it went (a Dash of 2 through the hex on its way). */
-export const Trail = React.memo(function Trail({ sc, events }: { sc: Scenario; events: GameState["events"] }) {
+export const Trail = React.memo(function Trail({ sc, line: { events, ends } }: { sc: Scenario; line: Line }) {
   const ev = events.find((e) => e.kind === "move" || e.kind === "attack");
   if (!ev || (ev.kind !== "move" && ev.kind !== "attack")) return null;
   const way = [ev.from, ...(ev.kind === "move" && ev.via !== undefined ? [ev.via] : []), ev.to].map((hex) => hexCenter(sc, hex));
   const b = way[way.length - 1];
   const colour = ev.kind === "attack" ? "#c21f1f" : SIDES[ev.kind === "move" && ev.by !== undefined ? ev.by : ev.side].dark;
   return (
-    <g key={ev.n} pointerEvents="none">
+    <g key={ev.n} pointerEvents="none" className={ends ? `md-line-${ends}` : undefined}>
       <polyline
         points={way.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")}
         fill="none"
@@ -1373,6 +1406,7 @@ const sameMap = (a: MapProps, b: MapProps) =>
   a.followFocus === b.followFocus &&
   a.inspectHex === b.inspectHex &&
   a.table === b.table &&
+  a.keepLine === b.keepLine &&
   (a.targets === b.targets || (a.targets.length === b.targets.length && a.targets.every((h, i) => h === b.targets[i])));
 
 /**
@@ -1437,6 +1471,8 @@ export const MapView = React.memo(function MapView(props: MapProps) {
 
   const clash = React.useMemo((): Clash | null => last && { id: last.id, start: last.start, from: last.events[0].from, to: last.events[0].to }, [last]);
 
+  const trail = useLine(shown, fight, last, !!props.keepLine);
+
   const [Table, setTable] = React.useState<TableMap | null>(null);
   const [failed, setFailed] = React.useState(false);
   const wanted = !!props.table && look.table && !failed;
@@ -1468,7 +1504,7 @@ export const MapView = React.memo(function MapView(props: MapProps) {
       {look.table && !failed ? "2D" : "3D"}
     </button>
   );
-  const map: MapScene = { ...props, state: shown, targets: props.targets.length && !waiting ? props.targets : NO_TARGETS, scene, clash, trail: !waiting && !scene, aims, byHex, layouts, toggle };
+  const map: MapScene = { ...props, state: shown, targets: props.targets.length && !waiting ? props.targets : NO_TARGETS, scene, clash, trail, aims, byHex, layouts, toggle };
   if (wanted && Table) return <Table {...map} onFail={fail} />;
   return (
     <>
@@ -1960,7 +1996,7 @@ function FlatMap(props: MapScene) {
         <Highlights sc={sc} targets={targets} targetKind={targetKind} focusHex={focusHex} inspectHex={inspectHex} chosenHex={chosenHex} />
         {route && route.length > 1 && <Route sc={sc} route={route} part="line" />}
         <Markers sc={sc} giants={!!state.reinforcements} layouts={layouts} paths={state.paths} aims={aims} />
-        {props.trail && <Trail sc={sc} events={state.events} />}
+        {props.trail && <Trail sc={sc} line={props.trail} />}
         {scene && <AttackFx scene={scene} part="under" />}
         <Tokens state={state} sc={sc} layouts={layouts} byHex={byHex} scene={scene} />
         {scene && <AttackFx scene={scene} part="over" />}
