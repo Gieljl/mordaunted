@@ -3114,7 +3114,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           <div className={drawer ? "md-scrim md-scrim-on" : "md-scrim"} onClick={() => setDrawer(false)} />
         </>
       )}
-      {spot && <Spotlight selector={spot} clear=".md-coach, .md-round-banner" />}
+      {spot && <Spotlight selector={spot} />}
 
       {reinforce && selCard && (
         <ReinforceDialog
