@@ -612,9 +612,10 @@ function useSettling(game: GameState | null): boolean {
   return waits !== settled;
 }
 
-function AttackRow({ ev, sc }: { ev: Extract<GameEvent, { kind: "attack" }>; sc: Scenario }) {
+/** One attack with its dice. They roll once, but `again` every time it comes on screen (in Analyse, along with the map). */
+function AttackRow({ ev, sc, again }: { ev: Extract<GameEvent, { kind: "attack" }>; sc: Scenario; again?: boolean }) {
   const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  const [rolling, setRolling] = React.useState(!reduce && !ROLLED.has(ev));
+  const [rolling, setRolling] = React.useState(!reduce && (again || !ROLLED.has(ev)));
   const [faces, setFaces] = React.useState(() => ev.rolls.map(() => Math.floor(Math.random() * DIE)));
   React.useEffect(() => {
     if (!rolling) return;
@@ -1718,8 +1719,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   // Analysis: the engine is deterministic, so every earlier position can be
   // rebuilt from the start state and the list of actions. Online the server
   // does that and sends each position as this player saw it.
+  const analysing = replay !== null;
   const replaySteps = React.useMemo(() => {
-    if (replay === null || !session) return [];
+    if (!analysing || !session) return [];
     if (net) return netHistory?.id === net.entry.id ? netHistory.steps : [];
     const steps: GameState[] = [];
     let s = session.start;
@@ -1736,7 +1738,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       if (s.events.length) steps.push(s);
     }
     return steps;
-  }, [replay, session, net, netHistory]);
+  }, [analysing, session, net, netHistory]);
 
   // ---- sound and round cues (hooks: before any early return)
   useAudioUnlock();
@@ -2175,10 +2177,15 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     }
     if (pending && pendingTargets.includes(hex)) {
       if (dash) {
-        // A Dash of 2 goes on from the hex tapped first (or keeps the way it had), else the way that opens the fewest new paths.
         const ways = waypoints(game, actor!, hex);
-        const first = chosenHex !== null && ways.includes(chosenHex) ? chosenHex : via;
-        setChosenVia(!ways.length ? null : first !== undefined && ways.includes(first) ? first : routeOf(game, actor!, hex)[0]);
+        if (distance(sc, actor!.hex, hex) === 1) {
+          // Next to the scouts: the second hex of a Dash that has only its first, else (tapped again too) straight there.
+          setChosenVia(chosenHex !== null && via === undefined && ways.includes(chosenHex) ? chosenHex : null);
+        } else {
+          // A Dash of 2 goes on from the hex tapped first (or keeps the way it had), else the way that opens the fewest new paths.
+          const first = chosenHex !== null && ways.includes(chosenHex) ? chosenHex : via;
+          setChosenVia(first !== undefined && ways.includes(first) ? first : routeOf(game, actor!, hex)[0]);
+        }
       }
       setChosenHex(hex);
       setChosenTarget(targetsAt(hex)[0]?.id ?? null);
@@ -2232,7 +2239,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     .map((ev) => {
       let row: React.ReactNode = null;
       if (ev.kind === "attack") {
-        row = <AttackRow ev={ev} sc={sc} />;
+        row = <AttackRow ev={ev} sc={sc} again={inReplay} />;
       } else if (ev.kind === "bid") {
         const you = ev.winner === viewer && !inReplay && mode === "ai";
         row = (
@@ -2276,7 +2283,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       return row ? <div key={ev.n}>{row}</div> : null;
     })
     .filter(Boolean);
-  const bannerKey = shown.events[0]?.n ?? 0;
+  const bannerKey = `${inReplay ? "analyse" : "live"}-${shown.events[0]?.n ?? 0}`;
 
   // ---- inspect box
   let inspectBox: React.ReactNode = null;
@@ -2470,13 +2477,18 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         const marks = dash ? newPaths(game, actor, chosenHex, via).length : 0;
         const dread = scoutCost(game, viewer, marks);
         const viaName = via !== undefined ? TERRAIN[sc.terrain[via]!].name : null;
-        const goOn = dashGoesOn && <span className="md-muted"> {easy ? "Tap a lit hex next to it to go one hex further." : "Or tap a second hex."}</span>;
+        const steps = route ? route.length : distance(sc, actor.hex, chosenHex);
+        // Both hexes lie next to the scouts: they could also go straight to the second one.
+        const detour = via !== undefined && distance(sc, actor.hex, chosenHex) === 1;
+        const goOn = detour ? (
+          <span className="md-muted"> {easy ? `Tap ${t.name} again to go straight there.` : "Tap again to go straight."}</span>
+        ) : dashGoesOn && <span className="md-muted"> {easy ? "Tap a lit hex next to it to go one hex further." : "Or tap a second hex."}</span>;
         // An Advance can move several giants at once: name them all.
         const moved = actor.id !== selUnit?.id ? `${(pending.movers ?? [actor.id]).map((id) => cardDef(id, viewer).name).join(", ")} ` : "";
         detail = easy ? (
           <span>
             Move {moved}
-            {distance(sc, actor.hex, chosenHex) === 1 ? "1 hex" : `${distance(sc, actor.hex, chosenHex)} hexes`} to <b>{t.name}</b> <span className="md-muted">({t.note})</span>
+            {steps === 1 ? "1 hex" : `${steps} hexes`} to <b>{t.name}</b> <span className="md-muted">({t.note})</span>
             {viaName && <> by way of <b>{viaName}</b>.</>}
             {marks > 0 && (
               <>
@@ -2891,7 +2903,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           onHexTap={onHexTap}
           // The tutorial's spotlight points at places on the flat map.
           table={!tutStep}
-          keepLine={inReplay}
+          previous={inReplay ? (replaySteps[replayIndex - 1] ?? null) : undefined}
         />
         {cues.banner && (
           <div key={cues.banner.n} className="md-round-banner" aria-live="polite">
@@ -2996,7 +3008,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           </div>
         </Slide>
         {net && (
-          <Slide show={chatOpen && !wide} from="bottom" className="md-sheet-tall">
+          <Slide show={chatOpen && !wide} from="bottom" className="md-sheet-tall md-chat-sheet">
             {chatPanel}
           </Slide>
         )}

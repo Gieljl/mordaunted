@@ -71,14 +71,16 @@ const keyOf = (a: PlayAction, type: CardType) =>
 
 /**
  * The ways the scouts' Dash can go to `hex`: on a move of 2 each hex on the
- * way that opens other paths (two ways that open the same are one order), on
- * a move of 1 the move itself (undefined).
+ * way that opens other paths (two ways that open the same are one order); to a
+ * hex next to them straight there (undefined), or by way of another hex next to
+ * them that this opens as well.
  */
 function scoutWays(state: GameState, unit: Unit, hex: number): Array<number | undefined> {
   const ways = waypoints(state, unit, hex);
-  if (!ways.length) return [undefined];
+  const straight = distance(scenarioOf(state), unit.hex, hex) === 1;
+  const all: Array<number | undefined> = straight || !ways.length ? [undefined, ...ways] : ways;
   const seen = new Set<string>();
-  return ways.filter((via) => {
+  return all.filter((via) => {
     const opens = newPaths(state, unit, hex, via).join(",");
     if (seen.has(opens)) return false;
     seen.add(opens);

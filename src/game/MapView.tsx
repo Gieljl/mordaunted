@@ -1021,8 +1021,11 @@ export interface MapProps {
   onHexTap: (hex: number) => void;
   /** Offer the 3D table: a button on the map switches to it and back. */
   table?: boolean;
-  /** The line of the last attack stays until the next action (Analyse), and does not fade. */
-  keepLine?: boolean;
+  /**
+   * In Analyse: the position before this one (null for the first). Every attack
+   * that comes on screen then plays out, and its line stays until the next step.
+   */
+  previous?: GameState | null;
 }
 
 /** What both forms of the map draw: the props, with the position to show and the attack being played out on it. */
@@ -1059,7 +1062,7 @@ function useLine(shown: GameState, fight: Fight | null, last: Fight | null, keep
   const [gone, setGone] = React.useState(0);
   const attack = shown.events.find((e) => e.kind === "move" || e.kind === "attack");
   const n = !fight && !keep && attack?.kind === "attack" ? attack.n : 0;
-  const played = !!n && !reduceMotion() && last?.id === shown.eventCount;
+  const played = !!n && !reduceMotion() && last?.count === shown.eventCount;
   React.useEffect(() => {
     if (!n || played) return;
     const t = window.setTimeout(() => setGone(n), LINE_MS);
@@ -1081,6 +1084,8 @@ export interface Clash {
 }
 /** The map slides this long (ms) to bring an attack into view: calmly, and before the dice lie still. */
 export const CLASH_MS = 650;
+/** Where message and panel leave too little room, the flat map becomes this small at most to show the whole attack. */
+const LEAST = 0.55;
 /** The lost card flies this far above the middle of its hex (map units): it must stay in sight too. */
 export const CARD_ROOM = 66;
 
@@ -1354,6 +1359,7 @@ export const Trail = React.memo(function Trail({ sc, line: { events, ends } }: {
   if (!ev || (ev.kind !== "move" && ev.kind !== "attack")) return null;
   const way = [ev.from, ...(ev.kind === "move" && ev.via !== undefined ? [ev.via] : []), ev.to].map((hex) => hexCenter(sc, hex));
   const b = way[way.length - 1];
+  const attack = ev.kind === "attack";
   const colour = ev.kind === "attack" ? "#c21f1f" : SIDES[ev.kind === "move" && ev.by !== undefined ? ev.by : ev.side].dark;
   return (
     <g key={ev.n} pointerEvents="none" className={ends ? `md-line-${ends}` : undefined}>
@@ -1362,12 +1368,12 @@ export const Trail = React.memo(function Trail({ sc, line: { events, ends } }: {
         fill="none"
         stroke={colour}
         strokeOpacity="0.75"
-        strokeWidth="4"
-        strokeDasharray={ev.kind === "attack" ? "3 7" : undefined}
+        strokeWidth={attack ? 2.4 : 4}
+        strokeDasharray={attack ? "2.5 5.5" : undefined}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <circle cx={b.x} cy={b.y} r="6" fill={colour} fillOpacity="0.75" />
+      <circle cx={b.x} cy={b.y} r={attack ? 4.5 : 6} fill={colour} fillOpacity="0.75" />
     </g>
   );
 });
@@ -1406,7 +1412,7 @@ const sameMap = (a: MapProps, b: MapProps) =>
   a.followFocus === b.followFocus &&
   a.inspectHex === b.inspectHex &&
   a.table === b.table &&
-  a.keepLine === b.keepLine &&
+  a.previous === b.previous &&
   (a.targets === b.targets || (a.targets.length === b.targets.length && a.targets.every((h, i) => h === b.targets[i])));
 
 /**
@@ -1460,7 +1466,7 @@ type TableMap = typeof import("./TableMap").TableMap;
 export const MapView = React.memo(function MapView(props: MapProps) {
   const { scenario: sc } = props;
   const look = useMapLook();
-  const { shown, fight, last } = usePlayback(props.state);
+  const { shown, fight, last } = usePlayback(props.state, props.previous);
   const waiting = shown !== props.state;
   const [aim0, aim1] = [aimOf(shown, 0), aimOf(shown, 1)];
   const giants = !!shown.reinforcements;
@@ -1471,7 +1477,7 @@ export const MapView = React.memo(function MapView(props: MapProps) {
 
   const clash = React.useMemo((): Clash | null => last && { id: last.id, start: last.start, from: last.events[0].from, to: last.events[0].to }, [last]);
 
-  const trail = useLine(shown, fight, last, !!props.keepLine);
+  const trail = useLine(shown, fight, last, props.previous !== undefined);
 
   const [Table, setTable] = React.useState<TableMap | null>(null);
   const [failed, setFailed] = React.useState(false);
@@ -1564,9 +1570,10 @@ function FlatMap(props: MapScene) {
    * of itself, while it is smaller than that).
    */
   const clamp = React.useCallback(
-    (v: View): View => {
+    (v: View, least = 1): View => {
       const { w, h } = box.current;
-      const k = Math.min(4, Math.max(1, v.k));
+      // Only an attack makes the map smaller than its box (see below); then it may stay so, but not shrink further.
+      const k = Math.min(4, Math.max(Math.min(1, view.current.k, least), v.k));
       const fit = Math.min(w / W, h / H);
       // Size of the drawing itself and its margin inside the layer at zoom 1 (the layer keeps the box's shape).
       const [mw, mh] = [W * fit, H * fit];
@@ -1921,18 +1928,20 @@ function FlatMap(props: MapScene) {
         const EDGE = 8;
         const low = Math.min(h, free.current) - EDGE;
         const high = Math.min(coveredTop(el) + EDGE, low - 60);
-        const k = Math.max(1, Math.min(v.k, (w - 2 * EDGE) / (right - left), (low - high) / (bottom - top)));
+        // A map made smaller for an earlier attack grows back as far as this one allows.
+        const k = Math.max(LEAST, Math.min(Math.max(1, v.k), (w - 2 * EDGE) / (right - left), (low - high) / (bottom - top)));
         // Where the map lies along one axis: at the new zoom round the middle of the attack, then no further than needed.
         const along = (pos: number, lo: number, hi: number, from: number, to: number) => {
           const at = pos + ((v.k - k) * (lo + hi)) / 2;
           const [p, q] = [at + k * lo, at + k * hi];
           return at + (q - p > to - from ? (from + to) / 2 - (p + q) / 2 : p < from ? from - p : q > to ? to - q : 0);
         };
-        const goal = clamp({ k, x: along(v.x, left, right, EDGE, w - EDGE), y: along(v.y, top, bottom, high, low) });
+        const goal = clamp({ k, x: along(v.x, left, right, EDGE, w - EDGE), y: along(v.y, top, bottom, high, low) }, LEAST);
         stopGlide();
         if (Math.abs(goal.x - v.x) < 1 && Math.abs(goal.y - v.y) < 1 && goal.k === v.k) return;
         if (reduceMotion()) {
-          setView(() => goal);
+          view.current = goal;
+          setView((at) => at);
           return;
         }
         const from = { ...v };

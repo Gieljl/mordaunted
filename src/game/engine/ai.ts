@@ -188,7 +188,8 @@ function scoreCard(state: GameState, side: Side, card: Card): Scored[] {
           const forward = side === 0 ? -rowOf(sc, hex) : rowOf(sc, hex);
           score += 0.01 * forward + 0.001 * colOf(sc, hex);
           // A Dash of 2 goes one way or the other round: each way is an order of its own.
-          const ways = option.act === "move" && scouting ? waypoints(state, unit!, hex) : [];
+          // (A detour to a hex next to the scouts only costs more here, so it is left out.)
+          const ways = option.act === "move" && scouting && distance(sc, unit!.hex, hex) === 2 ? waypoints(state, unit!, hex) : [];
           for (const via of ways.length ? ways : [undefined]) {
             // Every new path marker costs a Dread card: scout with purpose.
             const cost = scouting ? 3 * scoutCost(state, side, newPaths(state, unit!, hex, via).length) : 0;

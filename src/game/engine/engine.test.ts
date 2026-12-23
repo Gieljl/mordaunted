@@ -823,7 +823,7 @@ describe("mordaunted scouting cost and pinning", () => {
     // Only the scouts' own hex is a path: every hex around them is new ground.
     s.paths[0] = [pf.hex];
     const move = cardOptions(s, 0, s.players[0].hand[0]).find((o) => o.act === "move")!;
-    const dest = move.targets!.find((h) => waypoints(s, pf, h).length === 2)!;
+    const dest = move.targets!.find((h) => distance(sc, pf.hex, h) === 2 && waypoints(s, pf, h).length === 2)!;
     expect(dest).toBeDefined();
     const ways = waypoints(s, pf, dest);
     for (const w of ways) expect([distance(sc, pf.hex, w), distance(sc, w, dest)]).toEqual([1, 1]);
@@ -865,9 +865,32 @@ describe("mordaunted scouting cost and pinning", () => {
     const near = move.targets!.find((h) => distance(sc, pf.hex, h) === 1)!;
     const off = neighbors(sc, pf.hex).find((h) => distance(sc, h, far) > 1)!;
     expect(() => applyAction(s, { t: "play", side: 0, cardId: 7800, act: "move", hex: far, via: off })).toThrow("Invalid route.");
-    // A move of 1 has no hex on the way.
+    // The hex they stop on is not a hex on the way.
     expect(() => applyAction(s, { t: "play", side: 0, cardId: 7800, act: "move", hex: near, via: near })).toThrow("Invalid route.");
     expect(() => applyAction(s, { t: "play", side: 0, cardId: 7800, act: "conceal", via: near })).toThrow("Invalid route.");
+  });
+
+  it("a Dash may enter two hexes that both lie next to the scouts", () => {
+    const s = lastOrder(newGame("crossroads", 31), "pathA");
+    s.turnsDone = 0;
+    s.players[1].hand = [{ id: 7801, type: "static" }];
+    const sc = getScenario("crossroads");
+    const pf = unitOf(s, 0, "pathA");
+    s.paths[0] = [pf.hex];
+    const move = cardOptions(s, 0, s.players[0].hand[0]).find((o) => o.act === "move")!;
+    const to = move.targets!.find((h) => distance(sc, pf.hex, h) === 1 && waypoints(s, pf, h).length > 0)!;
+    const via = waypoints(s, pf, to)[0];
+    expect([distance(sc, pf.hex, via), distance(sc, via, to)]).toEqual([1, 1]);
+    const supply = s.players[0].reserve.static;
+    const t = applyAction(s, { t: "play", side: 0, cardId: 7800, act: "move", hex: to, via });
+    expect(unitOf(t, 0, "pathA").hex).toBe(to);
+    expect(t.paths[0]).toEqual([pf.hex, via, to]);
+    expect(t.players[0].reserve.static).toBe(supply - 2);
+    expect(t.events.find((e) => e.kind === "move")).toMatchObject({ from: pf.hex, to, via });
+    // Without a hex on the way they go straight there: one path, one Dread.
+    const straight = applyAction(s, { t: "play", side: 0, cardId: 7800, act: "move", hex: to });
+    expect(straight.paths[0]).toEqual([pf.hex, to]);
+    expect(straight.players[0].reserve.static).toBe(supply - 1);
   });
 
   it("takes only what is left when the Dread supply runs short", () => {

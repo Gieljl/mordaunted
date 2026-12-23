@@ -51,6 +51,16 @@ export function ChatPanel({
     const el = listRef.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [last]);
+  // Also when the keyboard makes the list shorter.
+  React.useEffect(() => {
+    const el = listRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => {
+      el.scrollTop = el.scrollHeight;
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const send = async (line: string) => {
     const clean = line.replace(/\s+/g, " ").trim();

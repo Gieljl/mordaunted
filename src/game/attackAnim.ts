@@ -20,12 +20,17 @@ export const ATTACK_END = 2.1;
 export interface Fight {
   /** Changes with every attack. */
   id: number;
+  /** The number of the last event it led to. */
+  count: number;
   /** When it began (performance.now()). */
   start: number;
   /** The battle as it was before the attack: the map shows it until the attack lands. */
   before: GameState;
   events: AttackEvent[];
 }
+
+/** Every time an attack plays out has its own number, also the same attack seen again in Analyse. */
+let plays = 0;
 
 /**
  * The attack that led from one position to the next, if that is what happened:
@@ -40,7 +45,7 @@ export function fightBetween(before: GameState, after: GameState, now: number): 
   const at = new Map(events.flatMap((e) => [[unitKey(e.side, e.unit), e.from] as const, [unitKey(targetSide(e), e.target), e.to] as const]));
   const moved = before.units.some((u) => (at.get(unitKey(u.side, u.id)) ?? u.hex) !== u.hex);
   const stood = moved ? { ...before, units: before.units.map((u) => ({ ...u, hex: at.get(unitKey(u.side, u.id)) ?? u.hex })) } : before;
-  return { id: after.eventCount, start: now, before: stood, events };
+  return { id: ++plays, count: after.eventCount, start: now, before: stood, events };
 }
 
 export const targetSide = (e: AttackEvent): Side => e.targetSide ?? ((1 - e.side) as Side);
