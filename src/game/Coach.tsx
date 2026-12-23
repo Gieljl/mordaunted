@@ -233,7 +233,7 @@ function AttackSum({ game, aim }: { game: GameState; aim: NonNullable<TutorialSt
   );
 }
 
-function Figure({ step, game, attack }: { step: TutorialStep; game: GameState; attack: Extract<GameEvent, { kind: "attack" }> | null }) {
+export function Figure({ step, game, attack }: { step: TutorialStep; game: GameState; attack: Extract<GameEvent, { kind: "attack" }> | null }) {
   switch (step.figure) {
     case "sides":
       return (

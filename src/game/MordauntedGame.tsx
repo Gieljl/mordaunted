@@ -73,8 +73,10 @@ import { DefenceSum, DieFaces } from "./Dice";
 import { reduceMotion } from "./AttackFx";
 import { ATTACK_END, DICE_ROLL } from "./attackAnim";
 import { MapView } from "./MapView";
-import { TUTORIAL, TUTORIAL_VERSION, cardTypeOf, newTutorialGame } from "./tutorial";
-import { Coach } from "./Coach";
+import { TUTORIAL, TUTORIAL_VERSION, TutorialProgress, cardTypeOf, furthest, goToStep, newTutorialGame } from "./tutorial";
+import { StepList, TutorialGuide } from "./TutorialGuide";
+import { GUIDE } from "./tutorialGuide";
+import { useTutorialLock } from "./useTutorialLock";
 import { Spotlight } from "./Spotlight";
 import {
   CLOCKS,
@@ -141,8 +143,7 @@ interface Saved {
   start: GameState;
   actions: Action[];
   game: GameState;
-  /** Tutorial progress: current step, the number of actions when the last waiting step was done, and the script it follows. */
-  tutorial?: { step: number; mark: number; v?: number };
+  tutorial?: TutorialProgress;
   /** When the battle began and when each action was given (ms): the playing time, kept on this device only. */
   startedAt?: number;
   times?: number[];
@@ -1162,7 +1163,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   // What's new since this device last opened the game: shown once, on the start screen.
   const [news, setNews] = React.useState<Release[]>(() => newsOnOpening(OPENED_FOR_TUTORIAL || open.askTutorial));
   const [dialog, setDialog] = React.useState<
-    null | "rules" | "settings" | "guide" | "tutorial" | "news" | "about" | "install" | "new" | "init" | "resign" | "links" | "feedback" | "open" | { pinned: Side } | { score: Side }
+    null | "rules" | "settings" | "guide" | "tutorial" | "steps" | "leave" | "news" | "about" | "install" | "new" | "init" | "resign" | "links" | "feedback" | "open" | { pinned: Side } | { score: Side }
   >(open.askTutorial ? "tutorial" : news.length ? "news" : null);
   React.useEffect(() => {
     if (dialog === "news") markNewsSeen();
@@ -1657,6 +1658,18 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   // How long a finished battle was played on this device (none online, nor for battles saved before times were kept).
   const playMs = !net && saved && game?.phase === "over" ? playingTime(saved) : null;
 
+  // Tutorial: the guide and the outline flash after a tap on something else.
+  const [nudge, setNudge] = React.useState(0);
+  React.useEffect(() => {
+    if (!nudge) return;
+    const timer = window.setTimeout(() => setNudge(0), 700);
+    return () => window.clearTimeout(timer);
+  }, [nudge]);
+  const tutorialOnScreen = !!saved && !net && !inSetup && replay === null && inTutorial(saved);
+  const tutorialOpen = React.useRef<string | null>(null);
+  const tutorialGo = React.useRef<(step: number) => void>(() => {});
+  useTutorialLock(tutorialOnScreen, tutorialOpen, () => setNudge((n) => n + 1));
+
   // The bar of what just happened (by the events it shows) that made way for the tutorial coach: it does not come back.
   const bannerGone = React.useRef<GameState["events"] | null>(null);
 
@@ -1887,6 +1900,34 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           <AddToHome />
         </Modal>
       )}
+      {dialog === "steps" && saved?.tutorial && (
+        <Modal title="Go to a step" onClose={() => setDialog(null)}>
+          <p className="md-muted">The battle goes back to how it stood then. You can always return to where you were.</p>
+          <StepList index={saved.tutorial.step} far={furthest(saved.tutorial, saved.actions)} onGo={(i) => tutorialGo.current(i)} />
+        </Modal>
+      )}
+      {dialog === "leave" && (
+        <Modal title="Leave the tutorial?" onClose={() => setDialog(null)}>
+          <p>Take a break and your place is kept. Or play this battle on by yourself, without the guide.</p>
+          <div className="md-row md-tutor-leave">
+            <button className="md-btn" onClick={() => (setDialog(null), backToCamp())}>
+              Break: back to camp
+            </button>
+            <button
+              className="md-btn"
+              onClick={() => {
+                setDialog(null);
+                setSaved((prev) => (prev?.tutorial ? { ...prev, tutorial: { ...prev.tutorial, step: TUTORIAL.length } } : prev));
+              }}
+            >
+              Play on without it
+            </button>
+            <button className="md-btn md-primary" onClick={() => setDialog(null)}>
+              Go on
+            </button>
+          </div>
+        </Modal>
+      )}
       {dialog === "tutorial" && (
         <Modal title="Start the tutorial?" onClose={() => setDialog(null)}>
           <p>The tutorial takes the place of your battle in progress on this device.</p>
@@ -2091,6 +2132,24 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const tutAllows = (c: Card) => !tutStep || (tutWaits ? false : !tutAsks ? true : lockCard ? c.type === lockCard : tutCan(c));
   /** The step asks for an order that cannot be given (the game went another way): the coach lets the player go on. */
   const tutStuck = tutAsks && myTurn && !hand.some(tutAllows);
+  /** The furthest step the player can go to: further on than this one after going back. */
+  const tutFar = saved?.tutorial ? furthest(saved.tutorial, saved.actions) : 0;
+  /** Tutorial: to an earlier step, or on again to one reached before. */
+  const goTo = (step: number) => {
+    setDialog(null);
+    setSel(null);
+    clearChoice();
+    setInspect(null);
+    setReinforce(null);
+    setSaved((prev) => {
+      if (!prev?.tutorial) return prev;
+      const next = goToStep(prev.start, prev.actions, prev.tutorial, step);
+      // The times keep pace with the actions: an order taken up again counts for no time.
+      const times = prev.times && next.actions.map((_, i) => prev.times![i] ?? prev.times!.at(-1) ?? Date.now());
+      return { ...prev, ...next, times };
+    });
+  };
+  tutorialGo.current = goTo;
   const setTutorial = (step: number, keepMark = true) =>
     setSaved((prev) => (prev?.tutorial ? { ...prev, tutorial: { ...prev.tutorial, step, mark: keepMark ? prev.tutorial.mark : prev.actions.length } } : prev));
   const rawOptions = selCard ? cardOptions(game, viewer, selCard) : [];
@@ -2766,6 +2825,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     }
     return parts.length ? parts.join(", ") : null;
   })();
+  tutorialOpen.current = tutStep?.expect ? spot : null;
   // While the coach points at hexes, the bar of what just happened makes way: it could cover them. Nor does it
   // come back after: shown again later, it would look as if it happened then.
   // So does it while you pick a hex on the map: it lies over the top rows of hexes.
@@ -2773,8 +2833,32 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   if (rows.length > 0 && (spot?.includes(".md-hex") || picking)) bannerGone.current = shown.events;
   const barAway = !!spot?.includes(".md-hex") || picking || bannerGone.current === shown.events;
 
+  const guide = tutStep && (
+    <TutorialGuide
+      guide={GUIDE}
+      step={tutStep}
+      index={tutIndex}
+      far={tutFar}
+      game={game}
+      attack={myAttack}
+      stuck={tutStuck}
+      busy={!!selCard}
+      target={spot}
+      onGo={goTo}
+      onNext={() => {
+        if (tutIndex === TUTORIAL.length - 1) {
+          setTutorialDone(true);
+          setTutorial(TUTORIAL.length);
+        } else if (tutFar > tutIndex) goTo(tutIndex + 1);
+        else setTutorial(tutIndex + 1, !tutStuck);
+      }}
+      onLeave={() => setDialog("leave")}
+      onList={() => setDialog("steps")}
+    />
+  );
+
   return (
-    <div className={`md-root md-game${wide ? " md-game-wide" : ""}`}>
+    <div className={`md-root md-game${wide ? " md-game-wide" : ""}${tutStep ? ` md-guided md-guided-${GUIDE}${tutStep.spot?.includes("prompt") ? " md-guided-prompt" : ""}${tutStep.spot?.includes("tools") ? "" : " md-guided-still"}${nudge ? " md-nudge" : ""}` : ""}`}>
       <header className="md-top">
         <button className="md-icon md-menu-btn" onClick={() => setMenu((m) => !m)} aria-label="Menu" aria-expanded={menu} title="Menu" data-tut="menu">☰</button>
         <div className="md-score" aria-label="Victory points" data-tut="score">
@@ -2877,6 +2961,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         )}
       </div>
 
+      {GUIDE === "trail" && guide}
       <main className="md-main">
         <MapView
           state={shown}
@@ -2890,6 +2975,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           followFocus={myTurn && !tutStep}
           inspectHex={inspect}
           onHexTap={onHexTap}
+          // Each step of the tutorial begins with the whole map: the player cannot move it.
+          wholeAt={tutStep ? tutIndex : undefined}
           // The tutorial's spotlight points at places on the flat map.
           table={!tutStep}
           previous={inReplay ? (replaySteps[replayIndex - 1] ?? null) : undefined}
@@ -3030,23 +3117,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       </main>
 
       <footer className="md-bottom">
-        {tutStep && (
-          <Coach
-            step={tutStep}
-            index={tutIndex}
-            total={TUTORIAL.length}
-            game={game}
-            attack={myAttack}
-            onNext={() => setTutorial(tutIndex + 1)}
-            stuck={tutStuck}
-            onSkip={() => setTutorial(tutIndex + 1, false)}
-            onEnd={() => setTutorial(TUTORIAL.length)}
-            onFinish={() => {
-              setTutorialDone(true);
-              setTutorial(TUTORIAL.length);
-            }}
-          />
-        )}
+        {GUIDE !== "trail" && guide}
         <div className={`md-hand-area md-piles-${piles}${inReplay ? " md-hand-off" : ""}${easy ? " md-piles-easy" : ""}`}>
           {piles === "bar" && <PileBar deck={me.deck.length} cards={me.discard} side={viewer} open={pileOpen} onOpen={togglePile} />}
           <div

@@ -4635,3 +4635,327 @@ a.md-btn {
 .md-guide-pile {
   border-top: 4px solid var(--side-ink-0);
 }
+
+/* ---------- the tutorial's guide (three proposals: bar, bubble, trail) */
+.md-tutor {
+  background-color: var(--paper);
+  background-image: var(--texture);
+}
+.md-tutor header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-right: -12px;
+}
+.md-root .md-tutor h3 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.15;
+}
+.md-tutor p {
+  margin: 0 0 6px;
+  font-size: 15px;
+  line-height: 1.42;
+}
+.md-tutor .md-coach-body > p {
+  flex-basis: 240px;
+}
+.md-tutor-text {
+  animation: md-tutor-in 0.22s ease-out;
+}
+@keyframes md-tutor-in {
+  from {
+    opacity: 0;
+  }
+}
+.md-root .md-tutor-x {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  font-size: 17px;
+}
+.md-tutor-bubble header,
+.md-tutor-bar header {
+  margin-bottom: -4px;
+}
+.md-root .md-tutor-where {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-right: auto;
+  white-space: nowrap;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font-size: 14px;
+}
+.md-tutor-where b {
+  color: var(--rubric);
+}
+.md-tutor-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.md-root .md-tutor-nav .md-btn {
+  flex: none;
+  min-height: 44px;
+}
+.md-root .md-tutor-back {
+  padding: 7px 14px;
+}
+.md-tutor-do {
+  font-size: 14px;
+  font-style: italic;
+  text-align: right;
+}
+.md-tutor-gap {
+  margin-right: auto;
+}
+.md-root .md-tutor-more {
+  min-height: 32px;
+  margin: -4px 0 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--rubric);
+  font-size: 13.5px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* What the tutorial does not point at rests: the round buttons fade a little, the map and the cards do not. */
+.md-guided-still .md-top > .md-icon,
+.md-guided-still .md-tools,
+.md-guided .md-zoom {
+  opacity: 0.4;
+}
+.md-guided .md-map {
+  cursor: default;
+}
+/* An open card: its own ways back rest too, "Back" is the guide's. */
+.md-guided .md-panel header .md-icon,
+.md-guided .md-panel .md-info-btn,
+.md-guided .md-confirm .md-btn:not(.md-primary) {
+  visibility: hidden;
+}
+/* A tap on something else: the way on flashes. */
+.md-nudge .md-tutor-next,
+.md-nudge .md-tutor-do {
+  animation: md-nudge 0.32s ease-in-out 2;
+}
+.md-nudge .md-spot-ring,
+.md-nudge .md-spot-hex {
+  animation: md-nudge-spot 0.32s ease-in-out 2;
+}
+@keyframes md-nudge {
+  50% {
+    transform: scale(1.1);
+  }
+}
+@keyframes md-nudge-spot {
+  50% {
+    stroke-width: 9;
+    border-width: 8px;
+  }
+}
+
+/* 1: the bar above the hand */
+.md-tutor-bar {
+  display: flex;
+  flex-direction: column;
+  max-height: 44vh;
+  padding: 0 14px 8px;
+  border-bottom: 1px solid var(--ink);
+}
+.md-tutor-bar .md-tutor-text,
+.md-tutor-trail .md-tutor-text {
+  min-height: 0;
+  overflow-y: auto;
+}
+.md-tutor-progress {
+  display: flex;
+  gap: 3px;
+  margin: 0 -14px;
+}
+.md-tutor-progress i {
+  flex-basis: 0;
+  height: 6px;
+  background: color-mix(in srgb, var(--ink) 18%, transparent);
+}
+.md-tutor-progress b {
+  display: block;
+  height: 100%;
+  background: var(--rubric);
+  transition: width 0.3s;
+}
+/* a card is open: its panel needs the room */
+.md-tutor-busy .md-coach-fig,
+.md-tutor-busy .md-lesson {
+  display: none;
+}
+
+/* 2: the bubble beside the thing */
+.md-tutor-bubble {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 49;
+  width: min(350px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  overflow: visible;
+  padding: 0 14px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 0 6px 22px #0009;
+  transition: transform 0.25s ease-out;
+}
+.md-tutor-bubble .md-tutor-text {
+  max-height: 46vh;
+  overflow-y: auto;
+}
+.md-tutor-arrow {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-right: 0;
+  border-bottom: 0;
+}
+.md-tutor-arrow-top {
+  top: -11px;
+  transform: rotate(45deg);
+}
+.md-tutor-arrow-bottom {
+  bottom: -11px;
+  transform: rotate(225deg);
+}
+
+/* 3: the trail along the top, in the place of the bar with the round and what to do */
+.md-guided-trail {
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  grid-template-areas: "top" "guide" "prompt" "main" "bottom";
+}
+.md-guided-trail.md-game-wide {
+  grid-template-areas: "top top" "guide guide" "prompt prompt" "dock main" "bottom bottom";
+}
+.md-guided-trail:not(.md-guided-prompt) > .md-prompt {
+  display: none;
+}
+.md-tutor-trail {
+  grid-area: guide;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-height: 46vh;
+  padding: 0 14px 8px;
+  border-bottom: 1px solid var(--ink);
+}
+.md-tutor-trail header {
+  margin: 0 -14px 8px;
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+}
+.md-rail {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  padding: 0 0 0 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  list-style: none;
+  white-space: nowrap;
+}
+.md-rail > li {
+  flex: none;
+}
+.md-rail-chapter {
+  padding: 0 4px 0 10px;
+  color: var(--rubric);
+  font-size: 13px;
+  font-style: italic;
+}
+.md-root .md-rail button {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  font-size: 14.5px;
+}
+.md-root .md-rail button:disabled {
+  opacity: 0.45;
+}
+.md-root .md-rail .md-rail-on {
+  border-bottom-color: var(--rubric);
+  font: 700 18px var(--display);
+}
+
+/* the list of all steps */
+.md-steplist h3 {
+  margin: 14px 0 2px;
+  color: var(--rubric);
+}
+.md-steplist ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.md-root .md-steplist button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 6px;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+  background: none;
+  text-align: left;
+}
+.md-steplist button span {
+  width: 20px;
+  color: var(--rubric);
+}
+.md-root .md-steplist button:disabled {
+  opacity: 0.45;
+}
+.md-root .md-steplist [aria-current] {
+  background: color-mix(in srgb, var(--rubric) 14%, transparent);
+  font-weight: 700;
+}
+.md-tutor-leave {
+  flex-wrap: wrap;
+}
+
+/* a phone on its side: bar and trail stand beside the map */
+@media (orientation: landscape) and (max-height: 520px) {
+  .md-guided-trail {
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "top top" "prompt prompt" "main coach" "bottom bottom";
+  }
+  .md-tutor-bar,
+  .md-tutor-trail {
+    grid-area: coach;
+    width: min(340px, 46vw);
+    min-height: 0;
+    max-height: none;
+    border-bottom: 0;
+    border-top: 1px solid var(--ink);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .md-tutor *,
+  .md-tutor-bubble {
+    animation: none !important;
+    transition: none;
+  }
+}
