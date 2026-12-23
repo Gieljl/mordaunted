@@ -2649,6 +2649,50 @@ a.md-btn {
 .md-chat-form .md-btn {
   flex: none;
 }
+/* With the on-screen keyboard open (keyboard.ts), the chat fills the strip above it: the message field stays in sight. */
+:root[data-keyboard] .md-chat-sheet {
+  z-index: 48; /* over the top bar */
+}
+:root[data-keyboard] .md-root .md-chat {
+  position: fixed;
+  top: var(--sight-top);
+  left: 0;
+  right: 0;
+  z-index: 48;
+  height: var(--sight-height);
+  max-height: none;
+  display: flex;
+  flex-direction: column;
+  padding: calc(6px + env(safe-area-inset-top)) 14px 8px;
+  background-color: var(--paper);
+  background-image: var(--texture);
+}
+:root[data-keyboard] .md-root .md-dock .md-chat {
+  right: auto;
+  width: 360px;
+}
+:root[data-keyboard] .md-chat-list {
+  min-height: 0;
+}
+/* The forms and dialogs keep to that strip as well, and scroll in it. */
+:root[data-keyboard] .md-setup {
+  height: calc(var(--sight-top) + var(--sight-height));
+}
+:root[data-keyboard] .md-backdrop {
+  top: var(--sight-top);
+  bottom: auto;
+  height: var(--sight-height);
+}
+:root[data-keyboard] .md-modal {
+  max-height: 100%;
+}
+/* A phone on its side leaves room for little more than the message field. */
+@media (orientation: landscape) and (max-height: 520px) {
+  :root[data-keyboard] .md-chat > header,
+  :root[data-keyboard] .md-chat-quick {
+    display: none;
+  }
+}
 .md-tools .md-chat-btn {
   position: relative;
 }
