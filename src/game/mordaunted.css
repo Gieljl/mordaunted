@@ -13,15 +13,19 @@ body {
    Rough vellum, iron-gall ink, a red rubric now and then, flat ruled edges,
    banner-cut buttons. The map is an inked campaign map on that page. */
 .md-root {
-  --vellum: #e6d6ad;
+  /* the page itself: the top bar, the menus, the dialogs */
+  --vellum: #b59b6b;
+  /* light parchment: small chips and letters on filled buttons, and the prompt bar */
+  --cream: #e6d6ad;
+  --prompt: #e6d6ad;
   --paper: #f1e6c6;
   --desk: #d9c596;
   --ink: #241a10;
   /* a lighter brown for filled chips and buttons */
   --bark: #5f4730;
-  --faded: #6e5a3c;
-  --rubric: #962b1f;
-  /* tones between the vellum and the ink: the prompt bar and the map's sheet */
+  --faded: #43341d;
+  --rubric: #6e160d;
+  /* tones between the parchment and the ink: small plates and rules, and the map's sheet */
   --tan: #b59b6b;
   --umber: #7a6244;
   /* a softer ink: the prompt and the steps */
@@ -33,13 +37,13 @@ body {
   /* small tan plates: a die at rest, a hex, the cover in a sum */
   --plate: #c4b089;
   --plate-hex: #d9c48f;
-  --plate-cover: #b9a26c;
+  --plate-cover: #94794a;
   --die-rolling: #fbf5e3;
   /* the page's darker edges */
   --vignette: #9c7a4238;
   /* the sides' colours for text (dark themes make them lighter) */
-  --side-ink-0: #2a5390;
-  --side-ink-1: #962b1f;
+  --side-ink-0: #18376a;
+  --side-ink-1: #6e160d;
   --display: "Almendra", "Palatino Linotype", Georgia, serif;
   --book: "Brygada 1918", "Palatino Linotype", Georgia, serif;
   /* buttons: a plate with cut corners, like the Shadow counters */
@@ -61,6 +65,8 @@ body {
    night, so the counters and pennants on top stand out. */
 :root[data-theme="dark"] .md-root {
   --vellum: #151a22;
+  --cream: #151a22;
+  --prompt: #2c3442;
   --paper: #1e2430;
   --desk: #262d3a;
   --ink: #e8e0cc;
@@ -161,13 +167,13 @@ body {
   padding: 8px 26px 9px;
   border: 0;
   background: var(--bark);
-  color: var(--vellum);
+  color: var(--cream);
   clip-path: var(--banner);
 }
 @media (hover: hover) {
   .md-root .md-primary:hover:not(:disabled) {
     background: var(--rubric);
-    color: var(--vellum);
+    color: var(--cream);
   }
 }
 .md-block {
@@ -347,7 +353,7 @@ body {
   padding: 1px 9px;
   border: 0;
   background: var(--rubric);
-  color: var(--vellum);
+  color: var(--cream);
   font: 700 12px var(--book);
   letter-spacing: 0.03em;
   clip-path: var(--banner);
@@ -412,7 +418,7 @@ body {
   gap: 12px;
   padding: 6px 10px;
   border-bottom: 1px solid var(--ink);
-  background-color: var(--tan);
+  background-color: var(--prompt);
   background-image: var(--texture);
 }
 .md-prompt-me {
@@ -452,7 +458,7 @@ body {
 .md-steps .md-step-on {
   border-color: var(--bark);
   background: var(--bark);
-  color: var(--vellum);
+  color: var(--cream);
   font-weight: 700;
 }
 
@@ -733,7 +739,7 @@ body {
 }
 .md-tools button[aria-pressed="true"] {
   background: var(--bark);
-  color: var(--vellum);
+  color: var(--cream);
 }
 .md-tools .md-forces-btn {
   color: var(--rubric);
@@ -898,7 +904,7 @@ body {
 }
 .md-die-hit {
   background: var(--rubric);
-  color: var(--vellum);
+  color: var(--cream);
   animation: md-pop 0.3s ease-out;
 }
 @keyframes md-tumble {
@@ -1050,7 +1056,7 @@ body {
   display: grid;
   place-items: center;
   background: var(--bark);
-  color: var(--vellum);
+  color: var(--cream);
   font: 700 15px var(--book);
 }
 .md-card-glyph {
@@ -1078,7 +1084,7 @@ body {
   position: absolute;
   inset: auto 0 0 0;
   background: var(--bark);
-  color: var(--vellum);
+  color: var(--cream);
   font-size: 11px;
   font-style: italic;
 }
@@ -1194,7 +1200,7 @@ body {
   height: 25px;
   padding: 0 4px;
   background: var(--bark);
-  color: var(--vellum);
+  color: var(--cream);
   font: 700 15px var(--book);
 }
 .md-shieldbox {
@@ -1205,7 +1211,7 @@ body {
   margin-left: 10px;
   padding-bottom: 3px;
   background: var(--bark);
-  color: var(--vellum);
+  color: var(--cream);
   font: 700 14px var(--book);
   clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%);
 }
@@ -1228,7 +1234,7 @@ body {
   border: 0;
   border-radius: 0;
   background: var(--bark);
-  color: var(--vellum);
+  color: var(--cream);
   clip-path: var(--banner);
   text-align: center;
 }
@@ -1268,7 +1274,7 @@ body {
   gap: 2px;
   padding: 1px 6px;
   border-radius: 10px;
-  background: var(--vellum);
+  background: var(--cream);
   color: var(--ink);
   font: 800 13px/1.3 var(--book);
 }
@@ -1365,7 +1371,7 @@ body {
   font-size: 19px;
 }
 .md-bid-btn .md-initbox {
-  background: var(--vellum);
+  background: var(--cream);
   color: var(--ink);
 }
 .md-dread-cost {
@@ -1434,7 +1440,7 @@ body {
 }
 .md-unit-pick button[aria-pressed="true"] {
   background: var(--bark);
-  color: var(--vellum);
+  color: var(--cream);
 }
 .md-replay {
   display: flex;
@@ -1600,7 +1606,7 @@ body {
   margin-left: 4px;
   padding: 0 5px;
   background: var(--rubric);
-  color: var(--vellum);
+  color: var(--cream);
   font-size: 11px;
   font-weight: 700;
   font-style: italic;
@@ -1811,7 +1817,7 @@ body {
 .md-choice-on::before {
   background: var(--rubric);
   border-color: var(--rubric);
-  box-shadow: inset 0 0 0 2.5px var(--vellum);
+  box-shadow: inset 0 0 0 2.5px var(--cream);
 }
 .md-choice b {
   font: 700 22px/1.15 var(--display);
@@ -2144,7 +2150,7 @@ body {
 }
 .md-seg .md-seg-on {
   background: var(--bark);
-  color: var(--vellum) !important;
+  color: var(--cream) !important;
 }
 /* A choice that is shown but cannot change (the control rule of an online battle or the tutorial). */
 .md-seg-fixed button:disabled {
@@ -2401,10 +2407,10 @@ body {
 }
 .md-tab-on {
   background: var(--bark);
-  color: var(--vellum) !important;
+  color: var(--cream) !important;
 }
 .md-tab-on span {
-  color: color-mix(in srgb, var(--vellum) 80%, transparent);
+  color: color-mix(in srgb, var(--cream) 80%, transparent);
 }
 .md-tab:disabled {
   opacity: 0.55;
@@ -2565,7 +2571,7 @@ a.md-btn {
   padding: 6px 10px;
   border: 1px solid var(--ink);
   border-left: 4px solid var(--side, var(--ink));
-  background: var(--vellum);
+  background: var(--cream);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
@@ -2715,7 +2721,7 @@ a.md-btn {
 }
 .md-root .md-setup .md-invite-acts .md-primary {
   background: var(--bark);
-  color: var(--vellum);
+  color: var(--cream);
 }
 @media (hover: hover) {
   .md-root .md-setup .md-invite-acts .md-primary:hover {
@@ -2738,7 +2744,7 @@ a.md-btn {
 }
 .md-join .md-invite {
   margin-top: 10px;
-  background: var(--vellum);
+  background: var(--cream);
 }
 .md-join .md-invite-acts {
   margin-bottom: 0;
@@ -2786,17 +2792,17 @@ a.md-btn {
 .md-round-banner b {
   padding: 10px 34px 12px;
   background: var(--bark);
-  color: var(--vellum);
+  color: var(--cream);
   font: 700 38px/1 var(--display);
   letter-spacing: 0.02em;
   clip-path: var(--banner);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--vellum) 33%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--cream) 33%, transparent);
 }
 .md-round-banner span {
   max-width: min(84vw, 420px);
   padding: 4px 14px 5px;
   background: color-mix(in srgb, var(--ink) 80%, transparent);
-  color: var(--vellum);
+  color: var(--cream);
   font: italic 15px/1.3 var(--book);
   clip-path: var(--banner);
 }
@@ -3099,7 +3105,7 @@ a.md-btn {
 }
 .md-fig-count-n {
   font: 700 11px var(--book);
-  fill: var(--vellum);
+  fill: var(--cream);
 }
 .md-fig-arrow {
   fill: none;
@@ -3135,7 +3141,7 @@ a.md-btn {
   height: 26px;
   border-radius: 50%;
   background: var(--rubric);
-  color: var(--vellum);
+  color: var(--cream);
   font: 700 15px var(--book);
 }
 .md-step-title {
@@ -3194,7 +3200,7 @@ a.md-btn {
   height: 30px;
   padding-bottom: 2px;
   background: var(--rubric);
-  color: var(--vellum);
+  color: var(--cream);
   font: 800 14px var(--book);
   clip-path: polygon(50% 0, 100% 42%, 50% 100%, 0 42%);
 }
@@ -3881,7 +3887,7 @@ a.md-btn {
   top: 0;
   border: 3px solid var(--rubric);
   border-radius: 8px;
-  box-shadow: 0 0 0 2px var(--vellum);
+  box-shadow: 0 0 0 2px var(--cream);
 }
 /* a hex of the map: outlined just inside the tile, a pale edge outside the outline */
 .md-spot-hex,
@@ -3894,7 +3900,7 @@ a.md-btn {
   stroke-width: 3;
 }
 .md-spot-halo {
-  stroke: var(--vellum);
+  stroke: var(--cream);
   stroke-width: 2;
 }
 .md-spot-pulse {
@@ -4107,7 +4113,7 @@ a.md-btn {
   font: 700 12px/1 var(--book);
 }
 .md-camp-tabs .md-tab-on .md-badge {
-  background: var(--vellum);
+  background: var(--cream);
   color: var(--bark);
 }
 .md-camp .md-tab-panel {
@@ -4332,8 +4338,8 @@ a.md-btn {
 }
 .md-cardpile-deck {
   background: var(--bark);
-  color: var(--vellum);
-  outline: 1px solid var(--vellum);
+  color: var(--cream);
+  outline: 1px solid var(--cream);
   outline-offset: -4px;
 }
 .md-cardpile-deck svg {
@@ -4509,7 +4515,7 @@ a.md-btn {
   display: grid;
   place-items: center;
   background: var(--bark);
-  color: var(--vellum);
+  color: var(--cream);
   font: 700 13px var(--book);
 }
 .md-minicard b {
