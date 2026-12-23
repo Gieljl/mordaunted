@@ -3927,10 +3927,13 @@ a.md-btn {
   margin: -32px 0 0;
 }
 
-/* ---------- tutorial spotlight: the screen dims around what the coach points at */
+/* ---------- tutorial spotlight: a gold outline between dark edges around what the coach points at.
+   The same colours in both themes: it has to stand out on parchment, on the dark table and on every terrain */
 .md-spot {
   position: fixed;
   inset: 0;
+  --spot: #ffc31f;
+  --spot-edge: #241a10;
   z-index: 48; /* over the top bar, under dialogs */
   pointer-events: none;
 }
@@ -3939,31 +3942,27 @@ a.md-btn {
   left: 0;
   top: 0;
 }
-.md-spot-dim {
-  fill: #241a10;
-  fill-opacity: 0.5;
-}
 .md-spot-ring {
   position: absolute;
   left: 0;
   top: 0;
-  border: 3px solid var(--rubric);
+  border: 4px solid var(--spot);
   border-radius: 8px;
-  box-shadow: 0 0 0 2px var(--cream);
+  box-shadow: 0 0 0 2px var(--spot-edge), inset 0 0 0 1.5px var(--spot-edge), 0 0 14px 4px #ffc31f99;
 }
-/* a hex of the map: outlined just inside the tile, a pale edge outside the outline */
+/* a hex of the map: outlined just inside the tile, a wider dark line under the gold one */
 .md-spot-hex,
-.md-spot-halo {
+.md-spot-edge {
   fill: none;
   stroke-linejoin: round;
 }
 .md-spot-hex {
-  stroke: var(--rubric);
-  stroke-width: 3;
+  stroke: var(--spot);
+  stroke-width: 4;
 }
-.md-spot-halo {
-  stroke: var(--cream);
-  stroke-width: 2;
+.md-spot-edge {
+  stroke: var(--spot-edge);
+  stroke-width: 7;
 }
 .md-spot-pulse {
   transform-box: fill-box;
@@ -3973,8 +3972,8 @@ a.md-btn {
 .md-spot-ring::after {
   content: "";
   position: absolute;
-  inset: -3px;
-  border: 3px solid var(--rubric);
+  inset: -4px;
+  border: 4px solid var(--spot);
   border-radius: inherit;
   animation: md-spot-pulse 1.5s ease-out infinite;
 }

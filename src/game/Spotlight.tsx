@@ -1,7 +1,10 @@
-// The tutorial spotlight: dims the screen around what the coach points at (a
-// card, a button, some hexes) and outlines it with a pulse. A button or card
-// gets a rounded box; a hex of the map gets a hex, just inside the tile's own
-// edge, like the map's other highlights. It never takes a tap: everything
+// The tutorial spotlight: marks what the coach points at (a card, a button,
+// some hexes) with a gold outline between dark edges, and a pulse. The rest of
+// the screen stays as it is, so the outline has to stand out by itself: on
+// parchment, on the dark table and on every terrain, and apart from the red and
+// blue of the two sides. A button or card gets a rounded box; a hex of the map
+// gets a hex, just inside the tile's own edge, like the map's other highlights.
+// Nothing is tinted, so tokens keep their colours. It never takes a tap: everything
 // under it keeps working. Positions are measured from the page, so it follows
 // the map as it is dragged and zoomed and the hand as it scrolls.
 
@@ -16,11 +19,9 @@ interface Box {
 
 type Pt = [number, number];
 
-/** A hex of the map, in screen pixels: the tile, the outline just inside it, and the part of the screen the map shows. */
+/** A hex of the map, in screen pixels: the outline just inside the tile, and the part of the screen the map shows. */
 interface Hex {
-  tile: Pt[];
   ring: Pt[];
-  halo: Pt[];
   /** Size of the outline, for the pulse. */
   w: number;
   h: number;
@@ -30,9 +31,7 @@ interface Hex {
 /** Room between a button or card and its outline, in CSS px. */
 const PAD = 5;
 /** A hex gets its outline this far inside its edges, so that the outlines of neighbouring hexes do not touch. */
-const HEX_INSET = 3.5;
-/** The pale edge outside the outline. */
-const HALO = 2.5;
+const HEX_INSET = 3;
 
 /** Keep a box on screen, the window edge included; null when too little of it is left. */
 function onScreen(left: number, top: number, right: number, bottom: number): Box | null {
@@ -78,13 +77,10 @@ function hexOf(el: Element): Hex | null {
   const cx = xs.reduce((a, b) => a + b, 0) / tile.length;
   const cy = ys.reduce((a, b) => a + b, 0) / tile.length;
   const r = Math.hypot(tile[0][0] - cx, tile[0][1] - cy);
-  /** The tile's corners pulled towards its centre by `by` px (outwards when negative). */
-  const inset = (by: number): Pt[] => tile.map(([x, y]) => [cx + ((x - cx) * (r - by)) / r, cy + ((y - cy) * (r - by)) / r]);
-  const ring = inset(HEX_INSET);
+  // The tile's corners pulled towards its centre.
+  const ring = tile.map(([x, y]): Pt => [cx + ((x - cx) * (r - HEX_INSET)) / r, cy + ((y - cy) * (r - HEX_INSET)) / r]);
   return {
-    tile,
     ring,
-    halo: inset(HEX_INSET - HALO),
     w: Math.max(...ring.map((p) => p[0])) - Math.min(...ring.map((p) => p[0])),
     h: Math.max(...ring.map((p) => p[1])) - Math.min(...ring.map((p) => p[1])),
     clip: mapBox,
@@ -96,8 +92,6 @@ interface Shape {
   h: number;
   spots: Box[];
   hexes: Hex[];
-  /** Parts of the screen left undimmed without an outline: the coach itself, the message bars. */
-  clear: Box[];
 }
 
 const points = (pts: Pt[]) => pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
@@ -105,10 +99,9 @@ const points = (pts: Pt[]) => pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1
 const grow = (w: number, h: number) => ({ "--gx": ((w + 20) / w).toFixed(3), "--gy": ((h + 20) / h).toFixed(3) }) as React.CSSProperties;
 
 /**
- * Point at every element matching `selector`. Elements matching `clear` stay
- * bright too, without an outline. Renders nothing while no target is on screen.
+ * Point at every element matching `selector`. Renders nothing while no target is on screen.
  */
-export function Spotlight({ selector, clear }: { selector: string; clear: string }) {
+export function Spotlight({ selector }: { selector: string }) {
   const [shape, setShape] = React.useState<Shape | null>(null);
 
   React.useLayoutEffect(() => {
@@ -129,7 +122,6 @@ export function Spotlight({ selector, clear }: { selector: string; clear: string
         h: window.innerHeight,
         spots: targets.filter((el) => !(el instanceof SVGElement)).map((el) => boxOf(el, PAD)).filter((b): b is Box => b !== null),
         hexes: tiles.map(hexOf).filter((h): h is Hex => h !== null),
-        clear: [...document.querySelectorAll(clear)].map((el) => boxOf(el, 0)).filter((b): b is Box => b !== null),
       };
       const key = JSON.stringify(next);
       if (key === last) return;
@@ -159,10 +151,9 @@ export function Spotlight({ selector, clear }: { selector: string; clear: string
       watch.disconnect();
       window.clearInterval(slow);
     };
-  }, [selector, clear]);
+  }, [selector]);
 
   if (!shape) return null;
-  const rect = (b: Box, i: number, ring: boolean) => <rect key={`r${i}`} x={b.x} y={b.y} width={b.w} height={b.h} rx={ring ? 8 : 0} fill="#000" />;
   // Every hex lies on the same map: one clip for them all.
   const clip = shape.hexes[0]?.clip;
   return (
@@ -174,22 +165,11 @@ export function Spotlight({ selector, clear }: { selector: string; clear: string
               <rect x={clip.x} y={clip.y} width={clip.w} height={clip.h} />
             </clipPath>
           )}
-          <mask id="md-spot-mask" maskUnits="userSpaceOnUse" x="0" y="0" width={shape.w} height={shape.h}>
-            <rect width={shape.w} height={shape.h} fill="#fff" />
-            {shape.spots.map((b, i) => rect(b, i, true))}
-            {shape.clear.map((b, i) => rect(b, shape.spots.length + i, false))}
-            <g clipPath="url(#md-spot-map)">
-              {shape.hexes.map((hx, i) => (
-                <polygon key={i} points={points(hx.tile)} fill="#000" />
-              ))}
-            </g>
-          </mask>
         </defs>
-        <rect width={shape.w} height={shape.h} className="md-spot-dim" mask="url(#md-spot-mask)" />
         <g clipPath="url(#md-spot-map)">
           {shape.hexes.map((hx, i) => (
             <g key={i}>
-              <polygon points={points(hx.halo)} className="md-spot-halo" />
+              <polygon points={points(hx.ring)} className="md-spot-edge" />
               <polygon points={points(hx.ring)} className="md-spot-hex" />
               <polygon points={points(hx.ring)} className="md-spot-hex md-spot-pulse" style={grow(hx.w, hx.h)} />
             </g>
