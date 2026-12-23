@@ -588,6 +588,14 @@ const ACT_ICON: Record<ActIconKind, React.ReactNode> = {
       <path d="M4 8V2.6M1.9 4.6L4 2.4l2.1 2.2M10 8V2.6M7.9 4.6L10 2.4l2.1 2.2M14 13.8v-2" />
     </>
   ),
+  // A tent and the way it goes.
+  camp: (
+    <>
+      <path d="M1.4 11.6L5.6 4l4.2 7.6z" fill="currentColor" fillOpacity=".25" />
+      <path d="M4.6 11.6l1-2.2 1 2.2M10.4 6h4.2M12.6 3.9L14.7 6l-2.1 2.1" />
+      <path d="M1.4 14.2h13" strokeDasharray="1.6 1.6" />
+    </>
+  ),
   // A great fist coming down on cracked ground.
   fell: (
     <>
@@ -637,6 +645,21 @@ export function PathMark({ x, y, side, title, scale = 1 }: { x: number; y: numbe
         </g>
       )}
     </g>
+  );
+}
+
+/** Printed on a hex giants cannot enter: a troll's head behind a red bar, as on a road sign. */
+export function NoGiantsMark() {
+  return (
+    <>
+      <title>No giants here</title>
+      <circle r="6.9" fill={VELLUM} />
+      <g transform="translate(-5.4 -5.4) scale(0.45)" color="#3b3122">
+        <GlyphShape type="giantHeavy1" side={1} noTag />
+      </g>
+      <circle r="6.3" fill="none" stroke="#b0382c" strokeWidth="1.5" />
+      <path d="M-4.4 -4.4L4.4 4.4" stroke="#b0382c" strokeWidth="1.5" />
+    </>
   );
 }
 

@@ -20,6 +20,7 @@ import {
   reinforceable,
   scenarioOf,
   scoutCost,
+  spawnHex,
   strength,
   unitOf,
   waypoints,
@@ -171,6 +172,12 @@ export function cardCandidates(state: GameState, side: Side, card: Card): Cand[]
         const value = sc.objectives[unit!.hex];
         const steal = state.flags[unit!.hex] !== undefined;
         add({ ...base }, 60 + 15 * value + (steal ? 15 * value : 0));
+        break;
+      }
+      case "camp": {
+        // Closer to the objectives still to be won, for units that come back.
+        const now = nearest(spawnHex(state, side), wanted);
+        for (const hex of option.targets!) if (nearest(hex, wanted) < now) add({ ...base, hex }, 6 * (now - nearest(hex, wanted)));
         break;
       }
       case "aim": {

@@ -24,7 +24,17 @@ export function storeReinforcements(on: boolean) {
   }
 }
 
-export function ReinforcementsPicker({ value, set }: { value: boolean; set: (on: boolean) => void }) {
+/** `always`: the chosen battlefield is only played with them, so there is nothing to choose. */
+export function ReinforcementsPicker({ value, set, always }: { value: boolean; set: (on: boolean) => void; always: boolean }) {
+  if (always)
+    return (
+      <>
+        <h3>Reinforcements</h3>
+        <p className="md-muted md-note">
+          <b>Always on this battlefield.</b> {REINFORCEMENTS_NOTE}
+        </p>
+      </>
+    );
   return (
     <>
       <h3>Reinforcements</h3>

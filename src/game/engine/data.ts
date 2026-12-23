@@ -88,7 +88,8 @@ export type ActionId =
   | "aim"
   | "blast"
   | "advance"
-  | "fell";
+  | "fell"
+  | "camp";
 
 export interface ActionSpec {
   id: ActionId;
@@ -507,6 +508,14 @@ export const RECOVER: ActionSpec = {
   text: "This unit is taking cover. Spend the card to get it moving again.",
 };
 
+/** Move the camp: only where the battlefield lets it (Scenario.movingCamp), with the two senior command cards. */
+export const MOVE_CAMP: ActionSpec = {
+  id: "camp",
+  name: "Move Camp",
+  text: "Move your camp to another objective you control. Your units return there from now on.",
+};
+export const canMoveCamp = (sc: Scenario, type: CardType) => !!sc.movingCamp && (type === "major" || type === "captain");
+
 /** Card counts per type: a starting deck, or a reserve. */
 export type CardCounts = Partial<Record<CardType, number>>;
 
@@ -576,6 +585,7 @@ export type Terrain =
   | "grain"
   | "hedges"
   | "town"
+  | "hall"
   | "summit"
   | "fort";
 
@@ -608,12 +618,19 @@ export const TERRAIN: Record<Terrain, TerrainDef> = {
   grain: { name: "Grain fields", cover: 1, passable: true, note: "Tall grain around a barn. Cover +1." },
   hedges: { name: "Hedged fields", cover: 2, passable: true, note: "Ploughed fields and meadows between thick hedgerows and ditches. Cover +2." },
   town: { name: "Walled town", cover: 1, passable: true, noGiants: true, note: "Inside the town's wooden palisade. Cover +1. No giants." },
+  hall: { name: "Great hall", cover: 1, passable: true, note: "The long hall of a lord, with its wings and gardens. Cover +1." },
   summit: { name: "Hilltop ruins", cover: 3, hill: 1, passable: true, note: "The broken ring of an old watchtower. A hill: cover +3, but only +1 against an attacker on a hill." },
   fort: { name: "Hill fort", cover: 3, hill: 1, passable: true, note: "Broken towers inside the old walls of a hilltop. A hill: cover +3, but only +1 against an attacker on a hill." },
 };
 
-/** May this unit enter such ground at all? Giants cannot enter a walled town. */
-export const canEnter = (id: UnitId, t: Terrain | null | undefined) => !!t && TERRAIN[t].passable && !(TERRAIN[t].noGiants && isGiant(id));
+/** Are giants kept off this hex: by its terrain (a walled town), or because the battlefield closes it to them? */
+export const noGiantsOn = (sc: Scenario, hex: number) => !!TERRAIN[sc.terrain[hex]!].noGiants || sc.noGiants.includes(hex);
+
+/** May this unit enter the hex at all? */
+export const canEnter = (sc: Scenario, id: UnitId, hex: number) => {
+  const t = sc.terrain[hex];
+  return !!t && TERRAIN[t].passable && !(isGiant(id) && noGiantsOn(sc, hex));
+};
 
 /** Hill tiles: their cover drops when the attacker stands on a hill too. */
 export const isHill = (t: Terrain | null | undefined) => !!t && TERRAIN[t].hill !== undefined;
@@ -632,6 +649,7 @@ const TERRAIN_CHARS: Record<string, Terrain> = {
   g: "grain",
   h: "hedges",
   t: "town",
+  H: "hall",
   s: "summit",
   k: "fort",
 };
@@ -752,6 +770,12 @@ export interface Scenario {
   fronts: [string, string];
   /** Walls along the edges of hexes: part of the tile's look, they give no cover of their own. */
   walls: Wall[];
+  /** Always played with the Reinforcements: each side's deck and reserve here already hold its giants and their commander. */
+  giants?: boolean;
+  /** Hexes no giant can enter, besides walled towns; the map marks them. None of them is an objective. */
+  noGiants: number[];
+  /** The Ruler and the Captain can move their side's camp to an objective it controls (see MOVE_CAMP). All its units share that camp. */
+  movingCamp?: boolean;
 }
 
 /** One side's setup: where its units start, its camps, its starting paths and the objectives it holds. */
@@ -807,11 +831,14 @@ export const REINFORCEMENTS: { deck: CardCounts; reserve: CardCounts } = {
   reserve: { giantLight: 3, giantHeavy1: 3, giantHeavy2: 3 },
 };
 /** A side's setup with the Reinforcements' cards added. */
-export const withReinforcements = (setup: SideSetup): SideSetup => ({
+const withReinforcements = (setup: SideSetup): SideSetup => ({
   ...setup,
   deck: { ...setup.deck, ...REINFORCEMENTS.deck },
   reserve: { ...setup.reserve, ...REINFORCEMENTS.reserve },
 });
+/** A side's setup for a battle with or without the giants; a battlefield that always has them gives their cards itself. */
+export const setupWith = (sc: Scenario, side: Side, giants: boolean): SideSetup =>
+  giants && !sc.giants ? withReinforcements(setupOf(sc, side)) : setupOf(sc, side);
 
 /** Do both sides start with the same cards here? */
 export const sameForces = (sc: Scenario) => !sc.side1 || (sameCounts(sc.side1.deck, sc.deck) && sameCounts(sc.side1.reserve, sc.reserve));
@@ -884,6 +911,9 @@ function makeScenario(def: {
   fronts?: [string, string];
   /** Walls as [col, row, edges, gate]: the edges, space-separated ("nw w sw"), and the one with a gate. */
   walls?: Array<[col: number, row: number, edges: string, gate?: HexEdge]>;
+  giants?: boolean;
+  noGiants?: Cell[];
+  movingCamp?: boolean;
 }): Scenario {
   const rows = def.map.length;
   const cols = def.map[0].length;
@@ -936,6 +966,9 @@ function makeScenario(def: {
       : undefined,
     fronts: def.fronts ?? ["at the bottom", "at the top"],
     walls: (def.walls ?? []).map(([c, r, edges, gate]) => ({ hex: cell([c, r]), edges: edges.split(" ") as HexEdge[], gate })),
+    giants: def.giants,
+    noGiants: (def.noGiants ?? []).map(cell),
+    movingCamp: def.movingCamp,
   };
 }
 
@@ -1229,6 +1262,136 @@ export const SCENARIOS: Scenario[] = [
     deck: START_DECK,
     reserve: START_RESERVE,
   }),
+  makeScenario({
+    id: "entwash",
+    name: "The Entwash – The Two Bridges",
+    blurb: "The Shadow has crossed the Entwash with two great trolls and burns its way through the villages on the northern bank. The Alliance comes up from the south to win back the bridges, the villages and the old hall. It does not come alone: out of Fangorn an Oak Ent and a Young Ent have come down the river, slow to anger, and angry now.",
+    // Undaunted: Reinforcements, Normandy scenario 101. The sides do not mirror
+    // each other. The river runs from west to east with a bridge at both ends;
+    // between the bridges its banks are too soft for giants.
+    map: [
+      "hovmv",
+      "b~~b ",
+      " m.vo",
+      " Hhhf",
+      "    f",
+    ],
+    // Three villages on the northern bank (1 each), the west and the east bridge (2 each), three hamlets on the southern bank (1 each) and the hall (2): 12 in all.
+    objectives: [
+      [2, 0, 1],
+      [3, 0, 1],
+      [4, 0, 1],
+      [0, 1, 2],
+      [3, 1, 2],
+      [1, 2, 1],
+      [3, 2, 1],
+      [4, 2, 1],
+      [1, 3, 2],
+    ],
+    giants: true,
+    noGiants: [
+      [1, 1],
+      [2, 1],
+    ],
+    // The Alliance (side 0): company A with both Ents in the hedged fields, B in the forest, the Trebuchet in the forest behind them.
+    starts: { riflesA: [3, 3], pathA: [3, 3], giantLight: [3, 3], giantHeavy1: [3, 3], riflesB: [4, 3], pathB: [4, 3], mortar: [4, 4] },
+    spawn: [3, 3],
+    camps: { A: [3, 3], B: [4, 3], C: [4, 3], hero: [4, 4], siege: [4, 4], giants: [3, 3] },
+    paths: [
+      [2, 3],
+      [3, 2],
+      [4, 2],
+    ],
+    pathsNote: "the hexes the map marks with your path",
+    // Two companies, with the Trebuchet and two of the three Ents on the map from the start.
+    deck: { major: 1, captain: 1, adjutantA: 1, adjutantB: 1, riflesA: 1, riflesB: 1, pathA: 1, pathB: 1, mortar: 1, giantCommander: 1, giantLight: 1, giantHeavy1: 1, static: 2 },
+    reserve: { riflesA: 4, riflesB: 4, pathA: 2, pathB: 2, heavyA: 3, heavyB: 3, mortar: 2, marksman: 3, giantLight: 2, giantHeavy1: 2, giantHeavy2: 3, static: 8 },
+    side1: {
+      // Three companies: A and B in the hedged fields, C in the orchard with both great trolls.
+      starts: { riflesA: [0, 0], pathA: [0, 0], riflesB: [0, 0], pathB: [0, 0], riflesC: [1, 0], pathC: [1, 0], giantHeavy1: [1, 0], giantHeavy2: [1, 0] },
+      spawn: [0, 0],
+      camps: { A: [0, 0], B: [0, 0], C: [1, 0], hero: [0, 0], siege: [0, 0], giants: [1, 0] },
+      paths: [
+        [2, 0],
+        [0, 1],
+        [1, 1],
+      ],
+      deck: { major: 1, adjutantA: 1, adjutantB: 1, adjutantC: 1, riflesA: 1, riflesB: 1, riflesC: 1, pathA: 1, pathB: 1, pathC: 1, giantCommander: 1, giantHeavy1: 1, giantHeavy2: 1, static: 2 },
+      reserve: { captain: 1, riflesA: 4, riflesB: 4, riflesC: 4, pathA: 2, pathB: 2, pathC: 2, heavyA: 3, heavyB: 3, heavyC: 3, mortar: 3, marksman: 3, giantLight: 3, giantHeavy1: 2, giantHeavy2: 2, static: 8 },
+    },
+    fronts: ["at the bottom right, south of the river", "at the top left, north of it"],
+    target: 6,
+    initiative: 1,
+    roads: [
+      // The village street along the northern bank, and down over both bridges.
+      [[0, 1, -4, -30], [1, 0, 4, 14], [2, 0, 0, 14], [3, 0, 0, 14], [4, 0, 10, 14]],
+      [[3, 0, 6, 16], [3, 1, 0, -18]],
+      [[3, 1, 0, 18], [3, 2, 6, 14], [2, 2, 0, 4], [1, 2, 0, 14], [1, 3, 0, 18]],
+      [[0, 1, 0, 18], [1, 2, -10, 12]],
+    ],
+  }),
+  makeScenario({
+    id: "wold",
+    name: "The Wold – The March of the Ents",
+    blurb: "While the great war is fought in the south, a second host of the Shadow has come down into the Wold of Rohan, a troll in its ranks. Riders are cut off on the high downs. To reach them the Alliance drives in from the west, a Young Ent striding ahead, but among the farms around the old hall the Shadow comes to meet it. The front never stands still here, and neither do the camps.",
+    // Undaunted: Reinforcements, Normandy scenario 102, turned a quarter: its
+    // bottom is the west (left) here. The sides do not mirror each other. No
+    // giant can pass through the two old forests or climb the downs.
+    map: [
+      "fvmfo",
+      "hhmvh",
+      " oHgf",
+      "fvmr ",
+    ],
+    // The western village (2), the mill farm (1), the long farm (1), the eastern village (2), the orchard (2), the hall (2), the grain barns (1), the southern village (1) and the lonely farm (2): 14 in all.
+    objectives: [
+      [1, 0, 2],
+      [2, 0, 1],
+      [2, 1, 1],
+      [3, 1, 2],
+      [1, 2, 2],
+      [2, 2, 2],
+      [3, 2, 1],
+      [1, 3, 1],
+      [2, 3, 2],
+    ],
+    giants: true,
+    noGiants: [
+      [3, 0],
+      [4, 2],
+      [3, 3],
+    ],
+    movingCamp: true,
+    // The Alliance (side 0) all together in the western forest, with the Young Ent.
+    starts: { riflesA: [0, 0], pathA: [0, 0], riflesB: [0, 0], pathB: [0, 0], giantLight: [0, 0] },
+    spawn: [0, 0],
+    paths: [
+      [1, 0],
+      [0, 1],
+    ],
+    pathsNote: "the hexes the map marks with your path",
+    deck: { major: 1, captain: 1, adjutantA: 1, adjutantB: 1, riflesA: 1, riflesB: 1, pathA: 1, pathB: 1, giantCommander: 1, giantLight: 1, static: 2 },
+    reserve: { adjutantC: 1, riflesA: 4, riflesB: 4, riflesC: 5, pathA: 2, pathB: 2, pathC: 3, heavyA: 3, heavyB: 3, heavyC: 3, mortar: 3, marksman: 3, giantLight: 2, giantHeavy1: 3, giantHeavy2: 3, static: 8 },
+    side1: {
+      // The Shadow all together in the hedged fields in the east, with the Stone Troll.
+      starts: { riflesA: [4, 1], pathA: [4, 1], riflesB: [4, 1], pathB: [4, 1], giantHeavy2: [4, 1] },
+      spawn: [4, 1],
+      paths: [
+        [3, 1],
+        [4, 2],
+      ],
+      deck: { major: 1, captain: 1, adjutantA: 1, adjutantB: 1, riflesA: 1, riflesB: 1, pathA: 1, pathB: 1, giantCommander: 1, giantHeavy2: 1, static: 2 },
+      reserve: { adjutantC: 1, riflesA: 4, riflesB: 4, riflesC: 5, pathA: 2, pathB: 2, pathC: 3, heavyA: 3, heavyB: 3, heavyC: 3, mortar: 3, marksman: 3, giantLight: 3, giantHeavy1: 3, giantHeavy2: 2, static: 8 },
+    },
+    fronts: ["on the left, in the west", "on the right, in the east"],
+    target: 7,
+    initiative: 1,
+    roads: [
+      // From the western village past the farms to the eastern one, and south by the hall.
+      [[1, 0, -10, 14], [2, 0, -6, 16], [2, 1, -6, 14], [3, 1, 0, 14], [3, 1, 30, 6]],
+      [[2, 1, 4, 16], [2, 2, 14, 18], [2, 3, -8, 8], [1, 3, 4, 14]],
+    ],
+  }),
 ];
 
 /** All victory points on the map: the pennant values of every objective added up. */
@@ -1352,6 +1515,9 @@ export function goalsText(sc: Scenario): string | null {
   );
 }
 
+/** Who moves the camp where the battlefield allows it: "The King or Marshal". */
+const campMovers = (side: Side) => `${side === 0 ? "The " : "the "}${lookName("major", side)} or ${lookName("captain", side)}`;
+
 /** The battlefield's mission in a sentence: the goal, the points each side starts with, and who holds the initiative. */
 export function missionText(sc: Scenario): string {
   const goals = goalsText(sc);
@@ -1359,6 +1525,8 @@ export function missionText(sc: Scenario): string {
   let text = goals ?? `Control ${sc.target} victory points to win`;
   if (banners) text += goals ? ` ${banners[0].toUpperCase()}${banners.slice(1)}.` : `; ${banners}.`;
   else if (!goals) text += ".";
+  if (sc.giants) text += " Ents and trolls always take part here.";
+  if (sc.movingCamp) text += ` ${campMovers(0)} and ${campMovers(1)} can move their camp to an objective they control.`;
   return text + (sc.initiative !== undefined ? ` The ${SIDES[sc.initiative].name} holds the initiative at the start.` : "");
 }
 

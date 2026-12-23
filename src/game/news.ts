@@ -39,6 +39,8 @@ export const RELEASES: Release[] = [
     items: [
       { tag: "new", text: "Start a battle with Reinforcements and giants take the field: Ents for the Alliance, trolls for the Shadow. Each side gets one light giant, two heavy ones and a commander who calls them in. It works on every battlefield, offline and online." },
       { tag: "new", text: "Only a giant can hurt a giant, and nothing drives one into cover. But giants raise no banners and cannot enter a walled town. The rulebook has a chapter on them." },
+      { tag: "new", text: "Two battlefields where the giants always march. The Entwash – The Two Bridges: win back the villages and the bridges from the Shadow and its trolls. The Wold – The March of the Ents: both sides drive for the old hall, and the Ruler and the Captain can move their camp. Both are in beta." },
+      { tag: "new", text: "Hexes with a red sign are closed to giants: soft river banks, old forests and steep downs." },
     ],
   },
   {

@@ -33,7 +33,7 @@ describe("the Reinforcements", () => {
   });
 
   it("are left out unless chosen, and then change nothing else about the setup", () => {
-    for (const sc of SCENARIOS) {
+    for (const sc of SCENARIOS.filter((s) => !s.giants)) {
       const plain = newGame(sc.id, 3);
       expect("reinforcements" in plain).toBe(false);
       const g = newGame(sc.id, 3, { reinforcements: true });

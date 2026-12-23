@@ -22,6 +22,7 @@ import {
   strength,
   unitOf,
   waypoints,
+  spawnHex,
 } from "./engine";
 
 interface Scored {
@@ -120,6 +121,12 @@ function scoreCard(state: GameState, side: Side, card: Card): Scored[] {
           const value = sc.objectives[unit!.hex];
           const steal = state.flags[unit!.hex] !== undefined;
           out.push({ action: { ...base, act: option.act }, score: 60 + 15 * value + (steal ? 15 * value : 0) });
+        }
+        break;
+      case "camp":
+        for (const hex of option.targets!) {
+          const nearer = nearest(spawnHex(state, side), wanted) - nearest(hex, wanted);
+          if (nearer > 0) out.push({ action: { ...base, act: "camp", hex }, score: 6 * nearer });
         }
         break;
       case "aim":

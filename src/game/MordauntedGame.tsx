@@ -1071,7 +1071,7 @@ function Setup({
                   </>
                 )}
                 <BattlefieldPicker scenario={scenario} setScenario={setScenario} />
-                <ReinforcementsPicker value={reinforcements} set={setReinforcements} />
+                <ReinforcementsPicker value={reinforcements} set={setReinforcements} always={!!getScenario(scenario).giants} />
                 <MoreOptions control={control}>
                   <h3>Control rule</h3>
                   <ControlRulePicker value={control} set={setControl} note="You can change it during the battle, in Settings." />
@@ -1093,7 +1093,7 @@ function Setup({
                 <h3>Create an invite</h3>
                 <OnlineOptions clock={clock} setClock={setClock} side={side} setSide={setSide} name={name} setName={setName} />
                 <BattlefieldPicker scenario={scenario} setScenario={setScenario} />
-                <ReinforcementsPicker value={reinforcements} set={setReinforcements} />
+                <ReinforcementsPicker value={reinforcements} set={setReinforcements} always={!!getScenario(scenario).giants} />
                 <MoreOptions control={control}>
                   <h3>Control rule</h3>
                   <ControlRulePicker value={control} set={setControl} note="It holds for the whole battle: your opponent sees it in the invite." />
@@ -2357,11 +2357,14 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     const here = unitsAt(shown, inspect);
     const value = sc.objectives[inspect];
     const owner = shown.flags[inspect];
+    // Said here where the ground itself does not say it already.
+    const closed = sc.noGiants.includes(inspect);
     inspectBox = (
       <div className="md-inspect">
         <button className="md-icon" onClick={() => setInspect(null)} aria-label="Close" title="Close">✕</button>
         <b>{terrain.name}</b>
-        {easy ? <span className="md-muted"> {terrain.note}</span> : terrain.cover > 0 && <span className="md-muted"> · cover {coverLabel(terrain)}</span>}
+        {easy ? <span className="md-muted"> {terrain.note}{closed ? " No giants." : ""}</span> : terrain.cover > 0 && <span className="md-muted"> · cover {coverLabel(terrain)}</span>}
+        {!easy && closed && <span className="md-muted"> · no giants</span>}
         {value !== undefined &&
           (easy ? (
             <div>
@@ -2445,6 +2448,10 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               ? easy
                 ? `Tap a highlighted hex, ${AIM_RANGE} or more hexes away, to put your target marker there.`
                 : "Tap a hex to aim at."
+              : pendingAct === "camp"
+                ? easy
+                  ? "Tap a highlighted objective: your camp goes there, and units off the map return to it."
+                  : "Tap an objective for your camp."
               : easy ? (isAttack ? "Tap a highlighted hex with an enemy unit." : "Tap a highlighted hex on the map.") : "Tap a highlighted hex."}
         </span>
       );
@@ -2469,6 +2476,16 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               </>
             )}
             {easy && <span className="md-muted">. A {actName("mortar", "blast", viewer)} later attacks every unit on it, yours too. The marker stays until your {cardDef("mortar", viewer).name} moves.</span>}
+          </span>
+        );
+      } else if (chosenHex !== null && pendingAct === "camp") {
+        const foes = unitsAt(game, chosenHex).filter((u) => u.side === foe).length;
+        detail = (
+          <span>
+            {easy ? "Your camp goes to " : "→ "}
+            <b>{TERRAIN[sc.terrain[chosenHex]!].name}</b>
+            {foes > 0 && <span className="md-muted"> · enemy there</span>}
+            {easy && <span className="md-muted">. Units you reinforce, or whose card you play while they are off the map, come in there.</span>}
           </span>
         );
       } else if (chosenHex !== null && isBlast && actor) {

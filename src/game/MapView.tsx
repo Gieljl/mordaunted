@@ -1,9 +1,9 @@
 import * as React from "react";
-import { ARMOR, CARDS, CampKey, HEX_EDGES, HexEdge, SIDES, SQUAD_COLORS, Scenario, Side, TERRAIN, Terrain, UnitId, actName, UNIT_IDS, campKey, campSites, cardDef, colOf, neighbors, ownCamps, rowOf, setupOf, withReinforcements } from "./engine/data";
+import { ARMOR, CARDS, CampKey, HEX_EDGES, HexEdge, SIDES, SQUAD_COLORS, Scenario, Side, TERRAIN, Terrain, UnitId, actName, UNIT_IDS, campKey, campSites, cardDef, colOf, neighbors, ownCamps, rowOf, setupOf, setupWith } from "./engine/data";
 import { GameState, Unit, aimOf, strength } from "./engine/engine";
 import { AttackFx, UnitMotion, reduceMotion, usePlayback } from "./AttackFx";
 import { ATTACK_END, Fight, Scene, gentle, targetSide } from "./attackAnim";
-import { AimMark, CampMark, GlyphShape, PathMark, VELLUM } from "./Glyph";
+import { AimMark, CampMark, NoGiantsMark, GlyphShape, PathMark, VELLUM } from "./Glyph";
 import { COVER_Y, HILL_SHIELDS, HexLayout, PENNANT_Y, WALL_RADIUS, layoutHex } from "./hexLayout";
 import { setMapLook, useMapLook } from "./mapLook";
 
@@ -359,6 +359,33 @@ function TerrainArt({ terrain, x, y }: { terrain: string; x: number; y: number }
         </g>
       );
     }
+    case "hall":
+      // A lord's long hall with a cross wing and a porch, and its garden beds.
+      return (
+        <g pointerEvents="none" transform={`translate(${x} ${y})`}>
+          <Tufts pts={[[-24, 9], [25, -8], [-6, 17]]} />
+          <g stroke="#8a6a3c" strokeWidth="0.7" strokeLinejoin="round">
+            <path d="M9 12l9 -3.4l8 2.6l-9 3.8z" fill="#c9a35f" />
+            <path d="M13.5 10.3l8.2 2.9M11.6 13l9 -3.4" fill="none" />
+          </g>
+          <ellipse cx="0" cy="7.4" rx="25" ry="3" fill="#1d2416" opacity="0.2" />
+          <g stroke={OUTLINE} strokeWidth="0.9" strokeLinejoin="round">
+            <path d="M-22 7V-2H20V7Z" fill="#dacba1" />
+            <path d="M-24.5 -1.6L-18.5 -11.5H16.5L22.5 -1.6Z" fill={ROOFS[1]} />
+            <path d="M-20.6 -8h35.2M-22.6 -4.8h41.2" fill="none" strokeWidth="0.5" strokeOpacity="0.5" />
+            <path d="M-8 8.4V-4.6L-1 -13L6 -4.6V8.4Z" fill="#f1e5c4" />
+          </g>
+          <path d="M-9.4 -3.4L-1 -13.4L7.4 -3.4" fill="none" stroke={OUTLINE} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M-9.4 -3.4L-1 -13.4L7.4 -3.4" fill="none" stroke="#7b949a" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M-3.4 8.4V3.4A2.4 2.4 0 0 1 1.4 3.4V8.4Z" fill="#5a4a36" />
+          <g fill="#5a4a36">
+            {[-18.5, -13.5, 9.5, 14.5].map((dx) => (
+              <rect key={dx} x={dx} y="0.8" width="1.9" height="3.2" rx="0.6" />
+            ))}
+            <circle cx="-1" cy="-4.2" r="1.5" />
+          </g>
+        </g>
+      );
     case "plains":
       // A few tufts of grass.
       return <Tufts pts={[0, 1, 2].map((k) => [x + (jitter(x, y, k) - 0.5) * 36, y + (jitter(x, y, k + 5) - 0.5) * 24])} />;
@@ -1203,6 +1230,14 @@ export const Board = React.memo(function Board({ sc }: { sc: Scenario }) {
         {hexes.map(({ terrain, hex, x, y }) => (
           <TileShield key={hex} terrain={terrain} x={x} y={y} />
         ))}
+        {sc.noGiants.map((hex) => {
+          const { x, y } = hexCenter(sc, hex);
+          return (
+            <g key={hex} transform={`translate(${x} ${y + PENNANT_Y})`}>
+              <NoGiantsMark />
+            </g>
+          );
+        })}
         {/* In a dark theme: a shade over the tiles, one path for them all. */}
         <path className="md-map-dim" d={hexes.map(({ x, y }) => `M${hexPoints(x, y, TILE)}Z`).join("")} />
       </g>
@@ -1293,16 +1328,17 @@ export const Route = React.memo(function Route({ sc, route, part }: { sc: Scenar
 /**
  * The camp marks per hex, for both sides: one plain tent per side where all
  * units share a camp; where each company has its own, a tent per company with
- * its letter, and the hero's mark.
+ * its letter, and the hero's mark. `moved`: where the camps are now, on a
+ * battlefield that lets them move.
  */
-export function campMarks(sc: Scenario, giants: boolean): Map<number, { side: Side; key?: CampKey }[]> {
+export function campMarks(sc: Scenario, giants: boolean, moved?: GameState["camps"]): Map<number, { side: Side; key?: CampKey }[]> {
   const out = new Map<number, { side: Side; key?: CampKey }[]>();
   const own = ownCamps(sc);
   for (const side of [0, 1] as Side[]) {
     // A camp for units this side has no card of on this battlefield (a company C that does not take part) is left off.
-    const { deck, reserve } = giants ? withReinforcements(setupOf(sc, side)) : setupOf(sc, side);
+    const { deck, reserve } = setupWith(sc, side, giants);
     const fields = (key: CampKey) => UNIT_IDS.some((id) => campKey(id) === key && (deck[id] ?? 0) + (reserve[id] ?? 0) > 0);
-    for (const { hex, keys } of own ? campSites(sc, side) : [{ hex: setupOf(sc, side).spawn, keys: [] as CampKey[] }]) {
+    for (const { hex, keys } of own ? campSites(sc, side) : [{ hex: moved?.[side] ?? setupOf(sc, side).spawn, keys: [] as CampKey[] }]) {
       const marks = own ? keys.filter(fields).map((key) => ({ side, key })) : [{ side }];
       if (!marks.length) continue;
       out.set(hex, [...(out.get(hex) ?? []), ...marks]);
@@ -1320,8 +1356,8 @@ function campTitle(side: Side, key: CampKey | undefined): string {
   return `${SIDES[side].name} camp of company ${key}: its units return here`;
 }
 
-const Markers = React.memo(function Markers({ sc, giants, layouts, paths, aims }: { sc: Scenario; giants: boolean; layouts: Map<number, HexLayout>; paths: GameState["paths"]; aims: [number, number] }) {
-  const camps = campMarks(sc, giants);
+const Markers = React.memo(function Markers({ sc, giants, moved, layouts, paths, aims }: { sc: Scenario; giants: boolean; moved: GameState["camps"]; layouts: Map<number, HexLayout>; paths: GameState["paths"]; aims: [number, number] }) {
+  const camps = campMarks(sc, giants, moved);
   return (
     <g pointerEvents="none">
       {[...layouts].map(([hex, l]) => {
@@ -1432,10 +1468,10 @@ const sameMap = (a: MapProps, b: MapProps) =>
  * Lay out every hex so that no token, marker or print hides another: units
  * in the middle, markers in the free corners, all shrinking when crowded.
  */
-function layoutMap(sc: Scenario, giants: boolean, units: Unit[], paths: GameState["paths"], aims: [number, number]) {
+function layoutMap(sc: Scenario, giants: boolean, moved: GameState["camps"], units: Unit[], paths: GameState["paths"], aims: [number, number]) {
   const byHex = new Map<number, Unit[]>();
   for (const u of units) if (u.hex >= 0) byHex.set(u.hex, [...(byHex.get(u.hex) ?? []), u]);
-  const camps = campMarks(sc, giants);
+  const camps = campMarks(sc, giants, moved);
   const layouts = new Map<number, HexLayout>();
   sc.terrain.forEach((terrain, hex) => {
     if (!terrain) return;
@@ -1445,6 +1481,7 @@ function layoutMap(sc: Scenario, giants: boolean, units: Unit[], paths: GameStat
       layoutHex({
         units: (byHex.get(hex) ?? []).map((u) => ({ side: u.side })),
         objective: value !== undefined,
+        noGiants: sc.noGiants.includes(hex),
         cover: TERRAIN[terrain].cover,
         hill: TERRAIN[terrain].hill !== undefined,
         camps: camps.get(hex)?.length ?? 0,
@@ -1460,7 +1497,7 @@ function layoutMap(sc: Scenario, giants: boolean, units: Unit[], paths: GameStat
 /** Where a fight's attacker and targets stand: their places on the map before the attack. */
 function sceneOf(sc: Scenario, fight: Fight): Scene {
   const { units, paths } = fight.before;
-  const { byHex, layouts } = layoutMap(sc, !!fight.before.reinforcements, units, paths, [aimOf(fight.before, 0), aimOf(fight.before, 1)]);
+  const { byHex, layouts } = layoutMap(sc, !!fight.before.reinforcements, fight.before.camps, units, paths, [aimOf(fight.before, 0), aimOf(fight.before, 1)]);
   const at = (side: Side, id: UnitId, hex: number) => {
     const c = hexCenter(sc, hex);
     const spot = layouts.get(hex)!.units[byHex.get(hex)!.findIndex((u) => u.side === side && u.id === id)];
@@ -1485,7 +1522,7 @@ export const MapView = React.memo(function MapView(props: MapProps) {
   const giants = !!shown.reinforcements;
   // A pair that only changes when a marker moves, so that the layout does too.
   const aims = React.useMemo((): [number, number] => [aim0, aim1], [aim0, aim1]);
-  const { byHex, layouts } = React.useMemo(() => layoutMap(sc, giants, shown.units, shown.paths, aims), [sc, giants, shown.units, shown.paths, aims]);
+  const { byHex, layouts } = React.useMemo(() => layoutMap(sc, giants, shown.camps, shown.units, shown.paths, aims), [sc, giants, shown.camps, shown.units, shown.paths, aims]);
   const scene = React.useMemo(() => (fight && look.attacks ? sceneOf(sc, fight) : null), [sc, fight, look.attacks]);
 
   const clash = React.useMemo((): Clash | null => last && { id: last.id, start: last.start, from: last.events[0].from, to: last.events[0].to }, [last]);
@@ -2023,7 +2060,7 @@ function FlatMap(props: MapScene) {
         <Pennants sc={sc} flags={state.flags} />
         <Highlights sc={sc} targets={targets} targetKind={targetKind} focusHex={focusHex} inspectHex={inspectHex} chosenHex={chosenHex} />
         {route && route.length > 1 && <Route sc={sc} route={route} part="line" />}
-        <Markers sc={sc} giants={!!state.reinforcements} layouts={layouts} paths={state.paths} aims={aims} />
+        <Markers sc={sc} giants={!!state.reinforcements} moved={state.camps} layouts={layouts} paths={state.paths} aims={aims} />
         {props.trail && <Trail sc={sc} line={props.trail} />}
         {scene && <AttackFx scene={scene} part="under" />}
         <Tokens state={state} sc={sc} layouts={layouts} byHex={byHex} scene={scene} />

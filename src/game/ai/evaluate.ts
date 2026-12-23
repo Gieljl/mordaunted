@@ -7,7 +7,7 @@
 // the worth of the average card drawn, which Dread and spare cards dilute.
 
 import { CARDS, CARD_TYPES, CardType, Scenario, Side, TERRAIN, UnitKind, distance, goalOf, isGiant, kindOf, neighbors, other } from "../engine/data";
-import { GameState, Unit, activeUnits, aimOf, attackOdds, captureBlocked, onPath, scenarioOf } from "../engine/engine";
+import { GameState, Unit, activeUnits, aimOf, attackOdds, captureBlocked, onPath, scenarioOf, spawnHex } from "../engine/engine";
 
 export interface Weights {
   /** Per victory point a side controls. */
@@ -56,6 +56,8 @@ export interface Weights {
   dread: number;
   /** Holding the initiative token. */
   init: number;
+  /** Where the camp can move: per hex between it and the nearest objective the side does not control. */
+  camp: number;
   /** Per unit taking cover. */
   cover: number;
   /** Battlefields with a last round: the side that wins when it comes. */
@@ -96,6 +98,7 @@ export const WEIGHTS: Weights = {
   command: 2.5,
   dread: 1,
   init: 3,
+  camp: 2,
   cover: 1.5,
   clock: 4,
   tempo: 0.12,
@@ -307,6 +310,10 @@ export function evaluate(state: GameState, me: Side, w: Weights = WEIGHTS, parts
 
     if (state.initiative === x) add("init", w.init);
     add("cover", -w.cover * I.units.filter((u) => u.takingCover).length);
+    if (sc.movingCamp) {
+      const open = objectives.filter((o) => state.flags[o] !== x);
+      if (open.length) add("camp", -w.camp * Math.min(...open.map((o) => distance(sc, spawnHex(state, x), o))));
+    }
     if (sc.roundCap !== undefined && sc.capWinner === x) add("clock", w.clock * 10 * Math.pow(state.round / sc.roundCap, 2));
 
     // The damage the enemy can do next turn: its best attacks, one per shooter, the three best.

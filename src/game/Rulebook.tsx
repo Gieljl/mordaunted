@@ -19,6 +19,7 @@ import {
   DIE,
   FALL_BACK,
   HOLD,
+  MOVE_CAMP,
   RECOVER,
   AIM_RANGE,
   KIND_NAME,
@@ -45,7 +46,7 @@ import {
 } from "./engine/data";
 import { isHit, newGame } from "./engine/engine";
 import { DefenceSum, Dice, DieFaces } from "./Dice";
-import { ActChip, AimMark, ActIcon, ActIconKind, CampMark, CardIcon, DieIcon, FactionMark, FactionShape, GlyphShape, HexIcon, HourglassIcon, PathMark, PennantIcon } from "./Glyph";
+import { ActChip, AimMark, ActIcon, ActIconKind, CampMark, CardIcon, DieIcon, FactionMark, FactionShape, GlyphShape, HexIcon, HourglassIcon, NoGiantsMark, PathMark, PennantIcon } from "./Glyph";
 import { HexTile, MapView, TokenArt } from "./MapView";
 import { ButtonGuide } from "./Settings";
 
@@ -1153,13 +1154,18 @@ function Battlefield({ sc }: { sc: Scenario }) {
             <Fact icon={<span className="md-initbox">1</span>} name="Initiative.">
               {sc.initiative !== undefined ? `The ${SIDES[sc.initiative].name}.` : "Chance decides."}
             </Fact>
+            {sc.giants && (
+              <Fact icon={<Emblem type="giantHeavy1" side={0} size={22} />} name="Reinforcements.">
+                Always: Ents and trolls take part.{sc.noGiants.length > 0 && " They cannot enter the hexes with the red sign."}
+              </Fact>
+            )}
             {!mirrored(sc) && (
               <Fact icon={<HexIcon />} name="Sides.">
                 The {SIDES[0].name} {sc.fronts[0]}, the {SIDES[1].name} {sc.fronts[1]}.
               </Fact>
             )}
             <Fact icon={<Mark><CampMark side={0} /></Mark>} name="Camps.">
-              {own ? "Units return at camps of their own: see the marks on the map." : "One for each side."}
+              {sc.movingCamp ? `One for each side. The ${look("major")} or ${look("captain")} can move it to another objective you control.` : own ? "Units return at camps of their own: see the marks on the map." : "One for each side."}
             </Fact>
             <Fact icon={<PathIco side={0} />} name="Paths at the start.">
               Your start hexes and camp, and {sc.pathsNote ?? "every hex next to them"}.
@@ -1234,7 +1240,7 @@ function GiantChapter() {
   return (
     <>
       <p>
-        An option when you start a battle, on any battlefield and online too. <b>Ents</b> join the {SIDES[0].name} and <b>trolls</b> the {SIDES[1].name}. Each side adds:
+        An option when you start a battle, on any battlefield and online too; {SCENARIOS.filter((sc) => sc.giants).map(shortName).join(" and ")} always have them, some on the map from the start. <b>Ents</b> join the {SIDES[0].name} and <b>trolls</b> the {SIDES[1].name}. Elsewhere each side adds:
       </p>
       {([0, 1] as Side[]).map((side) => (
         <div key={side} className="md-muster">
@@ -1267,8 +1273,11 @@ function GiantChapter() {
           <li>A giant's defence is its armour, the cover of its hex and the distance, as for any unit. Its armour counts only against {bothAct("giantHeavy1", "fell")}.</li>
           <li>Giants never take cover, so they never have to Regroup.</li>
           <li>Giants cannot capture objectives and do not save their side from being pinned. Like any unit, they do keep enemy infantry from capturing the hex they stand on (see Control).</li>
-          <li>Giants cannot enter a walled town. The {look("captain")} can lead them like any other unit.</li>
-          <li>They start off the map and come in at your camp. Where each company has a camp of its own, the giants' camp has their mark: <Mark><CampMark side={0} camp="giants" /></Mark> <Mark><CampMark side={1} camp="giants" /></Mark></li>
+          <li>
+            Giants cannot enter a walled town, nor a hex with this sign: <Mark><g transform="scale(1.3)"><NoGiantsMark /></g></Mark>
+          </li>
+          <li>The {look("captain")} can lead them like any other unit.</li>
+          <li>Unless the battlefield puts them on the map, they start off it and come in at your camp. Where each company has a camp of its own, the giants' camp has their mark: <Mark><CampMark side={0} camp="giants" /></Mark> <Mark><CampMark side={1} camp="giants" /></Mark></li>
           <li>Any card that reinforces can bring giants in; the {look("giantCommander")} brings in nothing else.</li>
           <li>The choice holds for the whole battle.</li>
         </ul>
@@ -1281,7 +1290,7 @@ function GiantChapter() {
 
 /** The kinds of ground, by the cover they give. */
 function TerrainTiles() {
-  const kinds: Terrain[] = ["plains", "woods", "village", "orchard", "farm", "grain", "town", "ruins", "hedges", "forest", "ridge", "summit", "fort"];
+  const kinds: Terrain[] = ["plains", "woods", "village", "orchard", "farm", "grain", "hall", "town", "ruins", "hedges", "forest", "ridge", "summit", "fort"];
   const groups = [...new Set(kinds.map((t) => TERRAIN[t].cover))].sort((a, b) => a - b);
   return (
     <div className="md-ground">
@@ -1553,12 +1562,22 @@ export function Rules({ control, battle }: { control?: ControlRule; battle?: { s
         {SCENARIOS.some(ownCamps) && (
           <li>
             <span className="md-who-ico md-who-wrap">
-              {(["A", "B", "C", "hero", "siege"] as const).map((camp) => (
+              {(["A", "B", "C", "hero", "siege", "giants"] as const).map((camp) => (
                 <Mark key={camp} size={22}><CampMark side={0} camp={camp} /></Mark>
               ))}
             </span>
             <span>
-              On {SCENARIOS.filter(ownCamps).map(shortName).join(", ")} units return only at their own camp: a company at its letter, hero and siege engine at their own mark.
+              On {SCENARIOS.filter(ownCamps).map(shortName).join(", ")} units return only at their own camp: a company at its letter, hero, siege engine and giants at their own mark.
+            </span>
+          </li>
+        )}
+        {SCENARIOS.some((sc) => sc.movingCamp) && (
+          <li>
+            <span className="md-who-ico">
+              <ActIcon act="camp" size={26} />
+            </span>
+            <span>
+              On {SCENARIOS.filter((sc) => sc.movingCamp).map(shortName).join(", ")} the camp can move: play your {look("major")} or {look("captain")} for {MOVE_CAMP.name}, instead of an action of its own, and put it on another objective you control.
             </span>
           </li>
         )}

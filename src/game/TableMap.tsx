@@ -41,7 +41,7 @@ interface Laid extends Omit<Piece, "print"> {
 /** Everything that lies on the board. */
 function piecesOf({ state, scenario: sc, layouts, byHex, aims }: MapScene, camp: (typeof CAMP_STYLES)[number]): Laid[] {
   const out: Laid[] = [];
-  const camps = campMarks(sc, !!state.reinforcements);
+  const camps = campMarks(sc, !!state.reinforcements, state.camps);
   for (const [hex, l] of layouts) {
     const c = hexCenter(sc, hex);
     const at = (spot: { x: number; y: number }) => ({ x: c.x + spot.x, y: c.y + spot.y });
