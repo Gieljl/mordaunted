@@ -200,8 +200,9 @@ export type Action =
       hex?: number;
       /**
        * A move of 2 hexes (the scouts' Dash): the hex it passes through on the
-       * way, the first of the two its player taps. Left out, the move goes the
-       * way that opens the fewest new paths.
+       * way, the first of the two its player taps. Left out, the move goes
+       * straight to a hex next to the unit, or else the way that opens the
+       * fewest new paths.
        */
       via?: number;
       /** Enemy unit an attack is aimed at. */
@@ -440,13 +441,16 @@ const campWords = (state: GameState) => (ownCamps(scenarioOf(state)) ? "its camp
 export const onPath = (state: GameState, side: Side, hex: number): boolean => state.paths[side].includes(hex);
 
 /**
- * The hexes a move can pass through on its way to a hex 2 away: those next to
- * both the unit's hex and `to` that the unit may enter (one or two of them).
- * Empty when `to` is not 2 hexes away. Enemies do not block the way.
+ * The hexes a move of 2 can pass through on its way to `to`: those next to
+ * both the unit's hex and `to` that the unit may enter (at most two of them).
+ * `to` lies 2 hexes away, or for scouts also right next to them: their Dash may
+ * enter two hexes that both lie next to where they start. Enemies do not block
+ * the way.
  */
 export function waypoints(state: GameState, unit: Unit, to: number): number[] {
   const sc = scenarioOf(state);
-  if (distance(sc, unit.hex, to) !== 2) return [];
+  const dist = distance(sc, unit.hex, to);
+  if (dist !== 2 && !(dist === 1 && kindOf(unit.id) === "pathfinder")) return [];
   const free = movesFreely(unit.id);
   return neighbors(sc, unit.hex).filter(
     (n) => distance(sc, n, to) === 1 && TERRAIN[sc.terrain[n]!].passable && (free || onPath(state, unit.side, n)),
@@ -455,13 +459,15 @@ export function waypoints(state: GameState, unit: Unit, to: number): number[] {
 
 /**
  * The hexes a move enters, in order: [to], or [via, to] for a move of 2. The
- * player chooses the hex it passes through (`via`); without one, the way that
- * opens the fewest new paths (the first such hex on a tie).
+ * player chooses the hex it passes through (`via`); without one, a hex next to
+ * the unit is entered straight away, and one 2 hexes away by the way that opens
+ * the fewest new paths (the first such hex on a tie).
  */
 export function routeOf(state: GameState, unit: Unit, to: number, via?: number): number[] {
   const ways = waypoints(state, unit, to);
   if (!ways.length) return [to];
   if (via !== undefined && ways.includes(via)) return [via, to];
+  if (distance(scenarioOf(state), unit.hex, to) === 1) return [to];
   return [ways.find((h) => onPath(state, unit.side, h)) ?? ways[0], to];
 }
 
@@ -968,7 +974,7 @@ export function applyAction(prev: GameState, action: Action): GameState {
     throw new Error("Invalid destination.");
   }
   if (action.via !== undefined) {
-    // Only a move of 2 has a hex on the way, and it must lie between the two.
+    // Only a move of 2 has a hex on the way, and it must lie next to both its start and its end.
     const mover = option.act === "move" ? actingUnit(state, action.side, card, option) : null;
     if (!mover || !waypoints(state, mover, action.hex!).includes(action.via)) throw new Error("Invalid route.");
   }
