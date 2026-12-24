@@ -594,8 +594,8 @@ body {
   stroke-width: 4 !important;
 }
 .md-hl-move {
-  fill: #6b3d1a47;
-  stroke: #4a2810 !important;
+  fill: #18a99633;
+  stroke: #0b6b5e !important;
   stroke-dasharray: 7 5;
 }
 /* Lead: the units to choose from */
@@ -649,7 +649,7 @@ body {
   filter: drop-shadow(0 0 1.5px #241a10);
 }
 .md-route-step circle {
-  fill: #4a2810;
+  fill: #0b6b5e;
   stroke: #fff;
   stroke-width: 1.6;
 }
