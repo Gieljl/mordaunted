@@ -75,8 +75,7 @@ import { DefenceSum, DieFaces } from "./Dice";
 import { reduceMotion } from "./AttackFx";
 import { ATTACK_END, DICE_ROLL } from "./attackAnim";
 import { MapView } from "./MapView";
-import { startsAbove, turnUi } from "./facing";
-import { useMapLook } from "./mapLook";
+import { startsAbove } from "./facing";
 import { TUTORIAL, TUTORIAL_VERSION, TutorialProgress, cardTypeOf, furthest, goToStep, newTutorialGame } from "./tutorial";
 import { StepList, TutorialGuide } from "./TutorialGuide";
 import { useTutorialLock } from "./useTutorialLock";
@@ -1793,7 +1792,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   React.useEffect(() => setPileOpen(false), [cueKey, battleOn, handover, saved?.tutorial?.step]);
   const justStarted = net ? net.view.version === 0 : !!session && session.actions.length === 0;
   // The way up of the map: the viewer's own side at the bottom, unless they turned it round in this battle.
-  const { northUp } = useMapLook();
   const [turnedIn, setTurnedIn] = React.useState<string | null>(null);
   const turnKey = React.useRef(cueKey);
   turnKey.current = cueKey;
@@ -2130,7 +2128,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const hasOthers = onlineList.some((e) => e.id !== net?.entry.id);
   const netStored = net ? onlineList.find((e) => e.id === net.entry.id) : undefined;
   const chatUnread = !!net && !chatOpen && !!netStored && unreadChat(netStored);
-  const mapTurned = (!northUp && startsAbove(getScenario(game.scenarioId), viewer)) !== (turnedIn === cueKey);
+  const mapTurned = startsAbove(getScenario(game.scenarioId), viewer) !== (turnedIn === cueKey);
   const needHandover = mode === "hotseat" && game.phase !== "over" && handover !== viewer;
   const me = game.players[viewer];
   const foe = other(viewer);
@@ -2965,7 +2963,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           <div className="md-menu" onClick={() => setMenu(false)}>
             <button onClick={() => setDialog("rules")}>Rulebook</button>
             {net && <button onClick={() => setDialog("links")}>Links for this battle</button>}
-            {!tutStep && turnUi() === "menu" && <button onClick={turnMap}>Turn the map: {mapTurned ? "north" : "south"} up</button>}
             <button onClick={() => setDialog("settings")}>Settings</button>
             <button onClick={() => setDialog("feedback")}>Send feedback</button>
             <button onClick={() => setDialog("about")}>About Mordaunted</button>
@@ -3047,7 +3044,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           // The tutorial's spotlight points at places on the flat map.
           table={!tutStep}
           turned={mapTurned}
-          onTurn={!tutStep && turnUi() === "compass" ? turnMap : undefined}
+          onTurn={!tutStep ? turnMap : undefined}
           previous={inReplay ? (replaySteps[replayIndex - 1] ?? null) : undefined}
         />
         {cues.banner && (

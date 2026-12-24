@@ -778,9 +778,6 @@ body {
   transform: none;
   cursor: inherit;
 }
-.md-settings .md-note + .md-seg {
-  margin-top: 14px;
-}
 .md-compass-needle {
   transition: transform 0.45s ease;
 }

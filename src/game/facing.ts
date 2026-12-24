@@ -21,13 +21,3 @@ export function startsAbove(sc: Scenario, side: Side): boolean {
   const [me, foe] = [startOf(sc, side), startOf(sc, side === 0 ? 1 : 0)];
   return foe.y - me.y > Math.abs(foe.x - me.x) / 2;
 }
-
-/** The two proposals for turning the map by hand: a compass on the map, or a line in the menu with a setting. */
-export type TurnUi = "compass" | "menu";
-export const turnUi = (): TurnUi => {
-  try {
-    return localStorage.getItem("mordaunted:turn-ui") === "menu" ? "menu" : "compass";
-  } catch {
-    return "compass";
-  }
-};

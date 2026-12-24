@@ -6,9 +6,8 @@ import * as React from "react";
 import { ThemeChoice, setThemeChoice, useThemeChoice } from "./theme";
 import { PileStyle, setPileStyle, usePileStyle } from "./pileStyle";
 import { CampStyle, setCampStyle, useCampStyle } from "./campStyle";
-import { turnUi } from "./facing";
 import { setMapLook, useMapLook } from "./mapLook";
-import { TokenArt } from "./MapView";
+import { Compass, TokenArt } from "./MapView";
 import { SIDES } from "./engine/data";
 import { HISTORY_SHOWN } from "./news";
 import { AnalyseIcon, CampMark, ChatIcon, FactionMark, LogIcon } from "./Glyph";
@@ -163,20 +162,6 @@ export function SettingsPanel({
           </svg>
           {map.raised ? "Wooden: every unit is a counter as thick as a poker chip." : "Flat: printed counters, as on paper."}
         </p>
-        {turnUi() === "menu" && (
-          <>
-            <div className="md-seg" role="group" aria-label="Which way up">
-              {([[false, "My side below"], [true, "North up"]] as const).map(([northUp, label]) => (
-                <button key={label} aria-pressed={map.northUp === northUp} className={map.northUp === northUp ? "md-seg-on" : undefined} onClick={() => setMapLook({ northUp })}>
-                  {label}
-                </button>
-              ))}
-            </div>
-            <p className="md-muted md-note">
-              {map.northUp ? "North up: the map as it is printed, whichever side you play." : "My side below: you always play up the screen, also as the Shadow."} During a battle, Turn the map in the ☰ menu turns it round.
-            </p>
-          </>
-        )}
         <div className="md-setting-row">
           <span>Attack animations</span>
           <OnOff label="Attack animations" on={map.attacks} set={(attacks) => setMapLook({ attacks })} />
@@ -377,6 +362,9 @@ export function ButtonGuide() {
       </Row>
       <Row icon={<span className="md-guide-plate">3D</span>} name="3D table.">
         Lays the battle out on a table, and 2D brings the flat map back. With a mouse: drag to slide the board, drag with the right button to turn and tilt it. On a touch screen one finger turns and tilts, two fingers slide and zoom. Not during the tutorial.
+      </Row>
+      <Row icon={<span className="md-guide-plate"><Compass turned={false} /></span>} name="Compass.">
+        Turns the map round; the red needle points north. Each battle begins with your own side at the bottom, except where the sides face each other from west and east. Not during the tutorial.
       </Row>
       <Row icon={<span className="md-guide-plate md-guide-hex" />} name="A hex.">
         Tap a hex to see its terrain, its objective and the units on it. Tap a unit there for its card.

@@ -33,6 +33,15 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-24c",
+    title: "Turn the map round",
+    date: "24 December 2026",
+    items: [
+      { tag: "changed", text: "You always play up the screen now, also as the Shadow: your own side starts at the bottom of the map. Where the sides face each other from west and east, the map lies as before." },
+      { tag: "new", text: "A compass on the map turns it round, flat and on the 3D table. Its red needle points north." },
+    ],
+  },
+  {
     id: "2026-12-24b",
     title: "The Entwash and the Wold leave beta",
     date: "24 December 2026",
