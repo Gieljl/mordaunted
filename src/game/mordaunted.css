@@ -1227,6 +1227,23 @@ body {
   clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%);
 }
 
+/* The giants' sign: on their tokens and cards, and on the attack that hurts them. */
+.md-giant-disc {
+  fill: #7a3b86;
+}
+.md-giant-mark {
+  flex: none;
+  vertical-align: -3px;
+}
+.md-giant-rule {
+  color: var(--ink);
+  font-size: 14.5px;
+}
+.md-inspect-rule {
+  flex: 1 0 100%;
+  padding-left: 33px;
+  text-align: left;
+}
 /* actions: cut-corner plates, a number chip where it matters */
 .md-opts {
   display: flex;

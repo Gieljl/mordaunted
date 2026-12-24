@@ -1,9 +1,9 @@
 import * as React from "react";
-import { armorOf, CARDS, CampKey, HEX_EDGES, HexEdge, SIDES, SQUAD_COLORS, Scenario, Side, TERRAIN, Terrain, UnitId, actName, UNIT_IDS, campKey, campSites, cardDef, colOf, neighbors, ownCamps, rowOf, setupOf, setupWith } from "./engine/data";
+import { armorOf, isGiant, CARDS, CampKey, HEX_EDGES, HexEdge, SIDES, SQUAD_COLORS, Scenario, Side, TERRAIN, Terrain, UnitId, actName, UNIT_IDS, campKey, campSites, cardDef, colOf, neighbors, ownCamps, rowOf, setupOf, setupWith } from "./engine/data";
 import { GameState, Unit, aimOf, strength } from "./engine/engine";
 import { AttackFx, UnitMotion, reduceMotion, usePlayback } from "./AttackFx";
 import { ATTACK_END, Fight, Scene, gentle, targetSide } from "./attackAnim";
-import { AimMark, CampMark, NoGiantsMark, GlyphShape, PathMark, VELLUM } from "./Glyph";
+import { AimMark, CampMark, GiantSign, NoGiantsMark, GlyphShape, PathMark, VELLUM } from "./Glyph";
 import { COVER_Y, HILL_SHIELDS, HexLayout, PENNANT_Y, WALL_RADIUS, layoutHex } from "./hexLayout";
 import { setMapLook, useMapLook } from "./mapLook";
 
@@ -927,6 +927,8 @@ export interface TokenProps {
   cards: number;
   takingCover?: boolean;
   routed?: boolean;
+  /** A giant that the attack being aimed cannot hurt: faded, its sign barred. */
+  immune?: boolean;
 }
 
 /** The sides of a raised counter, lit from the left: light, plain and dark of its side's colour. */
@@ -992,7 +994,7 @@ export function TokenArt(props: TokenProps) {
 }
 
 /** The printed face of a counter: rim, emblem, company letter, armour and one dot per card. */
-export function TokenFace({ side, id, cards, takingCover, routed }: TokenProps) {
+export function TokenFace({ side, id, cards, takingCover, routed, immune }: TokenProps) {
   const grey = routed || takingCover;
   const look = grey ? { ...SIDES[side], color: GREY_RIM, ink: GREY_INK } : SIDES[side];
   const face = grey ? GREY_FACE : VELLUM;
@@ -1023,7 +1025,12 @@ export function TokenFace({ side, id, cards, takingCover, routed }: TokenProps) 
           </text>
         </g>
       )}
-      <g transform={`translate(${squad ? 5 : 0} 7)`} color={look.ink}>
+      {isGiant(id) && (
+        <g transform="translate(-5 7)">
+          <GiantSign />
+        </g>
+      )}
+      <g transform={`translate(${squad || isGiant(id) ? 5 : 0} 7)`} color={look.ink}>
         <path d={ARMOUR_SHIELD} fill="none" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" />
         <text y="1.74" textAnchor="middle" className="md-tok-armor" fill="currentColor">
           {armorOf(id, side)}
@@ -1034,6 +1041,16 @@ export function TokenFace({ side, id, cards, takingCover, routed }: TokenProps) 
         <circle key={i} cx={cx} cy={cy} r="1.35" fill={grey ? GREY_DOT : look.color} />
       ))}
       {routed && <RoutedBand clip={clip} />}
+      {immune && (
+        <g>
+          {side === 0 ? <circle r={TOKEN_R} fill={VELLUM} fillOpacity="0.6" /> : <path d={chamfer(TOKEN_H, 5)} fill={VELLUM} fillOpacity="0.6" />}
+          <g transform="scale(2.1)">
+            <GiantSign />
+            <path d="M-3.4 3.4L3.4 -3.4" stroke="#fff" strokeWidth="2.2" />
+            <path d="M-3.4 3.4L3.4 -3.4" stroke="#b0382c" strokeWidth="1.2" />
+          </g>
+        </g>
+      )}
     </>
   );
 }
@@ -1050,6 +1067,8 @@ export interface MapProps {
    * enters (the scouts' Dash of 2: the hex on the way, then the one it ends on).
    */
   route?: number[];
+  /** The giants the attack being aimed cannot hurt: those of one side, or of both. */
+  immune?: Side | "both";
   /** Hex of the unit whose card is selected. */
   focusHex: number | null;
   /** Bring the focus hex into view when it changes and lies out of sight or under a panel (on the player's own turn). */
@@ -1426,8 +1445,11 @@ export const Trail = React.memo(function Trail({ sc, line: { events, ends } }: {
   );
 });
 
+/** The attack being aimed cannot hurt this unit: it is a giant, and only Fell hurts those. */
+export const isImmune = (u: Unit, immune: MapProps["immune"]) => isGiant(u.id) && (immune === "both" || immune === u.side);
+
 /** The unit tokens: parchment counters, each in its spot on its hex. */
-const Tokens = React.memo(function Tokens({ state, sc, layouts, byHex, scene }: { state: GameState; sc: Scenario; layouts: Map<number, HexLayout>; byHex: Map<number, Unit[]>; scene: Scene | null }) {
+const Tokens = React.memo(function Tokens({ state, sc, layouts, byHex, scene, immune }: { state: GameState; sc: Scenario; immune: MapProps["immune"]; layouts: Map<number, HexLayout>; byHex: Map<number, Unit[]>; scene: Scene | null }) {
   return (
     <g pointerEvents="none">
       {state.units
@@ -1440,7 +1462,7 @@ const Tokens = React.memo(function Tokens({ state, sc, layouts, byHex, scene }: 
           return (
             <UnitMotion key={`${u.side}-${u.id}`} scene={scene} side={u.side} id={u.id}>
               <g className="md-token" style={{ transform: `translate(${x}px, ${y}px) scale(${at.s})` }}>
-                <TokenArt side={u.side} id={u.id} cards={strength(state, u.side, u.id)} takingCover={u.takingCover} routed={!!u.routed} />
+                <TokenArt side={u.side} id={u.id} cards={strength(state, u.side, u.id)} takingCover={u.takingCover} routed={!!u.routed} immune={isImmune(u, immune)} />
               </g>
             </UnitMotion>
           );
@@ -1454,6 +1476,7 @@ const sameMap = (a: MapProps, b: MapProps) =>
   a.state === b.state &&
   a.scenario === b.scenario &&
   a.targetKind === b.targetKind &&
+  a.immune === b.immune &&
   a.chosenHex === b.chosenHex &&
   (a.route ?? []).join(",") === (b.route ?? []).join(",") &&
   a.focusHex === b.focusHex &&
@@ -2063,7 +2086,7 @@ function FlatMap(props: MapScene) {
         <Markers sc={sc} giants={!!state.reinforcements} moved={state.camps} layouts={layouts} paths={state.paths} aims={aims} />
         {props.trail && <Trail sc={sc} line={props.trail} />}
         {scene && <AttackFx scene={scene} part="under" />}
-        <Tokens state={state} sc={sc} layouts={layouts} byHex={byHex} scene={scene} />
+        <Tokens state={state} sc={sc} layouts={layouts} byHex={byHex} scene={scene} immune={props.immune} />
         {scene && <AttackFx scene={scene} part="over" />}
         {route && route.length > 1 && <Route sc={sc} route={route} part="marks" />}
       </svg>

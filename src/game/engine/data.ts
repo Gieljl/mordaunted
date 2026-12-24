@@ -379,13 +379,13 @@ const THEMES: Record<Side, Record<Look, Flavour>> = {
     },
     giantLight: {
       name: "Young Ent",
-      blurb: () => "A hasty young Ent, quicker than its elders. Not part of a company. Only a troll's blow can hurt it, and nothing drives it into cover.",
+      blurb: () => "A hasty young Ent, quicker than its elders. Not part of a company. Only a troll's Splinter can hurt it, and nothing drives it into cover.",
       acts: { move: "Stride", shoot: "Strike", suppress: "Hurl Rocks", fell: "Break" },
     },
     giantHeavy: {
       name: "Old Ent",
       names: { giantHeavy1: "Oak Ent", giantHeavy2: "Ash Ent" },
-      blurb: () => "An old Ent, slow to rouse and hard to stop. Not part of a company. Only a troll's blow can hurt it, and nothing drives it into cover.",
+      blurb: () => "An old Ent, slow to rouse and hard to stop. Not part of a company. Only a troll's Splinter can hurt it, and nothing drives it into cover.",
       acts: { move: "Stride", shoot: "Strike", suppress: "Hurl Rocks", fell: "Break" },
     },
     giantCommander: {
@@ -443,13 +443,13 @@ const THEMES: Record<Side, Record<Look, Flavour>> = {
     },
     giantLight: {
       name: "Olog",
-      blurb: () => "One of the Olog-hai, the great trolls the Dark Lord bred for war: slow, cunning, and harder than any other giant. Not part of a company. Only an Ent's blow can hurt it, and nothing drives it into cover.",
+      blurb: () => "One of the Olog-hai, the great trolls the Dark Lord bred for war: slow, cunning, and harder than any other giant. Not part of a company. Only an Ent's Break can hurt it, and nothing drives it into cover.",
       acts: { move: "Lumber", shoot: "Club", suppress: "Hurl Rocks", fell: "Splinter" },
     },
     giantHeavy: {
       name: "Great Troll",
       names: { giantHeavy1: "Cave Troll", giantHeavy2: "Stone Troll" },
-      blurb: () => "A great troll with a hide like rock. Not part of a company. Only an Ent's blow can hurt it, and nothing drives it into cover.",
+      blurb: () => "A great troll with a hide like rock. Not part of a company. Only an Ent's Break can hurt it, and nothing drives it into cover.",
       acts: { move: "Lumber", shoot: "Club", suppress: "Hurl Rocks", fell: "Splinter" },
     },
     giantCommander: {
@@ -504,6 +504,11 @@ export const lookName = (look: Look, side: Side) => THEMES[side][look].name;
 /** A faction's name for one action of a card type, e.g. the Rangers' "Kindle Hope". */
 export const actName = (type: CardType, act: ActionId, side: Side) =>
   cardDef(type, side).actions.find((a) => a.id === act)?.name ?? act;
+
+/** What a side calls its giants. */
+export const GIANTS_NAME: [string, string] = ["Ents", "trolls"];
+/** What can hurt the giants of this side, in a sentence: "Only an Ent's Break can hurt trolls." */
+export const giantRule = (side: Side) => `Only ${side === 1 ? "an Ent" : "a troll"}'s ${actName("giantLight", "fell", side === 1 ? 0 : 1)} can hurt ${GIANTS_NAME[side]}.`;
 
 export const HOLD: ActionSpec = { id: "hold", name: "Discard", text: "Discard this card without effect." };
 /** Fall Back: thin the deck by sending a card back to the reserve, until it is reinforced again. */

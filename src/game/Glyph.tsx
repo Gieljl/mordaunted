@@ -440,6 +440,27 @@ export const HexIcon = () => (
   </svg>
 );
 
+/**
+ * The giants' sign, as the T of Undaunted's tanks: on every giant's token and
+ * card, and on the one attack that hurts them. Drawn round 0,0 with radius 4.2.
+ */
+export function GiantSign() {
+  return (
+    <>
+      <circle r="4.2" className="md-giant-disc" />
+      <circle cy="-1.95" r="0.95" fill="#fff" />
+      <path fill="#fff" d="M-2.9 1.9V.3C-2.9-.6-2.1-.9-1.2-.9h2.4C2.1-.9 2.9-.6 2.9.3v1.6H1.8V.9h-.3v2H.4V1.6h-.8v1.3h-1.1v-2h-.3v1z" />
+    </>
+  );
+}
+/** The giants' sign in a line of text. */
+export const GiantMark = ({ size = 17 }: { size?: number }) => (
+  <svg viewBox="-4.4 -4.4 8.8 8.8" width={size} height={size} role="img" aria-label="Giants" className="md-giant-mark">
+    <title>Giants</title>
+    <GiantSign />
+  </svg>
+);
+
 /** The one number worth showing next to an action's name: dice rolled, cards gained, or hexes moved. */
 export function ActChip({ spec }: { spec: ActionSpec }) {
   let icon: React.ReactNode = null;
@@ -448,7 +469,7 @@ export function ActChip({ spec }: { spec: ActionSpec }) {
   if (spec.dice) {
     icon = <DieIcon />;
     n = spec.dice;
-    label = `${n} dice`;
+    label = spec.id === "fell" ? `${n} dice, at giants only` : `${n} dice`;
   } else if ((spec.id === "reinforce" || spec.id === "rally") && spec.n) {
     icon = <CardIcon />;
     n = spec.n;
@@ -463,6 +484,7 @@ export function ActChip({ spec }: { spec: ActionSpec }) {
     <span className="md-actchip" title={label} aria-label={label}>
       {n}
       {icon}
+      {spec.id === "fell" && <GiantMark />}
     </span>
   );
 }

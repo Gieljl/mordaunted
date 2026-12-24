@@ -1,6 +1,6 @@
 // The Reinforcements: each side's giants (on Undaunted's Stuart and Shermans)
 // and their commander, an option when a battle starts.
-import { CARDS, armorOf, cardDef, GIANT_IDS, SCENARIOS, Side, UnitId, distance, getScenario, neighbors } from "./data";
+import { CARDS, armorOf, giantRule, cardDef, GIANT_IDS, SCENARIOS, Side, UnitId, distance, getScenario, neighbors } from "./data";
 import { Action, GameState, applyAction, attackOdds, blastTargets, captureBlocked, cardOptions, isPinned, newGame, reachable, reinforceable, strength, unitOf, upgradeState, viewFor } from "./engine";
 import { aiAction } from "./ai";
 import { LEVELS, computerAction } from "../ai/index";
@@ -77,6 +77,15 @@ describe("the Reinforcements", () => {
     expect(unitOf(next, 0, "giantLight").hex).toBe(getScenario("crossroads").spawn);
     expect(next.players[0].reserve.giantLight).toBe(2);
     expect(() => applyAction(s, { t: "play", side: 0, cardId: 9001, act: "reinforce", picks: ["riflesA"] })).toThrow();
+  });
+
+  it("says what can hurt a giant when an attack has only giants before it", () => {
+    const s = withCard("heavyA");
+    put(s, 0, "heavyA", 10);
+    for (const u of s.units) if (u.side === 1) u.hex = -1;
+    put(s, 1, "giantHeavy1", 11);
+    expect(option(s, "shoot")).toMatchObject({ enabled: false, reason: "Only an Ent's Break can hurt trolls." });
+    expect(giantRule(0)).toBe("Only a troll's Splinter can hurt Ents.");
   });
 
   it("only Fell can hit a giant, and it hits nothing else", () => {

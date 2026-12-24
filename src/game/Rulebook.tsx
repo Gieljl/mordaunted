@@ -36,6 +36,7 @@ import {
   Terrain,
   UnitId,
   actName,
+  isGiant,
   cardDef,
   lookName,
   mirrored,
@@ -47,7 +48,7 @@ import {
 } from "./engine/data";
 import { isHit, newGame } from "./engine/engine";
 import { DefenceSum, Dice, DieFaces } from "./Dice";
-import { ActChip, AimMark, ActIcon, ActIconKind, CampMark, CardIcon, DieIcon, FactionMark, FactionShape, GlyphShape, HexIcon, HourglassIcon, NoGiantsMark, PathMark, PennantIcon } from "./Glyph";
+import { ActChip, AimMark, ActIcon, ActIconKind, CampMark, CardIcon, DieIcon, FactionMark, FactionShape, GiantMark, GlyphShape, HexIcon, HourglassIcon, NoGiantsMark, PathMark, PennantIcon } from "./Glyph";
 import { HexTile, MapView, TokenArt } from "./MapView";
 import { ButtonGuide } from "./Settings";
 
@@ -112,6 +113,7 @@ function SymbolKey() {
     [<span className="md-initbox">5</span>, "Initiative"],
     [<span className="md-shieldbox">4</span>, "Armour"],
     [<span className="md-shieldbox md-coverbox">1</span>, "Cover"],
+    [<GiantMark size={20} />, "Giant, and what hurts it"],
     [<DieIcon />, "Dice to roll"],
     [<HexIcon />, "Hexes"],
     [<CardIcon />, "Cards"],
@@ -244,6 +246,7 @@ function UnitMarks({ type, side }: { type: CardType; side: Side }) {
   return (
     <span className="md-unit-marks md-ico">
       <Armour n={armorOf(type as UnitId, side)} />
+      {isGiant(type) && <GiantMark size={20} />}
       {kind === "rifles" && (
         <span role="img" aria-label="Captures objectives" title="Captures objectives">
           <PennantIcon owner={0} size={19} />
@@ -1203,9 +1206,9 @@ function GiantGuide() {
   const hw = TILE_STEP;
   const xs = [6 + hw / 2, 6 + 1.5 * hw];
   const cy = 46;
-  type Token = { side: Side; id: UnitId };
+  type Token = { side: Side; id: UnitId; immune?: boolean };
   const scenes: { title: string; text: string; left: Token[]; right: Token[]; ok: boolean }[] = [
-    { title: "A unit attacks a giant", text: "No harm: no attack, no Blast, no cover.", left: [{ side: 0, id: "heavyA" }], right: [{ side: 1, id: "giantHeavy1" }], ok: false },
+    { title: "A unit attacks a giant", text: "No harm: no attack, no Blast, no cover.", left: [{ side: 0, id: "heavyA" }], right: [{ side: 1, id: "giantHeavy1", immune: true }], ok: false },
     { title: "A giant fells a giant", text: `Only ${bothAct("giantHeavy1", "fell")} takes its cards.`, left: [{ side: 0, id: "giantHeavy1" }], right: [{ side: 1, id: "giantHeavy2" }], ok: true },
     { title: "A giant attacks a unit", text: "Like any other attack.", left: [{ side: 0, id: "giantLight" }], right: [{ side: 1, id: "riflesA" }], ok: true },
     { title: bothAct("giantCommander", "advance"), text: "Giants go together to a unit of yours.", left: [{ side: 0, id: "giantHeavy1" }, { side: 0, id: "giantHeavy2" }], right: [{ side: 0, id: "riflesA" }], ok: true },
@@ -1213,7 +1216,7 @@ function GiantGuide() {
   const tokens = (list: Token[], x: number) =>
     list.map((t, i) => (
       <g key={t.id} transform={`translate(${x + (list.length > 1 ? i * 28 - 14 : 0)} ${cy + 3}) scale(${list.length > 1 ? 0.75 : 0.95})`}>
-        <TokenArt side={t.side} id={t.id} cards={3} />
+        <TokenArt side={t.side} id={t.id} cards={3} immune={t.immune} />
       </g>
     ));
   return (
@@ -1268,6 +1271,9 @@ function GiantChapter() {
         </div>
       ))}
       <h4>Only a giant can hurt a giant</h4>
+      <p>
+        Every giant bears this sign: <GiantMark size={20} />. So does the one attack that hurts it: {bothAct("giantHeavy1", "fell")}.
+      </p>
       <GiantGuide />
       <h4>Their cards</h4>
       <p>The sides' giants differ. The Ents have a quick one; the trolls have the {cardDef("giantLight", 1).name}, the last to act and the strongest of all.</p>

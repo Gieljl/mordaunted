@@ -10,7 +10,7 @@ import { AimMark, CampMark, PathMark } from "./Glyph";
 import { LostCard, reduceMotion } from "./AttackFx";
 import { ATTACK_END, targetSide, unitKey } from "./attackAnim";
 import { PENNANT_Y } from "./hexLayout";
-import { Board, Highlights, MapScene, Pennant, Route, TokenFace, Trail, CARD_ROOM, CLASH_MS, campMarks, coveredTop, hexAt, hexCenter, mapSize, openHeight } from "./MapView";
+import { Board, Highlights, MapScene, Pennant, Route, TokenFace, Trail, CARD_ROOM, CLASH_MS, campMarks, coveredTop, isImmune, hexAt, hexCenter, mapSize, openHeight } from "./MapView";
 import { Piece, Print, Table } from "./table3d";
 import { isDark, useThemeChoice } from "./theme";
 
@@ -39,7 +39,7 @@ interface Laid extends Omit<Piece, "print"> {
 }
 
 /** Everything that lies on the board. */
-function piecesOf({ state, scenario: sc, layouts, byHex, aims }: MapScene, camp: (typeof CAMP_STYLES)[number]): Laid[] {
+function piecesOf({ state, scenario: sc, layouts, byHex, aims, immune }: MapScene, camp: (typeof CAMP_STYLES)[number]): Laid[] {
   const out: Laid[] = [];
   const camps = campMarks(sc, !!state.reinforcements, state.camps);
   for (const [hex, l] of layouts) {
@@ -79,9 +79,9 @@ function piecesOf({ state, scenario: sc, layouts, byHex, aims }: MapScene, camp:
         scale: spot.s,
         round: u.side === 0,
         edge: grey ? "#a39d92" : SIDES[u.side].color,
-        art: `unit-${u.side}-${u.id}-${cards}-${u.takingCover}-${!!u.routed}`,
+        art: `unit-${u.side}-${u.id}-${cards}-${u.takingCover}-${!!u.routed}-${isImmune(u, immune)}`,
         half: 20,
-        node: <TokenFace side={u.side} id={u.id} cards={cards} takingCover={u.takingCover} routed={!!u.routed} />,
+        node: <TokenFace side={u.side} id={u.id} cards={cards} takingCover={u.takingCover} routed={!!u.routed} immune={isImmune(u, immune)} />,
       });
     });
   }

@@ -20,6 +20,7 @@ import {
   ActionId,
   ActionSpec,
   armorOf,
+  giantRule,
   CARDS,
   CARD_TYPES,
   CardType,
@@ -818,7 +819,7 @@ function unitOptions(state: GameState, side: Side, unit: Unit, specs: ActionSpec
         const onBoard = liveUnits(state, other(side));
         if (!onBoard.length) return off("No enemy on the board.", "hex");
         let enemies = onBoard.filter((e) => isGiant(e.id) === (spec.id === "fell"));
-        if (!enemies.length) return off(spec.id === "fell" ? "No enemy giant on the board." : "Only giants there: just another giant can hurt them.", "hex");
+        if (!enemies.length) return off(spec.id === "fell" ? "No enemy giant on the board." : giantRule(other(side)), "hex");
         if (spec.id === "suppress") {
           enemies = enemies.filter((e) => !e.takingCover);
           if (!enemies.length) return off("Every enemy is already taking cover.", "hex");

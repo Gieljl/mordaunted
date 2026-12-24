@@ -6,6 +6,7 @@ import { usePileStyle } from "./pileStyle";
 import {
   CARDS,
   armorOf,
+  giantRule,
   CARD_TYPES,
   actName,
   cardDef,
@@ -69,7 +70,7 @@ import { DEFAULT_LEVEL, Level, isLevel } from "./ai/index";
 import { playingTime, playingTimeText } from "./playTime";
 import { Seen, reportBattle, reportDue } from "./battleStats";
 import { CopyRecord, battleRecord } from "./BattleRecord";
-import { ActChip, ActIcon, CardIcon, DieIcon, FactionMark, Glyph, MordauntedLogo, PennantIcon, AnalyseIcon, ChatIcon, ClockIcon, HourglassIcon, LogIcon } from "./Glyph";
+import { ActChip, ActIcon, CardIcon, DieIcon, FactionMark, GiantMark, Glyph, MordauntedLogo, PennantIcon, AnalyseIcon, ChatIcon, ClockIcon, HourglassIcon, LogIcon } from "./Glyph";
 import { DefenceSum, DieFaces } from "./Dice";
 import { reduceMotion } from "./AttackFx";
 import { ATTACK_END, DICE_ROLL } from "./attackAnim";
@@ -411,6 +412,11 @@ function CardInfo({ type, side }: { type: CardType; side: Side }) {
         )}
       </p>
       <p className="md-muted">{def.blurb}</p>
+      {isGiant(type) && (
+        <p className="md-giant-rule">
+          <GiantMark size={20} /> {giantRule(side)}
+        </p>
+      )}
       <dl className="md-info-acts">
         {def.actions.map((a) => (
           <React.Fragment key={a.id}>
@@ -2183,6 +2189,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   /** A siege engine's orders: aim at a hex, or Blast every unit on the hex it aimed at. */
   const isAim = pendingAct === "aim";
   const isBlast = pendingAct === "blast";
+  /** The giants this attack leaves unharmed: only Fell hurts them. A Blast passes by the giants of both sides. */
+  const immune = pendingAct === "shoot" || pendingAct === "suppress" ? foe : isBlast ? "both" : undefined;
+  const spared = immune === undefined ? [] : game.units.filter((u) => isGiant(u.id) && u.hex >= 0 && (isBlast ? u.hex === aimOf(game, viewer) : u.side === foe));
   /** The unit the pending action moves or fires with (a guided unit or the card's own unit). */
   const actor = selCard && pending ? actingUnit(game, viewer, selCard, pending) : selUnit;
   /** The scouts' Dash: up to 2 hexes, and the player taps each hex they enter, the one on the way first. */
@@ -2396,6 +2405,11 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             </span>
             {easy && <span className="md-inspect-acts">{cardDef(unit.id, unit.side).actions.map((a) => a.name).join(" · ")}</span>}
             <UnitState unit={unit} />
+            {isGiant(unit.id) && (
+              <span className="md-giant-rule md-inspect-rule">
+                <GiantMark /> {giantRule(unit.side)}
+              </span>
+            )}
           </button>
         ))}
       </div>
@@ -2452,7 +2466,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
                 ? easy
                   ? "Tap a highlighted objective: your camp goes there, and units off the map return to it."
                   : "Tap an objective for your camp."
-              : easy ? (isAttack ? "Tap a highlighted hex with an enemy unit." : "Tap a highlighted hex on the map.") : "Tap a highlighted hex."}
+              : easy ? (isAttack ? `Tap a highlighted hex with an enemy ${pendingAct === "fell" ? "giant" : "unit"}.` : "Tap a highlighted hex on the map.") : "Tap a highlighted hex."}
         </span>
       );
       if (chosenHex !== null && isAim && actor) {
@@ -2604,6 +2618,11 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             </b>{" "}
             {detail}
           </p>
+          {spared.length > 0 && (
+            <p className="md-giant-rule">
+              <GiantMark /> {[...new Set(spared.map((u) => u.side))].map(giantRule).join(" ")}
+            </p>
+          )}
           <div className="md-row">
             <button className="md-btn" onClick={clearChoice} title="Choose another action">Back</button>
             <button className="md-btn md-primary" disabled={!canConfirm} onClick={confirmHex} data-tut="confirm" title="Carry out the order">
@@ -2999,6 +3018,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           scenario={sc}
           targets={inReplay ? [] : driving ? retreat!.hexes : pendingTargets}
           targetKind={driving ? "move" : pending && !inReplay ? (isAttack || isAim || isBlast ? "attack" : "move") : null}
+          immune={inReplay ? undefined : immune}
           chosenHex={inReplay ? null : chosenHex}
           route={!inReplay && !driving && route ? [actor!.hex, ...route] : undefined}
           focusHex={driving ? routedUnit!.hex : !inReplay && actor && actor.hex >= 0 ? actor.hex : null}
