@@ -157,7 +157,7 @@ function Tufts({ pts }: { pts: number[][] }) {
     <path
       className="md-art"
       d={pts.map(([x, y]) => `M${(x - 3).toFixed(1)} ${y.toFixed(1)}l1.5 -4M${x.toFixed(1)} ${y.toFixed(1)}v-5M${(x + 3).toFixed(1)} ${y.toFixed(1)}l-1.5 -4`).join("")}
-      stroke="#7d7446"
+      stroke="#5f7434"
       strokeWidth="1.1"
       strokeLinecap="round"
       fill="none"

@@ -507,47 +507,48 @@ body {
 .md-hex polygon {
   stroke: none;
 }
+/* The ground of the tiles: the greens and browns of the land, clearly apart from the parchment of the page and the menus. */
 .md-t-plains {
-  fill: #cdbd88;
+  fill: #a6b56c;
 }
 .md-t-woods {
-  fill: #8f9663;
+  fill: #7f9e55;
 }
 .md-t-ridge {
-  fill: #c0a067;
+  fill: #bd8a4d;
 }
 .md-t-ruins {
-  fill: #b3a88b;
+  fill: #a4a89c;
 }
 .md-t-summit {
-  fill: #bfa673;
+  fill: #bd8a4d;
 }
 .md-t-fort {
-  fill: #bfa673;
+  fill: #bd8a4d;
 }
 .md-t-water,
 .md-t-bridge {
-  fill: #cdbd88;
+  fill: #a6b56c;
 }
 .md-t-forest {
-  fill: #96a171;
+  fill: #6d9150;
 }
 .md-t-village,
 .md-t-hall,
 .md-t-town {
-  fill: #cbc19b;
+  fill: #b9bd82;
 }
 .md-t-orchard {
-  fill: #cbc893;
+  fill: #97ad5c;
 }
 .md-t-farm {
-  fill: #cabe91;
+  fill: #b3b069;
 }
 .md-t-grain {
-  fill: #d5c28a;
+  fill: #d9b850;
 }
 .md-t-hedges {
-  fill: #c7c08a;
+  fill: #93ab58;
 }
 /* A road: a worn sandy track over the ground, under the houses and trees, soft at its edges. */
 .md-road,
@@ -557,13 +558,13 @@ body {
   stroke-linejoin: round;
 }
 .md-road-edge {
-  stroke: #a8915f;
-  stroke-opacity: 0.2;
+  stroke: #8c7a48;
+  stroke-opacity: 0.45;
   stroke-width: 6.5;
 }
 .md-road {
-  stroke: #c9b484;
-  stroke-opacity: 0.7;
+  stroke: #dcc890;
+  stroke-opacity: 0.85;
   stroke-width: 3.4;
 }
 .md-art {
