@@ -4636,6 +4636,10 @@ a.md-btn {
   font-style: italic;
   text-align: right;
 }
+.md-tutor .md-tutor-extra {
+  padding-top: 6px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
+}
 .md-root .md-tutor-more {
   min-height: 32px;
   margin: -4px 0 4px;

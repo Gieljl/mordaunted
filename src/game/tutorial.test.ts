@@ -66,7 +66,7 @@ function playThrough(): { step: TutorialStep; game: GameState }[] {
       throw new Error(`The game never gets to where "${step.title}" waits for it`);
     }
   }
-  seen.push({ step: { title: "after", text: "", brief: "" }, game: g });
+  seen.push({ step: { title: "after", text: "" }, game: g });
   return seen;
 }
 
@@ -153,7 +153,7 @@ describe("the tutorial", () => {
 
   it("uses only icons the coach knows", () => {
     for (const step of TUTORIAL) {
-      for (const part of [...coachParts(step.text), ...coachParts(step.brief)]) if (typeof part !== "string") expect(COACH_ICONS[part.icon], `${step.title}: {${part.icon}}`).toBeDefined();
+      for (const part of [...coachParts(step.text), ...coachParts(step.more ?? "")]) if (typeof part !== "string") expect(COACH_ICONS[part.icon], `${step.title}: {${part.icon}}`).toBeDefined();
       // Every brace is part of an icon.
       expect(coachParts(step.text).filter((p) => typeof p === "string").join("")).not.toMatch(/[{}]/);
     }

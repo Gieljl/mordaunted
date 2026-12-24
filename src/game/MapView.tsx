@@ -1175,6 +1175,12 @@ export function openHeight(el: HTMLElement): number {
     const top = p.bottom - s.offsetHeight - r.top;
     if (top > 0 && top < bottom) bottom = top;
   }
+  // The tutorial's guide at the foot of the screen, while the enemy gives its orders.
+  const foot = document.querySelector<HTMLElement>(".md-tutor-foot");
+  if (foot) {
+    const top = window.innerHeight - foot.offsetHeight - r.top;
+    if (top > 0 && top < bottom) bottom = top;
+  }
   return bottom;
 }
 
