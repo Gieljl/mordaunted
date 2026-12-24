@@ -1520,43 +1520,6 @@ body {
   background: var(--bark);
   color: var(--cream);
 }
-/* Lead: the units to choose from, as tokens in the panel */
-.md-lead-units {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
-}
-.md-root .md-lead-units button {
-  flex: 1 1 92px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  min-height: 58px;
-  padding: 6px 4px;
-  border: 1px solid var(--ink);
-  background: transparent;
-  color: var(--ink);
-  font: 600 14px/1.15 var(--book);
-}
-.md-lead-units .md-chip {
-  width: 32px;
-  height: 32px;
-  margin: 0;
-}
-.md-root .md-lead-units button[aria-pressed="true"] {
-  background: var(--bark);
-  color: var(--cream);
-}
-.md-root .md-lead-units .md-lead-off {
-  border-style: dashed;
-  border-color: var(--faded);
-  color: var(--faded);
-}
-.md-lead-off .md-chip {
-  opacity: 0.45;
-}
 .md-replay {
   display: flex;
   align-items: center;

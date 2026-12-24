@@ -118,7 +118,6 @@ import {
 import { FeedbackForm, FeedbackIcon } from "./Feedback";
 import { ChatPanel, chatName } from "./Chat";
 import { BackupScreen, BattleLinks, JoinBox, JoinScreen, Lobby, OnlineList, OnlineOptions, OnlineSettings, SeatScreen } from "./OnlineScreens";
-import { leadUi } from "./leadUi";
 import { BookIcon, ButtonGuide, GearIcon, SettingsPanel, View } from "./Settings";
 import { Rules } from "./Rulebook";
 import { NEWS_TAG_NAME, Release, latestReleases, markNewsSeen, newsOnOpening } from "./news";
@@ -2254,16 +2253,15 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   };
 
   // ---- Lead (Drive): one order for all units, instead of a button for each of them
-  const leadWay = leadUi();
   const leadOptions = options.filter((o) => o.act === "guide" && o.mover);
   const leadable = leadOptions.filter((o) => o.enabled);
   const leadSpec = selDef?.actions.find((a) => a.id === "guide");
   const leading = leadOn && !!leadSpec && myTurn;
   const leadHex = (o: Option) => unitOf(game, viewer, o.mover!)!.hex;
   /** On the map: the hexes of the units that can be led, but for the one chosen. */
-  const leadPicks = leading && leadWay === "map" ? [...new Set(leadable.map(leadHex))].filter((h) => !pending || h !== leadHex(pending)) : [];
+  const leadPicks = leading ? [...new Set(leadable.map(leadHex))].filter((h) => !pending || h !== leadHex(pending)) : [];
   /** The units on the hex of the chosen one: the map alone cannot tell them apart. */
-  const leadStack = pending && leading && leadWay === "map" ? leadable.filter((o) => leadHex(o) === leadHex(pending)) : [];
+  const leadStack = pending && leading ? leadable.filter((o) => leadHex(o) === leadHex(pending)) : [];
   const startLead = () => {
     if (!leadable.length) return setWhy("None of your units has a hex to go to.");
     setWhy(null);
@@ -2316,14 +2314,14 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       setChosenTarget(targetsAt(hex)[0]?.id ?? null);
       return;
     }
-    if (leading && leadWay === "map") {
+    if (leading) {
       const here = leadOptions.filter((o) => leadHex(o) === hex);
       // The chosen unit tapped again: no unit chosen.
       if (here.some((o) => o.key === pending?.key)) pickLead(null);
       else if (here.length) pickLead(here.find((o) => o.enabled) ?? here[0]);
       return;
     }
-    if (pending || leading) return;
+    if (pending) return;
     setInspect(hex === inspect ? null : hex);
   };
 
@@ -2510,25 +2508,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     );
   } else if (selCard && selDef) {
     let body: React.ReactNode;
-    const leadRow = leading && leadWay === "units" && (
-      <div className="md-lead-units" role="group" aria-label="The unit to move">
-        {leadOptions.map((o) => (
-          <button
-            key={o.key}
-            aria-pressed={o.key === pending?.key}
-            aria-disabled={!o.enabled}
-            className={o.enabled ? undefined : "md-lead-off"}
-            title={o.enabled ? o.spec.text : o.reason}
-            onClick={() => pickLead(o)}
-          >
-            <span className="md-chip" style={{ background: SIDES[viewer].color }}>
-              <Glyph type={o.mover!} side={viewer} size={22} />
-            </span>
-            <span>{cardDef(o.mover!, viewer).name}</span>
-          </button>
-        ))}
-      </div>
-    );
     if (leading && !pending) {
       body = (
         <div className="md-confirm">
@@ -2538,12 +2517,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               {leadSpec!.name}
             </b>{" "}
             <span className="md-muted">
-              {leadWay === "map"
-                ? easy ? "Tap the unit you want to move: the units with a brown ring can go somewhere." : "Tap a unit with a brown ring."
-                : easy ? "Choose the unit you want to move, then tap its hex on the map." : "Choose a unit."}
+              {easy ? "Tap the unit you want to move: the units with a brown ring can go somewhere." : "Tap a unit with a brown ring."}
             </span>
           </p>
-          {leadRow}
           {why && <p className="md-why">{why}</p>}
           <div className="md-row">
             <button className="md-btn" onClick={backLead} title="Choose another action">Back</button>
@@ -2718,7 +2694,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             </b>{" "}
             {detail}
           </p>
-          {leadRow}
           {leadStack.length > 1 && (
             <span className="md-unit-pick">
               {leadStack.map((o) => (
