@@ -2539,7 +2539,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             </b>{" "}
             <span className="md-muted">
               {leadWay === "map"
-                ? easy ? "Tap the unit you want to move: the units with a gold ring can go somewhere." : "Tap a unit with a gold ring."
+                ? easy ? "Tap the unit you want to move: the units with a brown ring can go somewhere." : "Tap a unit with a brown ring."
                 : easy ? "Choose the unit you want to move, then tap its hex on the map." : "Choose a unit."}
             </span>
           </p>

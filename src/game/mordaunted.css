@@ -594,14 +594,14 @@ body {
   stroke-width: 4 !important;
 }
 .md-hl-move {
-  fill: #18a99633;
-  stroke: #0b6b5e !important;
+  fill: #6b3d1a47;
+  stroke: #4a2810 !important;
   stroke-dasharray: 7 5;
 }
 /* Lead: the units to choose from */
 .md-hl-pick {
-  fill: #f2c14e2e;
-  stroke: #e0a21b !important;
+  fill: #b0713033;
+  stroke: #8a5220 !important;
   stroke-width: 5 !important;
 }
 .md-hl-pick-rest {
@@ -649,7 +649,7 @@ body {
   filter: drop-shadow(0 0 1.5px #241a10);
 }
 .md-route-step circle {
-  fill: #0b6b5e;
+  fill: #4a2810;
   stroke: #fff;
   stroke-width: 1.6;
 }

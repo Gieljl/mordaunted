@@ -1086,7 +1086,7 @@ export interface MapProps {
   /** Hexes the player may tap for the pending action. */
   targets: number[];
   targetKind: "move" | "attack" | null;
-  /** Hexes of your units to choose from (Lead): a gold ring. */
+  /** Hexes of your units to choose from (Lead): a brown ring. */
   picks?: number[];
   chosenHex: number | null;
   /**
