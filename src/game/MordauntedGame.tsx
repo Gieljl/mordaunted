@@ -272,6 +272,8 @@ function newTutorialSave(): Saved {
 /** A tutorial with steps still to go. */
 /** How long the coach waits, once the enemy's turn is over, before it goes on: its last order stays in view that long. */
 const TUTORIAL_LINGER = 2500;
+/** The pause before each order of the enemy in the tutorial: time to read the one before it. */
+const TUTORIAL_PACE = 2800;
 /** How long four cards take to fly into the hand once they start: one after the other, 0.1 s apart, 0.48 s each. */
 const DEALT = 0.8;
 const inTutorial = (s: Saved | null) => !!s?.tutorial && s.tutorial.step < TUTORIAL.length && s.game.phase !== "over";
@@ -1720,7 +1722,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         step();
         return;
       }
-      const timer = window.setTimeout(step, 1500);
+      const timer = window.setTimeout(step, TUTORIAL_PACE);
       return () => window.clearTimeout(timer);
     }
     let live = true;

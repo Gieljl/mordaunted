@@ -1,5 +1,5 @@
 // The tutorial's guide: a bubble beside the thing the step is about, with a
-// short text ("More about this" gives the whole of it), a way back to any
+// all the player has to know (and "Good to know" for what can wait), a way back to any
 // earlier step, and the way out.
 
 import * as React from "react";
@@ -37,7 +37,7 @@ function Controls(p: GuideProps & { away: boolean }) {
         ‹ Back
       </button>
       <Where index={p.index} onList={p.onList} />
-      {!free && <span className="md-tutor-do">{!asks ? "Watch the enemy…" : p.away ? "Slide the map" : "Tap the gold"}</span>}
+      {!free && <span className="md-tutor-do">{!asks ? "Watch…" : p.away ? "Slide the map" : "Tap the gold"}</span>}
       {free && (
         <button className={`md-btn md-tutor-next${asks ? "" : " md-primary"}`} onClick={p.onNext}>
           {last ? "Finish" : asks || p.step.when ? "Skip ›" : "Next ›"}
@@ -64,13 +64,18 @@ const Where = ({ index, onList }: { index: number; onList: () => void }) => (
   </button>
 );
 
-function Words({ p, brief }: { p: GuideProps; brief: boolean }) {
+function Words({ p, more }: { p: GuideProps; more: boolean }) {
   return (
     <div className="md-coach-body">
       <p>
-        <CoachText text={brief ? p.step.brief : p.step.text} />
+        <CoachText text={p.step.text} />
       </p>
       {p.step.figure && <Figure step={p.step} game={p.game} attack={p.attack} />}
+      {more && p.step.more && (
+        <p className="md-tutor-extra">
+          <CoachText text={p.step.more} />
+        </p>
+      )}
     </div>
   );
 }
@@ -108,6 +113,8 @@ const overlap = (a: Rect, b: Rect) => Math.max(0, Math.min(a.r, b.r) - Math.max(
 /** Room between the bubble and what it points at, for the arrow. */
 const GAP = 16;
 const EDGE = 8;
+/** A screen wider than high: at its foot the bubble keeps to the left, beside the map instead of under it. */
+const sideways = () => innerWidth > innerHeight;
 
 interface Place {
   x: number;
@@ -121,13 +128,18 @@ interface Place {
 /**
  * The spot where a bubble of w × h covers the least of what matters and lies
  * nearest to what it is about. `held`: it stays where it was, and only its
- * arrow follows.
+ * arrow follows. `watching`: the enemy gives its orders, and the bubble keeps
+ * to the foot of the screen, over the hand: clear of the bar and the messages
+ * above the map that tell them, and of the units that move.
  */
-function placeFor(w: number, h: number, target: string | null, was: Place | null, held: boolean): Place {
+function placeFor(w: number, h: number, target: string | null, was: Place | null, held: boolean, watching: boolean): Place {
+  if (watching) return { x: sideways() ? EDGE : Math.max(EDGE, (innerWidth - w) / 2), y: Math.max(EDGE, innerHeight - EDGE - h), arrow: null, away: false };
   const { aims, away } = target ? aimsAt(target) : { aims: [], away: false };
   const near = aims.map((r) => ({ l: r.l - 10, t: r.t - GAP, r: r.r + 10, b: r.b + GAP }));
-  // Also kept free, if it can be: an open card's panel and the hand.
-  const rest = [...rects(".md-panel").map((r) => [r, 4] as const), ...rects(".md-hand").map((r) => [r, 1.5] as const), ...rects(".md-top").map((r) => [r, 1] as const)];
+  // Also kept free, if it can be: the message of what just happened, an open card's panel and the hand.
+  const rest = [
+    ...rects(".md-banner").map((r) => [r, 6] as const),
+    ...rects(".md-panel").map((r) => [r, 4] as const), ...rects(".md-hand").map((r) => [r, 1.5] as const), ...rects(".md-top").map((r) => [r, 1] as const)];
   const mid = aims.length ? aims.reduce((s, r) => s + (r.l + r.r) / 2, 0) / aims.length : innerWidth / 2;
   const maxX = Math.max(EDGE, innerWidth - EDGE - w);
   const maxY = Math.max(EDGE, innerHeight - EDGE - h);
@@ -165,6 +177,7 @@ export function TutorialGuide(p: GuideProps) {
   const [more, setMore] = React.useState(false);
   React.useEffect(() => setMore(false), [p.index]);
   const { target, index } = p;
+  const watching = !!p.step.when;
   React.useLayoutEffect(() => {
     let last = "";
     let was: Place | null = null;
@@ -174,7 +187,7 @@ export function TutorialGuide(p: GuideProps) {
     const put = () => {
       const el = ref.current;
       if (!el) return;
-      const next = placeFor(el.offsetWidth, el.offsetHeight, target, was, held);
+      const next = placeFor(el.offsetWidth, el.offsetHeight, target, was, held, watching);
       const key = JSON.stringify(next);
       if (key === last) return;
       last = key;
@@ -200,19 +213,21 @@ export function TutorialGuide(p: GuideProps) {
       window.clearInterval(timer);
       window.removeEventListener("resize", put);
     };
-  }, [target, index, more]);
+  }, [target, index, more, watching]);
   return (
-    <section ref={ref} className="md-tutor" data-guide aria-label="Tutorial" style={place ? { transform: `translate(${place.x}px, ${place.y}px)` } : { visibility: "hidden" }}>
+    <section ref={ref} className={watching && !sideways() ? "md-tutor md-tutor-foot" : "md-tutor"} data-guide aria-label="Tutorial" style={place ? { transform: `translate(${place.x}px, ${place.y}px)` } : { visibility: "hidden" }}>
       {place?.arrow && <i className={`md-tutor-arrow md-tutor-arrow-${place.arrow.side}`} style={{ left: place.arrow.at }} aria-hidden="true" />}
       <header>
         <h3>{p.step.title}</h3>
         <Close onLeave={p.onLeave} />
       </header>
       <div className="md-tutor-text" key={p.index} aria-live="polite">
-        <Words p={p} brief={!more} />
-        <button className="md-tutor-more" onClick={() => setMore((m) => !m)} aria-expanded={more}>
-          {more ? "Less" : "More about this"}
-        </button>
+        <Words p={p} more={more} />
+        {p.step.more && (
+          <button className="md-tutor-more" onClick={() => setMore((m) => !m)} aria-expanded={more}>
+            {more ? "Less" : "Good to know"}
+          </button>
+        )}
       </div>
       <Controls {...p} away={!!place?.away} />
     </section>
