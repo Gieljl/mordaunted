@@ -766,6 +766,42 @@ body {
 .md-root .md-zoom .md-map-3d {
   font: 700 16px/1 var(--book);
 }
+.md-root .md-zoom .md-map-turn {
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.md-map .md-map-turn svg {
+  position: static;
+  width: 32px;
+  height: 32px;
+  transform: none;
+  cursor: inherit;
+}
+.md-compass-needle {
+  transition: transform 0.45s ease;
+}
+.md-compass-n {
+  font: 800 7.5px system-ui, sans-serif;
+  fill: currentColor;
+}
+/* The map as it comes on screen, also after it is turned round. */
+.md-map-face {
+  animation: md-map-face 0.35s ease;
+}
+@keyframes md-map-face {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .md-compass-needle {
+    transition: none;
+  }
+  .md-map-face {
+    animation: none;
+  }
+}
 .md-zoom .md-map-3d[aria-busy="true"] {
   opacity: 0.6;
 }

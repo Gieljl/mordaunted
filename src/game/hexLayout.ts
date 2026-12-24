@@ -30,6 +30,8 @@ export interface HexContent {
   aims?: Side[];
   /** Edges with a wall along them, just inside the tile: markers keep clear of it. */
   walls?: HexEdge[];
+  /** The map is turned half round: the Alliance comes from above, the Shadow from below. */
+  turned?: boolean;
 }
 
 export interface Spot {
@@ -157,10 +159,10 @@ function chunk(idx: number[]): number[][] {
  * above and the Alliance below. There is no limit per hex, so a crowd is
  * split into rows of at most 3.
  */
-function rows(units: HexContent["units"]): number[][] {
+function rows(units: HexContent["units"], turned = false): number[][] {
   const idx = units.map((_, i) => i);
   const mixed = units.some((u) => u.side !== units[0].side);
-  if (mixed) return [1, 0].flatMap((side) => chunk(idx.filter((i) => units[i].side === side))).filter((r) => r.length);
+  if (mixed) return (turned ? [0, 1] : [1, 0]).flatMap((side) => chunk(idx.filter((i) => units[i].side === side))).filter((r) => r.length);
   if (idx.length === 3) return [[idx[0]], [idx[1], idx[2]]];
   if (idx.length === 4) return [idx.slice(0, 2), idx.slice(2)];
   return chunk(idx);
@@ -203,9 +205,9 @@ export function layoutHex(content: HexContent): HexLayout {
   const markers: { kind: "camp" | "path" | "aim"; side?: Side; box: Box; home: { x: number; y: number } }[] = [];
   for (const side of content.aims ?? []) markers.push({ kind: "aim", side, box: AIM_BOX, home: HOME.aim });
   for (let i = 0; i < content.camps; i++) markers.push({ kind: "camp", box: CAMP_BOX, home: HOME.camp });
-  for (const side of content.paths) markers.push({ kind: "path", side, box: PATH_BOX, home: HOME.path[side] });
+  for (const side of content.paths) markers.push({ kind: "path", side, box: PATH_BOX, home: HOME.path[content.turned ? 1 - side : side] });
 
-  const layout = rows(content.units);
+  const layout = rows(content.units, content.turned);
   const top = content.objective || content.noGiants ? PENNANT_BOX[3] : -R;
   const bottom = content.hill ? HILL_BOX[1] : content.cover > 0 ? COVER_BOX[1] : R;
   const mid = (top + bottom) / 2;

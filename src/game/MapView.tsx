@@ -35,8 +35,33 @@ function cardDots(side: Side, n: number): [number, number][] {
 
 export const hexCenter = (sc: Scenario, hex: number) => {
   const r = rowOf(sc, hex);
-  return { x: PAD + HEX_W * (colOf(sc, hex) + 0.5 + 0.5 * (r & 1)), y: PAD + S + 1.5 * S * r };
+  const at = { x: PAD + HEX_W * (colOf(sc, hex) + 0.5 + 0.5 * (r & 1)), y: PAD + S + 1.5 * S * r };
+  if (!sc.turned) return at;
+  const { W, H } = mapSize(sc);
+  return { x: W - at.x, y: H - at.y };
 };
+
+const turnedMaps = new WeakMap<Scenario, Scenario>();
+/**
+ * The battlefield turned half round, for drawing only: the hexes keep their
+ * numbers and change places, the roads and walls turn with them, and
+ * everything drawn on a hex stays upright.
+ */
+export function turnedMap(sc: Scenario): Scenario {
+  let out = turnedMaps.get(sc);
+  if (!out) {
+    const { W, H } = mapSize(sc);
+    const across = (e: HexEdge) => HEX_EDGES[(HEX_EDGES.indexOf(e) + 3) % 6];
+    out = {
+      ...sc,
+      turned: true,
+      roads: sc.roads.map((road) => road.map(([x, y]) => [W - x, H - y] as [number, number])),
+      walls: sc.walls.map((w) => ({ ...w, edges: w.edges.map(across), gate: w.gate && across(w.gate) })),
+    };
+    turnedMaps.set(sc, out);
+  }
+  return out;
+}
 
 const hexPoints = (cx: number, cy: number, size: number) =>
   Array.from({ length: 6 }, (_, i) => {
@@ -1084,6 +1109,10 @@ export interface MapProps {
    * that comes on screen then plays out, and its line stays until the next step.
    */
   previous?: GameState | null;
+  /** Draw the battlefield turned half round, the south at the top. */
+  turned?: boolean;
+  /** Offers a compass on the map that turns it round. */
+  onTurn?: () => void;
 }
 
 /** What both forms of the map draw: the props, with the position to show and the attack being played out on it. */
@@ -1490,6 +1519,8 @@ const sameMap = (a: MapProps, b: MapProps) =>
   a.wholeAt === b.wholeAt &&
   a.inspectHex === b.inspectHex &&
   a.table === b.table &&
+  a.turned === b.turned &&
+  !a.onTurn === !b.onTurn &&
   a.previous === b.previous &&
   (a.targets === b.targets || (a.targets.length === b.targets.length && a.targets.every((h, i) => h === b.targets[i])));
 
@@ -1517,6 +1548,7 @@ function layoutMap(sc: Scenario, giants: boolean, moved: GameState["camps"], uni
         walls: sc.walls.find((w) => w.hex === hex)?.edges,
         paths: ([0, 1] as Side[]).filter((side) => paths[side].includes(hex)),
         aims: ([0, 1] as Side[]).filter((side) => aims[side] === hex),
+        turned: sc.turned,
       }),
     );
   });
@@ -1536,6 +1568,21 @@ function sceneOf(sc: Scenario, fight: Fight): Scene {
   return { fight, A: at(e.side, e.unit, e.from), T: fight.events.map((ev) => at(targetSide(ev), ev.target, ev.to)) };
 }
 
+/** A compass whose red needle points to the north of the map. */
+export function Compass({ turned }: { turned: boolean }) {
+  return (
+    <svg viewBox="-16 -16 32 32" width="32" height="32" aria-hidden="true">
+      <circle r="14" fill="none" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M-14 0h3M11 0h3" stroke="currentColor" strokeWidth="1.2" />
+      <g className="md-compass-needle" style={{ transform: `rotate(${turned ? 180 : 0}deg)` }}>
+        <path d="M0 -4L4 4H-4Z" transform="translate(0 -1)" fill="#b0382c" />
+        <path d="M-2 4.6h4L0 12.4Z" fill="currentColor" opacity="0.55" />
+      </g>
+      <text className="md-compass-n" y={turned ? 12.6 : -5.4} textAnchor="middle">N</text>
+    </svg>
+  );
+}
+
 type TableMap = typeof import("./TableMap").TableMap;
 
 /**
@@ -1543,7 +1590,7 @@ type TableMap = typeof import("./TableMap").TableMap;
  * The table and its 3D library load only when a player first asks for them.
  */
 export const MapView = React.memo(function MapView(props: MapProps) {
-  const { scenario: sc } = props;
+  const sc = props.turned ? turnedMap(props.scenario) : props.scenario;
   const look = useMapLook();
   const { shown, fight, last } = usePlayback(props.state, props.previous);
   const waiting = shown !== props.state;
@@ -1575,7 +1622,9 @@ export const MapView = React.memo(function MapView(props: MapProps) {
   const fail = React.useCallback(() => setFailed(true), []);
 
   const name = look.table && !failed ? "Show the flat map" : "Show the battle on a 3D table";
-  const toggle = props.table && (
+  const turn = React.useRef(props.onTurn);
+  turn.current = props.onTurn;
+  const flat3d = props.table && (
     <button
       className="md-map-3d"
       onClick={() => {
@@ -1589,7 +1638,18 @@ export const MapView = React.memo(function MapView(props: MapProps) {
       {look.table && !failed ? "2D" : "3D"}
     </button>
   );
-  const map: MapScene = { ...props, state: shown, targets: props.targets.length && !waiting ? props.targets : NO_TARGETS, scene, clash, trail, aims, byHex, layouts, toggle };
+  const turnName = `Turn the map round (${props.turned ? "south" : "north"} is up now)`;
+  const toggle = (
+    <>
+      {props.onTurn && (
+        <button className="md-map-turn" onClick={() => turn.current?.()} aria-label={turnName} title={turnName}>
+          <Compass turned={!!props.turned} />
+        </button>
+      )}
+      {flat3d}
+    </>
+  );
+  const map: MapScene = { ...props, scenario: sc, state: shown, targets: props.targets.length && !waiting ? props.targets : NO_TARGETS, scene, clash, trail, aims, byHex, layouts, toggle };
   if (wanted && Table) return <Table {...map} onFail={fail} />;
   return (
     <>
@@ -2069,6 +2129,15 @@ function FlatMap(props: MapScene) {
     setView(() => ({ x: 0, y: 0, k: 1 }));
   }, [props.wholeAt, stopGlide]);
 
+  // The map turned round: what lay in the middle of the box stays there.
+  const wasTurned = React.useRef(!!sc.turned);
+  React.useLayoutEffect(() => {
+    if (wasTurned.current === !!sc.turned) return;
+    wasTurned.current = !!sc.turned;
+    stopGlide();
+    setView((v) => ({ k: v.k, x: box.current.w * (1 - v.k) - v.x, y: box.current.h * (1 - v.k) - v.y }));
+  }, [sc.turned, stopGlide, setView]);
+
   const centre = () => ({ x: box.current.w / 2, y: box.current.h / 2 });
   return (
     <div className="md-map" ref={boxRef}>
@@ -2085,6 +2154,8 @@ function FlatMap(props: MapScene) {
         role="img"
         aria-label="Battlefield map"
       >
+        {/* Turned round, everything is drawn afresh: no unit glides across the map to its new place. */}
+        <g key={sc.turned ? "south" : "north"} className="md-map-face">
         <Board sc={sc} />
         <Pennants sc={sc} flags={state.flags} />
         <Highlights sc={sc} targets={targets} targetKind={targetKind} focusHex={focusHex} inspectHex={inspectHex} chosenHex={chosenHex} />
@@ -2095,6 +2166,7 @@ function FlatMap(props: MapScene) {
         <Tokens state={state} sc={sc} layouts={layouts} byHex={byHex} scene={scene} immune={props.immune} />
         {scene && <AttackFx scene={scene} part="over" />}
         {route && route.length > 1 && <Route sc={sc} route={route} part="marks" />}
+        </g>
       </svg>
       <div className="md-zoom" data-tut="zoom">
         {props.toggle}

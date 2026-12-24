@@ -75,6 +75,7 @@ import { DefenceSum, DieFaces } from "./Dice";
 import { reduceMotion } from "./AttackFx";
 import { ATTACK_END, DICE_ROLL } from "./attackAnim";
 import { MapView } from "./MapView";
+import { startsAbove } from "./facing";
 import { TUTORIAL, TUTORIAL_VERSION, TutorialProgress, cardTypeOf, furthest, goToStep, newTutorialGame } from "./tutorial";
 import { StepList, TutorialGuide } from "./TutorialGuide";
 import { useTutorialLock } from "./useTutorialLock";
@@ -1790,6 +1791,11 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   // Another battle, another player at this device or the tutorial's next step: the discard pile closes.
   React.useEffect(() => setPileOpen(false), [cueKey, battleOn, handover, saved?.tutorial?.step]);
   const justStarted = net ? net.view.version === 0 : !!session && session.actions.length === 0;
+  // The way up of the map: the viewer's own side at the bottom, unless they turned it round in this battle.
+  const [turnedIn, setTurnedIn] = React.useState<string | null>(null);
+  const turnKey = React.useRef(cueKey);
+  turnKey.current = cueKey;
+  const turnMap = React.useCallback(() => setTurnedIn((key) => (key === turnKey.current ? null : turnKey.current)), []);
   const cues = useRoundCues(battleOn ? game : null, viewer, cueKey, justStarted, liveCues);
   useEndSound(game?.phase === "over", !game || game.winner === null ? null : mode === "hotseat" ? true : game.winner === viewer, liveCues);
 
@@ -2122,6 +2128,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const hasOthers = onlineList.some((e) => e.id !== net?.entry.id);
   const netStored = net ? onlineList.find((e) => e.id === net.entry.id) : undefined;
   const chatUnread = !!net && !chatOpen && !!netStored && unreadChat(netStored);
+  const mapTurned = startsAbove(getScenario(game.scenarioId), viewer) !== (turnedIn === cueKey);
   const needHandover = mode === "hotseat" && game.phase !== "over" && handover !== viewer;
   const me = game.players[viewer];
   const foe = other(viewer);
@@ -3036,6 +3043,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           wholeAt={tutStep ? tutIndex : undefined}
           // The tutorial's spotlight points at places on the flat map.
           table={!tutStep}
+          turned={mapTurned}
+          onTurn={!tutStep ? turnMap : undefined}
           previous={inReplay ? (replaySteps[replayIndex - 1] ?? null) : undefined}
         />
         {cues.banner && (

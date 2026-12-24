@@ -7,7 +7,7 @@ import { ThemeChoice, setThemeChoice, useThemeChoice } from "./theme";
 import { PileStyle, setPileStyle, usePileStyle } from "./pileStyle";
 import { CampStyle, setCampStyle, useCampStyle } from "./campStyle";
 import { setMapLook, useMapLook } from "./mapLook";
-import { TokenArt } from "./MapView";
+import { Compass, TokenArt } from "./MapView";
 import { SIDES } from "./engine/data";
 import { HISTORY_SHOWN } from "./news";
 import { AnalyseIcon, CampMark, ChatIcon, FactionMark, LogIcon } from "./Glyph";
@@ -362,6 +362,9 @@ export function ButtonGuide() {
       </Row>
       <Row icon={<span className="md-guide-plate">3D</span>} name="3D table.">
         Lays the battle out on a table, and 2D brings the flat map back. With a mouse: drag to slide the board, drag with the right button to turn and tilt it. On a touch screen one finger turns and tilts, two fingers slide and zoom. Not during the tutorial.
+      </Row>
+      <Row icon={<span className="md-guide-plate"><Compass turned={false} /></span>} name="Compass.">
+        Turns the map round; the red needle points north. Each battle begins with your own side at the bottom, except where the sides face each other from west and east. Not during the tutorial.
       </Row>
       <Row icon={<span className="md-guide-plate md-guide-hex" />} name="A hex.">
         Tap a hex to see its terrain, its objective and the units on it. Tap a unit there for its card.
