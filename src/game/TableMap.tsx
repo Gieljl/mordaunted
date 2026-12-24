@@ -273,7 +273,7 @@ export function TableMap(props: MapScene & { onFail: () => void }) {
           <Board sc={sc} />
         </g>
         <g data-art="marks">
-          <Highlights sc={sc} targets={targets} picks={props.picks} targetKind={targetKind} focusHex={focusHex} inspectHex={inspectHex} chosenHex={chosenHex} />
+          <Highlights sc={sc} targets={targets} picks={props.picks} targetKind={targetKind} focusHex={focusHex} inspectHex={inspectHex} chosenHex={chosenHex} route={route} />
           {route && route.length > 1 && <Route sc={sc} route={route} part="line" />}
           {trail && <Trail sc={sc} line={trail} />}
           {route && route.length > 1 && <Route sc={sc} route={route} part="marks" />}
