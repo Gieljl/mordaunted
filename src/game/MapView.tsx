@@ -1086,6 +1086,8 @@ export interface MapProps {
   /** Hexes the player may tap for the pending action. */
   targets: number[];
   targetKind: "move" | "attack" | null;
+  /** Hexes of your units to choose from (Lead): a gold ring. */
+  picks?: number[];
   chosenHex: number | null;
   /**
    * The way the pending move goes, from the unit's hex through every hex it
@@ -1316,6 +1318,7 @@ const Pennants = React.memo(function Pennants({ sc, flags }: { sc: Scenario; fla
 export const Highlights = React.memo(function Highlights({
   sc,
   targets,
+  picks,
   targetKind,
   focusHex,
   inspectHex,
@@ -1323,6 +1326,7 @@ export const Highlights = React.memo(function Highlights({
 }: {
   sc: Scenario;
   targets: number[];
+  picks?: number[];
   targetKind: MapProps["targetKind"];
   focusHex: number | null;
   inspectHex: number | null;
@@ -1334,6 +1338,7 @@ export const Highlights = React.memo(function Highlights({
   };
   return (
     <g pointerEvents="none">
+      {picks?.map((hex) => ring(hex, S - 4, targets.length ? "md-hl md-hl-pick md-hl-pick-rest" : "md-hl md-hl-pick", `p${hex}`))}
       {targets.map((hex) => ring(hex, S - 4, targetKind === "attack" ? "md-hl md-hl-attack" : "md-hl md-hl-move", `t${hex}`))}
       {focusHex !== null && ring(focusHex, S - 3, "md-hl md-hl-focus", "focus")}
       {inspectHex !== null && ring(inspectHex, S - 3, "md-hl md-hl-inspect", "inspect")}
@@ -1522,6 +1527,7 @@ const sameMap = (a: MapProps, b: MapProps) =>
   a.turned === b.turned &&
   !a.onTurn === !b.onTurn &&
   a.previous === b.previous &&
+  (a.picks ?? []).join() === (b.picks ?? []).join() &&
   (a.targets === b.targets || (a.targets.length === b.targets.length && a.targets.every((h, i) => h === b.targets[i])));
 
 /**
@@ -2114,6 +2120,14 @@ function FlatMap(props: MapScene) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusHex]);
 
+  // The units to choose from (Lead) likewise, until one is chosen.
+  const pickKey = targets.length ? "" : (props.picks ?? []).join(",");
+  React.useEffect(() => {
+    if (!pickKey) return;
+    return slideTo(props.picks!, "fit");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pickKey]);
+
   // Hexes to tap that lie under a panel (or off the box) slide into the open part of the map, once per new set.
   const targetKey = targets.join(",");
   React.useEffect(() => {
@@ -2158,7 +2172,7 @@ function FlatMap(props: MapScene) {
         <g key={sc.turned ? "south" : "north"} className="md-map-face">
         <Board sc={sc} />
         <Pennants sc={sc} flags={state.flags} />
-        <Highlights sc={sc} targets={targets} targetKind={targetKind} focusHex={focusHex} inspectHex={inspectHex} chosenHex={chosenHex} />
+        <Highlights sc={sc} targets={targets} picks={props.picks} targetKind={targetKind} focusHex={focusHex} inspectHex={inspectHex} chosenHex={chosenHex} />
         {route && route.length > 1 && <Route sc={sc} route={route} part="line" />}
         <Markers sc={sc} giants={!!state.reinforcements} moved={state.camps} layouts={layouts} paths={state.paths} aims={aims} />
         {props.trail && <Trail sc={sc} line={props.trail} />}
