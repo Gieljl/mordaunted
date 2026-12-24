@@ -1172,6 +1172,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   };
   const [sel, setSel] = React.useState<number | null>(null);
   const [pending, setPending] = React.useState<Option | null>(null);
+  /** Lead (Drive) is chosen: first the unit to move, then its hex (then `pending` is that unit's option). */
+  const [leadOn, setLeadOn] = React.useState(false);
   const [chosenHex, setChosenHex] = React.useState<number | null>(null);
   /** The scouts' Dash of 2: the hex they pass through on the way to the chosen one. */
   const [chosenVia, setChosenVia] = React.useState<number | null>(null);
@@ -1270,6 +1272,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         setOverSeen(false);
         setSel(null);
         setPending(null);
+        setLeadOn(false);
         setChosenHex(null);
         setChosenVia(null);
         setChosenTarget(null);
@@ -1568,6 +1571,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
 
   const clearChoice = () => {
     setPending(null);
+    setLeadOn(false);
     setChosenHex(null);
     setChosenVia(null);
     setChosenTarget(null);
@@ -1617,7 +1621,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     else if (logOpen) setLogOpen(false);
     else if (chatOpen) setChatOpen(false);
     else if (inspect !== null) setInspect(null);
-    else if (pending) clearChoice();
+    else if (pending || leadOn) clearChoice();
     else if (sel !== null) setSel(null);
     else return false;
     return true;
@@ -2248,6 +2252,38 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     else dispatch({ t: "play", side: viewer, cardId: selCard.id, act: o.act, back: o.back, mover: o.mover, movers: o.movers });
   };
 
+  // ---- Lead (Drive): one order for all units, instead of a button for each of them
+  const leadOptions = options.filter((o) => o.act === "guide" && o.mover);
+  const leadable = leadOptions.filter((o) => o.enabled);
+  const leadSpec = selDef?.actions.find((a) => a.id === "guide");
+  const leading = leadOn && !!leadSpec && myTurn;
+  const leadHex = (o: Option) => unitOf(game, viewer, o.mover!)!.hex;
+  /** On the map: the hexes of the units that can be led, but for the one chosen. */
+  const leadPicks = leading ? [...new Set(leadable.map(leadHex))].filter((h) => !pending || h !== leadHex(pending)) : [];
+  /** The units on the hex of the chosen one: the map alone cannot tell them apart. */
+  const leadStack = pending && leading ? leadable.filter((o) => leadHex(o) === leadHex(pending)) : [];
+  const startLead = () => {
+    if (!leadable.length) return setWhy("None of your units has a hex to go to.");
+    setWhy(null);
+    setInspect(null);
+    setLeadOn(true);
+    if (leadable.length === 1) pickOption(leadable[0]);
+  };
+  const pickLead = (o: Option | null) => {
+    setWhy(o && !o.enabled ? `${cardDef(o.mover!, viewer).name}: ${o.reason}` : null);
+    if (o && !o.enabled) return;
+    setPending(o);
+    setChosenHex(null);
+  };
+  /** The buttons of the card: the units to lead share one. */
+  const cardButtons = options.flatMap((o): Option[] => {
+    if (o.act !== "guide" || !o.mover) return [o];
+    if (o !== leadOptions[0]) return [];
+    return [{ key: "lead", act: "guide", spec: leadSpec!, enabled: leadable.length > 0, needs: "hex", reason: leadOptions.length > 1 ? "None of your units has a hex to go to." : o.reason }];
+  });
+  /** Back: from the hex to the unit, from the unit to the card's actions. */
+  const backLead = () => (pending && leadable.length > 1 ? pickLead(null) : clearChoice());
+
   const targetsAt = (hex: number) =>
     pending?.units ? unitsAt(game, hex).filter((u) => u.side === foe && pending.units!.includes(u.id)) : [];
 
@@ -2276,6 +2312,13 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       }
       setChosenHex(hex);
       setChosenTarget(targetsAt(hex)[0]?.id ?? null);
+      return;
+    }
+    if (leading) {
+      const here = leadOptions.filter((o) => leadHex(o) === hex);
+      // The chosen unit tapped again: no unit chosen.
+      if (here.some((o) => o.key === pending?.key)) pickLead(null);
+      else if (here.length) pickLead(here.find((o) => o.enabled) ?? here[0]);
       return;
     }
     if (pending) return;
@@ -2309,6 +2352,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   else if (driving && chosenHex === null)
     prompt = easy ? `Routed: drive the ${cardDef(retreat!.unit, retreat!.side).name} back 1 hex, or leave them` : "Drive back or leave";
   else if (driving) prompt = easy ? "Drive back: confirm or pick another hex" : "Drive back: confirm";
+  else if (leading && !pending) prompt = easy ? `${leadSpec!.name}: choose the unit to move` : `${leadSpec!.name}: choose a unit`;
   else if (pending && chosenHex === null)
     prompt = dash
       ? easy ? `${pending.spec.name}: tap the first hex, then the second` : `${pending.spec.name}: tap a hex`
@@ -2464,7 +2508,26 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     );
   } else if (selCard && selDef) {
     let body: React.ReactNode;
-    if (pending) {
+    if (leading && !pending) {
+      body = (
+        <div className="md-confirm">
+          <p>
+            <b className="md-confirm-act">
+              <ActIcon act="guide" size={20} />
+              {leadSpec!.name}
+            </b>{" "}
+            <span className="md-muted">
+              {easy ? "Tap the unit you want to move: the units with a brown ring can go somewhere." : "Tap a unit with a brown ring."}
+            </span>
+          </p>
+          {why && <p className="md-why">{why}</p>}
+          <div className="md-row">
+            <button className="md-btn" onClick={backLead} title="Choose another action">Back</button>
+            <button className="md-btn md-primary" disabled>Confirm</button>
+          </div>
+        </div>
+      );
+    } else if (pending) {
       let detail: React.ReactNode = (
         <span className="md-muted">
           {dash
@@ -2592,8 +2655,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         const goOn = detour ? (
           <span className="md-muted"> {easy ? `Tap ${t.name} again to go straight there.` : "Tap again to go straight."}</span>
         ) : dashGoesOn && <span className="md-muted"> {easy ? "Tap a lit hex next to it to go one hex further." : "Or tap a second hex."}</span>;
-        // An Advance can move several giants at once: name them all.
-        const moved = actor.id !== selUnit?.id ? `${(pending.movers ?? [actor.id]).map((id) => cardDef(id, viewer).name).join(", ")} ` : "";
+        // An Advance can move several giants at once: name them all. (Lead has its unit in its title.)
+        const moved = actor.id !== selUnit?.id && !leading ? `${(pending.movers ?? [actor.id]).map((id) => cardDef(id, viewer).name).join(", ")} ` : "";
         detail = easy ? (
           <span>
             Move {moved}
@@ -2631,13 +2694,23 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             </b>{" "}
             {detail}
           </p>
+          {leadStack.length > 1 && (
+            <span className="md-unit-pick">
+              {leadStack.map((o) => (
+                <button key={o.key} aria-pressed={o.key === pending.key} onClick={() => pickLead(o)}>
+                  {cardDef(o.mover!, viewer).name}
+                </button>
+              ))}
+            </span>
+          )}
+          {leading && why && <p className="md-why">{why}</p>}
           {spared.length > 0 && (
             <p className="md-giant-rule">
               <GiantMark /> {[...new Set(spared.map((u) => u.side))].map(giantRule).join(" ")}
             </p>
           )}
           <div className="md-row">
-            <button className="md-btn" onClick={clearChoice} title="Choose another action">Back</button>
+            <button className="md-btn" onClick={leading ? backLead : clearChoice} title="Choose another action">Back</button>
             <button className="md-btn md-primary" disabled={!canConfirm} onClick={confirmHex} data-tut="confirm" title="Carry out the order">
               Confirm
             </button>
@@ -2675,7 +2748,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       body = (
         <>
           <div className={easy ? "md-opts md-opts-long" : "md-opts"} data-tut="opts">
-            {options.map((o) => (
+            {cardButtons.map((o) => (
               <button
                 key={o.key}
                 className={`md-opt${o.act === "hold" || o.act === "fallback" ? " md-opt-hold" : ""}${o.enabled ? "" : " md-opt-off"}`}
@@ -2683,7 +2756,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
                 title={o.enabled ? o.spec.text : `${o.spec.text} ${o.reason ?? ""}`.trim()}
                 data-opt={o.enabled ? o.key : undefined}
                 data-act={o.enabled ? o.act : undefined}
-                onClick={() => pickOption(o)}
+                onClick={() => (o.key === "lead" ? startLead() : pickOption(o))}
               >
                 <span className="md-opt-name">
                   <ActIcon act={o.act} size={18} />
@@ -2700,7 +2773,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       );
     }
     panel = (
-      <div className={pending ? "md-panel md-panel-slim" : "md-panel"}>
+      <div className={pending || leading ? "md-panel md-panel-slim" : "md-panel"}>
         <header>
           <span className="md-chip md-chip-lg" style={{ background: SIDES[viewer].color }}>
             <Glyph type={selCard.type} side={viewer} size={24} />
@@ -2895,7 +2968,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   // While the coach points at hexes, the bar of what just happened makes way: it could cover them. Nor does it
   // come back after: shown again later, it would look as if it happened then.
   // So does it while you pick a hex on the map: it lies over the top rows of hexes.
-  const picking = !inReplay && (!!pending || driving);
+  const picking = !inReplay && (!!pending || leading || driving);
   if (rows.length > 0 && (spot?.includes(".md-hex") || picking)) bannerGone.current = shown.events;
   const barAway = !!spot?.includes(".md-hex") || picking || bannerGone.current === shown.events;
 
@@ -3029,6 +3102,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         <MapView
           state={shown}
           scenario={sc}
+          picks={inReplay ? undefined : leadPicks}
           targets={inReplay ? [] : driving ? retreat!.hexes : pendingTargets}
           targetKind={driving ? "move" : pending && !inReplay ? (isAttack || isAim || isBlast ? "attack" : "move") : null}
           immune={inReplay ? undefined : immune}

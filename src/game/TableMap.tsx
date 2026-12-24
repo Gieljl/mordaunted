@@ -162,7 +162,7 @@ export function TableMap(props: MapScene & { onFail: () => void }) {
 
   // A card picked, or hexes to tap: they come into the open part of the window, above the panels.
   const show = React.useRef<number[]>([]);
-  show.current = targets.length ? targets : props.followFocus && focusHex !== null && focusHex >= 0 ? [focusHex] : [];
+  show.current = targets.length ? targets : props.picks?.length ? props.picks : props.followFocus && focusHex !== null && focusHex >= 0 ? [focusHex] : [];
   const showKey = show.current.join(",");
   React.useEffect(() => {
     if (!showKey) return;
@@ -273,7 +273,7 @@ export function TableMap(props: MapScene & { onFail: () => void }) {
           <Board sc={sc} />
         </g>
         <g data-art="marks">
-          <Highlights sc={sc} targets={targets} targetKind={targetKind} focusHex={focusHex} inspectHex={inspectHex} chosenHex={chosenHex} />
+          <Highlights sc={sc} targets={targets} picks={props.picks} targetKind={targetKind} focusHex={focusHex} inspectHex={inspectHex} chosenHex={chosenHex} />
           {route && route.length > 1 && <Route sc={sc} route={route} part="line" />}
           {trail && <Trail sc={sc} line={trail} />}
           {route && route.length > 1 && <Route sc={sc} route={route} part="marks" />}
