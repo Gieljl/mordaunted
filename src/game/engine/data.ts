@@ -1282,6 +1282,7 @@ export const SCENARIOS: Scenario[] = [
   }),
   makeScenario({
     id: "entwash",
+    status: "tested",
     name: "The Entwash – The Two Bridges",
     blurb: "The Shadow has crossed the Entwash with two great trolls and burns its way through the villages on the northern bank. The Alliance comes up from the south to win back the bridges, the villages and the old hall. It does not come alone: out of Fangorn an Oak Ent and a Young Ent have come down the river, slow to anger, and angry now.",
     // Undaunted: Reinforcements, Normandy scenario 101. The sides do not mirror
@@ -1350,6 +1351,7 @@ export const SCENARIOS: Scenario[] = [
   }),
   makeScenario({
     id: "wold",
+    status: "tested",
     name: "The Wold – The March of the Ents",
     blurb: "While the great war is fought in the south, a second host of the Shadow has come down into the Wold of Rohan, a troll in its ranks. Riders are cut off on the high downs. To reach them the Alliance drives in from the west, a Young Ent striding ahead, but among the farms around the old hall the Shadow comes to meet it. The front never stands still here, and neither do the camps.",
     // Undaunted: Reinforcements, Normandy scenario 102, turned a quarter: its
