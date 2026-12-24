@@ -10,7 +10,7 @@
 // rash besides: as the battle goes on it weighs the captures to come ever
 // more against everything else (a higher tempo).
 
-import { CARDS, Side } from "../engine/data";
+import { cardDef, Side } from "../engine/data";
 import { Action, GameState, viewFor } from "../engine/engine";
 import { driveAction } from "../engine/ai";
 import { chooseBid } from "./bid";
@@ -88,6 +88,6 @@ export function chooseOrder(plan: Plan, cfg: AiConfig, rng: Rng): PlayAction {
 export function bidFor(view: GameState, side: Side, cfg: AiConfig, rng: Rng): Extract<Action, { t: "bid" }> {
   const bid = chooseBid(view, side, cfg.weights, rng);
   if (!cfg.looseBid || rng() >= cfg.looseBid) return bid;
-  const spare = view.players[side].hand.filter((c) => CARDS[c.type].initiative <= 6);
+  const spare = view.players[side].hand.filter((c) => cardDef(c.type, side).initiative <= 6);
   return spare.length ? { t: "bid", side, cardId: spare[Math.floor(rng() * spare.length)].id } : bid;
 }

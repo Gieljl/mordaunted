@@ -18,7 +18,7 @@
 // in Coach.tsx, e.g. {vp:10} a pennant with 10, {armour:4} a token's shield,
 // {dice:2} two dice, {act:move} an action's icon.
 
-import { ARMOR, ActionId, CardType, FALL_BACK, RECOVER, SIDES, Side, TERRAIN, UnitId, actName, cardDef, getScenario, lookName, mirrorHex } from "./engine/data";
+import { armorOf, ActionId, CardType, FALL_BACK, RECOVER, SIDES, Side, TERRAIN, UnitId, actName, cardDef, getScenario, lookName, mirrorHex } from "./engine/data";
 import { Action, Card, GameState, applyAction, newGame, spawnHex } from "./engine/engine";
 
 /** Buttons and panels the coach can point at: the `data-tut` names in the battle screen. */
@@ -166,7 +166,7 @@ export const TUTORIAL: TutorialStep[] = [
     brief: `Your troops. A dot on a token is a card it can still lose.`,
     hexes: myUnits,
     figure: "token",
-    text: `Companies A and B wait in the forest: ${kind("rifles")} {unit:riflesA} and ${kind("pathfinder")} {unit:pathA}. A token shows its company, its armour {armour:${ARMOR.riflesA}} (the higher, the harder to hit) and a dot for each of its cards. More troops wait in your reserve.`,
+    text: `Companies A and B wait in the forest: ${kind("rifles")} {unit:riflesA} and ${kind("pathfinder")} {unit:pathA}. A token shows its company, its armour {armour:${armorOf("riflesA", 0)}} (the higher, the harder to hit) and a dot for each of its cards. More troops wait in your reserve.`,
   },
   {
     title: "Your hand",

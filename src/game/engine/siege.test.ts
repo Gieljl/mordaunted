@@ -1,4 +1,4 @@
-import { AIM_RANGE, ARMOR, CARDS, DIE, START_RESERVE, Side, UNIT_IDS, cardDef, coverOf, distance, getScenario } from "./data";
+import { AIM_RANGE, armorOf, CARDS, DIE, START_RESERVE, Side, UNIT_IDS, cardDef, coverOf, distance, getScenario } from "./data";
 import { aiAction } from "./ai";
 import { GameEvent, GameState, aimHexes, aimOf, applyAction, attackOdds, blastTargets, cardOptions, newGame, reinforceable, unitOf, viewFor } from "./engine";
 
@@ -111,7 +111,7 @@ describe("siege engine", () => {
       expect(e.from).toBe(engine.hex);
       expect(e.to).toBe(target);
       // Armour and cover only: the distance adds nothing.
-      expect(e.need).toBe(ARMOR[e.target] + coverOf(sc, target, engine.hex));
+      expect(e.need).toBe(armorOf(e.target, 1) + coverOf(sc, target, engine.hex));
     }
     // The log says who each roll was for, own units named as such.
     const lines = s.log.slice(-4).map((l) => l.text);
@@ -132,7 +132,7 @@ describe("siege engine", () => {
     const blast = attackOdds(s, engine, foe, "blast");
     expect(blast.ranged).toBe(false);
     expect(blast.dist).toBe(0);
-    expect(blast.need).toBe(ARMOR.riflesA + coverOf(sc, foe.hex, engine.hex));
+    expect(blast.need).toBe(armorOf("riflesA", foe.side) + coverOf(sc, foe.hex, engine.hex));
     expect(blast.dice).toBe(1);
   });
 

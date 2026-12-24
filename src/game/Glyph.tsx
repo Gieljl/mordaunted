@@ -242,12 +242,12 @@ function ShadowShape({ type, tag }: { type: CardType; tag: React.ReactNode }) {
         </g>
       );
     case "giantLight":
-      // Hill Troll: hunched, a club over its shoulder.
+      // Olog: broader than any other troll, in a horned helm and a breastplate.
       return (
         <g>
-          <path {...solid} fillRule="evenodd" d="M9.5 4.5C12.4 4.5 14 6 14.2 8.3c2.5.7 3.8 2.9 3.6 6.2l-2.6.5.8 7h-4.2l-1-4.5-1.6 4.5H5l1.6-7.5-2.4-1c-.4-3 .3-5 1.9-6C6 5.8 7.3 4.5 9.5 4.5zM7.6 7.8a.9.9 0 1 0 1.8 0 .9.9 0 1 0-1.8 0zm2.8 0a.9.9 0 1 0 1.8 0 .9.9 0 1 0-1.8 0z" />
-          <path {...line} strokeWidth={2} d="M16.6 14.5L19 7" />
-          <path {...solid} d="M17.3 7.3L18 1.6c1.7-1.3 4.2-.5 4.6 1.5L21 8.5z" />
+          <path {...line} strokeWidth={1.8} d="M8.4 4.9C6 4.9 4.6 3.4 4.5 1M15.6 4.9c2.4 0 3.8-1.5 3.9-3.9" />
+          <path {...solid} fillRule="evenodd" d="M7.8 7.6V5.2C7.8 2.9 9.6 1.6 12 1.6s4.2 1.3 4.2 3.6v2.4zM9.2 4.8v1.4h2.2V4.8zm3.4 0v1.4h2.2V4.8z" />
+          <path {...solid} fillRule="evenodd" d="M7 8.6h10c3.6.3 5.6 2.8 5.7 6.2l.2 4.8h-3.7l-.5-3.8-.9.5.7 6.2h-4.7L12 18.8l-1.8 3.7H5.5l.7-6.2-.9-.5-.5 3.8H1.1l.2-4.8C1.4 11.4 3.4 8.9 7 8.6zM8.2 10.6l3.8 5.2 3.8-5.2z" />
         </g>
       );
     case "giantHeavy":

@@ -1003,8 +1003,9 @@ describe("mordaunted scouting cost and pinning", () => {
 });
 
 describe("mordaunted faction themes", () => {
-  it("gives both sides the same rules under their own names", () => {
-    for (const type of CARD_TYPES) {
+  it("gives both sides the same rules under their own names, but for the giants", () => {
+    // The Olog is no light giant: see giants.test.ts.
+    for (const type of CARD_TYPES.filter((t) => t !== "giantLight")) {
       const [a, b] = [cardDef(type, 0), cardDef(type, 1)];
       for (const def of [a, b]) {
         expect(def.initiative).toBe(CARDS[type].initiative);

@@ -1,7 +1,8 @@
 // A simple greedy opponent for offline play. It scores every legal
 // (card, action, target) and plays the best one.
 
-import { CARDS, CardType, Side, TERRAIN, UnitId, colOf, distance, isGiant, kindOf, other, rowOf } from "./data";
+import { CARDS,
+  cardDef, CardType, Side, TERRAIN, UnitId, colOf, distance, isGiant, kindOf, other, rowOf } from "./data";
 import {
   Action,
   Card,
@@ -249,7 +250,7 @@ export function aiAction(state: GameState, side: Side): Action | null {
         card,
         value: card.type === "static" ? -1 : best(scoreCard(state, side, card)).score,
       }))
-      .sort((a, b) => a.value - b.value || CARDS[b.card.type].initiative - CARDS[a.card.type].initiative);
+      .sort((a, b) => a.value - b.value || cardDef(b.card.type, side).initiative - cardDef(a.card.type, side).initiative);
     return { t: "bid", side, cardId: ranked[0].card.id };
   }
   if (state.phase !== "play" || state.active !== side || !hand.length) return null;

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { ARMOR, CARDS, CampKey, HEX_EDGES, HexEdge, SIDES, SQUAD_COLORS, Scenario, Side, TERRAIN, Terrain, UnitId, actName, UNIT_IDS, campKey, campSites, cardDef, colOf, neighbors, ownCamps, rowOf, setupOf, setupWith } from "./engine/data";
+import { armorOf, CARDS, CampKey, HEX_EDGES, HexEdge, SIDES, SQUAD_COLORS, Scenario, Side, TERRAIN, Terrain, UnitId, actName, UNIT_IDS, campKey, campSites, cardDef, colOf, neighbors, ownCamps, rowOf, setupOf, setupWith } from "./engine/data";
 import { GameState, Unit, aimOf, strength } from "./engine/engine";
 import { AttackFx, UnitMotion, reduceMotion, usePlayback } from "./AttackFx";
 import { ATTACK_END, Fight, Scene, gentle, targetSide } from "./attackAnim";
@@ -1026,7 +1026,7 @@ export function TokenFace({ side, id, cards, takingCover, routed }: TokenProps) 
       <g transform={`translate(${squad ? 5 : 0} 7)`} color={look.ink}>
         <path d={ARMOUR_SHIELD} fill="none" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" />
         <text y="1.74" textAnchor="middle" className="md-tok-armor" fill="currentColor">
-          {ARMOR[id]}
+          {armorOf(id, side)}
         </text>
       </g>
       {/* One dot per card, just inside the bottom of the rim. */}

@@ -192,7 +192,12 @@ const adjutant = (squad: Squad): CardDef => ({
   ],
 });
 
-/** A giant: on Undaunted's Stuart (light) and Sherman (heavy). */
+/**
+ * A giant. The sides' giants differ, as the tanks of Undaunted: Reinforcements
+ * do: the Ents follow the American Stuart and Shermans, the trolls the German
+ * Panther and Panzer IVs. CARDS holds the Ents' numbers, SHADOW_CARDS what
+ * differs for the trolls, GIANT_ARMOR the armour of both.
+ */
 const giant = (type: UnitId, kind: "giantLight" | "giantHeavy", short: string, initiative: number, steps: number, fell: number): CardDef => ({
   type,
   name: KIND_NAME[kind],
@@ -308,6 +313,11 @@ export const CARDS: Record<CardType, CardDef> = {
   },
 };
 
+/** Cards on which the Shadow has rules of its own: the Olog is no light giant like the Young Ent, but the heaviest of all. */
+const SHADOW_CARDS: Partial<Record<CardType, CardDef>> = {
+  giantLight: { ...giant("giantLight", "giantLight", "GO", 1, 1, 3), name: "Greatest giant" },
+};
+
 export const kindOf = (id: UnitId): UnitKind => CARDS[id].kind!;
 /** Card types belonging to a squad (its three units). */
 export const squadTypes = (squad: Squad): UnitId[] => UNIT_IDS.filter((id) => CARDS[id].squad === squad);
@@ -329,7 +339,7 @@ export const movesFreely = (id: UnitId) => kindOf(id) === "pathfinder" || kindOf
 
 // ---------------------------------------------------------------- themes
 // Each faction names its own cards and actions. Only names and blurbs change:
-// every number, rule and action id is the shared base definition above.
+// numbers, rules and action ids come from the base definitions above.
 
 type Look = "major" | "captain" | "adjutant" | "giantCommander" | "static" | UnitKind;
 interface Flavour {
@@ -432,8 +442,8 @@ const THEMES: Record<Side, Record<Look, Flavour>> = {
       acts: { move: "Reposition", aim: "Take Aim", blast: "Hurl Fire" },
     },
     giantLight: {
-      name: "Hill Troll",
-      blurb: () => "A hill troll, quick for its size. Not part of a company. Only an Ent's blow can hurt it, and nothing drives it into cover.",
+      name: "Olog",
+      blurb: () => "One of the Olog-hai, the great trolls the Dark Lord bred for war: slow, cunning, and harder than any other giant. Not part of a company. Only an Ent's blow can hurt it, and nothing drives it into cover.",
       acts: { move: "Lumber", shoot: "Club", suppress: "Hurl Rocks", fell: "Splinter" },
     },
     giantHeavy: {
@@ -484,10 +494,10 @@ function themed(side: Side, def: CardDef): CardDef {
 }
 
 const CARD_DEFS = ([0, 1] as Side[]).map(
-  (side) => Object.fromEntries(CARD_TYPES.map((type) => [type, themed(side, CARDS[type])])) as Record<CardType, CardDef>,
+  (side) => Object.fromEntries(CARD_TYPES.map((type) => [type, themed(side, (side === 1 && SHADOW_CARDS[type]) || CARDS[type])])) as Record<CardType, CardDef>,
 );
 
-/** A card as one side sees it: that faction's names, the shared rules. */
+/** A card as one side has it: that faction's names, and its own numbers where the sides differ (the giants). */
 export const cardDef = (type: CardType, side: Side): CardDef => CARD_DEFS[side][type];
 /** The faction name of a unit kind or command card, without company letter ("Spearmen", "King"). */
 export const lookName = (look: Look, side: Side) => THEMES[side][look].name;
@@ -563,11 +573,17 @@ export const HAND_SIZE = 4;
 /** Attacks roll ten-sided dice numbered 0 to 9. A 0 always hits. */
 export const DIE = 10;
 /** Base defence of each unit kind. */
-/** The Sherman's armoured defence, on which the heavy giants are based. */
-const HEAVY_GIANT_ARMOR = 5;
-/** Armour per kind of unit. A giant's counts only against Fell: nothing else can attack it. */
-export const ARMOR_BY_KIND: Record<UnitKind, number> = { rifles: 4, pathfinder: 5, heavy: 4, marksman: 6, mortar: 4, giantLight: 3, giantHeavy: HEAVY_GIANT_ARMOR };
-export const ARMOR = Object.fromEntries(UNIT_IDS.map((id) => [id, ARMOR_BY_KIND[kindOf(id)]])) as Record<UnitId, number>;
+export const ARMOR_BY_KIND: Record<Exclude<UnitKind, "giantLight" | "giantHeavy">, number> = { rifles: 4, pathfinder: 5, heavy: 4, marksman: 6, mortar: 4 };
+/** Armour of each side's giants, from the counters: Stuart 3 and Sherman 5, Panther 6 and Panzer IV 4. It counts only against Fell: nothing else can attack a giant. */
+const GIANT_ARMOR: Record<Side, Record<"giantLight" | "giantHeavy", number>> = {
+  0: { giantLight: 3, giantHeavy: 5 },
+  1: { giantLight: 6, giantHeavy: 4 },
+};
+/** A unit's armour: the same for both sides, but for the giants. */
+export const armorOf = (id: UnitId, side: Side): number => {
+  const kind = kindOf(id);
+  return kind === "giantLight" || kind === "giantHeavy" ? GIANT_ARMOR[side][kind] : ARMOR_BY_KIND[kind];
+};
 
 // ---------------------------------------------------------------- terrain
 

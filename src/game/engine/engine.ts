@@ -19,7 +19,7 @@ import {
   AIM_RANGE,
   ActionId,
   ActionSpec,
-  ARMOR,
+  armorOf,
   CARDS,
   CARD_TYPES,
   CardType,
@@ -727,9 +727,9 @@ export const isHit = (roll: number, need: number) => roll === 0 || roll >= need;
  */
 export function attackOdds(state: GameState, attacker: Unit, target: Unit, act: "shoot" | "suppress" | "blast" | "fell"): Odds {
   const sc = scenarioOf(state);
-  const spec = CARDS[attacker.id].actions.find((a) => a.id === act);
+  const spec = cardDef(attacker.id, attacker.side).actions.find((a) => a.id === act);
   const dice = spec?.dice ?? 1;
-  const armor = ARMOR[target.id];
+  const armor = armorOf(target.id, target.side);
   const cover = coverOf(sc, target.hex, attacker.hex);
   const hillToHill = isHill(sc.terrain[target.hex]) && isHill(sc.terrain[attacker.hex]);
   const ranged = act !== "blast";
@@ -1148,7 +1148,7 @@ function pinnedEnd(state: GameState): boolean {
 }
 
 function resolveBids(state: GameState) {
-  const init = (side: Side) => (state.bids[side] ? CARDS[state.bids[side]!.type].initiative : 0);
+  const init = (side: Side) => (state.bids[side] ? cardDef(state.bids[side]!.type, side).initiative : 0);
   const a = init(0);
   const b = init(1);
   const before = state.initiative;

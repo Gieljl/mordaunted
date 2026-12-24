@@ -1,6 +1,6 @@
 // The Reinforcements: each side's giants (on Undaunted's Stuart and Shermans)
 // and their commander, an option when a battle starts.
-import { ARMOR, CARDS, GIANT_IDS, SCENARIOS, Side, UnitId, distance, getScenario, neighbors } from "./data";
+import { CARDS, armorOf, cardDef, GIANT_IDS, SCENARIOS, Side, UnitId, distance, getScenario, neighbors } from "./data";
 import { Action, GameState, applyAction, attackOdds, blastTargets, captureBlocked, cardOptions, isPinned, newGame, reachable, reinforceable, strength, unitOf, upgradeState, viewFor } from "./engine";
 import { aiAction } from "./ai";
 import { LEVELS, computerAction } from "../ai/index";
@@ -20,16 +20,35 @@ const options = (s: GameState, side: Side = 0) => cardOptions(s, side, s.players
 const option = (s: GameState, act: string) => options(s).find((o) => o.act === act)!;
 
 describe("the Reinforcements", () => {
-  it("take their numbers from the cards they are based on", () => {
-    const acts = (id: UnitId) => Object.fromEntries(CARDS[id].actions.map((a) => [a.id, a.dice ?? a.n]));
-    expect(CARDS.giantLight.initiative).toBe(4);
-    expect(ARMOR.giantLight).toBe(3);
-    expect(acts("giantLight")).toEqual({ move: 2, shoot: 1, suppress: 3, fell: 1 });
-    for (const id of ["giantHeavy1", "giantHeavy2"] as UnitId[]) {
-      expect(CARDS[id].initiative).toBe(2);
-      expect(acts(id)).toEqual({ move: 1, shoot: 1, suppress: 3, fell: 2 });
-    }
+  it("take their numbers from the cards they are based on: American for the Ents, German for the trolls", () => {
+    // Initiative, armour, and what each action does.
+    const giant = (side: Side, id: UnitId) => {
+      const { initiative, actions } = cardDef(id, side);
+      return [initiative, armorOf(id, side), Object.fromEntries(actions.map((a) => [a.id, a.dice ?? a.n]))];
+    };
+    // Stuart and Shermans.
+    expect(giant(0, "giantLight")).toEqual([4, 3, { move: 2, shoot: 1, suppress: 3, fell: 1 }]);
+    for (const id of ["giantHeavy1", "giantHeavy2"] as UnitId[]) expect(giant(0, id)).toEqual([2, 5, { move: 1, shoot: 1, suppress: 3, fell: 2 }]);
+    // Panther and Panzer IVs.
+    expect(giant(1, "giantLight")).toEqual([1, 6, { move: 1, shoot: 1, suppress: 3, fell: 3 }]);
+    for (const id of ["giantHeavy1", "giantHeavy2"] as UnitId[]) expect(giant(1, id)).toEqual([2, 4, { move: 1, shoot: 1, suppress: 3, fell: 2 }]);
     expect(CARDS.giantCommander.initiative).toBe(5);
+  });
+
+  it("move, fell, defend and bid by their own side's numbers", () => {
+    const s = newGame("crossroads", 5, { reinforcements: true });
+    put(s, 0, "giantLight", 10);
+    put(s, 1, "giantLight", 11);
+    const [ent, olog] = [unitOf(s, 0, "giantLight"), unitOf(s, 1, "giantLight")];
+    expect(attackOdds(s, ent, olog, "fell")).toMatchObject({ dice: 1, armor: 6 });
+    expect(attackOdds(s, olog, ent, "fell")).toMatchObject({ dice: 3, armor: 3 });
+    // A bid of the light giants: the Ent's 4 beats the Olog's 1, though the Shadow holds the token.
+    s.initiative = 1;
+    s.phase = "bid";
+    s.players[0].hand = [{ id: 9001, type: "giantLight" }];
+    s.players[1].hand = [{ id: 9002, type: "giantLight" }];
+    const a = applyAction(applyAction(s, { t: "bid", side: 0, cardId: 9001 }), { t: "bid", side: 1, cardId: 9002 });
+    expect(a.initiative).toBe(0);
   });
 
   it("are left out unless chosen, and then change nothing else about the setup", () => {
@@ -76,7 +95,7 @@ describe("the Reinforcements", () => {
     const sc = getScenario("crossroads");
     const odds = attackOdds(g, unitOf(g, 0, "giantHeavy1"), unitOf(g, 1, "giantLight"), "fell");
     expect(odds.dice).toBe(2);
-    expect(odds.need).toBe(3 + odds.cover + distance(sc, 10, 11));
+    expect(odds.need).toBe(6 + odds.cover + distance(sc, 10, 11));
     // With no card left to lose, a hit takes it off the board.
     let gone = false;
     for (let seed = 1; seed < 40 && !gone; seed++) {

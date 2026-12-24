@@ -301,7 +301,7 @@ export function evaluate(state: GameState, me: Side, w: Weights = WEIGHTS, parts
     let worth = 0;
     for (const t of CARD_TYPES) {
       if (!I.own[t]) continue;
-      const k = kindOfType(t);
+      const k = worthAs(t, x);
       if (k) add("hp", careful * hpOf(w, k, I.own[t]));
       worth += I.own[t] * (k ? w.card[k] : t === "static" ? 0 : w.command);
     }
@@ -334,7 +334,7 @@ export function evaluate(state: GameState, me: Side, w: Weights = WEIGHTS, parts
         const giant = isGiant(t.id);
         if (giant && !isGiant(a.id)) continue;
         const chance = attackOdds(state, a, t, aim !== null ? "blast" : giant ? "fell" : "shoot").chance;
-        const k = kindOf(t.id);
+        const k = worthAs(t.id, x)!;
         // A hit takes a card: one hit less to take, and a card less in the deck.
         let value = hpOf(w, k, I.own[t.id]) - hpOf(w, k, Math.max(0, I.own[t.id] - 1)) + (w.deck * w.card[k]) / Math.max(1, I.total);
         if (!I.vul[t.id]) value += k === "rifles" ? w.inf : 2 * w.card[k];
@@ -358,4 +358,5 @@ export function evaluate(state: GameState, me: Side, w: Weights = WEIGHTS, parts
   return score[me] - score[other(me)];
 }
 
-const kindOfType = (t: CardType): UnitKind | null => CARDS[t].kind ?? null;
+/** The kind whose worth a card has. The Shadow's Olog is worth a heavy giant, not a light one. */
+const worthAs = (t: CardType, side: Side): UnitKind | null => (t === "giantLight" && side === 1 ? "giantHeavy" : CARDS[t].kind ?? null);

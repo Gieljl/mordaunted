@@ -5,7 +5,7 @@ import { DeckPile, DiscardPile, PileBar, PileView } from "./Piles";
 import { usePileStyle } from "./pileStyle";
 import {
   CARDS,
-  ARMOR,
+  armorOf,
   CARD_TYPES,
   actName,
   cardDef,
@@ -406,7 +406,7 @@ function CardInfo({ type, side }: { type: CardType; side: Side }) {
         <span className="md-initbox">{def.initiative}</span> initiative
         {def.role === "unit" && (
           <>
-            <span className="md-shieldbox">{ARMOR[type as UnitId]}</span> armour
+            <span className="md-shieldbox">{armorOf(type as UnitId, side)}</span> armour
           </>
         )}
       </p>
@@ -630,7 +630,9 @@ function AttackRow({ ev, sc, again }: { ev: Extract<GameEvent, { kind: "attack" 
   }, [rolling, ev.rolls]);
   const label = { miss: "Miss", hit: "Hit: card removed", eliminated: "Hit: unit off the board", routed: "Hit: unit routed", cover: "Hit: takes cover" }[ev.result];
   const ground = sc.terrain[ev.to];
-  const armour = ARMOR[ev.target];
+  // Whose unit the roll is for: a Blast hits everything on its hex, the attacker's own units too.
+  const targetSide = ev.targetSide ?? other(ev.side);
+  const armour = armorOf(ev.target, targetSide);
   const cover = ground ? coverOf(sc, ev.to, ev.from) : 0;
   const hillToHill = isHill(ground) && isHill(sc.terrain[ev.from]);
   // A Blast: no distance in the defence.
@@ -638,8 +640,6 @@ function AttackRow({ ev, sc, again }: { ev: Extract<GameEvent, { kind: "attack" 
   // The parts as the engine added them up; should a battle from an older version differ, only the total is shown.
   const parts = !!ground && armour + cover + dist === ev.need;
   const act = ev.blast ? "blast" : ev.suppress ? "suppress" : isGiant(ev.target) ? "fell" : "shoot";
-  // Whose unit the roll is for: a Blast hits everything on its hex, the attacker's own units too.
-  const targetSide = ev.targetSide ?? other(ev.side);
   const own = targetSide === ev.side;
   return (
     <>
@@ -2311,9 +2311,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           <>
             <span className="md-banner-bid">
               <FactionMark side={0} size={15} />
-              <b style={{ color: sideInk(0) }}>{ev.types[0] ? CARDS[ev.types[0]!].initiative : 0}</b>
+              <b style={{ color: sideInk(0) }}>{ev.types[0] ? cardDef(ev.types[0]!, 0).initiative : 0}</b>
               :
-              <b style={{ color: sideInk(1) }}>{ev.types[1] ? CARDS[ev.types[1]!].initiative : 0}</b>
+              <b style={{ color: sideInk(1) }}>{ev.types[1] ? cardDef(ev.types[1]!, 1).initiative : 0}</b>
               <FactionMark side={1} size={15} />
             </span>
             <b>
@@ -2392,7 +2392,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <b style={{ color: sideInk(unit.side) }}>{cardDef(unit.id, unit.side).name}</b>
             <span className="md-muted">
               {" "}
-              {easy ? `armour ${ARMOR[unit.id]} · ${strength(shown, unit.side, unit.id)} card(s) left` : <>{strength(shown, unit.side, unit.id)} <CardIcon /></>}
+              {easy ? `armour ${armorOf(unit.id, unit.side)} · ${strength(shown, unit.side, unit.id)} card(s) left` : <>{strength(shown, unit.side, unit.id)} <CardIcon /></>}
             </span>
             {easy && <span className="md-inspect-acts">{cardDef(unit.id, unit.side).actions.map((a) => a.name).join(" · ")}</span>}
             <UnitState unit={unit} />
@@ -2679,7 +2679,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <span className="md-initbox" title="Initiative">{selDef.initiative}</span>
             {selUnit && (
               <span className="md-muted md-panel-cards" title="Cards of this unit in your deck">
-                {strength(game, viewer, selCard.type)} {easy ? `card${strength(game, viewer, selCard.type) === 1 ? "" : "s"} · armour ${ARMOR[selUnit.id]}` : <CardIcon />}
+                {strength(game, viewer, selCard.type)} {easy ? `card${strength(game, viewer, selCard.type) === 1 ? "" : "s"} · armour ${armorOf(selUnit.id, selUnit.side)}` : <CardIcon />}
               </span>
             )}
           </div>

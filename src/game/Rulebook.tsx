@@ -8,6 +8,7 @@ import * as React from "react";
 import { sideInk } from "./theme";
 import {
   ARMOR_BY_KIND,
+  armorOf,
   CONTROL_ORDER,
   CONTROL_RULES,
   ControlRule,
@@ -157,6 +158,8 @@ interface CardRow {
   type: CardType;
   title: string;
   names: string;
+  /** Only this side's card: the giants differ per side. */
+  side?: Side;
 }
 
 const UNIT_ROWS: CardRow[] = [
@@ -176,8 +179,10 @@ const COMMAND_ROWS: CardRow[] = [
 /** The cards the Reinforcements add, in a chapter of their own. */
 const GIANT_ROWS: CardRow[] = [
   { type: "giantCommander", title: CARDS.giantCommander.name, names: look("giantCommander") },
-  { type: "giantLight", title: KIND_NAME.giantLight, names: look("giantLight") },
-  { type: "giantHeavy1", title: `Two ${KIND_NAME.giantHeavy.toLowerCase()}s`, names: both(`${cardDef("giantHeavy1", 0).name}, ${cardDef("giantHeavy2", 0).name}`, `${cardDef("giantHeavy1", 1).name}, ${cardDef("giantHeavy2", 1).name}`) },
+  ...([0, 1] as Side[]).flatMap((side) => [
+    { type: "giantLight" as const, title: cardDef("giantLight", side).name, names: `Giant of the ${SIDES[side].name}`, side },
+    { type: "giantHeavy1" as const, title: `${cardDef("giantHeavy1", side).name}, ${cardDef("giantHeavy2", side).name}`, names: `Two giants of the ${SIDES[side].name}`, side },
+  ]),
 ];
 const GIANT_ACTS = { shoot: "Any enemy unit but a giant.", suppress: "Any enemy unit but a giant: a hit drives it into cover.", fell: "An enemy giant, and nothing else." };
 
@@ -215,8 +220,8 @@ const BRIEF: Partial<Record<CardType, Partial<Record<ActionId, string>>>> = {
     reinforce: "Giants only, from your reserve to your discard pile.",
     advance: "Any number of your giants on one hex, together, to a hex next to it with a unit of yours. No path needed.",
   },
-  giantLight: { move: "Up to 2 hexes, on your paths.", ...GIANT_ACTS },
-  giantHeavy1: { move: "1 hex, on your paths.", ...GIANT_ACTS },
+  giantLight: GIANT_ACTS,
+  giantHeavy1: GIANT_ACTS,
   major: {
     reinforce: "From your reserve to your discard pile.",
     rally: "Draw 2 and play them this turn.",
@@ -232,13 +237,13 @@ const BRIEF: Partial<Record<CardType, Partial<Record<ActionId, string>>>> = {
 };
 
 /** What a unit is, in symbols: its armour, where it may go, and the banner for the one that captures. */
-function UnitMarks({ type }: { type: CardType }) {
+function UnitMarks({ type, side }: { type: CardType; side: Side }) {
   const kind = CARDS[type].kind;
   if (!kind) return null;
   const free = kind === "pathfinder" || kind === "marksman";
   return (
     <span className="md-unit-marks md-ico">
-      <Armour n={ARMOR_BY_KIND[kind]} />
+      <Armour n={armorOf(type as UnitId, side)} />
       {kind === "rifles" && (
         <span role="img" aria-label="Captures objectives" title="Captures objectives">
           <PennantIcon owner={0} size={19} />
@@ -248,7 +253,7 @@ function UnitMarks({ type }: { type: CardType }) {
         <small>anywhere</small>
       ) : (
         <span role="img" aria-label="Only on your paths" title="Only on your paths">
-          <PathIco side={0} />
+          <PathIco side={side} />
         </span>
       )}
     </span>
@@ -257,19 +262,21 @@ function UnitMarks({ type }: { type: CardType }) {
 
 /** One card type: its names, armour and initiative, then each action with a picture. */
 function ActionCard({ row }: { row: CardRow }) {
-  const def = CARDS[row.type];
+  const { side } = row;
+  const def = cardDef(row.type, side ?? 0);
   return (
     <section className="md-actcard" aria-label={row.title}>
       <header>
         <span className="md-actcard-glyphs">
-          <Emblem type={row.type} side={0} />
-          <Emblem type={row.type} side={1} />
+          {(side === undefined ? ([0, 1] as Side[]) : [side]).map((s) => (
+            <Emblem key={s} type={row.type} side={s} />
+          ))}
         </span>
         <span className="md-actcard-name">
           <b>{row.title}</b>
           <span>{row.names}</span>
         </span>
-        <UnitMarks type={row.type} />
+        <UnitMarks type={row.type} side={side ?? 0} />
         <span className="md-initbox" title="Initiative, for the bid" aria-label={`Initiative ${def.initiative}`}>
           {def.initiative}
         </span>
@@ -279,9 +286,9 @@ function ActionCard({ row }: { row: CardRow }) {
           <li key={a.id}>
             <ActIcon act={a.id} />
             <div>
-              <b>{bothAct(row.type, a.id)}</b>
+              <b>{side === undefined ? bothAct(row.type, a.id) : a.name}</b>
               <ActChip spec={a} />{" "}
-              <span className="md-act-text">{BRIEF[row.type]?.[a.id] ?? a.text}</span>
+              <span className="md-act-text">{(side !== undefined && a.id === "move" ? `${a.n === 1 ? "1 hex" : `Up to ${a.n} hexes`}, on your paths.` : BRIEF[row.type]?.[a.id]) ?? a.text}</span>
             </div>
           </li>
         ))}
@@ -654,7 +661,7 @@ function ChanceTable() {
   // Who rolls how many dice, read from the cards: an attack under the unit's kind, Suppress under its own name.
   const who: Record<number, string[]> = {};
   // The giants have a chapter of their own.
-  const kinds = (Object.keys(KIND_NAME) as (keyof typeof KIND_NAME)[]).filter((k) => k !== "giantLight" && k !== "giantHeavy");
+  const kinds = (Object.keys(KIND_NAME) as (keyof typeof KIND_NAME)[]).filter((k): k is keyof typeof ARMOR_BY_KIND => k in ARMOR_BY_KIND);
   for (const kind of kinds) {
     const card = Object.values(CARDS).find((c) => c.role === "unit" && c.kind === kind);
     for (const spec of card?.actions ?? []) {
@@ -1263,9 +1270,10 @@ function GiantChapter() {
       <h4>Only a giant can hurt a giant</h4>
       <GiantGuide />
       <h4>Their cards</h4>
+      <p>The sides' giants differ. The Ents have a quick one; the trolls have the {cardDef("giantLight", 1).name}, the last to act and the strongest of all.</p>
       <div className="md-acts">
         {GIANT_ROWS.map((row) => (
-          <ActionCard key={row.type} row={row} />
+          <ActionCard key={row.title} row={row} />
         ))}
       </div>
       <Fine>
