@@ -871,6 +871,7 @@ function Setup({
   onTutorial,
   tutorialDone,
   onRules,
+  onGiantRules,
   onSettings,
   onAbout,
   onExit,
@@ -893,6 +894,8 @@ function Setup({
   /** The player went through the whole tutorial on this device. */
   tutorialDone: boolean;
   onRules: () => void;
+  /** The rulebook, opened at its chapter on the giants. */
+  onGiantRules: () => void;
   onSettings: () => void;
   /** Where the game comes from, and whose it is not. */
   onAbout: () => void;
@@ -1077,7 +1080,7 @@ function Setup({
                   </>
                 )}
                 <BattlefieldPicker scenario={scenario} setScenario={setScenario} />
-                <ReinforcementsPicker value={reinforcements} set={setReinforcements} always={!!getScenario(scenario).giants} />
+                <ReinforcementsPicker value={reinforcements} set={setReinforcements} always={!!getScenario(scenario).giants} onRules={onGiantRules} />
                 <MoreOptions control={control}>
                   <h3>Control rule</h3>
                   <ControlRulePicker value={control} set={setControl} note="You can change it during the battle, in Settings." />
@@ -1099,7 +1102,7 @@ function Setup({
                 <h3>Create an invite</h3>
                 <OnlineOptions clock={clock} setClock={setClock} side={side} setSide={setSide} name={name} setName={setName} />
                 <BattlefieldPicker scenario={scenario} setScenario={setScenario} />
-                <ReinforcementsPicker value={reinforcements} set={setReinforcements} always={!!getScenario(scenario).giants} />
+                <ReinforcementsPicker value={reinforcements} set={setReinforcements} always={!!getScenario(scenario).giants} onRules={onGiantRules} />
                 <MoreOptions control={control}>
                   <h3>Control rule</h3>
                   <ControlRulePicker value={control} set={setControl} note="It holds for the whole battle: your opponent sees it in the invite." />
@@ -1176,7 +1179,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   // What's new since this device last opened the game: shown once, on the start screen.
   const [news, setNews] = React.useState<Release[]>(() => newsOnOpening(OPENED_FOR_TUTORIAL || open.askTutorial));
   const [dialog, setDialog] = React.useState<
-    null | "rules" | "settings" | "guide" | "tutorial" | "steps" | "leave" | "news" | "about" | "install" | "new" | "init" | "resign" | "links" | "feedback" | "open" | { pinned: Side } | { score: Side }
+    null | "rules" | "giants" | "settings" | "guide" | "tutorial" | "steps" | "leave" | "news" | "about" | "install" | "new" | "init" | "resign" | "links" | "feedback" | "open" | { pinned: Side } | { score: Side }
   >(open.askTutorial ? "tutorial" : news.length ? "news" : null);
   React.useEffect(() => {
     if (dialog === "news") markNewsSeen();
@@ -1841,9 +1844,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   /** The rulebook and the settings, on the start screen as in a battle. */
   const sharedDialogs = (
     <>
-      {dialog === "rules" && (
+      {(dialog === "rules" || dialog === "giants") && (
         <Modal title="Rulebook" onClose={() => setDialog(null)} wide>
-          <Rules control={liveRule ?? undefined} battle={game && !inSetup ? { sc: getScenario(game.scenarioId), round: game.round, reinforcements: !!game.reinforcements } : undefined} />
+          <Rules chapter={dialog === "giants" ? "rb-giants" : undefined} control={liveRule ?? undefined} battle={game && !inSetup ? { sc: getScenario(game.scenarioId), round: game.round, reinforcements: !!game.reinforcements } : undefined} />
         </Modal>
       )}
       {dialog === "settings" && (
@@ -2069,6 +2072,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           }}
           onExit={onExit}
           onRules={() => setDialog("rules")}
+          onGiantRules={() => setDialog("giants")}
           onSettings={() => setDialog("settings")}
           onAbout={() => setDialog("about")}
           tutorialDone={tutorialDone}

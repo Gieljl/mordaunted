@@ -441,15 +441,20 @@ export const HexIcon = () => (
 );
 
 /**
- * The giants' sign, as the T of Undaunted's tanks: on every giant's token and
+ * The giants' sign, a great fist, as the T of Undaunted's tanks: on every giant's token and
  * card, and on the one attack that hurts them. Drawn round 0,0 with radius 4.2.
  */
 export function GiantSign() {
   return (
     <>
       <circle r="4.2" className="md-giant-disc" />
-      <circle cy="-1.95" r="0.95" fill="#fff" />
-      <path fill="#fff" d="M-2.9 1.9V.3C-2.9-.6-2.1-.9-1.2-.9h2.4C2.1-.9 2.9-.6 2.9.3v1.6H1.8V.9h-.3v2H.4V1.6h-.8v1.3h-1.1v-2h-.3v1z" />
+      <g fill="#fff">
+        <rect x="-2.5" y="-2.5" width="1.15" height="2.6" rx=".5" />
+        <rect x="-1.2" y="-2.8" width="1.15" height="2.9" rx=".5" />
+        <rect x=".1" y="-2.7" width="1.15" height="2.8" rx=".5" />
+        <rect x="1.4" y="-2.3" width="1.15" height="2.4" rx=".5" />
+        <path d="M-2.5 .4H.9c.7 0 .7 1-.1 1H-.6v.4H2.55V1.2C2.55 2 2 2.3 1.7 2.5V3.1H-1.5V2.5C-2.1 2.2-2.5 1.6-2.5 1z" />
+      </g>
     </>
   );
 }

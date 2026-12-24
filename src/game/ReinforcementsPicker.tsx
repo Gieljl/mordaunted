@@ -1,6 +1,8 @@
 // The choice to play with the Reinforcements: each side's giants and their
 // commander. Offered when a battle starts, and fixed from then on.
 
+import { GiantMark } from "./Glyph";
+
 const KEY = "mordaunted:reinforcements";
 
 /** What giants are, in a sentence or two. */
@@ -25,8 +27,13 @@ export function storeReinforcements(on: boolean) {
   }
 }
 
-/** `always`: the chosen battlefield is only played with them, so there is nothing to choose. */
-export function ReinforcementsPicker({ value, set, always }: { value: boolean; set: (on: boolean) => void; always: boolean }) {
+/** `always`: the chosen battlefield is only played with them, so there is nothing to choose. `onRules` opens the rulebook's chapter on them. */
+export function ReinforcementsPicker({ value, set, always, onRules }: { value: boolean; set: (on: boolean) => void; always: boolean; onRules: () => void }) {
+  const rules = (
+    <button className="md-btn md-giant-rules" onClick={onRules}>
+      <GiantMark size={20} /> Rules for giants
+    </button>
+  );
   if (always)
     return (
       <>
@@ -34,6 +41,7 @@ export function ReinforcementsPicker({ value, set, always }: { value: boolean; s
         <p className="md-muted md-note">
           <b>Always on this battlefield.</b> {GIANTS_NOTE}
         </p>
+        {rules}
       </>
     );
   return (
@@ -47,6 +55,7 @@ export function ReinforcementsPicker({ value, set, always }: { value: boolean; s
         ))}
       </div>
       {value && <p className="md-muted md-note">{REINFORCEMENTS_NOTE}</p>}
+      {rules}
     </>
   );
 }

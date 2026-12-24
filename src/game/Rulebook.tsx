@@ -1379,8 +1379,12 @@ function ThisBattlefield({ sc, round, control, reinforcements }: { sc: Scenario;
 }
 
 /** The rulebook; `control` is the control rule of the battle on screen, marked in the chapter on control. */
-export function Rules({ control, battle }: { control?: ControlRule; battle?: { sc: Scenario; round: number; reinforcements?: boolean } } = {}) {
+/** `chapter`: the id of the heading to open the book at, instead of its start. */
+export function Rules({ control, battle, chapter }: { control?: ControlRule; chapter?: string; battle?: { sc: Scenario; round: number; reinforcements?: boolean } } = {}) {
   const pinMaps = SCENARIOS.filter((sc) => sc.pinWins).map(shortName);
+  React.useEffect(() => {
+    if (chapter) document.getElementById(chapter)?.scrollIntoView({ block: "start" });
+  }, [chapter]);
   const holdMaps = SCENARIOS.filter((sc) => sc.capWinner !== undefined).map(shortName);
   return (
     <div className="md-rules">

@@ -53,6 +53,18 @@ describe("the camp", () => {
     expect(tiles[0].getAttribute("aria-checked")).toBe("false");
   });
 
+  it("opens the rulebook at the giants from the choice for them", async () => {
+    const at: string[] = [];
+    const scroll = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function () {
+      at.push(this.id);
+    };
+    await click(button(/Rules for giants/));
+    Element.prototype.scrollIntoView = scroll;
+    expect(document.getElementById("rb-giants")).not.toBeNull();
+    expect(at).toContain("rb-giants");
+  });
+
   it("leads back from a battle to its Battles tab, where the battle goes on", async () => {
     await click(button("Start skirmish"));
     expect(root.querySelector(".md-menu-btn")).not.toBeNull();
