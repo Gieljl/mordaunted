@@ -6,6 +6,7 @@ import * as React from "react";
 import { ThemeChoice, setThemeChoice, useThemeChoice } from "./theme";
 import { PileStyle, setPileStyle, usePileStyle } from "./pileStyle";
 import { CampStyle, setCampStyle, useCampStyle } from "./campStyle";
+import { turnUi } from "./facing";
 import { setMapLook, useMapLook } from "./mapLook";
 import { TokenArt } from "./MapView";
 import { SIDES } from "./engine/data";
@@ -162,6 +163,20 @@ export function SettingsPanel({
           </svg>
           {map.raised ? "Wooden: every unit is a counter as thick as a poker chip." : "Flat: printed counters, as on paper."}
         </p>
+        {turnUi() === "menu" && (
+          <>
+            <div className="md-seg" role="group" aria-label="Which way up">
+              {([[false, "My side below"], [true, "North up"]] as const).map(([northUp, label]) => (
+                <button key={label} aria-pressed={map.northUp === northUp} className={map.northUp === northUp ? "md-seg-on" : undefined} onClick={() => setMapLook({ northUp })}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            <p className="md-muted md-note">
+              {map.northUp ? "North up: the map as it is printed, whichever side you play." : "My side below: you always play up the screen, also as the Shadow."} During a battle, Turn the map in the ☰ menu turns it round.
+            </p>
+          </>
+        )}
         <div className="md-setting-row">
           <span>Attack animations</span>
           <OnOff label="Attack animations" on={map.attacks} set={(attacks) => setMapLook({ attacks })} />

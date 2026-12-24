@@ -789,6 +789,8 @@ export interface Scenario {
   side1?: SideSetup;
   /** Where each side starts on the map, in words: "at the bottom" and "at the top" unless the battlefield says otherwise. */
   fronts: [string, string];
+  /** Turned half round, the south at the top: only ever set on the copy the map draws (turnedMap in MapView). */
+  turned?: boolean;
   /** Walls along the edges of hexes: part of the tile's look, they give no cover of their own. */
   walls: Wall[];
   /** Always played with the Reinforcements: each side's deck and reserve here already hold its giants and their commander. */
