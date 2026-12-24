@@ -33,6 +33,14 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-24b",
+    title: "The Entwash and the Wold leave beta",
+    date: "24 December 2026",
+    items: [
+      { tag: "changed", text: "The Entwash – The Two Bridges and The Wold – The March of the Ents are no longer in beta. You find them further to the front of the battlefields, before the ones in beta." },
+    ],
+  },
+  {
     id: "2026-12-24",
     title: "Reinforcements: Ents and trolls",
     date: "24 December 2026",

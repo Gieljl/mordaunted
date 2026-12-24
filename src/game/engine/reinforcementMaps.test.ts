@@ -97,8 +97,8 @@ describe("the Reinforcements battlefields", () => {
     expect(spawnHex(upgradeState(JSON.parse(JSON.stringify(s))), 0)).toBe(2);
   });
 
-  it("are in the picker as beta, and the computer moves its camp now and then", () => {
-    for (const id of ["entwash", "wold"]) expect(SCENARIOS.find((s) => s.id === id)!.status).toBe("beta");
+  it("are out of beta, and the computer moves its camp now and then", () => {
+    for (const id of ["entwash", "wold"]) expect(SCENARIOS.find((s) => s.id === id)!.status).toBe("tested");
     let moves = 0;
     for (let seed = 1; seed <= 8 && !moves; seed++) {
       let s = newGame("wold", seed * 101);
