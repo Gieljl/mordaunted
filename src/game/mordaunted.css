@@ -533,6 +533,7 @@ body {
   fill: #96a171;
 }
 .md-t-village,
+.md-t-hall,
 .md-t-town {
   fill: #cbc19b;
 }
@@ -1226,6 +1227,26 @@ body {
   clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%);
 }
 
+/* The giants' sign: on their tokens and cards, and on the attack that hurts them. */
+.md-giant-disc {
+  fill: #4a2c14;
+}
+.md-giant-mark {
+  flex: none;
+  vertical-align: -3px;
+}
+.md-giant-rule {
+  color: var(--ink);
+  font-size: 14.5px;
+}
+.md-root .md-giant-rules {
+  margin-top: 8px;
+}
+.md-inspect-rule {
+  flex: 1 0 100%;
+  padding-left: 33px;
+  text-align: left;
+}
 /* actions: cut-corner plates, a number chip where it matters */
 .md-opts {
   display: flex;
@@ -3291,6 +3312,31 @@ a.md-btn {
 .md-hill-sums b {
   display: block;
   margin-bottom: 2px;
+}
+
+/* giants: who can hurt whom */
+.md-rules .md-giant-hits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 12px 10px;
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+}
+.md-rules .md-giant-hits li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.25;
+  text-align: center;
+}
+.md-giant-hits svg {
+  display: block;
+  width: 100%;
+  max-width: 170px;
 }
 
 /* every card and its actions */

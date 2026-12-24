@@ -3,7 +3,7 @@
 import { createRoot } from "react-dom/client";
 import { act } from "react";
 import { AttackFx } from "./AttackFx";
-import { ATTACK_END, AttackEvent, DICE_ROLL, attackFrame, fightBetween, holdFor } from "./attackAnim";
+import { ATTACK_END, AttackEvent, DICE_ROLL, attackFrame, dropColour, fiery, fightBetween, holdFor } from "./attackAnim";
 import { SCENARIOS, Side, UNIT_IDS, UnitId, distance } from "./engine/data";
 import { GameState, applyAction, newGame } from "./engine/engine";
 import { setMapLook } from "./mapLook";
@@ -94,6 +94,20 @@ describe("an attack on the map", () => {
         setMapLook({ table: false });
       }
     });
+
+  it("has Ents and trolls throw rocks, and an Ent splinter where a troll bleeds", () => {
+    for (const side of [0, 1] as Side[])
+      for (const unit of ["giantLight", "giantHeavy1", "giantHeavy2"] as UnitId[]) {
+        const e: AttackEvent = { n: 1, kind: "attack", side, unit, target: "giantHeavy1", from, to, rolls: [9], need: 5, suppress: false, result: "hit" };
+        const [A, T] = [{ x: 10, y: 10 }, { x: 90, y: 40 }];
+        expect(attackFrame(e, 0.6, A, T).shots.map((s) => s.weapon)).toEqual(["stone"]);
+        expect(fiery(e)).toBe(false);
+        // Splinters leave no stains.
+        expect(attackFrame(e, ATTACK_END, A, T).stains.length > 0).toBe(side === 0);
+      }
+    expect(dropColour(0, "giantHeavy1")).toBe(dropColour(0, "mortar"));
+    expect(dropColour(1, "giantHeavy1")).not.toBe(dropColour(1, "mortar"));
+  });
 
   it("is also played out when a routed unit first came back to its camp", () => {
     const [before, after] = attack(true);

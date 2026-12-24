@@ -6,8 +6,8 @@
 // enemy can do, and the cards each side has: the hits its units can take and
 // the worth of the average card drawn, which Dread and spare cards dilute.
 
-import { CARD_TYPES, CardType, Scenario, Side, TERRAIN, UnitKind, distance, goalOf, kindOf, neighbors, other } from "../engine/data";
-import { GameState, Unit, activeUnits, aimOf, attackOdds, captureBlocked, onPath, scenarioOf } from "../engine/engine";
+import { CARDS, CARD_TYPES, CardType, Scenario, Side, TERRAIN, UnitKind, distance, goalOf, isGiant, kindOf, neighbors, other } from "../engine/data";
+import { GameState, Unit, activeUnits, aimOf, attackOdds, captureBlocked, onPath, scenarioOf, spawnHex } from "../engine/engine";
 
 export interface Weights {
   /** Per victory point a side controls. */
@@ -56,6 +56,8 @@ export interface Weights {
   dread: number;
   /** Holding the initiative token. */
   init: number;
+  /** Where the camp can move: per hex between it and the nearest objective the side does not control. */
+  camp: number;
   /** Per unit taking cover. */
   cover: number;
   /** Battlefields with a last round: the side that wins when it comes. */
@@ -85,17 +87,18 @@ export const WEIGHTS: Weights = {
   scout: 2,
   win: 6,
   inf: 10,
-  hp: { rifles: 2, pathfinder: 1, heavy: 1.5, marksman: 2, mortar: 1.5 },
+  hp: { rifles: 2, pathfinder: 1, heavy: 1.5, marksman: 2, mortar: 1.5, giantLight: 1.5, giantHeavy: 2 },
   hpFade: 0.7,
   last: 25,
   pin: 40,
   pinFade: 0.75,
   danger: 1,
   deck: 12,
-  card: { rifles: 3, pathfinder: 1.5, heavy: 2.5, marksman: 2.5, mortar: 2 },
+  card: { rifles: 3, pathfinder: 1.5, heavy: 2.5, marksman: 2.5, mortar: 2, giantLight: 2, giantHeavy: 2.5 },
   command: 2.5,
   dread: 1,
   init: 3,
+  camp: 2,
   cover: 1.5,
   clock: 4,
   tempo: 0.12,
@@ -298,7 +301,7 @@ export function evaluate(state: GameState, me: Side, w: Weights = WEIGHTS, parts
     let worth = 0;
     for (const t of CARD_TYPES) {
       if (!I.own[t]) continue;
-      const k = kindOfType(t);
+      const k = worthAs(t, x);
       if (k) add("hp", careful * hpOf(w, k, I.own[t]));
       worth += I.own[t] * (k ? w.card[k] : t === "static" ? 0 : w.command);
     }
@@ -307,6 +310,10 @@ export function evaluate(state: GameState, me: Side, w: Weights = WEIGHTS, parts
 
     if (state.initiative === x) add("init", w.init);
     add("cover", -w.cover * I.units.filter((u) => u.takingCover).length);
+    if (sc.movingCamp) {
+      const open = objectives.filter((o) => state.flags[o] !== x);
+      if (open.length) add("camp", -w.camp * Math.min(...open.map((o) => distance(sc, spawnHex(state, x), o))));
+    }
     if (sc.roundCap !== undefined && sc.capWinner === x) add("clock", w.clock * 10 * Math.pow(state.round / sc.roundCap, 2));
 
     // The damage the enemy can do next turn: its best attacks, one per shooter, the three best.
@@ -323,8 +330,11 @@ export function evaluate(state: GameState, me: Side, w: Weights = WEIGHTS, parts
       let best = 0;
       for (const t of I.units) {
         if (aim !== null && t.hex !== aim) continue;
-        const chance = attackOdds(state, a, t, aim !== null ? "blast" : "shoot").chance;
-        const k = kindOf(t.id);
+        // Only another giant can hurt a giant.
+        const giant = isGiant(t.id);
+        if (giant && !isGiant(a.id)) continue;
+        const chance = attackOdds(state, a, t, aim !== null ? "blast" : giant ? "fell" : "shoot").chance;
+        const k = worthAs(t.id, x)!;
         // A hit takes a card: one hit less to take, and a card less in the deck.
         let value = hpOf(w, k, I.own[t.id]) - hpOf(w, k, Math.max(0, I.own[t.id] - 1)) + (w.deck * w.card[k]) / Math.max(1, I.total);
         if (!I.vul[t.id]) value += k === "rifles" ? w.inf : 2 * w.card[k];
@@ -348,5 +358,5 @@ export function evaluate(state: GameState, me: Side, w: Weights = WEIGHTS, parts
   return score[me] - score[other(me)];
 }
 
-const kindOfType = (t: CardType): UnitKind | null =>
-  t === "major" || t === "captain" || t === "adjutantA" || t === "adjutantB" || t === "adjutantC" || t === "static" ? null : kindOf(t);
+/** The kind whose worth a card has. The Shadow's Olog is worth a heavy giant, not a light one. */
+const worthAs = (t: CardType, side: Side): UnitKind | null => (t === "giantLight" && side === 1 ? "giantHeavy" : CARDS[t].kind ?? null);

@@ -45,7 +45,7 @@ import {
   BoxGeometry,
   BufferGeometry,
 } from "three";
-import { ATTACK_END, Frame, Pt, Scene, Weapon, attackFrame, boltPath, cardFlight, dropColour, ease, gentle, noise, targetSide, unitKey } from "./attackAnim";
+import { ATTACK_END, Frame, Pt, Scene, Weapon, attackFrame, boltPath, cardFlight, dropColour, ease, fiery, gentle, noise, targetSide, unitKey } from "./attackAnim";
 
 /** A picture to print: SVG content, and the square (from -half to half) it fills. */
 export interface Print {
@@ -368,7 +368,7 @@ export class Table {
         for (let k = 0; k < 9; k++) {
           const a = (k / 9) * 2 * Math.PI;
           const r = 10 + ease(f.dust) * 26;
-          const m = this.glassy("ball", this.ball, e.side === 1 && k % 2 ? "#f0681e" : "#e6d6ad", 0.85 * (1 - f.dust));
+          const m = this.glassy("ball", this.ball, fiery(e) && k % 2 ? "#f0681e" : "#e6d6ad", 0.85 * (1 - f.dust));
           m.position.copy(at(T.x + Math.cos(a) * r, T.y + Math.sin(a) * r, 6));
           m.scale.setScalar(3 + noise(k) * 5);
         }

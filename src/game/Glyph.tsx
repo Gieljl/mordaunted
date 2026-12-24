@@ -113,6 +113,28 @@ function AllianceShape({ type, tag }: { type: CardType; tag: React.ReactNode }) 
           <circle cx="21.2" cy="9.4" r="1.9" {...solid} />
         </g>
       );
+    case "giantLight":
+      // Young Ent: a slender walking tree with a few leaves.
+      return (
+        <g>
+          <path {...solid} fillRule="evenodd" d="M9.6 7.5h4.8l.5 7 2.9 7.3h-3.4L12 17l-2.4 4.8H6.2l2.9-7.3zM10 10.6a.95.95 0 1 0 1.9 0 .95.95 0 1 0-1.9 0zm2.6 0a.95.95 0 1 0 1.9 0 .95.95 0 1 0-1.9 0z" />
+          <path {...line} strokeWidth={1.8} d="M9.4 12.2L4.6 9.6 3.4 6M14.6 12.2l4.8-2.6L20.6 6" />
+          <path {...solid} d="M12 1c2 1.6 2.4 4.2 0 6-2.4-1.8-2-4.4 0-6zM8.3 2.8c2 .4 3 2.2 2.4 4.4-2.2-.2-3.3-2.3-2.4-4.4zM15.7 2.8c-2 .4-3 2.2-2.4 4.4 2.2-.2 3.3-2.3 2.4-4.4z" />
+        </g>
+      );
+    case "giantHeavy":
+      // Oak Ent: a broad round crown; Ash Ent: a tall pointed one. Both a thick trunk with a face, on two feet of root.
+      return (
+        <g>
+          {type === "giantHeavy1" ? (
+            <path {...solid} d="M12 .8c2 0 3.5.9 4.2 2.2 2.6-.4 4.7 1 4.9 3.1 1.4 1.2 1.3 3.5-.4 4.4H3.3C1.6 9.6 1.5 7.3 2.9 6.1 3.1 4 5.2 2.6 7.8 3 8.5 1.7 10 .8 12 .8z" />
+          ) : (
+            <path {...solid} d="M12 0l3.2 4h-1.7l3.7 3.8h-2l3.3 3.4H5.5l3.3-3.4h-2L10.5 4H8.8z" />
+          )}
+          <path {...solid} fillRule="evenodd" d="M7.8 9h8.4l.6 6.5 3.2 7h-5.5L12 18.6l-2.5 3.9H4l3.2-7zM9 13a1.1 1.1 0 1 0 2.2 0A1.1 1.1 0 1 0 9 13zm3.8 0a1.1 1.1 0 1 0 2.2 0 1.1 1.1 0 1 0-2.2 0zM10 16.2h4v-1h-4z" />
+          <path {...line} strokeWidth={2.2} d="M7.5 13.5L2.8 15l-.6 3.5M16.5 13.5l4.7 1.5.6 3.5" />
+        </g>
+      );
   }
   switch (type) {
     case "major":
@@ -144,6 +166,14 @@ function AllianceShape({ type, tag }: { type: CardType; tag: React.ReactNode }) 
           <path {...line} strokeWidth={2} d="M5 2v10" />
           <path {...solid} d="M5 2.2h14.5L16 5l3.5 2.8H5z" />
           <BigLetter letter={def.squad!} />
+        </g>
+      );
+    case "giantCommander":
+      // Ent Elder: a great leaf, its veins like a tree.
+      return (
+        <g>
+          <path {...line} strokeWidth={2.2} d="M12 1.5C18 5.5 20 11 16.6 15.8C15.5 17.3 14 18.2 12 18.5C10 18.2 8.5 17.3 7.4 15.8C4 11 6 5.5 12 1.5z" />
+          <path {...line} strokeWidth={1.7} d="M12 7v15.5M12 11l2.7-2.3M12 11L9.3 8.7M12 15.2l2.8-2.4M12 15.2l-2.8-2.4" />
         </g>
       );
     default:
@@ -211,6 +241,30 @@ function ShadowShape({ type, tag }: { type: CardType; tag: React.ReactNode }) {
           <path {...solid} d="M18.6 0.6c1.9 1.2 2.2 2.6.7 3.4-1.4-.5-1.9-1.8-.7-3.4z" />
         </g>
       );
+    case "giantLight":
+      // Olog: broader than any other troll, in a horned helm and a breastplate.
+      return (
+        <g>
+          <path {...line} strokeWidth={1.8} d="M8.4 4.9C6 4.9 4.6 3.4 4.5 1M15.6 4.9c2.4 0 3.8-1.5 3.9-3.9" />
+          <path {...solid} fillRule="evenodd" d="M7.8 7.6V5.2C7.8 2.9 9.6 1.6 12 1.6s4.2 1.3 4.2 3.6v2.4zM9.2 4.8v1.4h2.2V4.8zm3.4 0v1.4h2.2V4.8z" />
+          <path {...solid} fillRule="evenodd" d="M7 8.6h10c3.6.3 5.6 2.8 5.7 6.2l.2 4.8h-3.7l-.5-3.8-.9.5.7 6.2h-4.7L12 18.8l-1.8 3.7H5.5l.7-6.2-.9-.5-.5 3.8H1.1l.2-4.8C1.4 11.4 3.4 8.9 7 8.6zM8.2 10.6l3.8 5.2 3.8-5.2z" />
+        </g>
+      );
+    case "giantHeavy":
+      // Cave Troll: long arms down to the ground and tusks; Stone Troll: a slab of rock lifting a boulder.
+      return type === "giantHeavy1" ? (
+        <path
+          {...solid}
+          fillRule="evenodd"
+          d="M12 1.5c2.7 0 4.3 1.5 4.5 4 3.6.6 5.7 3 5.9 6.8l.4 7.7h-4l-.8-6-1.2 1.5.7 7h-4.3L12 18.5l-1.2 4H6.5l.7-7L6 14l-.8 6h-4l.4-7.7c.2-3.8 2.3-6.2 5.9-6.8.2-2.5 1.8-4 4.5-4zM9.3 5.3a1 1 0 1 0 2 0 1 1 0 1 0-2 0zm3.4 0a1 1 0 1 0 2 0 1 1 0 1 0-2 0zM9.6 9.8l1-2.2h2.8l1 2.2-1.6-.9h-1.6z"
+        />
+      ) : (
+        <g>
+          <path {...solid} d="M6 .8h10l3 2.7-2 3.5H7L4.5 4z" />
+          <path {...line} strokeWidth={2.8} d="M5 13.5L3.5 8.5 6.5 6M19 13.5l1.5-5L17.5 6" />
+          <path {...solid} fillRule="evenodd" d="M8.8 8.2h6.4l.6 3.3 3.7.8-1 5.2-1.5.3.5 4.7h-4.2L12 19l-1.3 3.5H6.5l.5-4.7-1.5-.3-1-5.2 3.7-.8zM9.6 10a.9.9 0 1 0 1.8 0 .9.9 0 1 0-1.8 0zm3 0a.9.9 0 1 0 1.8 0 .9.9 0 1 0-1.8 0z" />
+        </g>
+      );
   }
   switch (type) {
     case "major":
@@ -238,6 +292,16 @@ function ShadowShape({ type, tag }: { type: CardType; tag: React.ReactNode }) {
           <path {...line} strokeWidth={2} d="M5 2v10" />
           <path {...solid} d="M5 2.2h14v5.6l-2.5-1.6-2.5 2-2.5-2-2.5 2-2.5-1.7L5 8z" />
           <BigLetter letter={def.squad!} />
+        </g>
+      );
+    case "giantCommander":
+      // Troll Master: a spiked collar on a chain.
+      return (
+        <g>
+          <circle cx="9" cy="9" r="5.6" {...line} strokeWidth={3} />
+          <path {...solid} d="M9 -.2l1.5 3h-3zM.2 9l3-1.5v3zM2.6 2.6l3.3 1-2.3 2.3zM15.4 2.6l-1 3.3-2.3-2.3zM2.6 15.4l1-3.3 2.3 2.3z" />
+          <ellipse cx="15.3" cy="15.3" rx="2.9" ry="1.7" transform="rotate(45 15.3 15.3)" {...line} strokeWidth={1.7} />
+          <ellipse cx="19.8" cy="19.8" rx="2.9" ry="1.7" transform="rotate(45 19.8 19.8)" {...line} strokeWidth={1.7} />
         </g>
       );
     default:
@@ -376,6 +440,32 @@ export const HexIcon = () => (
   </svg>
 );
 
+/**
+ * The giants' sign, a great fist, as the T of Undaunted's tanks: on every giant's token and
+ * card, and on the one attack that hurts them. Drawn round 0,0 with radius 4.2.
+ */
+export function GiantSign() {
+  return (
+    <>
+      <circle r="4.2" className="md-giant-disc" />
+      <g fill="#fdf3d7">
+        <rect x="-2.5" y="-2.5" width="1.15" height="2.6" rx=".5" />
+        <rect x="-1.2" y="-2.8" width="1.15" height="2.9" rx=".5" />
+        <rect x=".1" y="-2.7" width="1.15" height="2.8" rx=".5" />
+        <rect x="1.4" y="-2.3" width="1.15" height="2.4" rx=".5" />
+        <path d="M-2.5 .4H.9c.7 0 .7 1-.1 1H-.6v.4H2.55V1.2C2.55 2 2 2.3 1.7 2.5V3.1H-1.5V2.5C-2.1 2.2-2.5 1.6-2.5 1z" />
+      </g>
+    </>
+  );
+}
+/** The giants' sign in a line of text. */
+export const GiantMark = ({ size = 17 }: { size?: number }) => (
+  <svg viewBox="-4.4 -4.4 8.8 8.8" width={size} height={size} role="img" aria-label="Giants" className="md-giant-mark">
+    <title>Giants</title>
+    <GiantSign />
+  </svg>
+);
+
 /** The one number worth showing next to an action's name: dice rolled, cards gained, or hexes moved. */
 export function ActChip({ spec }: { spec: ActionSpec }) {
   let icon: React.ReactNode = null;
@@ -384,7 +474,7 @@ export function ActChip({ spec }: { spec: ActionSpec }) {
   if (spec.dice) {
     icon = <DieIcon />;
     n = spec.dice;
-    label = `${n} dice`;
+    label = spec.id === "fell" ? `${n} dice, at giants only` : `${n} dice`;
   } else if ((spec.id === "reinforce" || spec.id === "rally") && spec.n) {
     icon = <CardIcon />;
     n = spec.n;
@@ -399,6 +489,7 @@ export function ActChip({ spec }: { spec: ActionSpec }) {
     <span className="md-actchip" title={label} aria-label={label}>
       {n}
       {icon}
+      {spec.id === "fell" && <GiantMark />}
     </span>
   );
 }
@@ -516,6 +607,30 @@ const ACT_ICON: Record<ActIconKind, React.ReactNode> = {
       <circle cx="8" cy="8" r=".9" fill="currentColor" />
     </>
   ),
+  // Giants on the march: big prints side by side, and the way they go.
+  advance: (
+    <>
+      <circle cx="4" cy="12" r="2.4" fill="currentColor" fillOpacity=".25" />
+      <circle cx="10" cy="12" r="2.4" fill="currentColor" fillOpacity=".25" />
+      <path d="M4 8V2.6M1.9 4.6L4 2.4l2.1 2.2M10 8V2.6M7.9 4.6L10 2.4l2.1 2.2M14 13.8v-2" />
+    </>
+  ),
+  // A tent and the way it goes.
+  camp: (
+    <>
+      <path d="M1.4 11.6L5.6 4l4.2 7.6z" fill="currentColor" fillOpacity=".25" />
+      <path d="M4.6 11.6l1-2.2 1 2.2M10.4 6h4.2M12.6 3.9L14.7 6l-2.1 2.1" />
+      <path d="M1.4 14.2h13" strokeDasharray="1.6 1.6" />
+    </>
+  ),
+  // A great fist coming down on cracked ground.
+  fell: (
+    <>
+      <path d="M4.2 1.4h7.6v5.2a2 2 0 0 1-2 2H6.2a2 2 0 0 1-2-2z" fill="currentColor" fillOpacity=".25" />
+      <path d="M6.7 5.4v3M9.3 5.4v3" strokeWidth="1" />
+      <path d="M1.4 11.4h4l1.4 3 1.8-3h6M3 14.4l1-1.4M12.8 14.4l-1-1.4" />
+    </>
+  ),
   // A burst: everything on the hex is hit.
   blast: (
     <path d="M8 1.4l1.5 3.5 3.6-1.3-1.3 3.6 3.4 1.6-3.4 1.6 1.3 3.6-3.6-1.3L8 14.6l-1.5-3.9-3.6 1.3 1.3-3.6L.8 6.8l3.4-1.6-1.3-3.6 3.6 1.3z" fill="currentColor" fillOpacity=".25" />
@@ -560,6 +675,21 @@ export function PathMark({ x, y, side, title, scale = 1 }: { x: number; y: numbe
   );
 }
 
+/** Printed on a hex giants cannot enter: a troll's head behind a red bar, as on a road sign. */
+export function NoGiantsMark() {
+  return (
+    <>
+      <title>No giants here</title>
+      <circle r="6.9" fill={VELLUM} />
+      <g transform="translate(-5.4 -5.4) scale(0.45)" color="#3b3122">
+        <GlyphShape type="giantHeavy1" side={1} noTag />
+      </g>
+      <circle r="6.3" fill="none" stroke="#b0382c" strokeWidth="1.5" />
+      <path d="M-4.4 -4.4L4.4 4.4" stroke="#b0382c" strokeWidth="1.5" />
+    </>
+  );
+}
+
 /**
  * Target marker: where a side's siege engine has taken aim, cross hairs in
  * its colour on a parchment disc, square for the Shadow as its tokens are.
@@ -586,16 +716,16 @@ export function AimMark({ side }: { side: Side }) {
  * Camp: a small square where the side's reinforced units return to the
  * board, in the style the player chose in Settings (see campStyle.ts). Where
  * each company has a camp of its own, the mark carries the company's letter
- * in its colour; the hero's and the siege engine's camps show their figure.
+ * in its colour; the hero's, the siege engine's and the giants' camps show their figure.
  */
 export function CampMark({ side, camp, style }: { side: Side; camp?: CampKey; style?: CampStyle }) {
   const chosen = useCampStyle();
   const look = style ?? chosen;
-  const figure = camp === "hero" || camp === "siege";
-  const company = camp && !figure ? camp : undefined;
+  const figure = camp === "hero" || camp === "siege" || camp === "giants";
+  const company = camp && camp !== "hero" && camp !== "siege" && camp !== "giants" ? camp : undefined;
   const glyph = (scale: number, color: string) => (
     <g transform={`translate(${-12 * scale} ${-12 * scale}) scale(${scale})`} color={color}>
-      <GlyphShape type={camp === "hero" ? "marksman" : "mortar"} side={side} noTag />
+      <GlyphShape type={camp === "hero" ? "marksman" : camp === "giants" ? "giantHeavy1" : "mortar"} side={side} noTag />
     </g>
   );
   const tent = (k: number, fill: string, door: string) => (

@@ -4,7 +4,7 @@
 //
 // Everything flies while the dice roll; once they lie still the target answers.
 
-import { Side, UnitId, UnitKind, kindOf } from "./engine/data";
+import { Side, UnitId, UnitKind, isGiant, kindOf } from "./engine/data";
 import type { GameEvent, GameState } from "./engine/engine";
 
 export type AttackEvent = Extract<GameEvent, { kind: "attack" }> & { n: number };
@@ -54,9 +54,9 @@ export const targetSide = (e: AttackEvent): Side => e.targetSide ?? ((1 - e.side
 export const holdFor = (fight: Fight) => (fight.events.some((e) => e.result === "eliminated") ? ATTACK_DONE : DICE_ROLL);
 
 export type Weapon = "spear" | "arrow" | "bolt" | "axe" | "stone" | "fire";
-type Style = "strike" | "ambush" | "volley" | "storm" | "magic" | "hurl";
+type Style = "strike" | "ambush" | "volley" | "storm" | "magic" | "hurl" | "boulder";
 
-const STYLE: Record<UnitKind, Style> = { rifles: "strike", pathfinder: "ambush", heavy: "volley", marksman: "magic", mortar: "hurl" };
+const STYLE: Record<UnitKind, Style> = { rifles: "strike", pathfinder: "ambush", heavy: "volley", marksman: "magic", mortar: "hurl", giantLight: "boulder", giantHeavy: "boulder" };
 export const styleOf = (e: AttackEvent): Style => (e.blast ? "hurl" : e.suppress ? "storm" : STYLE[kindOf(e.unit)] ?? "strike");
 
 interface Salvo {
@@ -87,6 +87,11 @@ const SALVO: Record<Style, [Salvo | null, Salvo | null]> = {
   hurl: [
     { n: 1, weapon: "stone", from: 0.36, spread: 0, height: 120 },
     { n: 1, weapon: "fire", from: 0.36, spread: 0, height: 110 },
+  ],
+  // Ents and trolls alike throw rocks, flatter than an engine does.
+  boulder: [
+    { n: 1, weapon: "stone", from: 0.36, spread: 0, height: 60 },
+    { n: 1, weapon: "stone", from: 0.36, spread: 0, height: 60 },
   ],
 };
 
@@ -122,7 +127,7 @@ export interface Frame {
   dust: number;
   card: number;
   shield: number;
-  /** Blood, or splinters from a siege engine. */
+  /** Blood, or splinters from a siege engine or an Ent. */
   drops: (Pt & { h: number; r: number })[];
   stains: (Pt & { r: number })[];
 }
@@ -177,7 +182,7 @@ export function attackFrame(e: AttackEvent, t: number, A: Pt, T: Pt): Frame {
   if (u < 0) return f;
 
   // It lands.
-  if (style === "hurl") f.dust = clamp(u / 0.55);
+  if (style === "hurl" || style === "boulder") f.dust = clamp(u / 0.55);
   if (miss) {
     f.target.dx = Math.sin(clamp(u / 0.35) * Math.PI) * 7;
     return f;
@@ -197,7 +202,7 @@ export function attackFrame(e: AttackEvent, t: number, A: Pt, T: Pt): Frame {
     f.target.opacity = 1 - clamp((u - 0.32) / 0.28);
     f.dust ||= clamp((u - 0.2) / 0.4);
   }
-  bleed(f, clamp(u / 0.5, 0.01), Math.atan2(ny, nx), T, kindOf(e.target) === "mortar");
+  bleed(f, clamp(u / 0.5, 0.01), Math.atan2(ny, nx), T, wooden(targetSide(e), e.target));
   return f;
 }
 
@@ -250,8 +255,14 @@ function bleed(f: Frame, b: number, way: number, T: Pt, wood: boolean) {
   for (let i = 0; i < 4; i++) f.stains.push({ x: T.x + Math.cos(way) * 15 + (noise(i + 3) - 0.5) * 26, y: T.y + 8 + Math.sin(way) * 17 + (noise(i + 13) - 0.5) * 9, r: (4 + noise(i + 23) * 4) * ease(b) });
 }
 
-/** What flies off a unit that is hit: blood (orc blood is darker), or splinters of a siege engine. */
-export const dropColour = (side: Side, id: UnitId) => (kindOf(id) === "mortar" ? "#8a5b38" : side === 0 ? "#b01018" : "#650b10");
+/** Siege engines and Ents splinter instead of bleeding. */
+const wooden = (side: Side, id: UnitId) => kindOf(id) === "mortar" || (side === 0 && isGiant(id));
+
+/** Whether the attack lands in flames: the Shadow's do, but not a troll's rock. */
+export const fiery = (e: AttackEvent) => e.side === 1 && styleOf(e) !== "boulder";
+
+/** What flies off a unit that is hit: blood (orc blood is darker), or splinters of an engine or an Ent. */
+export const dropColour = (side: Side, id: UnitId) => (wooden(side, id) ? "#8a5b38" : side === 0 ? "#b01018" : "#650b10");
 
 /** The lost card (v: how far along, 0 to 1): it jumps up out of the unit, hangs there to be read, and fades. */
 export function cardFlight(v: number) {

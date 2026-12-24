@@ -2,7 +2,7 @@
 // stop this round. The computer weighs, for each card, the chance it wins the
 // initiative against what the card would have done as an order.
 
-import { CARDS, Side, other } from "../engine/data";
+import { cardDef, Side, other } from "../engine/data";
 import { Action, GameState } from "../engine/engine";
 import { cardCandidates } from "./candidates";
 import { HIT_SEED, missSeed } from "./dice";
@@ -38,7 +38,7 @@ export function chooseBid(view: GameState, me: Side, w: Weights, rng: Rng): Extr
   const initiative = BASE_INITIATIVE + urgency;
 
   // The enemy's bid, guessed from the cards it may hold: often its least useful card, sometimes any.
-  const pool = [...view.players[foe].hand, ...view.players[foe].deck].map((c) => CARDS[c.type].initiative);
+  const pool = [...view.players[foe].hand, ...view.players[foe].deck].map((c) => cardDef(c.type, foe).initiative);
   const size = Math.min(pool.length, view.bidReady[foe] ? view.players[foe].hand.length + 1 : view.players[foe].hand.length);
   const bids: number[] = [];
   for (let i = 0; i < 40 && size > 0; i++) {
@@ -51,7 +51,7 @@ export function chooseBid(view: GameState, me: Side, w: Weights, rng: Rng): Extr
   let best = 0;
   let bestValue = -Infinity;
   hand.forEach((card, i) => {
-    const v = winChance(CARDS[card.type].initiative) * initiative - worth[i];
+    const v = winChance(cardDef(card.type, me).initiative) * initiative - worth[i];
     if (v > bestValue) {
       bestValue = v;
       best = i;

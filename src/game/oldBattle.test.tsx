@@ -5,7 +5,8 @@
 // as a player who comes back after an update would.
 import { createRoot } from "react-dom/client";
 import { act } from "react";
-import battles from "./fixtures/battles-before-siege-engines.json";
+import beforeSiege from "./fixtures/battles-before-siege-engines.json";
+import beforeGiants from "./fixtures/battles-before-reinforcements.json";
 import tutorial from "./fixtures/tutorial-before-going-back.json";
 import { MordauntedGame } from "./MordauntedGame";
 import { RELEASES } from "./news";
@@ -23,11 +24,16 @@ beforeAll(() => {
   Element.prototype.scrollIntoView ??= () => {};
 });
 
+const battles = [
+  ...Object.entries(beforeSiege).map(([map, saved]) => ({ name: `${map}, before the siege engines`, saved })),
+  ...Object.entries(beforeGiants).map(([map, saved]) => ({ name: `${map}, before the Reinforcements`, saved })),
+];
+
 describe("a battle saved by an older version", () => {
-  for (const map of Object.keys(battles) as (keyof typeof battles)[]) {
-    it(`opens on screen: ${map}`, async () => {
+  for (const { name, saved } of battles) {
+    it(`opens on screen: ${name}`, async () => {
       localStorage.clear();
-      localStorage.setItem("mordaunted:v1", JSON.stringify(battles[map]));
+      localStorage.setItem("mordaunted:v1", JSON.stringify(saved));
       localStorage.setItem("mordaunted:tutorial-done", "1");
       localStorage.setItem("mordaunted:news-seen", RELEASES[0].id);
       const errors: unknown[] = [];
@@ -48,7 +54,7 @@ describe("a battle saved by an older version", () => {
         // The battle screen, with its map and the forces of both sides.
         expect(root.querySelector(".md-forces")).not.toBeNull();
         expect(root.querySelectorAll(".md-forces section")).toHaveLength(2);
-        expect(root.querySelector(".md-step-round")?.textContent).toContain("Round 3");
+        expect(root.querySelector(".md-step-round")?.textContent).toContain(`Round ${saved.game.round}`);
       } finally {
         await act(async () => app.unmount());
         root.remove();

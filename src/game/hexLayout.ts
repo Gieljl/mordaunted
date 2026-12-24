@@ -16,6 +16,8 @@ export interface HexContent {
   units: { side: Side }[];
   /** An objective: a pennant with its value hangs at the top of the tile. */
   objective: boolean;
+  /** Closed to giants: a round sign hangs where the pennant would (never on an objective). */
+  noGiants?: boolean;
   /** Cover bonus of the terrain: a shield printed at the bottom (0 if none). */
   cover: number;
   /** A hill: a second, white shield tucked behind the cover shield (its cover against an attacker on a hill). */
@@ -197,14 +199,14 @@ function unitBlock(content: HexContent, layout: number[][], s: number, cx: numbe
 }
 
 export function layoutHex(content: HexContent): HexLayout {
-  const prints = printBoxes(content.objective, content.cover, content.hill);
+  const prints = printBoxes(content.objective || !!content.noGiants, content.cover, content.hill);
   const markers: { kind: "camp" | "path" | "aim"; side?: Side; box: Box; home: { x: number; y: number } }[] = [];
   for (const side of content.aims ?? []) markers.push({ kind: "aim", side, box: AIM_BOX, home: HOME.aim });
   for (let i = 0; i < content.camps; i++) markers.push({ kind: "camp", box: CAMP_BOX, home: HOME.camp });
   for (const side of content.paths) markers.push({ kind: "path", side, box: PATH_BOX, home: HOME.path[side] });
 
   const layout = rows(content.units);
-  const top = content.objective ? PENNANT_BOX[3] : -R;
+  const top = content.objective || content.noGiants ? PENNANT_BOX[3] : -R;
   const bottom = content.hill ? HILL_BOX[1] : content.cover > 0 ? COVER_BOX[1] : R;
   const mid = (top + bottom) / 2;
   const offsets: [number, number][] = [];

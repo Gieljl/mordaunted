@@ -33,6 +33,17 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-24",
+    title: "Reinforcements: Ents and trolls",
+    date: "24 December 2026",
+    items: [
+      { tag: "new", text: "Start a battle with Reinforcements and giants take the field: Ents for the Alliance, trolls for the Shadow. Each side finds three giants and their commander in its reserve; the battlefields themselves do not change. The Ents have a quick one, the trolls the mighty Olog. It works on every battlefield, offline and online." },
+      { tag: "new", text: "Only a giant can hurt a giant, and nothing drives one into cover. A fist marks every giant and the one attack that hurts it. But giants raise no banners and cannot enter a walled town. The rulebook has a chapter on them." },
+      { tag: "new", text: "Two battlefields where the giants always march. The Entwash – The Two Bridges: win back the villages and the bridges from the Shadow and its trolls. The Wold – The March of the Ents: both sides drive for the old hall, and the Ruler and the Captain can move their camp. Both are in beta." },
+      { tag: "new", text: "Hexes with a red sign are closed to giants: soft river banks, old forests and steep downs." },
+    ],
+  },
+  {
     id: "2026-12-23",
     title: "Brandywine Bridge",
     date: "23 December 2026",

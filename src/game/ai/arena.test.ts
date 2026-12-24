@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { PLAYERS, REPORT_HEADER, match, orderMix, reportRow, variant } from "./arena";
 
 // ARENA_VARIANT='{"w":{"press":25}}' adds a player "variant" with those changes; ARENA_SEED picks other battles.
+// ARENA_REINFORCEMENTS=1 plays with the giants.
 // ARENA_CONTROL=northafrica plays by the North Africa & Stalingrad control rule (default: normandy).
 if (process.env.ARENA_VARIANT) PLAYERS.variant = variant("variant", process.env.ARENA_VARIANT);
 

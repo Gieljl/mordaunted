@@ -4,7 +4,7 @@
 import * as React from "react";
 import { CARDS, SIDES, SQUAD_COLORS, Side, UnitId, cardDef } from "./engine/data";
 import type { GameState } from "./engine/engine";
-import { ATTACK_END, Fight, Frame, Pt, Scene, Weapon, attackFrame, boltPath, cardFlight, dropColour, ease, fightBetween, holdFor, noise, targetSide, unitKey } from "./attackAnim";
+import { ATTACK_END, Fight, Frame, Pt, Scene, Weapon, attackFrame, boltPath, cardFlight, dropColour, ease, fiery, fightBetween, holdFor, noise, targetSide, unitKey } from "./attackAnim";
 import { GlyphShape } from "./Glyph";
 
 const INK = "#241a10";
@@ -244,7 +244,7 @@ export function AttackFx({ scene, part }: { scene: Scene; part: "under" | "over"
         const blood = dropColour(side, e.target);
         const key = unitKey(side, e.target);
         return part === "under" ? (
-          <Under key={key} f={f} T={T} fire={e.side === 1} blood={blood} />
+          <Under key={key} f={f} T={T} fire={fiery(e)} blood={blood} />
         ) : (
           <Over key={key} f={f} A={A} T={T} dark={e.side === 1} missed={e.result === "miss"} blood={blood} side={side} id={e.target} />
         );

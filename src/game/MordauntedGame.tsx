@@ -5,7 +5,8 @@ import { DeckPile, DiscardPile, PileBar, PileView } from "./Piles";
 import { usePileStyle } from "./pileStyle";
 import {
   CARDS,
-  ARMOR,
+  armorOf,
+  giantRule,
   CARD_TYPES,
   actName,
   cardDef,
@@ -28,6 +29,7 @@ import {
   UnitId,
   distance,
   getScenario,
+  isGiant,
   kindOf,
   other,
   ControlRule,
@@ -68,7 +70,7 @@ import { DEFAULT_LEVEL, Level, isLevel } from "./ai/index";
 import { playingTime, playingTimeText } from "./playTime";
 import { Seen, reportBattle, reportDue } from "./battleStats";
 import { CopyRecord, battleRecord } from "./BattleRecord";
-import { ActChip, ActIcon, CardIcon, DieIcon, FactionMark, Glyph, MordauntedLogo, PennantIcon, AnalyseIcon, ChatIcon, ClockIcon, HourglassIcon, LogIcon } from "./Glyph";
+import { ActChip, ActIcon, CardIcon, DieIcon, FactionMark, GiantMark, Glyph, MordauntedLogo, PennantIcon, AnalyseIcon, ChatIcon, ClockIcon, HourglassIcon, LogIcon } from "./Glyph";
 import { DefenceSum, DieFaces } from "./Dice";
 import { reduceMotion } from "./AttackFx";
 import { ATTACK_END, DICE_ROLL } from "./attackAnim";
@@ -122,6 +124,7 @@ import { AddToHome } from "./AddToHome";
 import { resumeAt } from "./versionCheck";
 import { About } from "./About";
 import { useAudioUnlock, useBattleMusic, useEndSound, useEventSounds, useRoundCues } from "./battleSound";
+import { ReinforcementsPicker, storeReinforcements, storedReinforcements } from "./ReinforcementsPicker";
 import { ControlRulePicker, storeControl, storedControl } from "./ControlRulePicker";
 
 type Mode = "ai" | "hotseat" | "online";
@@ -135,6 +138,8 @@ interface StartChoice {
   level: Level;
   /** The control rule the battle is played by. */
   control: ControlRule;
+  /** Play with the Reinforcements, the giants. */
+  reinforcements: boolean;
 }
 
 interface Saved {
@@ -402,11 +407,16 @@ function CardInfo({ type, side }: { type: CardType; side: Side }) {
         <span className="md-initbox">{def.initiative}</span> initiative
         {def.role === "unit" && (
           <>
-            <span className="md-shieldbox">{ARMOR[type as UnitId]}</span> armour
+            <span className="md-shieldbox">{armorOf(type as UnitId, side)}</span> armour
           </>
         )}
       </p>
       <p className="md-muted">{def.blurb}</p>
+      {isGiant(type) && (
+        <p className="md-giant-rule">
+          <GiantMark size={20} /> {giantRule(side)}
+        </p>
+      )}
       <dl className="md-info-acts">
         {def.actions.map((a) => (
           <React.Fragment key={a.id}>
@@ -626,16 +636,16 @@ function AttackRow({ ev, sc, again }: { ev: Extract<GameEvent, { kind: "attack" 
   }, [rolling, ev.rolls]);
   const label = { miss: "Miss", hit: "Hit: card removed", eliminated: "Hit: unit off the board", routed: "Hit: unit routed", cover: "Hit: takes cover" }[ev.result];
   const ground = sc.terrain[ev.to];
-  const armour = ARMOR[ev.target];
+  // Whose unit the roll is for: a Blast hits everything on its hex, the attacker's own units too.
+  const targetSide = ev.targetSide ?? other(ev.side);
+  const armour = armorOf(ev.target, targetSide);
   const cover = ground ? coverOf(sc, ev.to, ev.from) : 0;
   const hillToHill = isHill(ground) && isHill(sc.terrain[ev.from]);
   // A Blast: no distance in the defence.
   const dist = ev.blast ? 0 : distance(sc, ev.from, ev.to);
   // The parts as the engine added them up; should a battle from an older version differ, only the total is shown.
   const parts = !!ground && armour + cover + dist === ev.need;
-  const act = ev.blast ? "blast" : ev.suppress ? "suppress" : "shoot";
-  // Whose unit the roll is for: a Blast hits everything on its hex, the attacker's own units too.
-  const targetSide = ev.targetSide ?? other(ev.side);
+  const act = ev.blast ? "blast" : ev.suppress ? "suppress" : isGiant(ev.target) ? "fell" : "shoot";
   const own = targetSide === ev.side;
   return (
     <>
@@ -861,6 +871,7 @@ function Setup({
   onTutorial,
   tutorialDone,
   onRules,
+  onGiantRules,
   onSettings,
   onAbout,
   onExit,
@@ -883,6 +894,8 @@ function Setup({
   /** The player went through the whole tutorial on this device. */
   tutorialDone: boolean;
   onRules: () => void;
+  /** The rulebook, opened at its chapter on the giants. */
+  onGiantRules: () => void;
   onSettings: () => void;
   /** Where the game comes from, and whose it is not. */
   onAbout: () => void;
@@ -910,6 +923,7 @@ function Setup({
   const [clock, setClock] = React.useState<Clock>("realtime");
   const [side, setSide] = React.useState<Side | "random">("random");
   const [control, setControl] = React.useState<ControlRule>(storedControl);
+  const [reinforcements, setReinforcements] = React.useState(storedReinforcements);
   const [feedback, setFeedback] = React.useState(false);
   const waiting = online.filter((g) => g.myMove && !g.gone).length;
   // An unfinished tutorial has its own place at the top; the list holds the other battles.
@@ -1066,11 +1080,12 @@ function Setup({
                   </>
                 )}
                 <BattlefieldPicker scenario={scenario} setScenario={setScenario} />
+                <ReinforcementsPicker value={reinforcements} set={setReinforcements} always={!!getScenario(scenario).giants} onRules={onGiantRules} />
                 <MoreOptions control={control}>
                   <h3>Control rule</h3>
                   <ControlRulePicker value={control} set={setControl} note="You can change it during the battle, in Settings." />
                 </MoreOptions>
-                <button className="md-btn md-primary md-block" onClick={() => onStart({ scenario, mode: opponent, clock, side, level, control })}>
+                <button className="md-btn md-primary md-block" onClick={() => onStart({ scenario, mode: opponent, clock, side, level, control, reinforcements })}>
                   Start skirmish
                 </button>
                 {current && <p className="md-muted md-note">This replaces your {current.tutorial ? "tutorial" : "skirmish"} in progress.</p>}
@@ -1087,12 +1102,13 @@ function Setup({
                 <h3>Create an invite</h3>
                 <OnlineOptions clock={clock} setClock={setClock} side={side} setSide={setSide} name={name} setName={setName} />
                 <BattlefieldPicker scenario={scenario} setScenario={setScenario} />
+                <ReinforcementsPicker value={reinforcements} set={setReinforcements} always={!!getScenario(scenario).giants} onRules={onGiantRules} />
                 <MoreOptions control={control}>
                   <h3>Control rule</h3>
                   <ControlRulePicker value={control} set={setControl} note="It holds for the whole battle: your opponent sees it in the invite." />
                 </MoreOptions>
                 {error && <p className="md-error">{error}</p>}
-                <button className="md-btn md-primary md-block" disabled={busy} onClick={() => onStart({ scenario, mode: "online", clock, side, level, control })}>
+                <button className="md-btn md-primary md-block" disabled={busy} onClick={() => onStart({ scenario, mode: "online", clock, side, level, control, reinforcements })}>
                   {busy ? "Creating…" : "Create invite"}
                 </button>
               </div>
@@ -1163,7 +1179,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   // What's new since this device last opened the game: shown once, on the start screen.
   const [news, setNews] = React.useState<Release[]>(() => newsOnOpening(OPENED_FOR_TUTORIAL || open.askTutorial));
   const [dialog, setDialog] = React.useState<
-    null | "rules" | "settings" | "guide" | "tutorial" | "steps" | "leave" | "news" | "about" | "install" | "new" | "init" | "resign" | "links" | "feedback" | "open" | { pinned: Side } | { score: Side }
+    null | "rules" | "giants" | "settings" | "guide" | "tutorial" | "steps" | "leave" | "news" | "about" | "install" | "new" | "init" | "resign" | "links" | "feedback" | "open" | { pinned: Side } | { score: Side }
   >(open.askTutorial ? "tutorial" : news.length ? "news" : null);
   React.useEffect(() => {
     if (dialog === "news") markNewsSeen();
@@ -1433,8 +1449,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     setNetBusy(true);
     setNetError(null);
     try {
-      const res = await api.create(choice.scenario, choice.clock, choice.side, name, choice.control);
+      const res = await api.create(choice.scenario, choice.clock, choice.side, name, choice.control, choice.reinforcements);
       storeControl(choice.control);
+      storeReinforcements(choice.reinforcements);
       const entry: OnlineEntry = { id: res.id, token: res.token, side: res.side, scenarioId: choice.scenario, clock: choice.clock, invite: res.invite, createdAt: Date.now(), status: "waiting" };
       saveGame(entry);
       setOnlineList(sortGames(listGames()));
@@ -1827,9 +1844,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   /** The rulebook and the settings, on the start screen as in a battle. */
   const sharedDialogs = (
     <>
-      {dialog === "rules" && (
+      {(dialog === "rules" || dialog === "giants") && (
         <Modal title="Rulebook" onClose={() => setDialog(null)} wide>
-          <Rules control={liveRule ?? undefined} battle={game && !inSetup ? { sc: getScenario(game.scenarioId), round: game.round } : undefined} />
+          <Rules chapter={dialog === "giants" ? "rb-giants" : undefined} control={liveRule ?? undefined} battle={game && !inSetup ? { sc: getScenario(game.scenarioId), round: game.round, reinforcements: !!game.reinforcements } : undefined} />
         </Modal>
       )}
       {dialog === "settings" && (
@@ -2055,18 +2072,20 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           }}
           onExit={onExit}
           onRules={() => setDialog("rules")}
+          onGiantRules={() => setDialog("giants")}
           onSettings={() => setDialog("settings")}
           onAbout={() => setDialog("about")}
           tutorialDone={tutorialDone}
           onTutorial={offerTutorial}
-          onStart={({ scenario, mode: m, clock, side, level, control }) => {
+          onStart={({ scenario, mode: m, clock, side, level, control, reinforcements }) => {
             if (m === "online") {
-              void createOnline({ scenario, mode: m, clock, side, level, control });
+              void createOnline({ scenario, mode: m, clock, side, level, control, reinforcements });
               return;
             }
             setNet(null);
             storeControl(control);
-            const start = newGame(scenario, (Math.random() * 2 ** 31) | 0, { control });
+            storeReinforcements(reinforcements);
+            const start = newGame(scenario, (Math.random() * 2 ** 31) | 0, { control, reinforcements });
             if (m === "ai") {
               try {
                 localStorage.setItem(LEVEL_KEY, level);
@@ -2170,10 +2189,13 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     return wrong ? { ...o, enabled: false, reason: "Tutorial: follow the coach's order first." } : o;
   });
   const pendingAct = pending ? pending.act : null;
-  const isAttack = pendingAct === "shoot" || pendingAct === "suppress";
+  const isAttack = pendingAct === "shoot" || pendingAct === "suppress" || pendingAct === "fell";
   /** A siege engine's orders: aim at a hex, or Blast every unit on the hex it aimed at. */
   const isAim = pendingAct === "aim";
   const isBlast = pendingAct === "blast";
+  /** The giants this attack leaves unharmed: only Fell hurts them. A Blast passes by the giants of both sides. */
+  const immune = pendingAct === "shoot" || pendingAct === "suppress" ? foe : isBlast ? "both" : undefined;
+  const spared = immune === undefined ? [] : game.units.filter((u) => isGiant(u.id) && u.hex >= 0 && (isBlast ? u.hex === aimOf(game, viewer) : u.side === foe));
   /** The unit the pending action moves or fires with (a guided unit or the card's own unit). */
   const actor = selCard && pending ? actingUnit(game, viewer, selCard, pending) : selUnit;
   /** The scouts' Dash: up to 2 hexes, and the player taps each hex they enter, the one on the way first. */
@@ -2214,7 +2236,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       setChosenVia(null);
       setInspect(null);
     } else if (o.needs === "picks") setReinforce(o);
-    else dispatch({ t: "play", side: viewer, cardId: selCard.id, act: o.act, back: o.back, mover: o.mover });
+    else dispatch({ t: "play", side: viewer, cardId: selCard.id, act: o.act, back: o.back, mover: o.mover, movers: o.movers });
   };
 
   const targetsAt = (hex: number) =>
@@ -2253,7 +2275,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
 
   const confirmHex = () => {
     if (!selCard || !pending || chosenHex === null || !canConfirm) return;
-    const base = { t: "play" as const, side: viewer, cardId: selCard.id, act: pending.act, mover: pending.mover };
+    const base = { t: "play" as const, side: viewer, cardId: selCard.id, act: pending.act, mover: pending.mover, movers: pending.movers };
     if (pending.units) {
       if (chosenTarget) dispatch({ ...base, target: chosenTarget });
     } else {
@@ -2302,9 +2324,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           <>
             <span className="md-banner-bid">
               <FactionMark side={0} size={15} />
-              <b style={{ color: sideInk(0) }}>{ev.types[0] ? CARDS[ev.types[0]!].initiative : 0}</b>
+              <b style={{ color: sideInk(0) }}>{ev.types[0] ? cardDef(ev.types[0]!, 0).initiative : 0}</b>
               :
-              <b style={{ color: sideInk(1) }}>{ev.types[1] ? CARDS[ev.types[1]!].initiative : 0}</b>
+              <b style={{ color: sideInk(1) }}>{ev.types[1] ? cardDef(ev.types[1]!, 1).initiative : 0}</b>
               <FactionMark side={1} size={15} />
             </span>
             <b>
@@ -2348,11 +2370,14 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     const here = unitsAt(shown, inspect);
     const value = sc.objectives[inspect];
     const owner = shown.flags[inspect];
+    // Said here where the ground itself does not say it already.
+    const closed = sc.noGiants.includes(inspect);
     inspectBox = (
       <div className="md-inspect">
         <button className="md-icon" onClick={() => setInspect(null)} aria-label="Close" title="Close">✕</button>
         <b>{terrain.name}</b>
-        {easy ? <span className="md-muted"> {terrain.note}</span> : terrain.cover > 0 && <span className="md-muted"> · cover {coverLabel(terrain)}</span>}
+        {easy ? <span className="md-muted"> {terrain.note}{closed ? " No giants." : ""}</span> : terrain.cover > 0 && <span className="md-muted"> · cover {coverLabel(terrain)}</span>}
+        {!easy && closed && <span className="md-muted"> · no giants</span>}
         {value !== undefined &&
           (easy ? (
             <div>
@@ -2380,10 +2405,15 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <b style={{ color: sideInk(unit.side) }}>{cardDef(unit.id, unit.side).name}</b>
             <span className="md-muted">
               {" "}
-              {easy ? `armour ${ARMOR[unit.id]} · ${strength(shown, unit.side, unit.id)} card(s) left` : <>{strength(shown, unit.side, unit.id)} <CardIcon /></>}
+              {easy ? `armour ${armorOf(unit.id, unit.side)} · ${strength(shown, unit.side, unit.id)} card(s) left` : <>{strength(shown, unit.side, unit.id)} <CardIcon /></>}
             </span>
             {easy && <span className="md-inspect-acts">{cardDef(unit.id, unit.side).actions.map((a) => a.name).join(" · ")}</span>}
             <UnitState unit={unit} />
+            {isGiant(unit.id) && (
+              <span className="md-giant-rule md-inspect-rule">
+                <GiantMark /> {giantRule(unit.side)}
+              </span>
+            )}
           </button>
         ))}
       </div>
@@ -2436,7 +2466,11 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               ? easy
                 ? `Tap a highlighted hex, ${AIM_RANGE} or more hexes away, to put your target marker there.`
                 : "Tap a hex to aim at."
-              : easy ? (isAttack ? "Tap a highlighted hex with an enemy unit." : "Tap a highlighted hex on the map.") : "Tap a highlighted hex."}
+              : pendingAct === "camp"
+                ? easy
+                  ? "Tap a highlighted objective: your camp goes there, and units off the map return to it."
+                  : "Tap an objective for your camp."
+              : easy ? (isAttack ? `Tap a highlighted hex with an enemy ${pendingAct === "fell" ? "giant" : "unit"}.` : "Tap a highlighted hex on the map.") : "Tap a highlighted hex."}
         </span>
       );
       if (chosenHex !== null && isAim && actor) {
@@ -2460,6 +2494,16 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               </>
             )}
             {easy && <span className="md-muted">. A {actName("mortar", "blast", viewer)} later attacks every unit on it, yours too. The marker stays until your {cardDef("mortar", viewer).name} moves.</span>}
+          </span>
+        );
+      } else if (chosenHex !== null && pendingAct === "camp") {
+        const foes = unitsAt(game, chosenHex).filter((u) => u.side === foe).length;
+        detail = (
+          <span>
+            {easy ? "Your camp goes to " : "→ "}
+            <b>{TERRAIN[sc.terrain[chosenHex]!].name}</b>
+            {foes > 0 && <span className="md-muted"> · enemy there</span>}
+            {easy && <span className="md-muted">. Units you reinforce, or whose card you play while they are off the map, come in there.</span>}
           </span>
         );
       } else if (chosenHex !== null && isBlast && actor) {
@@ -2492,7 +2536,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       } else if (chosenHex !== null && isAttack && actor) {
         const choices = targetsAt(chosenHex);
         const target = choices.find((u) => u.id === chosenTarget) ?? choices[0];
-        const o = attackOdds(game, actor, target, pendingAct as "shoot" | "suppress");
+        const o = attackOdds(game, actor, target, pendingAct as "shoot" | "suppress" | "fell");
         const ground = o.hillToHill ? "hill to hill" : TERRAIN[sc.terrain[target.hex]!].name.toLowerCase();
         const aim = pendingAct === "suppress" ? "drive it into cover" : "hit";
         detail = (
@@ -2520,7 +2564,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               <span className="md-unit-pick">
                 {choices.map((u) => (
                   <button key={u.id} aria-pressed={u.id === target.id} onClick={() => setChosenTarget(u.id)}>
-                    {cardDef(u.id, foe).name} · {pct(attackOdds(game, actor, u, pendingAct as "shoot" | "suppress").chance)}
+                    {cardDef(u.id, foe).name} · {pct(attackOdds(game, actor, u, pendingAct as "shoot" | "suppress" | "fell").chance)}
                   </button>
                 ))}
               </span>
@@ -2539,9 +2583,11 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         const goOn = detour ? (
           <span className="md-muted"> {easy ? `Tap ${t.name} again to go straight there.` : "Tap again to go straight."}</span>
         ) : dashGoesOn && <span className="md-muted"> {easy ? "Tap a lit hex next to it to go one hex further." : "Or tap a second hex."}</span>;
+        // An Advance can move several giants at once: name them all.
+        const moved = actor.id !== selUnit?.id ? `${(pending.movers ?? [actor.id]).map((id) => cardDef(id, viewer).name).join(", ")} ` : "";
         detail = easy ? (
           <span>
-            Move {actor.id !== selUnit?.id ? `${cardDef(actor.id, viewer).name} ` : ""}
+            Move {moved}
             {steps === 1 ? "1 hex" : `${steps} hexes`} to <b>{t.name}</b> <span className="md-muted">({t.note})</span>
             {viaName && <> by way of <b>{viaName}</b>.</>}
             {marks > 0 && (
@@ -2555,7 +2601,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           </span>
         ) : (
           <>
-            {actor.id !== selUnit?.id ? `${cardDef(actor.id, viewer).name} ` : ""}
+            {moved}
             {viaName && <span className="md-muted">→ {viaName} </span>}→ <b>{t.name}</b>
             {t.cover > 0 && <span className="md-muted"> · cover {coverLabel(t)}</span>}
             {marks > 0 && (
@@ -2576,6 +2622,11 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             </b>{" "}
             {detail}
           </p>
+          {spared.length > 0 && (
+            <p className="md-giant-rule">
+              <GiantMark /> {[...new Set(spared.map((u) => u.side))].map(giantRule).join(" ")}
+            </p>
+          )}
           <div className="md-row">
             <button className="md-btn" onClick={clearChoice} title="Choose another action">Back</button>
             <button className="md-btn md-primary" disabled={!canConfirm} onClick={confirmHex} data-tut="confirm" title="Carry out the order">
@@ -2651,7 +2702,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <span className="md-initbox" title="Initiative">{selDef.initiative}</span>
             {selUnit && (
               <span className="md-muted md-panel-cards" title="Cards of this unit in your deck">
-                {strength(game, viewer, selCard.type)} {easy ? `card${strength(game, viewer, selCard.type) === 1 ? "" : "s"} · armour ${ARMOR[selUnit.id]}` : <CardIcon />}
+                {strength(game, viewer, selCard.type)} {easy ? `card${strength(game, viewer, selCard.type) === 1 ? "" : "s"} · armour ${armorOf(selUnit.id, selUnit.side)}` : <CardIcon />}
               </span>
             )}
           </div>
@@ -2971,6 +3022,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           scenario={sc}
           targets={inReplay ? [] : driving ? retreat!.hexes : pendingTargets}
           targetKind={driving ? "move" : pending && !inReplay ? (isAttack || isAim || isBlast ? "attack" : "move") : null}
+          immune={inReplay ? undefined : immune}
           chosenHex={inReplay ? null : chosenHex}
           route={!inReplay && !driving && route ? [actor!.hex, ...route] : undefined}
           focusHex={driving ? routedUnit!.hex : !inReplay && actor && actor.hex >= 0 ? actor.hex : null}

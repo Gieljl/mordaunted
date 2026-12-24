@@ -5,6 +5,7 @@
 
 import * as React from "react";
 import { sideInk } from "./theme";
+import { REINFORCEMENTS_NOTE } from "./ReinforcementsPicker";
 import { CONTROL_RULES, ControlRule, DEFAULT_CONTROL, SIDES, Side, getScenario, missionText } from "./engine/data";
 import { ChatIcon, ClockIcon, MordauntedLogo } from "./Glyph";
 import { OnOff } from "./Settings";
@@ -368,7 +369,7 @@ export function JoinScreen({
   onAccept,
   onCancel,
 }: {
-  preview: { scenarioId: string; clock: Clock; side: Side; host: string | null; rejoin?: boolean; control?: ControlRule } | null;
+  preview: { scenarioId: string; clock: Clock; side: Side; host: string | null; rejoin?: boolean; control?: ControlRule; reinforcements?: boolean } | null;
   /** The invite link itself, to copy it into the installed app. */
   link: string | null;
   error: string | null;
@@ -406,6 +407,11 @@ export function JoinScreen({
             <p className="md-muted md-note">
               <b>Control rule: {CONTROL_RULES[preview.control ?? DEFAULT_CONTROL].name}.</b> {CONTROL_RULES[preview.control ?? DEFAULT_CONTROL].text}
             </p>
+            {preview.reinforcements && (
+              <p className="md-muted md-note">
+                <b>With Reinforcements.</b> {REINFORCEMENTS_NOTE}
+              </p>
+            )}
             <button className="md-btn md-primary md-block" disabled={busy} onClick={onAccept}>
               {busy ? "Joining…" : preview.rejoin ? "Take my seat back" : "Accept and play"}
             </button>
