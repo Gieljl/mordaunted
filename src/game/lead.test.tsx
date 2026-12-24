@@ -68,7 +68,11 @@ describe("Lead", () => {
     await click(root.querySelector('[data-act="guide"]'));
     await click(hex(9));
     expect(panel()).toContain("Lead Rangers A");
+    // Dashed can be chosen, solid is chosen: the chosen hex trades one for the other.
+    const open = root.querySelectorAll(".md-hl-move").length;
     await click(hex(to));
+    expect(root.querySelectorAll(".md-hl-move")).toHaveLength(open - 1);
+    expect(root.querySelectorAll(".md-hl-done-move")).toHaveLength(1);
     await click(button(/^Confirm/));
     expect(unitOf(saved(), 0, "pathA").hex).toBe(to);
   });

@@ -593,51 +593,59 @@ body {
   pointer-events: none;
   stroke-width: 4 !important;
 }
-.md-hl-move {
-  fill: #18a99633;
-  stroke: #0b6b5e !important;
-  stroke-dasharray: 7 5;
+/* Can be chosen: a tint and a dashed line. Brown a unit (Lead), green a hex to go to, red an attack. */
+.md-hl-pick,
+.md-hl-move,
+.md-hl-attack {
+  stroke-dasharray: 8 5;
 }
-/* Lead: the units to choose from */
 .md-hl-pick {
-  fill: #b0713033;
   stroke: #8a5220 !important;
-  stroke-width: 5 !important;
 }
-.md-hl-pick-rest {
-  fill: none;
-  stroke-width: 3 !important;
-  stroke-opacity: 0.7;
+.md-hl-move {
+  stroke: #0b6b5e !important;
 }
 .md-hl-attack {
-  fill: #c0221f4d;
   stroke: #962b1f !important;
-  stroke-dasharray: 9 4;
 }
+.md-hl-tint {
+  stroke: none;
+  fill-opacity: 0.25;
+  pointer-events: none;
+}
+.md-hl-tint-pick {
+  fill: #b07130;
+}
+.md-hl-tint-move {
+  fill: #18a996;
+}
+.md-hl-tint-attack {
+  fill: #c0221f;
+}
+/* The unit that acts. */
 .md-hl-focus {
   stroke: #fff !important;
   stroke-width: 3 !important;
   stroke-dasharray: 3 4;
 }
-.md-hl-inspect {
-  stroke: var(--bark) !important;
-  stroke-width: 3 !important;
-}
-.md-hl-chosen-under {
-  stroke: #241a10 !important;
-  stroke-opacity: 0.45;
-  stroke-width: 9 !important;
-}
-.md-hl-chosen {
+/* Chosen: one thick line in the same colour, between two thin white ones. Brown also for a hex you look at. */
+.md-hl-done-edge {
   stroke: #fff !important;
-  stroke-width: 5 !important;
+  stroke-width: 7.5 !important;
 }
-/* The way a move goes: the hex it passes through, the line and the numbered steps. */
-.md-hl-via {
-  stroke: #fff !important;
-  stroke-width: 3 !important;
-  stroke-dasharray: 4 4;
+.md-hl-done {
+  stroke-width: 5.5 !important;
 }
+.md-hl-done-move {
+  stroke: #0b6b5e !important;
+}
+.md-hl-done-attack {
+  stroke: #962b1f !important;
+}
+.md-hl-done-look {
+  stroke: #8a5220 !important;
+}
+/* The way a move goes: the line and the numbered steps. */
 .md-route-line {
   fill: none;
   stroke: #fff;

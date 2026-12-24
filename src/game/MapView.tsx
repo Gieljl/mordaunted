@@ -1086,7 +1086,7 @@ export interface MapProps {
   /** Hexes the player may tap for the pending action. */
   targets: number[];
   targetKind: "move" | "attack" | null;
-  /** Hexes of your units to choose from (Lead): a brown ring. */
+  /** Hexes of your units to choose from (Lead): a dashed brown ring. */
   picks?: number[];
   chosenHex: number | null;
   /**
@@ -1314,7 +1314,11 @@ const Pennants = React.memo(function Pennants({ sc, flags }: { sc: Scenario; fla
   );
 });
 
-/** Hexes to tap for the pending action, and the hexes of the selected unit, the inspected hex and the chosen one. */
+/**
+ * Hexes to tap for the pending action, and the hexes of the selected unit, the inspected hex and the chosen one.
+ * The colour says what a hex is for (brown: a unit or a look, green: go there, red: attack), the line whether it is
+ * chosen: dashed can be chosen, solid is.
+ */
 export const Highlights = React.memo(function Highlights({
   sc,
   targets,
@@ -1323,6 +1327,7 @@ export const Highlights = React.memo(function Highlights({
   focusHex,
   inspectHex,
   chosenHex,
+  route,
 }: {
   sc: Scenario;
   targets: number[];
@@ -1331,37 +1336,50 @@ export const Highlights = React.memo(function Highlights({
   focusHex: number | null;
   inspectHex: number | null;
   chosenHex: number | null;
+  /** The way of the pending move: the hexes on it are chosen too. */
+  route?: number[];
 }) {
   const ring = (hex: number, size: number, className: string, key: string) => {
     const { x, y } = hexCenter(sc, hex);
     return <polygon key={key} points={hexPoints(x, y, size)} className={className} />;
   };
+  /** A hex to choose: its tint, under a dashed line. */
+  const open = (hex: number, kind: "pick" | "move" | "attack") => (
+    <React.Fragment key={`${kind}${hex}`}>
+      {ring(hex, S - 2, `md-hl-tint md-hl-tint-${kind}`, "tint")}
+      {ring(hex, S - 4, `md-hl md-hl-${kind}`, "line")}
+    </React.Fragment>
+  );
+  /** A chosen hex: the same colour in one thick line, with a thin white one on both sides of it. */
+  const done = (hex: number, kind: "move" | "attack" | "look") => (
+    <React.Fragment key={`done${hex}`}>
+      {kind === "look" && ring(hex, S - 2, "md-hl-tint md-hl-tint-pick", "tint")}
+      {ring(hex, S - 5.75, "md-hl md-hl-done-edge", "edge")}
+      {ring(hex, S - 5.75, `md-hl md-hl-done md-hl-done-${kind}`, "line")}
+    </React.Fragment>
+  );
+  const kind = targetKind === "attack" ? "attack" : "move";
+  const chosen = [...(route ?? []).slice(1, -1), ...(chosenHex !== null ? [chosenHex] : [])];
   return (
     <g pointerEvents="none">
-      {picks?.map((hex) => ring(hex, S - 4, targets.length ? "md-hl md-hl-pick md-hl-pick-rest" : "md-hl md-hl-pick", `p${hex}`))}
-      {targets.map((hex) => ring(hex, S - 4, targetKind === "attack" ? "md-hl md-hl-attack" : "md-hl md-hl-move", `t${hex}`))}
-      {focusHex !== null && ring(focusHex, S - 3, "md-hl md-hl-focus", "focus")}
-      {inspectHex !== null && ring(inspectHex, S - 3, "md-hl md-hl-inspect", "inspect")}
-      {chosenHex !== null && ring(chosenHex, S - 3, "md-hl md-hl-chosen-under", "chosen-under")}
-      {chosenHex !== null && ring(chosenHex, S - 3, "md-hl md-hl-chosen", "chosen")}
+      {picks?.filter((hex) => !targets.includes(hex) && !chosen.includes(hex)).map((hex) => open(hex, "pick"))}
+      {targets.filter((hex) => !chosen.includes(hex)).map((hex) => open(hex, kind))}
+      {focusHex !== null && focusHex !== inspectHex && ring(focusHex, S - 3, "md-hl md-hl-focus", "focus")}
+      {inspectHex !== null && done(inspectHex, "look")}
+      {chosen.map((hex) => done(hex, kind))}
     </g>
   );
 });
 
 /**
  * The way the pending move goes: a line from the unit through each hex it
- * enters, numbered in order just inside each hex (clear of the tokens), and
- * a ring on the hex it passes through.
+ * enters, numbered in order just inside each hex (clear of the tokens).
  */
 export const Route = React.memo(function Route({ sc, route, part }: { sc: Scenario; route: number[]; part: "line" | "marks" }) {
   const pts = route.map((hex) => hexCenter(sc, hex));
   if (part === "line")
     return (
       <g pointerEvents="none">
-        {route.slice(1, -1).map((hex) => {
-          const { x, y } = hexCenter(sc, hex);
-          return <polygon key={hex} points={hexPoints(x, y, S - 3)} className="md-hl md-hl-via" />;
-        })}
         <polyline points={pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")} className="md-route-line" />
       </g>
     );
@@ -2172,7 +2190,7 @@ function FlatMap(props: MapScene) {
         <g key={sc.turned ? "south" : "north"} className="md-map-face">
         <Board sc={sc} />
         <Pennants sc={sc} flags={state.flags} />
-        <Highlights sc={sc} targets={targets} picks={props.picks} targetKind={targetKind} focusHex={focusHex} inspectHex={inspectHex} chosenHex={chosenHex} />
+        <Highlights sc={sc} targets={targets} picks={props.picks} targetKind={targetKind} focusHex={focusHex} inspectHex={inspectHex} chosenHex={chosenHex} route={route} />
         {route && route.length > 1 && <Route sc={sc} route={route} part="line" />}
         <Markers sc={sc} giants={!!state.reinforcements} moved={state.camps} layouts={layouts} paths={state.paths} aims={aims} />
         {props.trail && <Trail sc={sc} line={props.trail} />}
