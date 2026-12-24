@@ -3,9 +3,10 @@
 
 const KEY = "mordaunted:reinforcements";
 
-/** What the choice adds, in a sentence or two. */
-export const REINFORCEMENTS_NOTE =
-  "Ents march with the Alliance and trolls with the Shadow: 3 giants a side, called in by a commander in your deck. Only another giant can hurt them. They cannot raise banners.";
+/** What giants are, in a sentence or two. */
+const GIANTS_NOTE = "Ents march with the Alliance and trolls with the Shadow. Only another giant can hurt them. They cannot raise banners.";
+/** What the choice adds. */
+export const REINFORCEMENTS_NOTE = `${GIANTS_NOTE} Each side's reserve gets 3 giants and their commander. The battlefield's setup stays as it is.`;
 
 /** Was the last battle on this device started with the Reinforcements? Without, until they are picked. */
 export function storedReinforcements(): boolean {
@@ -31,7 +32,7 @@ export function ReinforcementsPicker({ value, set, always }: { value: boolean; s
       <>
         <h3>Reinforcements</h3>
         <p className="md-muted md-note">
-          <b>Always on this battlefield.</b> {REINFORCEMENTS_NOTE}
+          <b>Always on this battlefield.</b> {GIANTS_NOTE}
         </p>
       </>
     );

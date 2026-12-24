@@ -1246,28 +1246,25 @@ function GiantGuide() {
 
 /** The chapter on the Reinforcements: what they add, who can hurt a giant, their cards, and the exceptions. */
 function GiantChapter() {
-  const piles = [["Deck", REINFORCEMENTS.deck], ["Reserve", REINFORCEMENTS.reserve]] as const;
   return (
     <>
       <p>
-        An option when you start a battle, on any battlefield and online too; {SCENARIOS.filter((sc) => sc.giants).map(shortName).join(" and ")} always have them, some on the map from the start. <b>Ents</b> join the {SIDES[0].name} and <b>trolls</b> the {SIDES[1].name}. Elsewhere each side adds:
+        An option when you start a battle, on any battlefield and online too; {SCENARIOS.filter((sc) => sc.giants).map(shortName).join(" and ")} always have them, some on the map from the start. <b>Ents</b> join the {SIDES[0].name} and <b>trolls</b> the {SIDES[1].name}. Elsewhere the setup stays as it is, and each side adds these cards to its reserve:
       </p>
       {([0, 1] as Side[]).map((side) => (
         <div key={side} className="md-muster">
           <b style={{ color: sideInk(side) }}>{SIDES[side].name}</b>
-          {piles.map(([name, counts]) => (
-            <div key={name}>
-              <small>{name}</small>
-              <ul>
-                {CARD_TYPES.filter((t) => counts[t]).map((t) => (
-                  <li key={t} title={`${counts[t]} ${cardDef(t, side).name}`} aria-label={`${counts[t]} ${cardDef(t, side).name}`}>
-                    <Emblem type={t} side={side} size={24} />
-                    <span aria-hidden="true">{counts[t]}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+          <div>
+            <small>Reserve</small>
+            <ul>
+              {CARD_TYPES.filter((t) => REINFORCEMENTS[t]).map((t) => (
+                <li key={t} title={`${REINFORCEMENTS[t]} ${cardDef(t, side).name}`} aria-label={`${REINFORCEMENTS[t]} ${cardDef(t, side).name}`}>
+                  <Emblem type={t} side={side} size={24} />
+                  <span aria-hidden="true">{REINFORCEMENTS[t]}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       ))}
       <h4>Only a giant can hurt a giant</h4>
@@ -1292,7 +1289,7 @@ function GiantChapter() {
           </li>
           <li>The {look("captain")} can lead them like any other unit.</li>
           <li>Unless the battlefield puts them on the map, they start off it and come in at your camp. Where each company has a camp of its own, the giants' camp has their mark: <Mark><CampMark side={0} camp="giants" /></Mark> <Mark><CampMark side={1} camp="giants" /></Mark></li>
-          <li>Any card that reinforces can bring giants in; the {look("giantCommander")} brings in nothing else.</li>
+          <li>The {look("major")} and the {look("captain")} can bring in giants and their {look("giantCommander")}; the {look("giantCommander")} brings in giants only.</li>
           <li>The choice holds for the whole battle.</li>
         </ul>
       </Fine>

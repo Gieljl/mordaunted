@@ -846,20 +846,17 @@ export function setupOf(sc: Scenario, side: Side): SideSetup {
   };
 }
 
-/** What the Reinforcements add to each side's cards: the giants' commander to the deck, 3 cards of each giant to the reserve. */
-export const REINFORCEMENTS: { deck: CardCounts; reserve: CardCounts } = {
-  deck: { giantCommander: 1 },
-  reserve: { giantLight: 3, giantHeavy1: 3, giantHeavy2: 3 },
-};
-/** A side's setup with the Reinforcements' cards added. */
-const withReinforcements = (setup: SideSetup): SideSetup => ({
-  ...setup,
-  deck: { ...setup.deck, ...REINFORCEMENTS.deck },
-  reserve: { ...setup.reserve, ...REINFORCEMENTS.reserve },
-});
+/**
+ * What the Reinforcements add to each side: cards in the reserve only, the
+ * giants' commander and 3 of each giant. Nothing in the battlefield's setup
+ * changes: the same decks and units, and the giants come in by Reinforce.
+ */
+export const REINFORCEMENTS: CardCounts = { giantCommander: 1, giantLight: 3, giantHeavy1: 3, giantHeavy2: 3 };
 /** A side's setup for a battle with or without the giants; a battlefield that always has them gives their cards itself. */
-export const setupWith = (sc: Scenario, side: Side, giants: boolean): SideSetup =>
-  giants && !sc.giants ? withReinforcements(setupOf(sc, side)) : setupOf(sc, side);
+export const setupWith = (sc: Scenario, side: Side, giants: boolean): SideSetup => {
+  const setup = setupOf(sc, side);
+  return giants && !sc.giants ? { ...setup, reserve: { ...setup.reserve, ...REINFORCEMENTS } } : setup;
+};
 
 /** Do both sides start with the same cards here? */
 export const sameForces = (sc: Scenario) => !sc.side1 || (sameCounts(sc.side1.deck, sc.deck) && sameCounts(sc.side1.reserve, sc.reserve));

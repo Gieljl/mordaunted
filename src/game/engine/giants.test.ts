@@ -51,7 +51,7 @@ describe("the Reinforcements", () => {
     expect(a.initiative).toBe(0);
   });
 
-  it("are left out unless chosen, and then change nothing else about the setup", () => {
+  it("are left out unless chosen, and then add cards to the reserve and change nothing else", () => {
     for (const sc of SCENARIOS.filter((s) => !s.giants)) {
       const plain = newGame(sc.id, 3);
       expect("reinforcements" in plain).toBe(false);
@@ -63,8 +63,15 @@ describe("the Reinforcements", () => {
           expect(unitOf(g, side, id).hex).toBe(-1);
         }
         expect(strength(plain, side, "giantCommander")).toBe(0);
-        expect(strength(g, side, "giantCommander")).toBe(1);
+        // The commander waits in the reserve too: the deck and the hand are the battlefield's own.
+        expect(strength(g, side, "giantCommander")).toBe(0);
+        expect([plain.players[side].reserve.giantCommander, g.players[side].reserve.giantCommander]).toEqual([0, 1]);
+        expect(g.players[side].deck).toEqual(plain.players[side].deck);
+        expect(g.players[side].hand).toEqual(plain.players[side].hand);
+        const { giantCommander: _c, giantLight: _l, giantHeavy1: _1, giantHeavy2: _2, ...rest } = g.players[side].reserve;
+        expect(plain.players[side].reserve).toMatchObject(rest);
       }
+      expect(g.units.map((u) => u.hex)).toEqual(plain.units.map((u) => u.hex));
       expect(g.paths.map((p) => [...p].sort())).toEqual(plain.paths.map((p) => [...p].sort()));
     }
   });
