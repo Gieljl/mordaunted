@@ -448,7 +448,7 @@ export function GiantSign() {
   return (
     <>
       <circle r="4.2" className="md-giant-disc" />
-      <g fill="#fff">
+      <g fill="#fdf3d7">
         <rect x="-2.5" y="-2.5" width="1.15" height="2.6" rx=".5" />
         <rect x="-1.2" y="-2.8" width="1.15" height="2.9" rx=".5" />
         <rect x=".1" y="-2.7" width="1.15" height="2.8" rx=".5" />
