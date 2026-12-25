@@ -60,6 +60,16 @@ export function PennantIcon({ value, owner, size = 14 }: { value?: number; owner
   );
 }
 
+/** A bell: notifications; crossed out when they are off. */
+export function BellIcon({ off, size = 17 }: { off?: boolean; size?: number }) {
+  return (
+    <svg className="md-bell" viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M5 17.5h14c-1.6-1.8-2-3.6-2-7a5 5 0 0 0-10 0c0 3.4-.4 5.2-2 7zM10 20.5h4" />
+      {off && <path d="M4 3.5l16 17" />}
+    </svg>
+  );
+}
+
 /** A pocket clock, engraved in ink: the time left for a move online. */
 export function ClockIcon({ size = 14 }: { size?: number }) {
   return (

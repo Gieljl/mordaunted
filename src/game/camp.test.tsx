@@ -59,6 +59,8 @@ describe("the camp", () => {
     Element.prototype.scrollIntoView = function () {
       at.push(this.id);
     };
+    expect(button(/Rules for giants/)).toBeUndefined();
+    await click(root.querySelector<HTMLElement>('[aria-label="Reinforcements"] button:last-child') ?? undefined);
     await click(button(/Rules for giants/));
     Element.prototype.scrollIntoView = scroll;
     expect(document.getElementById("rb-giants")).not.toBeNull();
@@ -78,6 +80,37 @@ describe("the camp", () => {
 
   it("has no bare text links: every way on is a button", async () => {
     expect(root.querySelectorAll(".md-setup a").length).toBe(0);
-    expect(button("← Homepage")).toBeDefined();
+    await click(root.querySelector<HTMLElement>('[aria-label="Menu"]')!);
+    expect(button("Homepage")).toBeDefined();
+  });
+
+  it("has What's new, About and the Home Screen guide in its menu, not in the settings", async () => {
+    for (const [item, title] of [
+      ["What's new", "What's new"],
+      ["About Mordaunted", "About Mordaunted"],
+      ["Add to Home Screen", "Add to Home Screen"],
+    ]) {
+      await click(root.querySelector<HTMLElement>('[aria-label="Menu"]')!);
+      await click(button(item));
+      expect(root.querySelector(".md-modal h2")?.textContent).toBe(title);
+      await click(root.querySelector<HTMLElement>('.md-modal [aria-label="Close"]')!);
+    }
+    await click(root.querySelector<HTMLElement>('[aria-label="Settings"]')!);
+    expect(button(/what's new|About Mordaunted/i)).toBeUndefined();
+  });
+
+  it("offers the Home Screen on a phone until it is closed", async () => {
+    const agent = vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)");
+    const open = async () => {
+      await act(async () => app.unmount());
+      app = createRoot(root);
+      await act(async () => app.render(<MordauntedGame onExit={() => {}} />));
+    };
+    await open();
+    await click(root.querySelector<HTMLElement>('.md-install [aria-label="Close"]')!);
+    expect(root.querySelector(".md-install")).toBeNull();
+    await open();
+    expect(root.querySelector(".md-install")).toBeNull();
+    agent.mockRestore();
   });
 });

@@ -55,7 +55,7 @@ export function ReinforcementsPicker({ value, set, always, onRules }: { value: b
         ))}
       </div>
       {value && <p className="md-muted md-note">{REINFORCEMENTS_NOTE}</p>}
-      {rules}
+      {value && rules}
     </>
   );
 }

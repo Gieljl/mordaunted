@@ -2,6 +2,7 @@
 // the conversation, a few quick phrases for phones, and a mute switch.
 
 import * as React from "react";
+import { BellIcon } from "./Glyph";
 import { sideInk } from "./theme";
 import { SIDES, Side, other } from "./engine/data";
 import type { ChatMessage, MatchView } from "./online";
@@ -89,7 +90,8 @@ export function ChatPanel({
             title={notify.on ? "Notifications for this battle are on: tap to turn them off" : "Notifications for this battle are off: tap to turn them on"}
             onClick={() => void notify.set(!notify.on).catch((e) => setError(e instanceof Error ? e.message : String(e)))}
           >
-            {notify.on ? "🔔 On" : "🔕 Off"}
+            <BellIcon off={!notify.on} />
+            {notify.on ? "On" : "Off"}
           </button>
         )}
         <button className="md-link-btn" onClick={() => void onMute(!muted).catch((e) => setError(e instanceof Error ? e.message : String(e)))}>

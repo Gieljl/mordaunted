@@ -891,14 +891,6 @@ body {
   border: 1px solid var(--ink);
   font-size: 15px;
 }
-.md-counter-note {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.md-counter-note svg {
-  flex: none;
-}
 /* On a touch screen fingers zoom: only "whole map" stays. */
 @media (pointer: coarse) {
   .md-zoom .md-zoom-step {
@@ -1766,18 +1758,6 @@ body {
   font-weight: 600;
   font-style: italic;
 }
-.md-log {
-  margin: 6px 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: 14px;
-}
-.md-log li {
-  padding: 5px 0 5px 9px;
-  border-left: 3px solid var(--ink);
-  border-bottom: 1px dotted var(--faded);
-}
-
 /* ---------- dialogs: a sheet with a double rule */
 .md-backdrop {
   position: absolute;
@@ -4236,18 +4216,6 @@ a.md-btn {
 .md-root .md-setup .md-camp-acts .md-btn {
   margin: 0;
 }
-.md-camp-foot {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 44px;
-  padding-top: 18px;
-  border-top: 1px solid var(--ink);
-}
-.md-root .md-setup .md-camp-foot .md-btn {
-  margin: 0;
-  font-size: 16px;
-}
 /* the battlefields: a row of small maps, swiped sideways */
 .md-fields {
   display: flex;
@@ -4890,4 +4858,348 @@ a.md-btn {
     animation: none !important;
     transition: none;
   }
+}
+
+/* ================ the calmer look: frames only where you can tap, whole buttons, less to read ================ */
+:root {
+  --on-side: #f6edd2;
+}
+/* frames only where you can tap */
+:root .md-icon {
+  border-color: transparent;
+}
+:root .md-steps {
+  gap: 12px;
+}
+:root .md-steps li {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 15px;
+}
+:root .md-steps .md-step-on,
+:root .md-steps .md-step-late {
+  background: none;
+  color: var(--rubric);
+}
+:root .md-menu,
+:root .md-panel,
+:root .md-modal,
+:root .md-chat-toast,
+:root .md-crash-card {
+  border: 0;
+  box-shadow: 0 10px 34px #1a120a8c;
+}
+:root .md-menu button,
+:root .md-panel > header,
+:root .md-pick,
+:root .md-info-acts dd {
+  border-bottom-color: transparent;
+}
+:root .md-menu hr {
+  border-top-color: color-mix(in srgb, var(--ink) 30%, transparent);
+}
+:root .md-forces td {
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+}
+:root .md-modal > header,
+:root .md-modal-foot {
+  border-color: color-mix(in srgb, var(--ink) 25%, transparent);
+}
+:root .md-tools button,
+:root .md-zoom button,
+:root .md-banner,
+:root .md-inspect {
+  border: 0;
+  border-radius: 4px;
+}
+:root .md-banner {
+  gap: 3px;
+  padding: 6px 12px 7px;
+}
+:root .md-banner-roll .md-dice {
+  border-left: 0;
+}
+:root .md-brief,
+:root .md-tut-card,
+:root .md-battlefield,
+:root .md-actcard,
+:root .md-rules .md-key {
+  border: 0;
+  box-shadow: none;
+}
+:root .md-rules .md-key {
+  padding-inline: 0;
+}
+:root .md-toc button {
+  border: 0;
+  background: color-mix(in srgb, var(--bark) 16%, transparent);
+}
+/* What's new: each kind of news has its own color */
+:root .md-news li {
+  grid-template-columns: 5.6em 1fr;
+}
+:root .md-news .md-news-tag.md-news-tag {
+  justify-self: stretch;
+  padding: 2px 6px 3px;
+  border: 0;
+  border-radius: 4px;
+  color: #fff8e6;
+  font: 700 15px/1.3 var(--display);
+  text-align: center;
+}
+:root .md-news-new { background: #3f6e27; }
+:root .md-news-improved { background: #2f5f96; }
+:root .md-news-changed { background: #7d4890; }
+:root .md-news-fixed { background: #94590f; }
+:root .md-beta {
+  border: 0;
+  background: var(--rubric);
+  color: var(--on-side);
+}
+:root .md-settings section + section {
+  border-top: 0;
+}
+:root .md-seg,
+:root .md-tabs {
+  border: 0;
+  background: color-mix(in srgb, var(--bark) 16%, transparent);
+}
+:root .md-seg button,
+:root .md-tab {
+  border-right: 0;
+}
+:root .md-choice {
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
+}
+:root .md-map-preview,
+:root .md-field-map {
+  border-color: transparent;
+}
+:root .md-news h3 small,
+:root .md-goal,
+:root .md-camp-empty,
+:root .md-tab span {
+  font-style: normal;
+}
+/* less to read: a row per setting */
+:root .md-settings section {
+  padding-top: 0;
+}
+.md-more-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 22px;
+}
+/* loose ends: whole buttons, one typeface for them */
+:root .md-root .md-opt,
+:root .md-root .md-primary,
+:root .md-root .md-setup .md-btn:not(.md-primary),
+:root .md-root .md-setup .md-invite-acts .md-btn {
+  clip-path: none;
+  border-radius: 4px;
+}
+:root .md-root .md-btn {
+  border-radius: 4px;
+  font-family: var(--display);
+  font-weight: 700;
+}
+:root .md-root .md-btn:not(.md-primary),
+:root .md-root .md-opt-hold,
+:root .md-root .md-opt-hold:hover {
+  border: 0;
+  background: color-mix(in srgb, var(--bark) 20%, transparent);
+}
+:root .md-root .md-opt-off,
+:root .md-root .md-opt-off:hover {
+  border: 0;
+  background: color-mix(in srgb, var(--bark) 9%, transparent);
+  color: var(--faded);
+}
+.md-bell {
+  vertical-align: -3px;
+  margin-right: 4px;
+}
+:root[data-theme="dark"] .md-banner,
+:root[data-theme="dark"] .md-inspect,
+:root[data-theme="dark"] .md-tools button,
+:root[data-theme="dark"] .md-zoom button {
+  background: #2c3442;
+}
+:root[data-theme="dark"] .md-tools button[aria-pressed="true"] {
+  background: var(--bark);
+}
+:root .md-clock-run {
+  border: 0;
+  background: none;
+}
+/* the camp's menu: what you rarely need, behind one button */
+.md-setup-tools {
+  position: relative;
+  z-index: 30;
+}
+.md-menu.md-camp-menu {
+  right: 0;
+  left: auto;
+}
+/* the control rule: one filled row like the other choices, that opens in place */
+:root .md-more {
+  margin: 22px 0;
+  border: 0;
+}
+:root .md-more summary {
+  min-height: 44px;
+  padding: 8px 14px;
+  background: color-mix(in srgb, var(--bark) 16%, transparent);
+}
+:root .md-more summary .md-muted {
+  color: var(--ink);
+  font: 400 16px var(--book);
+}
+:root .md-more h3 {
+  display: none;
+}
+:root .md-more[open] .md-seg {
+  margin-top: 8px;
+}
+/* the battle log: a round per heading, a unit per row, the result on the right */
+:root .md-panel:has(> .bl) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.md-panel > .bl {
+  min-height: 0;
+  margin: 0 -14px -14px;
+  padding: 0 14px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.bl section + section {
+  margin-top: 18px;
+}
+.md-root .bl h3 {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 -6px 4px;
+  padding: 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ink) 12%, var(--paper));
+  font-size: 17px;
+}
+.bl-vp {
+  font: 400 14px/1 "Brygada 1918", Georgia, serif;
+}
+.bl ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bl-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  font-size: 15px;
+  line-height: 1.25;
+}
+.bl-row + .bl-row {
+  border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.bl-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-self: flex-start;
+  width: 34px;
+  height: 34px;
+  border-radius: 4px;
+  color: #f7eed6;
+}
+.bl-text {
+  flex: 1;
+  min-width: 0;
+}
+.bl-icon + .bl-text > * {
+  display: block;
+}
+.bl-text small,
+.bl-roll small {
+  font-size: 13px;
+  opacity: .75;
+}
+.bl-roll {
+  flex: none;
+  text-align: right;
+}
+.bl-roll > * {
+  display: block;
+}
+.bl-roll > b {
+  font-weight: 500;
+}
+.bl-hit > b {
+  color: var(--rubric);
+  font-weight: 800;
+}
+.bl-score,
+.bl-roll > .bl-score {
+  display: inline-flex;
+  gap: 10px;
+  font-variant-numeric: lining-nums;
+}
+.bl-score span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+/* in the camp on a phone: the game can stand on the Home Screen */
+.md-install {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 36em;
+  margin: 14px 0 18px;
+  padding: 10px 4px 10px 10px;
+  border-radius: 6px;
+  background: var(--paper);
+}
+.md-install-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 11px;
+  background: #d6c295;
+  box-shadow: 0 1px 4px #1d171255;
+}
+.md-root .md-install p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  line-height: 1.2;
+}
+.md-install b {
+  display: block;
+  font: 700 19px/1.1 var(--display);
+}
+.md-install p span {
+  font-size: 14px;
+}
+.md-root .md-setup .md-install .md-primary {
+  flex: none;
+  margin: 0;
+  padding-inline: 16px;
+}
+.md-install .md-icon {
+  flex: none;
+  width: 34px;
 }
