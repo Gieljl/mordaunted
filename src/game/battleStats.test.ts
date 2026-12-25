@@ -19,6 +19,10 @@ describe("battle statistics", () => {
     expect(offlineRecord(body, T0 + 1000)).toMatchObject({ mode: "ai", level: "commander", createdAt: T0, endedAt: null });
   });
 
+  it("says which side the player led against the computer", () => {
+    expect(battleReport({ ...battle, me: 1 }, T0 + 1000)).toMatchObject({ playerSide: 1 });
+  });
+
   it("reports the end with the winner and the playing time", () => {
     const over = { ...battle, game: { ...start, phase: "over" as const, round: 7, winner: 1 as const }, times: [T0 + 60_000, T0 + 120_000] };
     const body = battleReport(over, T0 + 200_000)!;

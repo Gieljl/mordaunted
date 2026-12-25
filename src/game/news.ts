@@ -33,6 +33,18 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-25",
+    title: "The waiting room, rematches and Undo",
+    date: "25 December 2026",
+    items: [
+      { tag: "new", text: "No opponent at hand? The Online tab has a waiting room: take a battle that stands there, or start one against anyone and wait for a player to join." },
+      { tag: "new", text: "Undo takes back an order that showed you nothing new: a march, a banner or a card you fell back, as long as no dice rolled, no card was drawn and your turn is not over. Offline and online." },
+      { tag: "new", text: "Lead the Shadow against the computer: pick your army when you start a skirmish." },
+      { tag: "new", text: "After an online battle, ask for a rematch with one tap. The sides are swapped." },
+      { tag: "improved", text: "Come back to an online battle and you see what your opponent did while you were away, order by order." },
+    ],
+  },
+  {
     id: "2026-12-24c",
     title: "Turn the map round",
     date: "24 December 2026",

@@ -20,6 +20,8 @@ export interface ReportedBattle {
   startedAt?: number;
   times?: number[];
   ai?: string;
+  /** Against the computer: the player's side (missing: the first). */
+  me?: 0 | 1;
 }
 
 /** The battle's id for the statistics, or null for a battle saved before start times were kept. */
@@ -42,8 +44,8 @@ export function battleReport(b: ReportedBattle, now: number) {
     rounds: b.game.round,
     ended,
     ...(ended ? { winner: b.game.winner, playMs: playingTime(b) } : {}),
-    // Against the computer the player has the first side.
-    ...(b.mode === "ai" ? { playerSide: 0 } : {}),
+    // Against the computer: which side the player led.
+    ...(b.mode === "ai" ? { playerSide: b.me ?? 0 } : {}),
   };
 }
 

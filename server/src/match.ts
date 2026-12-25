@@ -5,7 +5,7 @@
 // clocks, hidden information) be tested with vitest like the engine itself.
 
 import { CONTROL_RULES, ControlRule, DEFAULT_CONTROL, SCENARIOS, SIDES, Side, other } from "../../src/game/engine/data";
-import { Action, GameState, applyAction, concede, controlRule, mustAct, newGame, upgradeState, viewFor } from "../../src/game/engine/engine";
+import { Action, GameState, applyAction, canTakeBack, concede, controlRule, mustAct, newGame, takeBack, upgradeState, viewFor } from "../../src/game/engine/engine";
 
 export type Clock = "realtime" | "async";
 
@@ -79,6 +79,15 @@ export interface Match {
   muted?: [boolean, boolean];
   /** Per side: this player keeps their online status to themselves (missing: shown). */
   hidden?: [boolean, boolean];
+  /** How many of the latest orders can be taken back (see canTakeBack), and how many ever were. */
+  undo?: number;
+  undone?: number;
+  /** The most actions the battle has had: an order given again after taking it back starts no fresh clock. */
+  peak?: number;
+  /** The host waits for any opponent: the battle is on the board of the waiting room until someone takes it. */
+  open?: boolean;
+  /** After the battle: a player asked for a rematch, in a new battle with the sides swapped. */
+  rematch?: { id: string; invite: string; by: Side; taken?: boolean };
   /** How the match ended, once it has. */
   result: null | { winner: Side; by: "victory" | "resign" | "timeout"; at: number };
   updatedAt: number;
@@ -104,8 +113,16 @@ export interface MatchView {
   deadlines: [number | null, number | null];
   result: Match["result"];
   game: GameState;
-  /** Number of actions so far, so a client can tell an old view from a new one. */
+  /** Goes up with every change to the battle, so a client can tell an old view from a new one. */
   version: number;
+  /** Number of actions so far (taking an order back lowers it): what a device has seen of the battle. */
+  moves: number;
+  /** This player can take back their last order. */
+  undo: boolean;
+  /** The battle waits on the board of the waiting room. */
+  open: boolean;
+  /** A rematch was asked for: by this player or the opponent, and whether it was accepted. */
+  rematch: null | { mine: boolean; taken: boolean };
   /** This side has a push subscription on file. */
   push: boolean;
   names: [string | null, string | null];
@@ -127,6 +144,8 @@ export interface MatchSummary {
   opponent: string | null;
   /** Id of the opponent's latest chat line (0: none), to show unread messages. */
   foeChat: number;
+  /** The opponent asks for a rematch that this player has not taken up. */
+  rematch: boolean;
   updatedAt: number;
 }
 
@@ -154,6 +173,8 @@ export interface CreateOptions {
   control?: ControlRule;
   /** Play with the Reinforcements, the giants (missing: without, also from an app before the choice). */
   reinforcements?: boolean;
+  /** Any opponent may take the battle, from the waiting room (missing: only whoever gets the link). */
+  open?: boolean;
 }
 
 export function createMatch(o: CreateOptions): Match {
@@ -170,6 +191,7 @@ export function createMatch(o: CreateOptions): Match {
     createdAt: o.now,
     tokens,
     invite: o.invite,
+    ...(o.open === true ? { open: true } : {}),
     hostSide: o.hostSide,
     names: o.hostSide === 0 ? [cleanName(o.hostName), null] : [null, cleanName(o.hostName)],
     startedAt: null,
@@ -251,6 +273,7 @@ export function joinMatch(m: Match, invite: string, token: string, now: number, 
   m.names = namesOf(m);
   m.names[side] = cleanName(name);
   m.invite = null;
+  m.open = false;
   m.startedAt = now;
   updateClocks(m, null, now);
   m.updatedAt = now;
@@ -268,7 +291,7 @@ function updateClocks(m: Match, actor: Side | null, now: number) {
     }
     const key = `${s.round}:${s.phase}`;
     // A new turn starts the clock afresh. Async play gives a full day for every move.
-    const fresh = m.turnKeys[side] !== key || m.deadlines[side] === null || (m.clock === "async" && actor === side);
+    const fresh = m.turnKeys[side] !== key || m.deadlines[side] === null || (m.clock === "async" && actor === side && m.actions.length > (m.peak ?? 0));
     if (fresh) {
       m.deadlines[side] = now + CLOCK_MS[m.clock];
       (m.warned ??= [false, false])[side] = false;
@@ -296,11 +319,32 @@ export function act(m: Match, side: Side, action: Action, now: number): void {
   } catch (e) {
     throw new MatchError(e instanceof Error ? e.message : "That action is not allowed.", 409);
   }
+  m.undo = canTakeBack(m.state, next) ? (m.undo ?? 0) + 1 : 0;
   m.state = next;
   m.actions.push(action);
   m.updatedAt = now;
   if (next.phase === "over") end(m, "victory", now);
   else updateClocks(m, side, now);
+  m.peak = Math.max(m.peak ?? 0, m.actions.length);
+}
+
+const mayUndo = (m: Match, side: Side) => !m.result && (m.undo ?? 0) > 0 && m.state.phase === "play" && m.state.active === side;
+
+/** A player takes back their last order. It showed them nothing new (see canTakeBack), and their clock runs on. */
+export function undo(m: Match, side: Side, now: number): void {
+  timeouts(m, now);
+  if (m.result) throw new MatchError("The battle is over.", 409);
+  const before = mayUndo(m, side) && m.seed !== undefined ? takeBack(openingOf(m), m.actions, m.state) : null;
+  if (!before) {
+    // An order the engine cannot rebuild is not offered again.
+    if (mayUndo(m, side)) m.undo = 0;
+    throw new MatchError("That order can no longer be taken back.", 409);
+  }
+  m.state = before;
+  m.actions.pop();
+  m.undo = m.undo! - 1;
+  m.undone = (m.undone ?? 0) + 1;
+  m.updatedAt = now;
 }
 
 export function resign(m: Match, side: Side, now: number): void {
@@ -363,18 +407,29 @@ export function warningNotice(m: Match, side: Side): { title: string; body: stri
   };
 }
 
+/** The opening position. An online battle keeps the rule it was created with, so it is the rule of the opening too. */
+const openingOf = (m: Match) => newGame(m.scenarioId, m.seed!, { control: controlRule(m.state), reinforcements: !!m.state.reinforcements });
+
 /**
  * Every earlier position as this side saw it, for analysis: the positions
  * after each action that changed something on the board. Each is the side's
  * own view (viewFor), so nothing hidden at the time is revealed. The log is
  * left out (the live game has it).
  */
-export function historyOf(m: Match, side: Side): GameState[] | null {
+export const historyOf = (m: Match, side: Side): GameState[] | null => replayOf(m, side)?.steps ?? null;
+
+/**
+ * The same positions, with for each the number of actions it came after and
+ * the side that gave the last of them: a player who comes back to the battle
+ * sees from there what they missed.
+ */
+export function replayOf(m: Match, side: Side): { steps: GameState[]; at: number[]; by: Side[] } | null {
   if (m.seed === undefined) return null;
   const steps: GameState[] = [];
-  // An online battle keeps the rule it was created with, so it is the rule of every earlier position too.
-  let s = newGame(m.scenarioId, m.seed, { control: controlRule(m.state), reinforcements: !!m.state.reinforcements });
-  for (const action of m.actions) {
+  const at: number[] = [];
+  const by: Side[] = [];
+  let s = openingOf(m);
+  for (const [i, action] of m.actions.entries()) {
     try {
       s = applyAction(s, action);
     } catch {
@@ -385,14 +440,18 @@ export function historyOf(m: Match, side: Side): GameState[] | null {
     const v = viewFor(s, side);
     v.log = [];
     steps.push(v);
+    at.push(i + 1);
+    by.push(action.side);
   }
   // A resignation or timeout ends the game without an action: show that last position too.
   if (m.result && m.result.by !== "victory") {
     const v = viewFor(m.state, side);
     v.log = [];
     steps.push(v);
+    at.push(m.actions.length + 1);
+    by.push(other(m.result.winner));
   }
-  return steps;
+  return { steps, at, by };
 }
 
 /** The match is old enough to delete. */
@@ -408,7 +467,12 @@ export function viewOf(m: Match, side: Side): MatchView {
     deadlines: m.deadlines,
     result: m.result,
     game: viewFor(m.state, side),
-    version: m.actions.length + (m.result ? 1 : 0),
+    version: m.actions.length + 2 * (m.undone ?? 0) + (m.result ? 1 : 0),
+    // A resignation or a clock that ran out counts as one more: there is something to see.
+    moves: m.actions.length + (m.result && m.result.by !== "victory" ? 1 : 0),
+    undo: mayUndo(m, side),
+    open: !!m.open,
+    rematch: m.rematch ? { mine: m.rematch.by === side, taken: !!m.rematch.taken } : null,
     push: m.push[side].length > 0,
     names: namesOf(m),
     chat: m.chat ?? [],
@@ -427,9 +491,30 @@ export function summaryOf(m: Match, side: Side): MatchSummary {
     won: m.result ? m.result.winner === side : null,
     opponent: namesOf(m)[other(side)],
     foeChat: [...(m.chat ?? [])].reverse().find((c) => c.side !== side)?.id ?? 0,
+    rematch: !!m.rematch && !m.rematch.taken && m.rematch.by !== side,
     updatedAt: m.updatedAt,
   };
 }
+
+/** What the new battle of a rematch is: the same battle, with the sides swapped. The asker hosts it. */
+export function rematchOptions(m: Match, by: Side) {
+  if (!m.result) throw new MatchError("The battle is not over yet.", 409);
+  if (m.rematch?.taken) throw new MatchError("The rematch has already begun.", 409);
+  return {
+    scenarioId: m.scenarioId,
+    clock: m.clock,
+    side: other(by),
+    name: namesOf(m)[by] ?? undefined,
+    control: controlRule(m.state),
+    reinforcements: !!m.state.reinforcements,
+  };
+}
+
+/** The notification that the opponent asks for a rematch. */
+export const rematchNotice = (m: Match, by: Side) => ({
+  title: `${namesOf(m)[by] ?? "Your opponent"} wants a rematch`,
+  body: `This time you lead the ${SIDES[by].name}. Open the battle to accept.`,
+});
 
 /** Remember a browser's push subscription for one side (at most 5 devices). */
 export function addPush(m: Match, side: Side, sub: PushSub): void {
