@@ -89,7 +89,7 @@ function piecesOf({ state, scenario: sc, layouts, byHex, aims, immune }: MapScen
 }
 
 export function TableMap(props: MapScene & { onFail: () => void }) {
-  const { scenario: sc, targets, targetKind, chosenHex, route, focusHex, inspectHex, scene, trail, onFail } = props;
+  const { scenario: sc, targets, targetKind, chosenHex, route, focusHex, inspectHex, scene, arrivals, trail, onFail } = props;
   const { W, H } = mapSize(sc);
   const camp = useCampStyle();
   useThemeChoice();
@@ -158,6 +158,7 @@ export function TableMap(props: MapScene & { onFail: () => void }) {
     const some = /<(polygon|polyline|circle|path)/.test(svg) ? svg : "";
     if (some !== marks.current) t.setMarks((marks.current = some));
     t.play(scene, events.map((_, i) => (cardArt(i) ? print(cardArt(i)!, 0) : null)));
+    t.bring(arrivals);
   });
 
   // A card picked, or hexes to tap: they come into the open part of the window, above the panels.

@@ -46,6 +46,7 @@ import {
   BufferGeometry,
 } from "three";
 import { ATTACK_END, Frame, Pt, Scene, Weapon, attackFrame, boltPath, cardFlight, dropColour, ease, fiery, gentle, noise, targetSide, unitKey } from "./attackAnim";
+import { Arrival, returnEnds, returnFrame, returnTime } from "./returnAnim";
 
 /** A picture to print: SVG content, and the square (from -half to half) it fills. */
 export interface Print {
@@ -102,6 +103,7 @@ export class Table {
   private board: Mesh<PlaneGeometry, MeshStandardMaterial> | null = null;
   private marks: Mesh<PlaneGeometry, MeshBasicMaterial> | null = null;
   private fight: { scene: Scene; cards: (Print | null)[] } | null = null;
+  private back: Arrival[] = [];
   private frame = 0;
   private glide: { from: typeof START; to: typeof START; since: number; ms: number } | null = null;
   private gone = false;
@@ -144,6 +146,7 @@ export class Table {
     image.onload = () => {
       if (this.gone) return;
       canvas.getContext("2d")?.drawImage(image, 0, 0, w, h);
+      texture.userData.drawn = true;
       texture.needsUpdate = true;
       this.redraw();
     };
@@ -278,6 +281,34 @@ export class Table {
     for (const c of cards) if (c) this.cardPicture(c);
     this.clearAir();
     this.redraw();
+  }
+  /** Units on their way back to the board. */
+  bring(back: Arrival[]) {
+    if (!back.length && !this.back.length) return;
+    this.back = back;
+    this.redraw();
+  }
+  private drawReturns() {
+    for (const r of this.back) {
+      const t = returnTime(r);
+      const { h, tilt, dust } = returnFrame(t);
+      const g = this.pieces.get(unitKey(r.side, r.id))?.group;
+      if (g) {
+        // Not before its face is printed: it would fall blank.
+        const face = g.children[g.children.length - 1] as Mesh<BufferGeometry, MeshStandardMaterial>;
+        g.visible = t >= 0 && !!face.material.map?.userData.drawn;
+        g.position.y += h;
+        g.rotation.z = -rad(tilt);
+      }
+      if (dust <= 0 || dust >= 1) continue;
+      for (let k = 0; k < 11; k++) {
+        const a = (k / 11) * 2 * Math.PI;
+        const far = 17 * r.scale + ease(dust) * 19;
+        const m = this.glassy("ball", this.ball, "#e6d6ad", 0.85 * (1 - dust));
+        m.position.set(r.at.x + Math.cos(a) * far - this.W / 2, 4, r.at.y + Math.sin(a) * far - this.H / 2);
+        m.scale.setScalar(3 + noise(k) * 4);
+      }
+    }
   }
   private cardPicture = (c: Print) => this.texture(c.key, c.svg, "-13 -17.5 26 35", 416, 560);
 
@@ -443,8 +474,13 @@ export class Table {
     const t = this.fightTime();
     if (this.fight && t < ATTACK_END) this.drawFight(t);
     else if (this.air.children.length) this.clearAir();
+    const returning = this.back.some((r) => returnEnds(r) > now);
+    if (returning) {
+      if (!this.fight || t >= ATTACK_END) this.clearAir();
+      this.drawReturns();
+    }
     this.renderer.render(this.scene, this.camera);
-    if (moving || this.glide || t < ATTACK_END + 0.1) this.redraw();
+    if (moving || returning || this.glide || t < ATTACK_END + 0.1) this.redraw();
   };
 
   // ---------- the camera
