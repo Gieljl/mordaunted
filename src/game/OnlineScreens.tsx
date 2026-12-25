@@ -7,7 +7,7 @@ import * as React from "react";
 import { sideInk } from "./theme";
 import { REINFORCEMENTS_NOTE } from "./ReinforcementsPicker";
 import { CONTROL_RULES, ControlRule, DEFAULT_CONTROL, SIDES, Side, getScenario, missionText } from "./engine/data";
-import { ChatIcon, ClockIcon, MordauntedLogo } from "./Glyph";
+import { BellIcon, ChatIcon, ClockIcon, MordauntedLogo } from "./Glyph";
 import { OnOff } from "./Settings";
 import { setStatusShown, useStatusShown } from "./onlineStatus";
 import {
@@ -324,14 +324,20 @@ export function PushSwitch({
   const [error, setError] = React.useState<string | null>(null);
   const support = pushSupport();
   if (view.push && support === "ok" && Notification.permission === "granted") {
-    return <p className="md-muted md-note">🔔 Notifications are on for this battle on this device.</p>;
+    return (
+      <p className="md-muted md-note">
+        <BellIcon />
+        Notifications are on for this battle on this device.
+      </p>
+    );
   }
   return (
     <div className="md-push">
       {support === "install" ? (
         <>
           <p className="md-note">
-            🔔 On iPhone and iPad, notifications only come to the Mordaunted app on your Home Screen. Add it with Share → <i>Add to Home Screen</i>
+            <BellIcon />
+            On iPhone and iPad, notifications only come to the Mordaunted app on your Home Screen. Add it with Share → <i>Add to Home Screen</i>
             {onMove ? ", then carry this battle over to it." : " and play from there."}
           </p>
           {onMove && (
@@ -360,7 +366,8 @@ export function PushSwitch({
             }
           }}
         >
-          🔔 {busy ? "Turning on…" : "Notify me when it is my move"}
+          <BellIcon />
+          {busy ? "Turning on…" : "Notify me when it is my move"}
         </button>
       )}
       {error && <p className="md-error">{error}</p>}

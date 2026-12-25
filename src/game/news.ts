@@ -33,6 +33,18 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-26",
+    title: "New emblems and a calmer look",
+    date: "26 December 2026",
+    items: [
+      { tag: "new", text: "Every unit and card has a new emblem, the same on the cards, the map and in the rulebook." },
+      { tag: "new", text: "The homepage starts at the table: pick Skirmish, Online or the tutorial from your hand, or continue your battle." },
+      { tag: "improved", text: "The battle log is easy to scan: a heading for every round, a row for every order, and how it ended on the right." },
+      { tag: "changed", text: "The camp has a menu, with What's new, About and how to put Mordaunted on your Home Screen. You find them in the menu of a battle too, no longer in Settings." },
+      { tag: "improved", text: "Fewer frames and less text around the buttons, in the camp, the settings and the battle." },
+    ],
+  },
+  {
     id: "2026-12-25",
     title: "The waiting room, rematches and Undo",
     date: "25 December 2026",

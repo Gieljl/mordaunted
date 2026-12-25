@@ -120,13 +120,16 @@ import {
   unreadChat,
   watchGames,
 } from "./online";
-import { FeedbackForm, FeedbackIcon } from "./Feedback";
+import { FeedbackForm } from "./Feedback";
 import { ChatPanel, chatName } from "./Chat";
 import { ArmyPicker, WaitingRoom, BackupScreen, BattleLinks, JoinBox, JoinScreen, Lobby, OnlineList, OnlineOptions, OnlineSettings, SeatScreen } from "./OnlineScreens";
 import { BookIcon, ButtonGuide, GearIcon, SettingsPanel, View } from "./Settings";
 import { Rules } from "./Rulebook";
 import { NEWS_TAG_NAME, Release, latestReleases, markNewsSeen, newsOnOpening } from "./news";
+import { BattleLog } from "./BattleLog";
 import { AddToHome } from "./AddToHome";
+import { InstallHint } from "./InstallHint";
+import { isStandalone } from "./device";
 import { resumeAt } from "./versionCheck";
 import { About } from "./About";
 import { useAudioUnlock, useBattleMusic, useEndSound, useEventSounds, useRoundCues } from "./battleSound";
@@ -302,6 +305,11 @@ const loadTutorialDone = () => {
 const OPENED_FOR_TUTORIAL = typeof location !== "undefined" && new URLSearchParams(location.search).has("tutorial");
 /** Opened as …/play/?continue, the homepage's "Continue your battle": straight into the battle in progress. */
 const OPENED_TO_CONTINUE = typeof location !== "undefined" && new URLSearchParams(location.search).has("continue");
+/** Opened as …/play/?tab=skirmish or ?tab=online, the homepage's start cards: the camp on that tab. */
+const OPENED_ON_TAB = ((): "skirmish" | "online" | null => {
+  const tab = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("tab");
+  return tab === "skirmish" || tab === "online" ? tab : null;
+})();
 /** Text shared to the app (Android's share sheet) that holds no invite: say so on the online tab. */
 const SHARED_NO_LINK = typeof location !== "undefined" && onlineAvailable && sharedToApp() && !linkFromUrl();
 
@@ -600,21 +608,6 @@ function ForcesTable({ game, viewer, when, onInfo }: { game: GameState; viewer: 
   );
 }
 
-const LogList = React.memo(function LogList({ game }: { game: GameState }) {
-  return (
-    <ol className="md-log">
-      {game.log
-        .slice(-60)
-        .reverse()
-        .map((entry, i) => (
-          <li key={game.log.length - i} style={entry.side === null ? undefined : { borderColor: SIDES[entry.side].color }}>
-            <span className="md-muted">R{entry.round}</span> {entry.text}
-          </li>
-        ))}
-    </ol>
-  );
-});
-
 /** Attacks whose dice have tumbled already: shown again, they show how they fell at once. */
 const ROLLED = new WeakSet<object>();
 
@@ -882,13 +875,13 @@ function BattlefieldPicker({ scenario, setScenario }: { scenario: string; setSce
   );
 }
 
-/** The control rule, folded away under More options: the default suits most battles. */
-function MoreOptions({ control, children }: { control: ControlRule; children: React.ReactNode }) {
+/** The control rule, folded away: the default suits most battles. */
+function ControlOption({ control, children }: { control: ControlRule; children: React.ReactNode }) {
   return (
     <details className="md-more">
       <summary>
-        <span>More options</span>
-        <span className="md-muted">{CONTROL_RULES[control].name} rule</span>
+        <span>Control rule</span>
+        <span className="md-muted">{CONTROL_RULES[control].name}</span>
       </summary>
       {children}
     </details>
@@ -921,6 +914,8 @@ function Setup({
   onRules,
   onGiantRules,
   onSettings,
+  onInstall,
+  onNews,
   onAbout,
   onExit,
   current,
@@ -946,6 +941,10 @@ function Setup({
   /** The rulebook, opened at its chapter on the giants. */
   onGiantRules: () => void;
   onSettings: () => void;
+  /** How to put the game on the Home Screen. */
+  onInstall: () => void;
+  /** The latest releases, to read again. */
+  onNews: () => void;
   /** Where the game comes from, and whose it is not. */
   onAbout: () => void;
   /** To the homepage. */
@@ -979,6 +978,8 @@ function Setup({
   const [control, setControl] = React.useState<ControlRule>(storedControl);
   const [reinforcements, setReinforcements] = React.useState(storedReinforcements);
   const [feedback, setFeedback] = React.useState(false);
+  const [menu, setMenu] = React.useState(false);
+  useEscape(menu ? () => (setMenu(false), true) : undefined);
   const waiting = online.filter((g) => g.myMove && !g.gone).length;
   // An unfinished tutorial has its own place at the top; the list holds the other battles.
   const tutorialOn = !!current?.tutorial;
@@ -1004,11 +1005,26 @@ function Setup({
           <button className="md-icon md-top-btn" onClick={onSettings} aria-label="Settings" title="Settings: view, music and sound">
             <GearIcon size={20} />
           </button>
+          <button className="md-icon md-top-btn" onClick={() => setMenu((m) => !m)} aria-label="Menu" aria-expanded={menu} title="Menu">
+            ☰
+          </button>
+          {menu && (
+            <>
+              <div className="md-menu-scrim" onClick={() => setMenu(false)} aria-hidden="true" />
+              <div className="md-menu md-camp-menu" onClick={() => setMenu(false)}>
+                {!tutorialOn && (tutorialDone || inProgress) && <button onClick={onTutorial}>{tutorialDone ? "Play the tutorial again" : "Play the tutorial"}</button>}
+                <button onClick={() => setFeedback(true)}>Feedback or a bug</button>
+                {!isStandalone() && <button onClick={onInstall}>Add to Home Screen</button>}
+                <button onClick={onNews}>What's new</button>
+                <button onClick={onAbout}>About Mordaunted</button>
+                <button onClick={onExit}>Homepage</button>
+              </div>
+            </>
+          )}
         </div>
         <h1>
           <MordauntedLogo size={44} /> Camp
         </h1>
-        <p className="md-tagline">Mordaunted · Elves and Men against the armies of the Shadow</p>
 
         {(tutorialOn || (!tutorialDone && !inProgress)) && (
           <section className="md-tut-card" aria-labelledby="md-tut">
@@ -1040,6 +1056,7 @@ function Setup({
           </section>
         )}
 
+        {!tutorialOn && (tutorialDone || inProgress) && <InstallHint onShow={onInstall} />}
         <div className="md-tabs md-camp-tabs" role="tablist" aria-label="Camp">
           {tabs.map((t) => (
             <button
@@ -1115,11 +1132,6 @@ function Setup({
                     Pass and play
                   </button>
                 </div>
-                <p className="md-muted md-note">
-                  {opponent === "ai"
-                    ? `The computer leads the other army.`
-                    : `Two players share this device: one leads the ${SIDES[0].name}, the other the ${SIDES[1].name}.`}
-                </p>
                 {opponent === "ai" && (
                   <>
                     <h3>Your army</h3>
@@ -1137,10 +1149,10 @@ function Setup({
                 )}
                 <BattlefieldPicker scenario={scenario} setScenario={setScenario} />
                 <ReinforcementsPicker value={reinforcements} set={setReinforcements} always={!!getScenario(scenario).giants} onRules={onGiantRules} />
-                <MoreOptions control={control}>
+                <ControlOption control={control}>
                   <h3>Control rule</h3>
                   <ControlRulePicker value={control} set={setControl} note="You can change it during the battle, in Settings." />
-                </MoreOptions>
+                </ControlOption>
                 <button className="md-btn md-primary md-block" onClick={() => onStart({ scenario, mode: opponent, clock, side: army, level, control, reinforcements })}>
                   Start skirmish
                 </button>
@@ -1173,10 +1185,10 @@ function Setup({
                 <OnlineOptions clock={clock} setClock={setClock} side={side} setSide={setSide} name={name} setName={setName} />
                 <BattlefieldPicker scenario={scenario} setScenario={setScenario} />
                 <ReinforcementsPicker value={reinforcements} set={setReinforcements} always={!!getScenario(scenario).giants} onRules={onGiantRules} />
-                <MoreOptions control={control}>
+                <ControlOption control={control}>
                   <h3>Control rule</h3>
                   <ControlRulePicker value={control} set={setControl} note="It holds for the whole battle: your opponent sees it before joining." />
-                </MoreOptions>
+                </ControlOption>
                 {error && <p className="md-error">{error}</p>}
                 <button className="md-btn md-primary md-block" disabled={busy} onClick={() => onStart({ scenario, mode: "online", clock, side, level, control, reinforcements, open })}>
                   {busy ? "Creating…" : open ? "To the waiting room" : "Create invite"}
@@ -1186,22 +1198,6 @@ function Setup({
           )}
         </div>
 
-        <nav className="md-camp-foot" aria-label="More">
-          {!tutorialOn && (tutorialDone || inProgress) && (
-            <button className="md-btn" onClick={onTutorial}>
-              {tutorialDone ? "Play the tutorial again" : "Play the tutorial"}
-            </button>
-          )}
-          <button className="md-btn" onClick={() => setFeedback(true)}>
-            <FeedbackIcon /> Feedback or a bug
-          </button>
-          <button className="md-btn" onClick={onAbout}>
-            About Mordaunted
-          </button>
-          <button className="md-btn" onClick={onExit}>
-            ← Homepage
-          </button>
-        </nav>
       </div>
       {feedback && (
         <Modal title="Send feedback" onClose={() => setFeedback(false)}>
@@ -1253,12 +1249,16 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const [dialog, setDialog] = React.useState<
     null | "rules" | "giants" | "settings" | "guide" | "tutorial" | "steps" | "leave" | "news" | "about" | "install" | "new" | "init" | "resign" | "links" | "feedback" | "open" | { pinned: Side } | { score: Side }
   >(open.askTutorial ? "tutorial" : news.length ? "news" : null);
+  const openNews = () => {
+    setNews(latestReleases());
+    setDialog("news");
+  };
   React.useEffect(() => {
     if (dialog === "news") markNewsSeen();
   }, [dialog]);
   // The tutorial or continue link (or shared text without an invite) has done its work: a reload shows the game as it is.
   React.useEffect(() => {
-    if (OPENED_FOR_TUTORIAL || OPENED_TO_CONTINUE || SHARED_NO_LINK) clearUrl();
+    if (OPENED_FOR_TUTORIAL || OPENED_TO_CONTINUE || OPENED_ON_TAB || SHARED_NO_LINK) clearUrl();
   }, []);
   const [view, setView] = React.useState<View>(loadView);
   React.useEffect(() => {
@@ -1313,7 +1313,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     setPlayerName(n);
   };
   /** The tab the camp opens on next ("New online battle" opens it on Online, Back to camp on Battles). */
-  const [startTab, setStartTab] = React.useState<CampTab | null>(SHARED_NO_LINK ? "online" : null);
+  const [startTab, setStartTab] = React.useState<CampTab | null>(SHARED_NO_LINK ? "online" : OPENED_ON_TAB);
   const [netBusy, setNetBusy] = React.useState(false);
   const [netError, setNetError] = React.useState<string | null>(SHARED_NO_LINK ? "What you shared holds no Mordaunted invite link. Copy the link from the message and paste it under Open a link." : null);
   // The link the page was opened with: an invite, or this player's own seat from another device.
@@ -2117,11 +2117,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             held={viewHeld}
             rules={rulesSetting || undefined}
             onGuide={() => setDialog("guide")}
-            onNews={() => {
-              setNews(latestReleases());
-              setDialog("news");
-            }}
-            onAbout={() => setDialog("about")}
             onInstall={() => setDialog("install")}
             online={onlineAvailable ? <OnlineSettings name={name} setName={setName} onLink={openLinkHere} /> : undefined}
           />
@@ -2342,6 +2337,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           onRules={() => setDialog("rules")}
           onGiantRules={() => setDialog("giants")}
           onSettings={() => setDialog("settings")}
+          onInstall={() => setDialog("install")}
+          onNews={openNews}
           onAbout={() => setDialog("about")}
           tutorialDone={tutorialDone}
           onTutorial={offerTutorial}
@@ -3309,6 +3306,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             {net && <button onClick={() => setDialog("links")}>Links for this battle</button>}
             <button onClick={() => setDialog("settings")}>Settings</button>
             <button onClick={() => setDialog("feedback")}>Send feedback</button>
+            {!isStandalone() && <button onClick={() => setDialog("install")}>Add to Home Screen</button>}
+            <button onClick={openNews}>What's new</button>
             <button onClick={() => setDialog("about")}>About Mordaunted</button>
             <hr />
             {net ? (
@@ -3503,7 +3502,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               <b className="md-sheet-title">Battle log</b>
               <button className="md-icon" onClick={() => setLogOpen(false)} aria-label="Close log" title="Close the log">✕</button>
             </header>
-            <LogList game={game} />
+            <BattleLog game={game} />
           </div>
         </Slide>
         {net && (
@@ -3606,7 +3605,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             )}
           </div>
           <div className="md-dock-body">
-            {chatOpen && chatPanel ? chatPanel : logOpen ? <LogList game={game} /> : <Forces game={table} viewer={viewer} when={tableWhen} onInfo={(type, side) => setInfo({ type, side })} />}
+            {chatOpen && chatPanel ? chatPanel : logOpen ? <BattleLog game={game} /> : <Forces game={table} viewer={viewer} when={tableWhen} onInfo={(type, side) => setInfo({ type, side })} />}
           </div>
         </aside>
       ) : (

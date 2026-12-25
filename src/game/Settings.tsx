@@ -7,9 +7,8 @@ import { ThemeChoice, setThemeChoice, useThemeChoice } from "./theme";
 import { PileStyle, setPileStyle, usePileStyle } from "./pileStyle";
 import { CampStyle, setCampStyle, useCampStyle } from "./campStyle";
 import { setMapLook, useMapLook } from "./mapLook";
-import { Compass, TokenArt } from "./MapView";
+import { Compass } from "./MapView";
 import { SIDES } from "./engine/data";
-import { HISTORY_SHOWN } from "./news";
 import { AnalyseIcon, CampMark, ChatIcon, FactionMark, LogIcon } from "./Glyph";
 import { isStandalone } from "./device";
 import { playSfx, setSoundSettings, unlockAudio, useSoundSettings } from "./audio";
@@ -68,8 +67,6 @@ export function SettingsPanel({
   view,
   setView,
   onGuide,
-  onNews,
-  onAbout,
   onInstall,
   held,
   rules,
@@ -78,10 +75,6 @@ export function SettingsPanel({
   view: View;
   setView: (v: View) => void;
   onGuide?: () => void;
-  /** Shows the latest release notes. */
-  onNews?: () => void;
-  /** Where the game comes from, and whose it is not. */
-  onAbout?: () => void;
   /** How to put the game on the Home Screen. */
   onInstall?: () => void;
   held?: boolean;
@@ -122,11 +115,6 @@ export function SettingsPanel({
             Advanced
           </button>
         </div>
-        <p className="md-muted md-note">
-          {view === "beginner"
-            ? "Beginner: cards list their actions, every action explains itself, and the map buttons carry their names."
-            : "Advanced: short labels and more room for the map. The i button on a card explains it in full."}
-        </p>
         {held && view === "beginner" && (
           <p className="md-muted md-note">On this small screen the tutorial uses the advanced view, to leave room for the map. Your choice returns when the tutorial ends.</p>
         )}
@@ -140,9 +128,6 @@ export function SettingsPanel({
             </button>
           ))}
         </div>
-        <p className="md-muted md-note">
-          {theme === "device" ? "Light or dark, as your device is set." : theme === "dark" ? "Dark: easy on the eyes at night." : "Light: the parchment page."}
-        </p>
       </section>
       <section>
         <h3>Battle map</h3>
@@ -153,20 +138,10 @@ export function SettingsPanel({
             </button>
           ))}
         </div>
-        <p className="md-muted md-note md-counter-note">
-          <svg viewBox="-22 -22 90 46" width="82" height="42" aria-hidden="true">
-            <TokenArt side={0} id="riflesA" cards={3} />
-            <g transform="translate(46 0)">
-              <TokenArt side={1} id="riflesA" cards={3} />
-            </g>
-          </svg>
-          {map.raised ? "Wooden: every unit is a counter as thick as a poker chip." : "Flat: printed counters, as on paper."}
-        </p>
         <div className="md-setting-row">
           <span>Animations</span>
           <OnOff label="Animations" on={map.attacks} set={(attacks) => setMapLook({ attacks })} />
         </div>
-        <p className="md-muted md-note">The 3D button on the map lays the battle out on a table that you can turn and tilt.</p>
       </section>
       <section>
         <h3>Camp marks</h3>
@@ -180,14 +155,6 @@ export function SettingsPanel({
             </button>
           ))}
         </div>
-        <p className="md-muted md-note">
-          {campLook === "solid"
-            ? "Filled: the camp in its side's colour, easy to spot."
-            : campLook === "letter"
-              ? "Letter: the company's letter in its colour, without the tent."
-              : "Light: a small parchment square with the tent and the company's letter."}{" "}
-          Where reinforced units return to the board.
-        </p>
       </section>
       <section>
         <h3>Draw and discard pile</h3>
@@ -198,14 +165,6 @@ export function SettingsPanel({
             </button>
           ))}
         </div>
-        <p className="md-muted md-note">
-          {piles === "map"
-            ? "Map: in its lower left corner, so the hand keeps the full width."
-            : piles === "bar"
-              ? "Bar: above the hand, with signs of what you discarded. The map gets a little lower."
-              : "Hand: one above the other, left of your cards."}{" "}
-          Tap the discard pile to look through it.
-        </p>
       </section>
       <section>
         <h3>Sound</h3>
@@ -242,7 +201,6 @@ export function SettingsPanel({
             playSfx("tap");
           }}
         />
-        <p className="md-muted md-note">The music plays during a battle. Your phone's silent switch and volume buttons work as usual.</p>
       </section>
       {rules}
       {onInstall && (
@@ -262,31 +220,11 @@ export function SettingsPanel({
       )}
       {online}
       {onGuide && (
-        <section>
-          <h3>Buttons</h3>
-          <p className="md-muted">What every button on the battle screen does.</p>
+        <div className="md-more-acts">
           <button className="md-btn" onClick={onGuide}>
-            Show the button guide
+            Button guide
           </button>
-        </section>
-      )}
-      {onNews && (
-        <section>
-          <h3>What's new</h3>
-          <p className="md-muted">The last {HISTORY_SHOWN} updates: new battlefields, rules and features.</p>
-          <button className="md-btn" onClick={onNews}>
-            Show what's new
-          </button>
-        </section>
-      )}
-      {onAbout && (
-        <section>
-          <h3>About</h3>
-          <p className="md-muted">Where Mordaunted comes from: a fan game, inspired by Undaunted and The Lord of the Rings.</p>
-          <button className="md-btn" onClick={onAbout}>
-            About Mordaunted
-          </button>
-        </section>
+        </div>
       )}
     </div>
   );
