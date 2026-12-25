@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { act } from "react";
 import { AttackFx } from "./AttackFx";
 import { ATTACK_END, AttackEvent, DICE_ROLL, attackFrame, dropColour, fiery, fightBetween, holdFor } from "./attackAnim";
+import { LOST_LENGTH, cardSpot, lostFrame, lostStyle } from "./lostCard";
 import { SCENARIOS, Side, UNIT_IDS, UnitId, distance } from "./engine/data";
 import { GameState, applyAction, newGame } from "./engine/engine";
 import { setMapLook } from "./mapLook";
@@ -107,6 +108,29 @@ describe("an attack on the map", () => {
       }
     expect(dropColour(0, "giantHeavy1")).toBe(dropColour(0, "mortar"));
     expect(dropColour(1, "giantHeavy1")).not.toBe(dropColour(1, "mortar"));
+  });
+
+  it("has each kind of attack take the card in its own way", () => {
+    const hit = (side: Side, unit: UnitId, target: UnitId = "riflesA", blast = false): AttackEvent => ({ n: 1, kind: "attack", side, unit, target, from, to, rolls: [9], need: 5, suppress: false, blast, result: "hit" });
+    const styles = (side: Side) => [hit(side, "riflesA"), hit(side, "pathA"), hit(side, "heavyA" as UnitId), hit(side, "marksman" as UnitId), hit(side, "mortar", "riflesA", true), hit(side, "giantLight", "giantLight")].map(lostStyle);
+    expect(styles(0)).toEqual(["pierce", "pierce", "pierce", "burn", "strike", "strike"]);
+    expect(styles(1)).toEqual(["tear", "blood", "pierce", "dust", "burn", "strike"]);
+    // A siege engine does not bleed.
+    expect(lostStyle(hit(1, "pathA", "mortar"))).toBe("tear");
+  });
+
+  it("keeps the lost card on the map, and gone in time", () => {
+    const e: AttackEvent = { n: 1, kind: "attack", side: 0, unit: "giantLight", target: "giantLight", from, to, rolls: [9], need: 5, suppress: false, result: "hit" };
+    const fight = { id: 1, count: 1, start: 0, before: newGame(sc.id, 1), events: [e] };
+    expect(cardSpot({ fight, A: { x: 100, y: 0 }, T: [{ x: 170, y: 0 }], W: 400 }, 0).way).toBe(1);
+    expect(cardSpot({ fight, A: { x: 300, y: 0 }, T: [{ x: 370, y: 0 }], W: 400 }, 0).way).toBe(-1);
+    expect(DICE_ROLL + LOST_LENGTH).toBeLessThanOrEqual(ATTACK_END);
+    for (const side of [0, 1] as Side[])
+      for (const unit of UNIT_IDS)
+        for (const way of [-1, 1]) {
+          for (let t = 0; t < LOST_LENGTH; t += 0.1) expect(JSON.stringify(lostFrame({ ...e, side, unit, target: "riflesA" }, t, way))).not.toMatch(/null,"[xyh]|"(x|y|h|turn|size|opacity)":null/);
+          expect(lostFrame({ ...e, side, unit }, LOST_LENGTH, way).parts).toEqual([]);
+        }
   });
 
   it("is also played out when a routed unit first came back to its camp", () => {
@@ -222,7 +246,7 @@ describe("an attack on the map", () => {
               const A = { x: 10, y: 10 };
               for (let t = 0; t <= ATTACK_END; t += 0.15) expect(JSON.stringify(attackFrame(e, t, A, T))).not.toMatch(/null,"v|NaN/);
               if (result === "hit") {
-                const scene = { fight: { id: 1, count: 1, start: performance.now() - 1200, before, events: [e] }, A, T: [T] };
+                const scene = { fight: { id: 1, count: 1, start: performance.now() - 1200, before, events: [e] }, A, T: [T], W: 200 };
                 await act(async () => app.render(<><AttackFx scene={scene} part="under" /><AttackFx scene={scene} part="over" /></>));
                 expect(root.innerHTML).not.toContain("NaN");
               }

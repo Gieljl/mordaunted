@@ -14,7 +14,7 @@ export const DICE_ROLL = 0.9;
 /** An attack is over: the computer waits this long between its orders too. */
 export const ATTACK_DONE = 1.5;
 /** Only the lost card hangs in the air a little longer. */
-export const ATTACK_END = 2.1;
+export const ATTACK_END = 2.5;
 
 /** An attack being played out: one, or for a Blast one on every unit of the hex. */
 export interface Fight {
@@ -58,6 +58,9 @@ type Style = "strike" | "ambush" | "volley" | "storm" | "magic" | "hurl" | "boul
 
 const STYLE: Record<UnitKind, Style> = { rifles: "strike", pathfinder: "ambush", heavy: "volley", marksman: "magic", mortar: "hurl", giantLight: "boulder", giantHeavy: "boulder" };
 export const styleOf = (e: AttackEvent): Style => (e.blast ? "hurl" : e.suppress ? "storm" : STYLE[kindOf(e.unit)] ?? "strike");
+
+/** What an attack throws or shoots; null for teeth and magic. */
+export const weaponOf = (e: AttackEvent): Weapon | null => SALVO[styleOf(e)][e.side]?.weapon ?? null;
 
 interface Salvo {
   n: number;
@@ -125,7 +128,6 @@ export interface Frame {
   rings: (Pt & { r: number; opacity: number })[];
   /** Each from 0 to 1 while it lasts. */
   dust: number;
-  card: number;
   shield: number;
   /** Blood, or splinters from a siege engine or an Ent. */
   drops: (Pt & { h: number; r: number })[];
@@ -151,7 +153,7 @@ export function attackFrame(e: AttackEvent, t: number, A: Pt, T: Pt): Frame {
   const miss = e.result === "miss";
   /** Time since it landed. */
   const u = t - DICE_ROLL;
-  const f: Frame = { shots: [], attacker: { dx: 0, dy: 0 }, target: { dx: 0, dy: 0, tilt: 0, opacity: 1, flash: 0 }, bolt: 0, glow: 0, rings: [], dust: 0, card: 0, shield: 0, drops: [], stains: [] };
+  const f: Frame = { shots: [], attacker: { dx: 0, dy: 0 }, target: { dx: 0, dy: 0, tilt: 0, opacity: 1, flash: 0 }, bolt: 0, glow: 0, rings: [], dust: 0, shield: 0, drops: [], stains: [] };
 
   const salvo = SALVO[style][e.side];
   if (salvo) f.shots = shotsAt(salvo, t, A, { x: dx, y: dy }, miss);
@@ -195,8 +197,6 @@ export function attackFrame(e: AttackEvent, t: number, A: Pt, T: Pt): Frame {
     f.shield = clamp(u / 0.3);
     return f;
   }
-  // A hit on a unit with no card left (the Stalingrad rule) takes no card.
-  if (e.result === "hit") f.card = clamp(u / (ATTACK_END - DICE_ROLL), 0.001);
   if (e.result === "eliminated") {
     f.target.tilt = 88 * ease(clamp(u / 0.32));
     f.target.opacity = 1 - clamp((u - 0.32) / 0.28);
@@ -256,7 +256,7 @@ function bleed(f: Frame, b: number, way: number, T: Pt, wood: boolean) {
 }
 
 /** Siege engines and Ents splinter instead of bleeding. */
-const wooden = (side: Side, id: UnitId) => kindOf(id) === "mortar" || (side === 0 && isGiant(id));
+export const wooden = (side: Side, id: UnitId) => kindOf(id) === "mortar" || (side === 0 && isGiant(id));
 
 /** Whether the attack lands in flames: the Shadow's do, but not a troll's rock. */
 export const fiery = (e: AttackEvent) => e.side === 1 && styleOf(e) !== "boulder";
@@ -264,18 +264,14 @@ export const fiery = (e: AttackEvent) => e.side === 1 && styleOf(e) !== "boulder
 /** What flies off a unit that is hit: blood (orc blood is darker), or splinters of an engine or an Ent. */
 export const dropColour = (side: Side, id: UnitId) => (wooden(side, id) ? "#8a5b38" : side === 0 ? "#b01018" : "#650b10");
 
-/** The lost card (v: how far along, 0 to 1): it jumps up out of the unit, hangs there to be read, and fades. */
-export function cardFlight(v: number) {
-  const up = ease(clamp(v / 0.35));
-  return { x: 25 * up, h: 4 + 36 * up + 5 * v, turn: -50 * (1 - up) + 7, size: 0.45 + 0.75 * up, opacity: 1 - clamp((v - 0.78) / 0.22) };
-}
-
 /** Where a fight takes place on the map. */
 export interface Scene {
   fight: Fight;
   A: Pt;
   /** Where the unit of each event stands. */
   T: Pt[];
+  /** How wide the map is. */
+  W: number;
 }
 
 export const unitKey = (side: Side, id: UnitId) => `${side}-${id}`;
