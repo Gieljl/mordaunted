@@ -2,6 +2,8 @@ import * as React from "react";
 import { armorOf, isGiant, CARDS, CampKey, HEX_EDGES, HexEdge, SIDES, SQUAD_COLORS, Scenario, Side, TERRAIN, Terrain, UnitId, actName, UNIT_IDS, campKey, campSites, cardDef, colOf, neighbors, ownCamps, rowOf, setupOf, setupWith } from "./engine/data";
 import { GameState, Unit, aimOf, strength } from "./engine/engine";
 import { AttackFx, UnitMotion, reduceMotion, usePlayback } from "./AttackFx";
+import { ReturnFx, ReturnMotion } from "./ReturnFx";
+import { Arrival, Return, useReturns } from "./returnAnim";
 import { ATTACK_END, Fight, Scene, gentle, targetSide } from "./attackAnim";
 import { AimMark, CampMark, GiantSign, NoGiantsMark, GlyphShape, PathMark, VELLUM } from "./Glyph";
 import { COVER_Y, HILL_SHIELDS, HexLayout, PENNANT_Y, WALL_RADIUS, layoutHex } from "./hexLayout";
@@ -1121,6 +1123,8 @@ export interface MapProps {
 export interface MapScene extends MapProps {
   /** The attack being played out; null when there is none, or the player has the animations off. */
   scene: Scene | null;
+  /** Units on their way back to the board. */
+  arrivals: Arrival[];
   /** The latest attack, also with the animations off: its hexes come into view. */
   clash: Clash | null;
   /** The last move or attack, drawn as a line; null for none. */
@@ -1507,7 +1511,7 @@ export const Trail = React.memo(function Trail({ sc, line: { events, ends } }: {
 export const isImmune = (u: Unit, immune: MapProps["immune"]) => isGiant(u.id) && (immune === "both" || immune === u.side);
 
 /** The unit tokens: parchment counters, each in its spot on its hex. */
-const Tokens = React.memo(function Tokens({ state, sc, layouts, byHex, scene, immune }: { state: GameState; sc: Scenario; immune: MapProps["immune"]; layouts: Map<number, HexLayout>; byHex: Map<number, Unit[]>; scene: Scene | null }) {
+const Tokens = React.memo(function Tokens({ state, sc, layouts, byHex, scene, arrivals, immune }: { arrivals: Arrival[]; state: GameState; sc: Scenario; immune: MapProps["immune"]; layouts: Map<number, HexLayout>; byHex: Map<number, Unit[]>; scene: Scene | null }) {
   return (
     <g pointerEvents="none">
       {state.units
@@ -1519,9 +1523,11 @@ const Tokens = React.memo(function Tokens({ state, sc, layouts, byHex, scene, im
           const y = c.y + at.y;
           return (
             <UnitMotion key={`${u.side}-${u.id}`} scene={scene} side={u.side} id={u.id}>
-              <g className="md-token" style={{ transform: `translate(${x}px, ${y}px) scale(${at.s})` }}>
-                <TokenArt side={u.side} id={u.id} cards={strength(state, u.side, u.id)} takingCover={u.takingCover} routed={!!u.routed} immune={isImmune(u, immune)} />
-              </g>
+              <ReturnMotion arrival={arrivals.find((a) => a.side === u.side && a.id === u.id)}>
+                <g className="md-token" style={{ transform: `translate(${x}px, ${y}px) scale(${at.s})` }}>
+                  <TokenArt side={u.side} id={u.id} cards={strength(state, u.side, u.id)} takingCover={u.takingCover} routed={!!u.routed} immune={isImmune(u, immune)} />
+                </g>
+              </ReturnMotion>
             </UnitMotion>
           );
         })}
@@ -1592,6 +1598,20 @@ function sceneOf(sc: Scenario, fight: Fight): Scene {
   return { fight, A: at(e.side, e.unit, e.from), T: fight.events.map((ev) => at(targetSide(ev), ev.target, ev.to)) };
 }
 
+/** Where units come back: their own place on the hex, and their camp mark (or the hex's lower edge, where it has none). */
+function arrivalsOf(sc: Scenario, state: GameState, returns: Return[], byHex: Map<number, Unit[]>, layouts: Map<number, HexLayout>): Arrival[] {
+  const camps = campMarks(sc, !!state.reinforcements, state.camps);
+  return returns.flatMap((r) => {
+    const i = (byHex.get(r.hex) ?? []).findIndex((u) => u.side === r.side && u.id === r.id);
+    if (i < 0) return [];
+    const [c, l] = [hexCenter(sc, r.hex), layouts.get(r.hex)!];
+    const marks = camps.get(r.hex) ?? [];
+    const own = marks.findIndex((m) => m.side === r.side && m.key === campKey(r.id));
+    const camp = l.camps[own >= 0 ? own : marks.findIndex((m) => m.side === r.side)] ?? { x: 0, y: 26 };
+    return [{ ...r, at: { x: c.x + l.units[i].x, y: c.y + l.units[i].y }, scale: l.units[i].s, camp: { x: c.x + camp.x, y: c.y + camp.y } }];
+  });
+}
+
 /** A compass whose red needle points to the north of the map. */
 export function Compass({ turned }: { turned: boolean }) {
   return (
@@ -1616,14 +1636,17 @@ type TableMap = typeof import("./TableMap").TableMap;
 export const MapView = React.memo(function MapView(props: MapProps) {
   const sc = props.turned ? turnedMap(props.scenario) : props.scenario;
   const look = useMapLook();
-  const { shown, fight, last } = usePlayback(props.state, props.previous);
-  const waiting = shown !== props.state;
+  const { shown: played, fight, last } = usePlayback(props.state, props.previous);
+  const waiting = played !== props.state;
+  const { shown, returns } = useReturns(props.state, played, fight, look.attacks && !reduceMotion(), props.previous);
   const [aim0, aim1] = [aimOf(shown, 0), aimOf(shown, 1)];
   const giants = !!shown.reinforcements;
   // A pair that only changes when a marker moves, so that the layout does too.
   const aims = React.useMemo((): [number, number] => [aim0, aim1], [aim0, aim1]);
   const { byHex, layouts } = React.useMemo(() => layoutMap(sc, giants, shown.camps, shown.units, shown.paths, aims), [sc, giants, shown.camps, shown.units, shown.paths, aims]);
   const scene = React.useMemo(() => (fight && look.attacks ? sceneOf(sc, fight) : null), [sc, fight, look.attacks]);
+
+  const arrivals = React.useMemo(() => arrivalsOf(sc, shown, returns, byHex, layouts), [sc, shown, returns, byHex, layouts]);
 
   const clash = React.useMemo((): Clash | null => last && { id: last.id, start: last.start, from: last.events[0].from, to: last.events[0].to }, [last]);
 
@@ -1673,7 +1696,7 @@ export const MapView = React.memo(function MapView(props: MapProps) {
       {flat3d}
     </>
   );
-  const map: MapScene = { ...props, scenario: sc, state: shown, targets: props.targets.length && !waiting ? props.targets : NO_TARGETS, scene, clash, trail, aims, byHex, layouts, toggle };
+  const map: MapScene = { ...props, scenario: sc, state: shown, targets: props.targets.length && !waiting ? props.targets : NO_TARGETS, scene, arrivals, clash, trail, aims, byHex, layouts, toggle };
   if (wanted && Table) return <Table {...map} onFail={fail} />;
   return (
     <>
@@ -1688,7 +1711,7 @@ export const MapView = React.memo(function MapView(props: MapProps) {
 }, sameMap);
 
 function FlatMap(props: MapScene) {
-  const { state, scenario: sc, targets, targetKind, chosenHex, route, focusHex, inspectHex, scene, aims, byHex, layouts } = props;
+  const { state, scenario: sc, targets, targetKind, chosenHex, route, focusHex, inspectHex, scene, arrivals, aims, byHex, layouts } = props;
   const { W, H } = mapSize(sc);
   const boxRef = React.useRef<HTMLDivElement>(null);
   const svgRef = React.useRef<SVGSVGElement>(null);
@@ -2192,10 +2215,12 @@ function FlatMap(props: MapScene) {
         <Pennants sc={sc} flags={state.flags} />
         <Highlights sc={sc} targets={targets} picks={props.picks} targetKind={targetKind} focusHex={focusHex} inspectHex={inspectHex} chosenHex={chosenHex} route={route} />
         {route && route.length > 1 && <Route sc={sc} route={route} part="line" />}
+        {arrivals.length > 0 && <ReturnFx arrivals={arrivals} part="under" />}
         <Markers sc={sc} giants={!!state.reinforcements} moved={state.camps} layouts={layouts} paths={state.paths} aims={aims} />
         {props.trail && <Trail sc={sc} line={props.trail} />}
         {scene && <AttackFx scene={scene} part="under" />}
-        <Tokens state={state} sc={sc} layouts={layouts} byHex={byHex} scene={scene} immune={props.immune} />
+        <Tokens state={state} sc={sc} layouts={layouts} byHex={byHex} scene={scene} arrivals={arrivals} immune={props.immune} />
+        {arrivals.length > 0 && <ReturnFx arrivals={arrivals} part="over" />}
         {scene && <AttackFx scene={scene} part="over" />}
         {route && route.length > 1 && <Route sc={sc} route={route} part="marks" />}
         </g>
