@@ -4,9 +4,9 @@
 import * as React from "react";
 import { CARDS, SIDES, SQUAD_COLORS, Side, UnitId, cardDef } from "./engine/data";
 import type { GameState } from "./engine/engine";
-import { ATTACK_END, DICE_ROLL, Fight, Frame, Pt, Scene, Weapon, attackFrame, boltPath, cardFlight, dropColour, ease, fiery, fightBetween, holdFor, noise, targetSide, unitKey } from "./attackAnim";
+import { ATTACK_END, DICE_ROLL, Fight, Frame, Pt, Scene, Weapon, attackFrame, boltPath, dropColour, ease, fiery, fightBetween, holdFor, noise, targetSide, unitKey } from "./attackAnim";
 import { FactionShape, GlyphShape } from "./Glyph";
-import { CardPart, LostFrame, cardSpot, lostFrame, lostStyle } from "./lostCard";
+import { CardPart, LostFrame, cardSpot, lostFrame } from "./lostCard";
 
 const INK = "#241a10";
 
@@ -235,7 +235,6 @@ function Under({ f, T, fire, blood }: { f: Frame; T: Pt; fire: boolean; blood: s
 
 /** What flies, the hero's magic, and the lost card, over the units. */
 function Over({ f, A, T, dark, missed, blood, side, id }: { f: Frame; A: Pt; T: Pt; dark: boolean; missed: boolean; blood: string; side: Side; id: UnitId }) {
-  const card = lostStyle() === "now" && f.card > 0 && f.card < 1 ? cardFlight(f.card) : null;
   const bolt = f.bolt ? `M${boltPath({ x: A.x, y: A.y - 8 }, { x: T.x + (missed ? 20 : 0), y: T.y + (missed ? 10 : -6) }, f.bolt).map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join("L")}` : null;
   return (
     <>
@@ -268,11 +267,6 @@ function Over({ f, A, T, dark, missed, blood, side, id }: { f: Frame; A: Pt; T: 
           <path d="M0 -4.6V4M-3.4 -1.6H3.4" stroke="#6e5a3c" strokeWidth="1.5" />
         </g>
       )}
-      {card && (
-        <g transform={`translate(${(T.x + card.x).toFixed(1)} ${(T.y - card.h).toFixed(1)}) rotate(${card.turn.toFixed(1)}) scale(${card.size.toFixed(3)})`} opacity={card.opacity}>
-          <LostCard side={side} id={id} />
-        </g>
-      )}
     </>
   );
 }
@@ -298,11 +292,10 @@ export function AttackFx({ scene, part }: { scene: Scene; part: "under" | "over"
         );
       })}
       {part === "over" &&
-        lostStyle() !== "now" &&
         fight.events.map((e, i) => {
           if (e.result !== "hit") return null;
           const { x, way } = cardSpot(scene, i);
-          return <Lost key={i} f={lostFrame(lostStyle(), t - DICE_ROLL, way, dropColour(targetSide(e), e.target))} T={{ x: scene.T[i].x + (lostStyle() === "strike" ? 0 : x), y: scene.T[i].y }} side={targetSide(e)} id={e.target} />;
+          return <Lost key={i} f={lostFrame(e, t - DICE_ROLL, way)} T={{ x: scene.T[i].x + x, y: scene.T[i].y }} side={targetSide(e)} id={e.target} />;
         })}
     </g>
   );

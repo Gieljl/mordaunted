@@ -1,23 +1,30 @@
-// How a unit that is hit loses its card, in three styles. Plain numbers in map
-// units, the same for the flat map (AttackFx.tsx) and the 3D table (table3d.ts).
+// How a unit that is hit loses its card: each kind of attack in its own way.
+// Plain numbers in map units, the same for the flat map (AttackFx.tsx) and the
+// 3D table (table3d.ts).
 
-import { Pt, Scene, clamp, ease, gentle, noise } from "./attackAnim";
+import { AttackEvent, Pt, Scene, Weapon, clamp, dropColour, ease, gentle, noise, styleOf, targetSide, weaponOf, wooden } from "./attackAnim";
 
 /**
  * "tear": the card comes up and is torn in two; "strike": the blow knocks it
  * out of the unit, over and over, and it lands beside it; "burn": it comes up
- * and burns away; "pierce": an arrow goes through it and takes it down;
- * "blood": it is spattered and sinks back; "dust": it blows away in flakes. "now": as it was before these.
+ * and burns away; "pierce": the weapon goes through it and takes it down;
+ * "blood": it is spattered and sinks back; "dust": it blows away in flakes.
  */
-export type LostStyle = "now" | "tear" | "strike" | "burn" | "pierce" | "blood" | "dust";
-let style: LostStyle = "tear";
-export const lostStyle = () => style;
-export const setLostStyle = (next: LostStyle) => void (style = next);
+export type LostStyle = "tear" | "strike" | "burn" | "pierce" | "blood" | "dust";
+
+/** Weapons decide it: axes cleave, spears, arrows and bolts pierce, stones knock away, fire burns. Wargs draw blood, the wizard's lightning burns and the Wraith's shriek blows the card to dust. */
+export function lostStyle(e: AttackEvent): LostStyle {
+  const weapon = weaponOf(e);
+  if (weapon) return ({ axe: "tear", spear: "pierce", arrow: "pierce", bolt: "pierce", stone: "strike", fire: "burn" } as const)[weapon];
+  if (styleOf(e) === "magic") return e.side === 0 ? "burn" : "dust";
+  // Wood does not bleed: there the warg's teeth tear the card.
+  return wooden(targetSide(e), e.target) ? "tear" : "blood";
+}
 
 /** From the moment the attack lands until the card is gone (seconds). */
 export const LOST_LENGTH = 1.6;
-/** So far to the side of the unit the card needs room (map units): a card that is struck lands beside it. */
-export const lostReach = () => (style === "strike" ? 84 : 40);
+/** So far to the side of the unit the card needs room (map units): a card that is struck lands beside it, and a Blast shows several side by side. */
+export const lostReach = (e: AttackEvent) => (e.result !== "hit" ? 40 : lostStyle(e) === "strike" ? 84 : e.blast ? 56 : 40);
 /** Half the width and height of a card (see LostCard). */
 const [W, H] = [12, 16.5];
 /** How large it hangs in the air, and how high. */
@@ -86,23 +93,26 @@ function burnt(p: number, t: number) {
 const round = (x: number, y: number, r: number): Poly => Array.from({ length: 14 }, (_, i) => ({ x: x + r * Math.cos((i / 7) * Math.PI), y: y + r * Math.sin((i / 7) * Math.PI) }));
 const onCard = (poly: Poly): Poly => poly.map((p) => ({ x: clamp(p.x, 0.5 - W, W - 0.5), y: clamp(p.y, 0.5 - H, H - 0.5) }));
 
-/** An arrow through the middle of the card, `back` short of its place. The head has come out behind the card. */
-function arrow(way: number, back: number): CardPart["edges"] {
+/** A spear, arrow or bolt through the middle of the card, `back` short of its place. The head has come out behind the card. */
+function pierced(weapon: Weapon | null, way: number, back: number): CardPart["edges"] {
   const [nx, ny] = [way * 0.88, 0.475];
   /** From along and across the arrow to the card. */
   const at = (points: [number, number][]): Poly => points.map(([u, v]) => ({ x: (u - back) * nx - v * ny, y: (u - back) * ny + v * nx }));
   const bar = (a: number, b: number, w: number) => at([[a, -w], [b, -w], [b, w], [a, w]]);
   const under = back <= 0;
-  const [ink, wood] = ["#241a10", "#a8743a"];
+  const [ink, wood] = ["#241a10", weapon === "bolt" ? "#8a5b38" : "#a8743a"];
+  // A spear is long and bare, a bolt short and thick; arrows and bolts have feathers.
+  const tail = weapon === "spear" ? -34 : weapon === "bolt" ? -15 : -22;
+  const thick = weapon === "arrow" ? 1 : 1.4;
   return [
-    { poly: bar(0, 17, 1.1), fill: ink, opacity: 1, under },
-    { poly: bar(0, 17, 0.55), fill: wood, opacity: 1, under },
+    { poly: bar(0, 17, 1.1 * thick), fill: ink, opacity: 1, under },
+    { poly: bar(0, 17, 0.55 * thick), fill: wood, opacity: 1, under },
     { poly: at([[23.5, 0], [15.5, -3.4], [15.5, 3.4]]), fill: ink, opacity: 1, under },
     { poly: at([[22, 0], [16.2, -2.4], [16.2, 2.4]]), fill: "#d5dde2", opacity: 1, under },
     ...(under ? [{ poly: Array.from({ length: 16 }, (_, i) => ({ x: Math.cos((i / 8) * Math.PI) * (i % 2 ? 1.6 : 3.6 + noise(i) * 2), y: Math.sin((i / 8) * Math.PI) * (i % 2 ? 1.6 : 3.4 + noise(i + 4) * 2) })), fill: ink, opacity: 1 }] : []),
-    { poly: bar(-22, 0.6, 1.1), fill: ink, opacity: 1 },
-    { poly: bar(-22, 0.6, 0.55), fill: wood, opacity: 1 },
-    ...[-1, 1].map((s) => ({ poly: at([[-24, 0], [-26.5, s * 3.6], [-18.5, s * 3.6], [-15.5, 0]]), fill: s < 0 ? "#fffdf4" : "#e4d5ae", opacity: 1 })),
+    { poly: bar(tail, 0.6, 1.1 * thick), fill: ink, opacity: 1 },
+    { poly: bar(tail, 0.6, 0.55 * thick), fill: wood, opacity: 1 },
+    ...(weapon === "spear" ? [] : [-1, 1]).map((s) => ({ poly: at([[tail - 2, 0], [tail - 4.5, s * 3.6], [tail + 3.5, s * 3.6], [tail + 6.5, 0]]), fill: s < 0 ? "#fffdf4" : "#e4d5ae", opacity: 1 })),
   ];
 }
 
@@ -129,8 +139,9 @@ function blood(t: number, fill: string): CardPart["edges"] {
 const ragged = (p: number, y: number) => clamp(-W - 6 + p * (2 * W + 14) - y * 0.22 + (noise(Math.round(y * 2) + 60) - 0.5) * 5, -W, W);
 const FLAKES = Array.from({ length: 44 }, (_, i) => ({ x: -W + 1 + ((i * 0.618) % 1) * (2 * W - 2), y: -H + 1.5 + noise(i + 2) * (2 * H - 3), r: 1.7 + noise(i + 90) * 1.5 }));
 
-/** The card `t` seconds after the attack landed. `way`: which side the blow sends it, -1 or 1; `red`: the colour of the unit's blood. */
-export function lostFrame(kind: LostStyle, t: number, way: number, red = "#b01018"): LostFrame {
+/** The card the target of `e` loses, `t` seconds after the attack landed. `way`: which side the blow sends it, -1 or 1. */
+export function lostFrame(e: AttackEvent, t: number, way: number): LostFrame {
+  const kind = lostStyle(e);
   const f: LostFrame = { parts: [], sparks: [], shadow: null };
   if (t < 0 || t >= LOST_LENGTH) return f;
   const whole: CardPart = { x: 0, y: 0, h: 0, size: SIZE, turn: 0, face: 1, opacity: 1, flat: false, poly: null, edges: [] };
@@ -188,7 +199,7 @@ export function lostFrame(kind: LostStyle, t: number, way: number, red = "#b0101
       h: card.h - 160 * fall * fall,
       turn: card.turn + way * (13 * jolt * Math.cos(u * 26) + 5 * clamp(u / 0.1) + 95 * fall),
       opacity: 1 - clamp((t - 1.35) / (LOST_LENGTH - 1.35)),
-      edges: back < 75 ? arrow(way, back) : [],
+      edges: back < 75 ? pierced(weaponOf(e), way, back) : [],
     });
     for (let i = 0; i < 8 && u > 0; i++) {
       const q = clamp(u / (0.3 + noise(i) * 0.25));
@@ -198,7 +209,7 @@ export function lostFrame(kind: LostStyle, t: number, way: number, red = "#b0101
   }
   if (kind === "blood") {
     const sink = clamp((t - 1.2) / (LOST_LENGTH - 1.2));
-    f.parts.push({ ...card, h: card.h - 34 * sink * sink, turn: card.turn + way * 7 * sink, size: card.size * (1 - 0.25 * sink), opacity: 1 - sink * sink, edges: blood(t, red) });
+    f.parts.push({ ...card, h: card.h - 34 * sink * sink, turn: card.turn + way * 7 * sink, size: card.size * (1 - 0.25 * sink), opacity: 1 - sink * sink, edges: blood(t, dropColour(targetSide(e), e.target)) });
     return f;
   }
   if (kind === "dust") {
@@ -260,11 +271,11 @@ export function cardSpot({ fight, A, T, W: width }: Scene, i: number): { x: numb
   const n = hit.indexOf(i);
   // Away from the attacker, unless it would land off the map.
   const away = T[i].x < A.x ? -1 : 1;
-  const end = T[i].x + away * lostReach();
+  const end = T[i].x + away * lostReach(fight.events[i]);
   const way = width !== Infinity && (end < 0 || end > width) ? -away : away;
   if (hit.length < 2) return { x: 0, way };
   const byPlace = [...hit].sort((a, b) => T[a].x - T[b].x);
   const mid = hit.reduce((sum, k) => sum + T[k].x, 0) / hit.length;
   const place = byPlace.indexOf(i) - (hit.length - 1) / 2;
-  return { x: mid + place * 52 - T[i].x, way: place ? Math.sign(place) : n % 2 ? -1 : 1 };
+  return { x: lostStyle(fight.events[i]) === "strike" ? 0 : mid + place * 52 - T[i].x, way: place ? Math.sign(place) : n % 2 ? -1 : 1 };
 }

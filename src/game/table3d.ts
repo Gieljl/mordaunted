@@ -48,9 +48,9 @@ import {
   BoxGeometry,
   BufferGeometry,
 } from "three";
-import { ATTACK_END, DICE_ROLL, Frame, Pt, Scene, Weapon, attackFrame, boltPath, cardFlight, dropColour, ease, fiery, gentle, noise, targetSide, unitKey } from "./attackAnim";
-
-import { TABLE_HIGHER, cardSpot, lostFrame, lostStyle } from "./lostCard";
+import { ATTACK_END, DICE_ROLL, Frame, Pt, Scene, Weapon, attackFrame, boltPath, dropColour, ease, fiery, gentle, noise, targetSide, unitKey } from "./attackAnim";
+import { TABLE_HIGHER, cardSpot, lostFrame } from "./lostCard";
+import { Arrival, returnEnds, returnFrame, returnTime } from "./returnAnim";
 
 /** Both sides of the card a unit loses. */
 interface CardPrints {
@@ -123,6 +123,7 @@ export class Table {
   private board: Mesh<PlaneGeometry, MeshStandardMaterial> | null = null;
   private marks: Mesh<PlaneGeometry, MeshBasicMaterial> | null = null;
   private fight: { scene: Scene; cards: (CardPrints | null)[] } | null = null;
+  private back: Arrival[] = [];
   private frame = 0;
   private glide: { from: typeof START; to: typeof START; since: number; ms: number } | null = null;
   private gone = false;
@@ -165,6 +166,7 @@ export class Table {
     image.onload = () => {
       if (this.gone) return;
       canvas.getContext("2d")?.drawImage(image, 0, 0, w, h);
+      texture.userData.drawn = true;
       texture.needsUpdate = true;
       this.redraw();
     };
@@ -300,6 +302,34 @@ export class Table {
     this.clearAir();
     this.redraw();
   }
+  /** Units on their way back to the board. */
+  bring(back: Arrival[]) {
+    if (!back.length && !this.back.length) return;
+    this.back = back;
+    this.redraw();
+  }
+  private drawReturns() {
+    for (const r of this.back) {
+      const t = returnTime(r);
+      const { h, tilt, dust } = returnFrame(t);
+      const g = this.pieces.get(unitKey(r.side, r.id))?.group;
+      if (g) {
+        // Not before its face is printed: it would fall blank.
+        const face = g.children[g.children.length - 1] as Mesh<BufferGeometry, MeshStandardMaterial>;
+        g.visible = t >= 0 && !!face.material.map?.userData.drawn;
+        g.position.y += h;
+        g.rotation.z = -rad(tilt);
+      }
+      if (dust <= 0 || dust >= 1) continue;
+      for (let k = 0; k < 11; k++) {
+        const a = (k / 11) * 2 * Math.PI;
+        const far = 17 * r.scale + ease(dust) * 19;
+        const m = this.glassy("ball", this.ball, "#e6d6ad", 0.85 * (1 - dust));
+        m.position.set(r.at.x + Math.cos(a) * far - this.W / 2, 4, r.at.y + Math.sin(a) * far - this.H / 2);
+        m.scale.setScalar(3 + noise(k) * 4);
+      }
+    }
+  }
   private cardPicture = (c: Print) => this.texture(c.key, c.svg, "-13 -17.5 26 35", 416, 560);
 
   private clearAir() {
@@ -399,8 +429,7 @@ export class Table {
         m.scale.setScalar(20);
       }
       const card = cards[i];
-      if (card && lostStyle() !== "now") this.drawLost(card, i, t - DICE_ROLL, at);
-      else if (card && f.card > 0 && f.card < 1) this.drawCard(card.face, f.card, T, at);
+      if (card) this.drawLost(card, i, t - DICE_ROLL, at);
       if (f.shield > 0) this.drawShield(f.shield, T, at);
     });
   }
@@ -426,22 +455,17 @@ export class Table {
     s.renderOrder = 6;
     this.air.add(s);
   }
-  private drawCard(card: Print, v: number, T: Pt, at: (x: number, y: number, h: number) => Vector3) {
-    const q = cardFlight(v);
-    const a = rad(this.view.turn);
-    this.hang(this.cardPicture(card), q.opacity, q.turn, 26 * q.size, 35 * q.size, at(T.x + q.x * Math.cos(a), T.y - q.x * Math.sin(a), 10 + q.h));
-  }
   /** The lost card, in its pieces. Left, right and down are as the player sees the table, however it is turned. */
   private drawLost(card: CardPrints, i: number, t: number, at: (x: number, y: number, h: number) => Vector3) {
     const { scene } = this.fight!;
     const { A, T } = scene;
+    const e = scene.fight.events[i];
     const a = rad(this.view.turn);
     const [cos, sin] = [Math.cos(a), Math.sin(a)];
     const seen = (p: Pt): Pt => ({ x: p.x * cos - p.y * sin, y: p.x * sin + p.y * cos });
     const spot = cardSpot({ ...scene, A: seen(A), T: T.map(seen), W: Infinity }, i);
-    const f = lostFrame(lostStyle(), t, spot.way, dropColour(targetSide(scene.fight.events[i]), scene.fight.events[i].target));
-    const aside = lostStyle() === "strike" ? 0 : spot.x;
-    const place = (x: number, y: number, h: number) => at(T[i].x + (x + aside) * cos + y * sin, T[i].y - (x + aside) * sin + y * cos, h);
+    const f = lostFrame(e, t, spot.way);
+    const place = (x: number, y: number, h: number) => at(T[i].x + (x + spot.x) * cos + y * sin, T[i].y - (x + spot.x) * sin + y * cos, h);
     if (f.shadow) this.glassy("spot", () => new CircleGeometry(1, 24).rotateX(-Math.PI / 2), "#1a1008", f.shadow.opacity).position.copy(place(f.shadow.x, f.shadow.y, 5.2));
     if (f.shadow) this.air.children[this.air.children.length - 1].scale.setScalar(f.shadow.r);
     f.parts.forEach((p, k) => {
@@ -459,7 +483,7 @@ export class Table {
       };
       const look = { transparent: true, depthTest: false, depthWrite: false, side: DoubleSide };
       layer(p.poly ?? WHOLE, new MeshBasicMaterial({ ...look, map: this.cardPicture(p.face < 0 ? card.back : card.face), opacity: p.opacity }), 6 + k * 0.1);
-      p.edges.forEach((e, j) => layer(e.poly, new MeshBasicMaterial({ ...look, color: e.fill, opacity: e.opacity * p.opacity }), (e.under ? 5.9 : 6.001) + k * 0.1 + j * 0.001));
+      p.edges.forEach((d, j) => layer(d.poly, new MeshBasicMaterial({ ...look, color: d.fill, opacity: d.opacity * p.opacity }), (d.under ? 5.9 : 6.001) + k * 0.1 + j * 0.001));
     });
     for (const s of f.sparks) {
       const m = this.glassy("ball", this.ball, s.fill, s.opacity);
@@ -502,8 +526,13 @@ export class Table {
     const t = this.fightTime();
     if (this.fight && t < ATTACK_END) this.drawFight(t);
     else if (this.air.children.length) this.clearAir();
+    const returning = this.back.some((r) => returnEnds(r) > now);
+    if (returning) {
+      if (!this.fight || t >= ATTACK_END) this.clearAir();
+      this.drawReturns();
+    }
     this.renderer.render(this.scene, this.camera);
-    if (moving || this.glide || t < ATTACK_END + 0.1) this.redraw();
+    if (moving || returning || this.glide || t < ATTACK_END + 0.1) this.redraw();
   };
 
   // ---------- the camera

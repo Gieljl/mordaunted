@@ -163,8 +163,8 @@ export function SettingsPanel({
           {map.raised ? "Wooden: every unit is a counter as thick as a poker chip." : "Flat: printed counters, as on paper."}
         </p>
         <div className="md-setting-row">
-          <span>Attack animations</span>
-          <OnOff label="Attack animations" on={map.attacks} set={(attacks) => setMapLook({ attacks })} />
+          <span>Animations</span>
+          <OnOff label="Animations" on={map.attacks} set={(attacks) => setMapLook({ attacks })} />
         </div>
         <p className="md-muted md-note">The 3D button on the map lays the battle out on a table that you can turn and tilt.</p>
       </section>

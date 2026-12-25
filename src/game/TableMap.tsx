@@ -9,7 +9,7 @@ import { strength } from "./engine/engine";
 import { AimMark, CampMark, PathMark } from "./Glyph";
 import { LostCard, LostCardBack, reduceMotion } from "./AttackFx";
 import { ATTACK_END, targetSide, unitKey } from "./attackAnim";
-import { TABLE_HIGHER, lostReach } from "./lostCard";
+import { TABLE_HIGHER } from "./lostCard";
 import { PENNANT_Y } from "./hexLayout";
 import { Board, Highlights, MapScene, Pennant, Route, TokenFace, Trail, CARD_ROOM, CLASH_MS, campMarks, coveredTop, isImmune, hexAt, hexCenter, mapSize, openHeight } from "./MapView";
 import { Piece, Print, Table } from "./table3d";
@@ -90,7 +90,7 @@ function piecesOf({ state, scenario: sc, layouts, byHex, aims, immune }: MapScen
 }
 
 export function TableMap(props: MapScene & { onFail: () => void }) {
-  const { scenario: sc, targets, targetKind, chosenHex, route, focusHex, inspectHex, scene, trail, onFail } = props;
+  const { scenario: sc, targets, targetKind, chosenHex, route, focusHex, inspectHex, scene, arrivals, trail, onFail } = props;
   const { W, H } = mapSize(sc);
   const camp = useCampStyle();
   useThemeChoice();
@@ -162,6 +162,7 @@ export function TableMap(props: MapScene & { onFail: () => void }) {
     const some = /<(polygon|polyline|circle|path)/.test(svg) ? svg : "";
     if (some !== marks.current) t.setMarks((marks.current = some));
     t.play(scene, events.map((_, i) => (cardArt(i) ? { face: print(cardArt(i)!, 0), back: print(backArt(i), 0) } : null)));
+    t.bring(arrivals);
   });
 
   // A card picked, or hexes to tap: they come into the open part of the window, above the panels.
@@ -191,7 +192,7 @@ export function TableMap(props: MapScene & { onFail: () => void }) {
         const el = boxRef.current;
         if (!el || down.current.size) return;
         const [a, b] = [hexCenter(sc, clash.from), hexCenter(sc, clash.to)];
-        table.current?.reveal([...around(a), ...around(b), { x: b.x - lostReach(), y: b.y }, { x: b.x + lostReach(), y: b.y }, { ...b, h: CARD_ROOM * TABLE_HIGHER + 10 }], openHeight(el), { top: coveredTop(el), ms: reduceMotion() ? 0 : CLASH_MS, zoom: true });
+        table.current?.reveal([...around(a), ...around(b), { x: b.x - clash.reach, y: b.y }, { x: b.x + clash.reach, y: b.y }, { ...b, h: CARD_ROOM * TABLE_HIGHER + 10 }], openHeight(el), { top: coveredTop(el), ms: reduceMotion() ? 0 : CLASH_MS, zoom: true });
       });
     });
     return () => {
