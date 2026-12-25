@@ -16,6 +16,7 @@ import {
   DirectionalLight,
   DodecahedronGeometry,
   DoubleSide,
+  Euler,
   ExtrudeGeometry,
   FrontSide,
   Group,
@@ -30,10 +31,12 @@ import {
   PerspectiveCamera,
   Plane,
   PlaneGeometry,
+  Quaternion,
   Raycaster,
   SRGBColorSpace,
   Scene as Scene3,
   Shape,
+  ShapeGeometry,
   SphereGeometry,
   Sprite,
   SpriteMaterial,
@@ -45,7 +48,15 @@ import {
   BoxGeometry,
   BufferGeometry,
 } from "three";
-import { ATTACK_END, Frame, Pt, Scene, Weapon, attackFrame, boltPath, cardFlight, dropColour, ease, fiery, gentle, noise, targetSide, unitKey } from "./attackAnim";
+import { ATTACK_END, DICE_ROLL, Frame, Pt, Scene, Weapon, attackFrame, boltPath, cardFlight, dropColour, ease, fiery, gentle, noise, targetSide, unitKey } from "./attackAnim";
+
+import { TABLE_HIGHER, cardSpot, lostFrame, lostStyle } from "./lostCard";
+
+/** Both sides of the card a unit loses. */
+interface CardPrints {
+  face: Print;
+  back: Print;
+}
 
 /** A picture to print: SVG content, and the square (from -half to half) it fills. */
 export interface Print {
@@ -86,6 +97,16 @@ function outline(points: [number, number][]): Shape {
 const cutSquare = (h: number, c: number) => outline([[-h + c, -h], [h - c, -h], [h, -h + c], [h, h - c], [h - c, h], [-h + c, h], [-h, h - c], [-h, -h + c]]);
 const PENNANT = outline([[-6.5, 8], [6.5, 8], [6.5, -8.4], [0, -4.2], [-6.5, -8.4]]);
 
+/** The whole of a card's picture, with its rim. */
+const WHOLE: Pt[] = [{ x: -13, y: -17.5 }, { x: 13, y: -17.5 }, { x: 13, y: 17.5 }, { x: -13, y: 17.5 }];
+/** A piece of a card, cut from its picture. */
+function cardShape(poly: Pt[]): BufferGeometry {
+  const g = new ShapeGeometry(outline(poly.map((p) => [p.x, -p.y])));
+  const [pos, uv] = [g.getAttribute("position"), g.getAttribute("uv")];
+  for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) + 13) / 26, (pos.getY(i) + 17.5) / 35);
+  return g;
+}
+
 export class Table {
   private readonly renderer: WebGLRenderer;
   private readonly scene = new Scene3();
@@ -101,7 +122,7 @@ export class Table {
   private readonly air = new Group();
   private board: Mesh<PlaneGeometry, MeshStandardMaterial> | null = null;
   private marks: Mesh<PlaneGeometry, MeshBasicMaterial> | null = null;
-  private fight: { scene: Scene; cards: (Print | null)[] } | null = null;
+  private fight: { scene: Scene; cards: (CardPrints | null)[] } | null = null;
   private frame = 0;
   private glide: { from: typeof START; to: typeof START; since: number; ms: number } | null = null;
   private gone = false;
@@ -271,11 +292,11 @@ export class Table {
   // ---------- attacks
 
   /** Play an attack out (null: none). `cards`: the card each target loses, if it does. */
-  play(scene: Scene | null, cards: (Print | null)[] = []) {
+  play(scene: Scene | null, cards: (CardPrints | null)[] = []) {
     if (scene?.fight.id === this.fight?.scene.fight.id) return;
     this.fight = scene && { scene, cards };
     // The card's picture is ready by the time it flies.
-    for (const c of cards) if (c) this.cardPicture(c);
+    for (const c of cards) if (c) [c.face, c.back].forEach(this.cardPicture);
     this.clearAir();
     this.redraw();
   }
@@ -378,7 +399,8 @@ export class Table {
         m.scale.setScalar(20);
       }
       const card = cards[i];
-      if (card && f.card > 0 && f.card < 1) this.drawCard(card, f.card, T, at);
+      if (card && lostStyle() !== "now") this.drawLost(card, i, t - DICE_ROLL, at);
+      else if (card && f.card > 0 && f.card < 1) this.drawCard(card.face, f.card, T, at);
       if (f.shield > 0) this.drawShield(f.shield, T, at);
     });
   }
@@ -408,6 +430,43 @@ export class Table {
     const q = cardFlight(v);
     const a = rad(this.view.turn);
     this.hang(this.cardPicture(card), q.opacity, q.turn, 26 * q.size, 35 * q.size, at(T.x + q.x * Math.cos(a), T.y - q.x * Math.sin(a), 10 + q.h));
+  }
+  /** The lost card, in its pieces. Left, right and down are as the player sees the table, however it is turned. */
+  private drawLost(card: CardPrints, i: number, t: number, at: (x: number, y: number, h: number) => Vector3) {
+    const { scene } = this.fight!;
+    const { A, T } = scene;
+    const a = rad(this.view.turn);
+    const [cos, sin] = [Math.cos(a), Math.sin(a)];
+    const seen = (p: Pt): Pt => ({ x: p.x * cos - p.y * sin, y: p.x * sin + p.y * cos });
+    const spot = cardSpot({ ...scene, A: seen(A), T: T.map(seen), W: Infinity }, i);
+    const f = lostFrame(lostStyle(), t, spot.way);
+    const aside = lostStyle() === "strike" ? 0 : spot.x;
+    const place = (x: number, y: number, h: number) => at(T[i].x + (x + aside) * cos + y * sin, T[i].y - (x + aside) * sin + y * cos, h);
+    if (f.shadow) this.glassy("spot", () => new CircleGeometry(1, 24).rotateX(-Math.PI / 2), "#1a1008", f.shadow.opacity).position.copy(place(f.shadow.x, f.shadow.y, 5.2));
+    if (f.shadow) this.air.children[this.air.children.length - 1].scale.setScalar(f.shadow.r);
+    f.parts.forEach((p, k) => {
+      const where = place(p.x, p.y, 8 + p.h * TABLE_HIGHER);
+      const tilt = p.flat ? new Quaternion().setFromEuler(new Euler(-Math.PI / 2, a, 0, "YXZ")) : this.camera.quaternion.clone();
+      tilt.multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), -rad(p.turn)));
+      const layer = (poly: Pt[], material: MeshBasicMaterial, order: number) => {
+        const m = new Mesh(cardShape(poly), material);
+        m.userData.own = true;
+        m.position.copy(where);
+        m.quaternion.copy(tilt);
+        m.scale.set(p.size * Math.max(0.03, Math.abs(p.face)), p.size, 1);
+        m.renderOrder = order;
+        this.air.add(m);
+      };
+      const look = { transparent: true, depthTest: false, depthWrite: false, side: DoubleSide };
+      layer(p.poly ?? WHOLE, new MeshBasicMaterial({ ...look, map: this.cardPicture(p.face < 0 ? card.back : card.face), opacity: p.opacity }), 6 + k * 0.1);
+      p.edges.forEach((e, j) => layer(e.poly, new MeshBasicMaterial({ ...look, color: e.fill, opacity: e.opacity * p.opacity }), 6.01 + k * 0.1 + j * 0.01));
+    });
+    for (const s of f.sparks) {
+      const m = this.glassy("ball", this.ball, s.fill, s.opacity);
+      m.position.copy(place(s.x, s.y, 8 + s.h * TABLE_HIGHER));
+      m.scale.setScalar(s.r);
+      m.renderOrder = 7;
+    }
   }
   private drawShield(v: number, T: Pt, at: (x: number, y: number, h: number) => Vector3) {
     const art = `<path d="M-6 -6Q-2 -6.4 0 -8Q2 -6.4 6 -6V0C6 4 3 6 0 7.4C-3 6 -6 4 -6 0Z" fill="#f1e6c6" stroke="#241a10"/><path d="M0 -4.6V4M-3.4 -1.6H3.4" stroke="#6e5a3c" stroke-width="1.5"/>`;

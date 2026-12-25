@@ -2,6 +2,7 @@ import * as React from "react";
 import { armorOf, isGiant, CARDS, CampKey, HEX_EDGES, HexEdge, SIDES, SQUAD_COLORS, Scenario, Side, TERRAIN, Terrain, UnitId, actName, UNIT_IDS, campKey, campSites, cardDef, colOf, neighbors, ownCamps, rowOf, setupOf, setupWith } from "./engine/data";
 import { GameState, Unit, aimOf, strength } from "./engine/engine";
 import { AttackFx, UnitMotion, reduceMotion, usePlayback } from "./AttackFx";
+import { lostReach } from "./lostCard";
 import { ATTACK_END, Fight, Scene, gentle, targetSide } from "./attackAnim";
 import { AimMark, CampMark, GiantSign, NoGiantsMark, GlyphShape, PathMark, VELLUM } from "./Glyph";
 import { COVER_Y, HILL_SHIELDS, HexLayout, PENNANT_Y, WALL_RADIUS, layoutHex } from "./hexLayout";
@@ -1176,7 +1177,7 @@ export const CLASH_MS = 650;
 /** Where message and panel leave too little room, the flat map becomes this small at most to show the whole attack. */
 const LEAST = 0.55;
 /** The lost card flies this far above the middle of its hex (map units): it must stay in sight too. */
-export const CARD_ROOM = 66;
+export const CARD_ROOM = 84;
 
 /** The size of the drawing of a battlefield. */
 export const mapSize = (sc: Scenario) => ({ W: HEX_W * (sc.cols + 0.5) + PAD * 2, H: 1.5 * S * (sc.rows - 1) + 2 * S + PAD * 2 });
@@ -1589,7 +1590,7 @@ function sceneOf(sc: Scenario, fight: Fight): Scene {
     return { x: c.x + spot.x, y: c.y + spot.y };
   };
   const [e] = fight.events;
-  return { fight, A: at(e.side, e.unit, e.from), T: fight.events.map((ev) => at(targetSide(ev), ev.target, ev.to)) };
+  return { W: mapSize(sc).W, fight, A: at(e.side, e.unit, e.from), T: fight.events.map((ev) => at(targetSide(ev), ev.target, ev.to)) };
 }
 
 /** A compass whose red needle points to the north of the map. */
@@ -2084,8 +2085,8 @@ function FlatMap(props: MapScene) {
         const [a, b] = [hexCenter(sc, clash.from), hexCenter(sc, clash.to)];
         // What must be in sight, in pixels of the layer at zoom 1.
         const [ox, oy] = [(w - W * fit) / 2, (h - H * fit) / 2];
-        const left = ox + (Math.min(a.x, b.x) - S) * fit;
-        const right = ox + (Math.max(a.x, b.x) + S) * fit;
+        const left = ox + Math.min(a.x - S, b.x - lostReach()) * fit;
+        const right = ox + Math.max(a.x + S, b.x + lostReach()) * fit;
         const top = oy + Math.min(a.y - S, b.y - CARD_ROOM) * fit;
         const bottom = oy + (Math.max(a.y, b.y) + S) * fit;
         const EDGE = 8;

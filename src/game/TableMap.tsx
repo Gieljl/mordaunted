@@ -7,8 +7,9 @@ import { CAMP_STYLES, useCampStyle } from "./campStyle";
 import { SIDES, Side } from "./engine/data";
 import { strength } from "./engine/engine";
 import { AimMark, CampMark, PathMark } from "./Glyph";
-import { LostCard, reduceMotion } from "./AttackFx";
+import { LostCard, LostCardBack, reduceMotion } from "./AttackFx";
 import { ATTACK_END, targetSide, unitKey } from "./attackAnim";
+import { TABLE_HIGHER, lostReach } from "./lostCard";
 import { PENNANT_Y } from "./hexLayout";
 import { Board, Highlights, MapScene, Pennant, Route, TokenFace, Trail, CARD_ROOM, CLASH_MS, campMarks, coveredTop, isImmune, hexAt, hexCenter, mapSize, openHeight } from "./MapView";
 import { Piece, Print, Table } from "./table3d";
@@ -133,9 +134,12 @@ export function TableMap(props: MapScene & { onFail: () => void }) {
   // One drawing for all pieces that look the same.
   const arts = new Map(pieces.map((p) => [p.art, p.node]));
   const cardArt = (i: number) => (events[i].result === "hit" ? `card-${targetSide(events[i])}-${events[i].target}` : null);
+  const backArt = (i: number) => `cardback-${targetSide(events[i])}`;
   events.forEach((e, i) => {
     const art = cardArt(i);
-    if (art) arts.set(art, <LostCard side={targetSide(e)} id={e.target} />);
+    if (!art) return;
+    arts.set(art, <LostCard side={targetSide(e)} id={e.target} />);
+    arts.set(backArt(i), <LostCardBack side={targetSide(e)} />);
   });
 
   // The drawings are on the page: print the new ones, and lay everything where it goes.
@@ -157,7 +161,7 @@ export function TableMap(props: MapScene & { onFail: () => void }) {
     // Empty groups draw nothing.
     const some = /<(polygon|polyline|circle|path)/.test(svg) ? svg : "";
     if (some !== marks.current) t.setMarks((marks.current = some));
-    t.play(scene, events.map((_, i) => (cardArt(i) ? print(cardArt(i)!, 0) : null)));
+    t.play(scene, events.map((_, i) => (cardArt(i) ? { face: print(cardArt(i)!, 0), back: print(backArt(i), 0) } : null)));
   });
 
   // A card picked, or hexes to tap: they come into the open part of the window, above the panels.
@@ -187,7 +191,7 @@ export function TableMap(props: MapScene & { onFail: () => void }) {
         const el = boxRef.current;
         if (!el || down.current.size) return;
         const [a, b] = [hexCenter(sc, clash.from), hexCenter(sc, clash.to)];
-        table.current?.reveal([...around(a), ...around(b), { ...b, h: CARD_ROOM + 10 }], openHeight(el), { top: coveredTop(el), ms: reduceMotion() ? 0 : CLASH_MS, zoom: true });
+        table.current?.reveal([...around(a), ...around(b), { x: b.x - lostReach(), y: b.y }, { x: b.x + lostReach(), y: b.y }, { ...b, h: CARD_ROOM * TABLE_HIGHER + 10 }], openHeight(el), { top: coveredTop(el), ms: reduceMotion() ? 0 : CLASH_MS, zoom: true });
       });
     });
     return () => {

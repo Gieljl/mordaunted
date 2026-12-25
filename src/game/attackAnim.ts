@@ -14,7 +14,7 @@ export const DICE_ROLL = 0.9;
 /** An attack is over: the computer waits this long between its orders too. */
 export const ATTACK_DONE = 1.5;
 /** Only the lost card hangs in the air a little longer. */
-export const ATTACK_END = 2.1;
+export const ATTACK_END = 2.5;
 
 /** An attack being played out: one, or for a Blast one on every unit of the hex. */
 export interface Fight {
@@ -196,7 +196,7 @@ export function attackFrame(e: AttackEvent, t: number, A: Pt, T: Pt): Frame {
     return f;
   }
   // A hit on a unit with no card left (the Stalingrad rule) takes no card.
-  if (e.result === "hit") f.card = clamp(u / (ATTACK_END - DICE_ROLL), 0.001);
+  if (e.result === "hit") f.card = clamp(u / 1.2, 0.001);
   if (e.result === "eliminated") {
     f.target.tilt = 88 * ease(clamp(u / 0.32));
     f.target.opacity = 1 - clamp((u - 0.32) / 0.28);
@@ -276,6 +276,8 @@ export interface Scene {
   A: Pt;
   /** Where the unit of each event stands. */
   T: Pt[];
+  /** How wide the map is. */
+  W: number;
 }
 
 export const unitKey = (side: Side, id: UnitId) => `${side}-${id}`;

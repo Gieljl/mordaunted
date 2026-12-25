@@ -222,7 +222,7 @@ describe("an attack on the map", () => {
               const A = { x: 10, y: 10 };
               for (let t = 0; t <= ATTACK_END; t += 0.15) expect(JSON.stringify(attackFrame(e, t, A, T))).not.toMatch(/null,"v|NaN/);
               if (result === "hit") {
-                const scene = { fight: { id: 1, count: 1, start: performance.now() - 1200, before, events: [e] }, A, T: [T] };
+                const scene = { fight: { id: 1, count: 1, start: performance.now() - 1200, before, events: [e] }, A, T: [T], W: 200 };
                 await act(async () => app.render(<><AttackFx scene={scene} part="under" /><AttackFx scene={scene} part="over" /></>));
                 expect(root.innerHTML).not.toContain("NaN");
               }
