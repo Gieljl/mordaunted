@@ -435,18 +435,33 @@ body {
 }
 /* a small button at the end of the bar: Undo, or a rematch after the battle */
 .md-prompt-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   flex: none;
-  min-height: 36px;
-  margin: -2px 0 -2px auto;
-  padding: 2px 12px 4px;
+  min-height: 30px;
+  margin: -4px 0 -4px auto;
+  padding: 0 7px 2px 6px;
   border: 1px solid var(--ink);
   background: var(--card);
   color: var(--ink);
-  font: 700 17px/1 var(--display);
+  font: 700 16px/1 var(--display);
   cursor: pointer;
+}
+/* it stays low, so that the bar does not grow and move the map; a finger gets more room */
+.md-prompt-btn::after {
+  content: "";
+  position: absolute;
+  inset: -8px -4px;
+}
+@media (max-width: 389px) {
+  .md-undo-btn {
+    padding: 0 9px;
+  }
+  .md-undo-btn span {
+    display: none;
+  }
 }
 .md-prompt-btn:disabled {
   opacity: 0.5;

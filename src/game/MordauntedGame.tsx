@@ -3337,8 +3337,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         </ol>
         <p aria-live="polite">{prompt}</p>
         {canUndo && (
-          <button className="md-prompt-btn md-undo-btn" onClick={undoLast} title="Take back your last order">
-            <UndoIcon /> Undo
+          <button className="md-prompt-btn md-undo-btn" onClick={undoLast} aria-label="Undo" title="Take back your last order">
+            <UndoIcon /> <span>Undo</span>
           </button>
         )}
         {canRematch && overSeen && (
