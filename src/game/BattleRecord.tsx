@@ -1,11 +1,12 @@
 import React from "react";
 
 /** A battle as it is copied: its start, every order and when each was given. */
-export function battleRecord(saved: { mode: string; ai?: string; start: unknown; actions: unknown[]; startedAt?: number; times?: number[] }): string {
+export function battleRecord(saved: { mode: string; ai?: string; me?: 0 | 1; start: unknown; actions: unknown[]; startedAt?: number; times?: number[] }): string {
   return JSON.stringify({
     v: 1,
     mode: saved.mode,
     ai: saved.ai ?? null,
+    ...(saved.me ? { me: saved.me } : {}),
     startedAt: saved.startedAt ?? null,
     start: saved.start,
     actions: saved.actions,

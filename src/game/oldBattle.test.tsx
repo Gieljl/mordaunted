@@ -7,6 +7,7 @@ import { createRoot } from "react-dom/client";
 import { act } from "react";
 import beforeSiege from "./fixtures/battles-before-siege-engines.json";
 import beforeGiants from "./fixtures/battles-before-reinforcements.json";
+import beforeUndo from "./fixtures/battle-before-undo.json";
 import tutorial from "./fixtures/tutorial-before-going-back.json";
 import { MordauntedGame } from "./MordauntedGame";
 import { RELEASES } from "./news";
@@ -27,6 +28,7 @@ beforeAll(() => {
 const battles = [
   ...Object.entries(beforeSiege).map(([map, saved]) => ({ name: `${map}, before the siege engines`, saved })),
   ...Object.entries(beforeGiants).map(([map, saved]) => ({ name: `${map}, before the Reinforcements`, saved })),
+  ...Object.entries(beforeUndo).map(([map, saved]) => ({ name: `${map}, before Undo and the choice of army`, saved })),
 ];
 
 describe("a battle saved by an older version", () => {

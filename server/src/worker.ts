@@ -11,13 +11,19 @@
 //   POST /games                      { scenarioId, clock, side, name, control, reinforcements } → { id, token, side, invite, view }
 //                                    (control: the control rule for the whole battle, "normandy" when left out;
 //                                    reinforcements: true to play with the giants)
+//                                    open: true puts it on the board of the waiting room, for any opponent
+//   GET  /waiting                    { games: [open battle] }: the board of the waiting room
 //   POST /games/status               { games: [{ id, token }] } → { games: [summary | { id, error }] }
 //                                    the state of all of a player's battles in one request
 //   GET  /games/:id/invite/:key      what the invite is for (and who sent it), before accepting it
 //   POST /games/:id/join             { invite, name } → { token, side, view } (also for a reopened seat)
 //   POST /games/:id/reopen           → { invite }: a one-time link that lets the opponent back into their seat
+//   POST /games/:id/undo             → view: takes back the last order, while it showed the player nothing new
+//   POST /games/:id/withdraw         → 204: the host calls off a battle nobody has joined
+//   POST /games/:id/rematch          after the battle: → { id, token, side, invite, view } of a new battle with the
+//                                    sides swapped, or { join: { id, invite } } when the opponent asked first
 //   GET  /games/:id/summary          → summary
-//   GET  /games/:id/history          → { version, steps }: every earlier position, as this player saw it
+//   GET  /games/:id/history          → { version, steps, at, by }: every earlier position, as this player saw it
 //   GET  /games/:id                  → view
 //   POST /games/:id/action           { action } → view
 //   POST /games/:id/resign           → view
@@ -52,7 +58,10 @@ import {
   createMatch,
   dropPush,
   dueWarnings,
-  historyOf,
+  replayOf,
+  rematchNotice,
+  rematchOptions,
+  undo,
   isOnline,
   warningNotice,
   expired,
@@ -71,6 +80,7 @@ import {
   upgradeMatch,
   viewOf,
 } from "./match";
+import { OpenBattle, Posting, board, outdated, postingOf, roomFor } from "./waitingRoom";
 import { PushMessage, Vapid, sendPush } from "./webpush";
 import { FEEDBACK_PER_HOUR, FeedbackInput, feedbackIssue } from "./feedback";
 import {
@@ -93,6 +103,7 @@ export interface Env {
   GAMES: DurableObjectNamespace<GameRoom>;
   LIMITS: DurableObjectNamespace<FeedbackLimiter>;
   STATS: DurableObjectNamespace<Stats>;
+  WAITING: DurableObjectNamespace<WaitingRoom>;
   /** Opens GET /stats (a secret, at least 32 characters). Unset: the statistics are closed to everyone. */
   STATS_TOKEN?: string;
   /** GitHub token allowed to create issues in FEEDBACK_REPO (a secret). */
@@ -138,6 +149,12 @@ const countryOf = (req: Request) => cleanCountry((req.cf as { country?: unknown 
  * client cannot send one of its own.
  */
 const COUNTRY_HEADER = "X-Mordaunted-Country";
+
+/** Carries a hash of the sender's address the same way, for the limit on the waiting room. */
+const SENDER_HEADER = "X-Mordaunted-Sender";
+
+/** The one Durable Object that keeps the board of the waiting room. */
+const waitingOf = (env: Env) => env.WAITING.get(env.WAITING.idFromName("all"));
 
 /** The one Durable Object that keeps the statistics. */
 const statsOf = (env: Env) => env.STATS.get(env.STATS.idFromName("all"));
@@ -250,6 +267,7 @@ export default {
       if (parts.length === 1 && parts[0] === "feedback" && req.method === "POST") return cors(req, env, await feedback(req, env));
       if (parts.length === 1 && parts[0] === "stats" && req.method === "GET") return cors(req, env, await stats(req, env));
       if (parts.length === 2 && parts[0] === "stats" && parts[1] === "game" && req.method === "POST") return cors(req, env, await reportGame(req, env));
+      if (parts.length === 1 && parts[0] === "waiting" && req.method === "GET") return cors(req, env, json({ games: await waitingOf(env).list() }));
       if (parts[0] !== "games") return cors(req, env, json({ error: "Not found." }, 404));
       if (parts.length === 2 && parts[1] === "status" && req.method === "POST") {
         return cors(req, env, json({ games: await statuses(req, env) }));
@@ -264,6 +282,8 @@ export default {
       const country = countryOf(req);
       if (country) forward.headers.set(COUNTRY_HEADER, country);
       else forward.headers.delete(COUNTRY_HEADER);
+      if (parts.length === 1) forward.headers.set(SENDER_HEADER, await senderKey(req, "waiting"));
+      else forward.headers.delete(SENDER_HEADER);
       return cors(req, env, await stub.fetch(forward));
     } catch (e) {
       return cors(req, env, fail(e));
@@ -311,6 +331,16 @@ export class GameRoom extends DurableObject<Env> {
     } catch (e) {
       console.error("stats failed", e);
     }
+  }
+
+  /**
+   * Keep the board of the waiting room right, without holding anything up: the battle is taken off, or its host
+   * was seen (or left the screen, which hides a realtime battle until they are back).
+   */
+  private onBoard(m: Match, what: "off" | "here" | "away") {
+    if (what !== "off" && (!m.open || m.startedAt)) return;
+    const waiting = waitingOf(this.env);
+    this.ctx.waitUntil((what === "off" ? waiting.remove(m.id) : waiting.touch(m.id, what === "here")).catch((e) => console.error("waiting room failed", e)));
   }
 
   /** Send both players their new view over their open connections. */
@@ -414,7 +444,7 @@ export class GameRoom extends DurableObject<Env> {
       // New match.
       if (parts[0] === "create" && req.method === "POST") {
         if (await this.ctx.storage.get("match")) throw new MatchError("Please try again.", 409);
-        const o = await body<{ scenarioId: string; clock: Clock; side: Side | "random"; name?: string; control?: ControlRule; reinforcements?: boolean }>(req);
+        const o = await body<{ scenarioId: string; clock: Clock; side: Side | "random"; name?: string; control?: ControlRule; reinforcements?: boolean; open?: boolean }>(req);
         const hostSide: Side = o.side === 0 || o.side === 1 ? o.side : Math.random() < 0.5 ? 0 : 1;
         const token = randomId(24);
         const invite = randomId(12);
@@ -430,7 +460,11 @@ export class GameRoom extends DurableObject<Env> {
           now,
           control: o.control,
           reinforcements: o.reinforcements,
+          open: o.open,
         });
+        if (m.open && !(await waitingOf(this.env).add(postingOf(m, req.headers.get(SENDER_HEADER) ?? "", now)))) {
+          throw new MatchError("You have a lot of battles in the waiting room already: wait for an opponent, or call one off.", 429);
+        }
         await this.save(m);
         this.track(m, { country: req.headers.get(COUNTRY_HEADER) });
         return json({ id: m.id, token, side: hostSide, invite, view: viewOf(m, hostSide) });
@@ -449,7 +483,9 @@ export class GameRoom extends DurableObject<Env> {
         const { invite, name } = await body<{ invite: string; name?: string }>(req);
         const token = randomId(24);
         const back = m.reopened ?? null;
+        const listed = !!m.open;
         const side = joinMatch(m, invite, token, now, name);
+        if (listed) this.onBoard(m, "off");
         if (back !== null) {
           // The lost device lets go of the seat: its live connection closes.
           for (const ws of this.ctx.getWebSockets(String(side))) ws.close(4001, "This seat was taken on another device.");
@@ -484,15 +520,58 @@ export class GameRoom extends DurableObject<Env> {
       if (parts.length === 0 && req.method === "GET") return json(viewOf(m, side));
       if (parts[0] === "summary" && req.method === "GET") return json(summaryOf(m, side));
       if (parts[0] === "history" && req.method === "GET") {
-        const steps = historyOf(m, side);
-        if (!steps) throw new MatchError("This battle was started before analysis was available.", 404);
-        return json({ version: viewOf(m, side).version, steps });
+        const replay = replayOf(m, side);
+        if (!replay) throw new MatchError("This battle was started before analysis was available.", 404);
+        return json({ version: viewOf(m, side).version, ...replay });
       }
       if (parts[0] === "action" && req.method === "POST") {
         const { action } = await body<{ action: Parameters<typeof act>[2] }>(req);
         act(m, side, action, now);
         await this.changed(m, before, side);
         return json(viewOf(m, side));
+      }
+      if (parts[0] === "undo" && req.method === "POST") {
+        undo(m, side, now);
+        await this.save(m);
+        this.broadcast(m);
+        return json(viewOf(m, side));
+      }
+      if (parts[0] === "withdraw" && req.method === "POST") {
+        if (m.startedAt) throw new MatchError("Your opponent has just joined: the battle is on.", 409);
+        if (m.open) this.onBoard(m, "off");
+        for (const ws of this.ctx.getWebSockets()) ws.close(1000, "expired");
+        this.match = null;
+        await this.ctx.storage.deleteAlarm();
+        await this.ctx.storage.deleteAll();
+        return new Response(null, { status: 204 });
+      }
+      if (parts[0] === "rematch" && req.method === "POST") {
+        // The opponent asked first: into the battle they made, unless they have called it off since.
+        const asked = m.rematch;
+        if (asked && asked.by !== side) {
+          const there = asked.taken || (await this.env.GAMES.get(this.env.GAMES.idFromName(asked.id)).fetch(`https://room/invite/${asked.invite}`)).ok;
+          if (there) {
+            asked.taken = true;
+            await this.save(m);
+            this.broadcast(m);
+            return json({ join: { id: asked.id, invite: asked.invite } });
+          }
+          m.rematch = undefined;
+        }
+        const id = randomId(9);
+        const create = new Request(`https://room/create/${id}`, { method: "POST", body: JSON.stringify(rematchOptions(m, side)) });
+        const country = req.headers.get(COUNTRY_HEADER);
+        if (country) create.headers.set(COUNTRY_HEADER, country);
+        const res = await this.env.GAMES.get(this.env.GAMES.idFromName(id)).fetch(create);
+        const made = (await res.json()) as { id: string; invite: string; error?: string };
+        if (!res.ok) throw new MatchError(made.error ?? "The rematch could not be made.", res.status);
+        // While that battle was being made, the opponent can have asked too: theirs is kept.
+        if (m.rematch && (m.rematch as { by: Side }).by !== side) return json({ join: { id: m.rematch.id, invite: m.rematch.invite } });
+        m.rematch = { id, invite: made.invite, by: side };
+        await this.save(m);
+        this.broadcast(m);
+        this.ctx.waitUntil(this.notify(m, side === 0 ? 1 : 0, rematchNotice(m, side)));
+        return json(made);
       }
       if (parts[0] === "reopen" && req.method === "POST") {
         const invite = reopenSeat(m, side, randomId(12), now);
@@ -551,6 +630,7 @@ export class GameRoom extends DurableObject<Env> {
           this.tellFoe(m, foe, this.online(foe));
         }
         this.tellFoe(m, info.side, this.online(info.side));
+        this.onBoard(m, this.online(info.side) ? "here" : "away");
       } else if (msg.type === "ping") {
         const was = this.online(info.side);
         ws.serializeAttachment({ ...info, at: Date.now() } satisfies SocketInfo);
@@ -559,6 +639,7 @@ export class GameRoom extends DurableObject<Env> {
         const m = await this.load();
         this.sendPresence(m, ws, this.online(foe));
         if (!was && this.online(info.side)) this.tellFoe(m, info.side, true);
+        if (this.online(info.side)) this.onBoard(m, "here");
       }
     } catch {
       /* ignore malformed messages, and a battle that is gone */
@@ -583,7 +664,10 @@ export class GameRoom extends DurableObject<Env> {
     const info = ws.deserializeAttachment() as SocketInfo | null;
     if (!info) return;
     try {
-      this.tellFoe(await this.load(), info.side, this.online(info.side, ws));
+      const m = await this.load();
+      const still = this.online(info.side, ws);
+      this.tellFoe(m, info.side, still);
+      if (!still) this.onBoard(m, "away");
     } catch {
       /* the battle is gone */
     }
@@ -598,6 +682,7 @@ export class GameRoom extends DurableObject<Env> {
     }
     const now = Date.now();
     if (expired(m, now)) {
+      if (m.open) this.onBoard(m, "off");
       for (const ws of this.ctx.getWebSockets()) ws.close(1000, "expired");
       this.match = null;
       await this.ctx.storage.deleteAll();
@@ -612,6 +697,39 @@ export class GameRoom extends DurableObject<Env> {
     const warn = dueWarnings(m, now);
     await this.save(m);
     await Promise.all(warn.map((side) => this.notify(m, side, warningNotice(m, side))));
+  }
+}
+
+// ------------------------------------------------------------------ waiting room
+
+/** Keeps the board of the waiting room (see waitingRoom.ts): the matches put themselves on it and take themselves off. */
+export class WaitingRoom extends DurableObject<Env> {
+  private async all(): Promise<Posting[]> {
+    return [...(await this.ctx.storage.list<Posting>({ prefix: "open:" })).values()];
+  }
+
+  /** False when this player holds too many places already. */
+  async add(p: Posting): Promise<boolean> {
+    const now = Date.now();
+    const all = await this.all();
+    for (const old of all) if (outdated(old, now)) await this.remove(old.id);
+    if (!roomFor(all, p.sender, now)) return false;
+    await this.ctx.storage.put(`open:${p.id}`, p);
+    return true;
+  }
+
+  /** The host is there, or has left the screen. */
+  async touch(id: string, here: boolean): Promise<void> {
+    const p = await this.ctx.storage.get<Posting>(`open:${id}`);
+    if (p) await this.ctx.storage.put(`open:${id}`, { ...p, seen: here ? Date.now() : 0 });
+  }
+
+  async remove(id: string): Promise<void> {
+    await this.ctx.storage.delete(`open:${id}`);
+  }
+
+  async list(): Promise<OpenBattle[]> {
+    return board(await this.all(), Date.now());
   }
 }
 

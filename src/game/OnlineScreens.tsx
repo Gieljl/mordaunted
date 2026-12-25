@@ -17,6 +17,7 @@ import {
   MatchView,
   OnlineEntry,
   OnlineError,
+  OpenBattle,
   api,
   enablePush,
   inviteUrl,
@@ -175,6 +176,100 @@ export function NameField({ name, setName, once }: { name: string; setName: (n: 
 
 const message = (e: unknown) => (e instanceof OnlineError || e instanceof Error ? e.message : "Something went wrong.");
 
+/** Which army the player leads. */
+export function ArmyPicker({ side, setSide }: { side: Side | "random"; setSide: (s: Side | "random") => void }) {
+  return (
+    <div className="md-seg" role="group" aria-label="Your army">
+      {([0, 1, "random"] as const).map((s) => (
+        <button key={s} aria-pressed={s === side} className={s === side ? "md-seg-on" : undefined} onClick={() => setSide(s)}>
+          {s === "random" ? "Random" : SIDES[s].name}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** "just now", "12 min", "3 h", "2 days". */
+export function waitedFor(since: number, now: number): string {
+  const min = Math.floor(Math.max(0, now - since) / 60_000);
+  if (min < 1) return "just now";
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60);
+  return h < 24 ? `${h} h` : `${Math.floor(h / 24)} day${h < 48 ? "" : "s"}`;
+}
+
+/** The board of the waiting room: battles whose host plays any opponent. It keeps itself up to date while on screen. */
+export function WaitingRoom({ own, busy, onTake }: { own: OnlineEntry[]; busy: boolean; onTake: (g: OpenBattle) => void }) {
+  const [games, setGames] = React.useState<OpenBattle[] | null>(null);
+  const [now, setNow] = React.useState(Date.now);
+  /** "old": a server from before the waiting room. */
+  const [failed, setFailed] = React.useState<null | "old" | "offline">(null);
+  React.useEffect(() => {
+    let live = true;
+    const refresh = () => {
+      if (document.visibilityState !== "visible") return;
+      api.waiting().then(
+        ({ games }) => {
+          if (!live) return;
+          setGames(games);
+          setNow(Date.now());
+          setFailed(null);
+        },
+        (e) => live && setFailed(e instanceof OnlineError && e.status === 404 ? "old" : "offline"),
+      );
+    };
+    refresh();
+    const t = window.setInterval(refresh, 10_000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      live = false;
+      window.clearInterval(t);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
+  if (failed === "old") return null;
+  const mine = new Set(own.map((e) => e.id));
+  return (
+    <section className="md-waiting" aria-labelledby="md-waiting">
+      <h3 id="md-waiting">Waiting room</h3>
+      {failed && !games ? (
+        <p className="md-muted md-note">The waiting room cannot be reached right now.</p>
+      ) : !games ? (
+        <p className="md-muted md-note">Looking who is there…</p>
+      ) : !games.length ? (
+        <p className="md-muted md-note">Nobody is waiting right now. Start a battle below against <i>Anyone</i>: it stands here until someone takes it.</p>
+      ) : (
+        <ul className="md-online-list" aria-live="polite">
+          {games.map((g) => {
+            const yours = mine.has(g.id);
+            return (
+              <li key={g.id}>
+                <button className={yours ? "md-choice md-choice-done" : "md-choice"} disabled={busy || yours} onClick={() => onTake(g)}>
+                  <b>{yours ? "Your battle" : (g.host ?? "Unnamed player")}</b>
+                  <span>
+                    {getScenario(g.scenarioId).name} · {CLOCKS[g.clock].name}
+                    {g.reinforcements && " · with Reinforcements"}
+                  </span>
+                  <span className="md-muted">
+                    <ClockIcon /> {waitedFor(g.createdAt, now)}
+                  </span>
+                  {yours ? (
+                    <span className="md-muted">Waiting for an opponent</span>
+                  ) : (
+                    <span className="md-list-move">
+                      Play the {SIDES[g.side].name}
+                    </span>
+                  )}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 /** Clock and side choices for a new online battle (part of the setup screen). */
 export function OnlineOptions({
   clock,
@@ -204,15 +299,9 @@ export function OnlineOptions({
         ))}
       </div>
       <h3>Your army</h3>
-      <div className="md-seg" role="group" aria-label="Your army">
-        {([0, 1, "random"] as const).map((s) => (
-          <button key={s} aria-pressed={s === side} className={s === side ? "md-seg-on" : undefined} onClick={() => setSide(s)}>
-            {s === "random" ? "Random" : SIDES[s].name}
-          </button>
-        ))}
-      </div>
+      <ArmyPicker side={side} setSide={setSide} />
       <p className="md-muted md-note">
-        No account needed: you get a link to send to your opponent. Each invite is a battle of its own, so you can have several running at once, with different friends. Whoever lets their clock run out loses the battle.
+        No account needed. Each battle stands on its own, so you can have several running at once, against different players. Whoever lets their clock run out loses the battle.
       </p>
     </>
   );
@@ -280,7 +369,24 @@ export function PushSwitch({
 }
 
 /** The host waits here until the opponent accepts the invite. */
-export function Lobby({ entry, view, onView, onLeave }: { entry: OnlineEntry; view: MatchView; onView: (v: MatchView) => void; onLeave: () => void }) {
+export function Lobby({
+  entry,
+  view,
+  onView,
+  onLeave,
+  onWithdraw,
+  busy,
+  error,
+}: {
+  entry: OnlineEntry;
+  view: MatchView;
+  onView: (v: MatchView) => void;
+  onLeave: () => void;
+  /** Call the battle off. */
+  onWithdraw: () => void;
+  busy: boolean;
+  error: string | null;
+}) {
   const url = entry.invite ? inviteUrl(entry.id, entry.invite) : null;
   const { copied, copy, fieldRef } = useCopy(url);
   /** iPhone and iPad: carry the waiting battle over to the Home Screen app, which alone gets notifications. */
@@ -293,16 +399,30 @@ export function Lobby({ entry, view, onView, onLeave }: { entry: OnlineEntry; vi
     <div className="md-setup">
       <div className="md-setup-card">
         <h1>
-          <MordauntedLogo size={44} /> Invite
+          <MordauntedLogo size={44} /> {view.open ? "Waiting room" : entry.rematchOf ? "Rematch" : "Invite"}
         </h1>
         <p className="md-tagline">Waiting for your opponent…</p>
         <p>
           {sc.name} · {CLOCKS[view.clock].name} · you lead the <b style={{ color: sideInk(view.side) }}>{SIDES[view.side].full}</b>.
         </p>
-        <p className="md-muted md-note">
-          Send this link to your opponent. The battle starts as soon as they accept it, and the clock starts with it. The link works once. Meanwhile you can go back to your battles and start or play other ones: this one stays in your list.
-        </p>
-        {url ? (
+        {view.open ? (
+          <>
+            <p>Your battle is on the board. The first player to take it is your opponent, and the battle starts at once.</p>
+            <p className="md-muted md-note">
+              {view.clock === "realtime"
+                ? "Keep this screen open: a realtime battle is only on the board while you are here."
+                : "You need not wait here: the battle stays on the board for a week. Turn on notifications to hear when someone joins."}
+            </p>
+          </>
+        ) : (
+          <p className="md-muted md-note">
+            {entry.rematchOf
+              ? `${entry.opponent ?? "Your opponent"} sees your request in the last battle, and gets a notification if they have those on. You can send this link as well. `
+              : "Send this link to your opponent. "}
+            The battle starts as soon as they accept it, and the clock starts with it. The link works once. Meanwhile you can go back to your battles and start or play other ones: this one stays in your list.
+          </p>
+        )}
+        {view.open ? null : url ? (
           <>
             <input ref={fieldRef} className="md-invite" readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label="Invite link" />
             <div className="md-invite-acts">
@@ -329,6 +449,12 @@ export function Lobby({ entry, view, onView, onLeave }: { entry: OnlineEntry; vi
         <button className="md-btn md-block" onClick={onLeave}>
           ← Back to your battles
         </button>
+        {view.moves !== undefined && (
+          <button className="md-btn md-block" disabled={busy} onClick={onWithdraw}>
+            Call it off
+          </button>
+        )}
+        {error && <p className="md-error">{error}</p>}
       </div>
     </div>
   );
@@ -618,11 +744,11 @@ export function OnlineList({
           const status = g.gone
             ? "No longer on the server"
             : g.status === "over"
-              ? g.won
-                ? "Won"
-                : "Lost"
+              ? `${g.won ? "Won" : "Lost"}${g.rematch ? " · rematch?" : ""}`
               : g.status === "waiting"
-                ? "Invite sent, waiting for opponent"
+                ? g.open
+                  ? "In the waiting room"
+                  : "Invite sent, waiting for opponent"
                 : g.myMove
                   ? <>Your move{g.deadline ? <> · <ClockIcon /> {timeLeft(g.deadline, now)}</> : ""}</>
                   : "Their move";
@@ -636,7 +762,7 @@ export function OnlineList({
                 aria-current={here ? "page" : undefined}
               >
                 <b>
-                  {g.opponent ? `vs ${g.opponent}` : g.status === "waiting" ? "Open invite" : "vs unnamed opponent"}
+                  {g.opponent ? `vs ${g.opponent}` : g.status === "waiting" ? g.open ? "Open to anyone" : "Open invite" : "vs unnamed opponent"}
                   {here && <span className="md-muted"> · on screen</span>}
                 </b>
                 <span>

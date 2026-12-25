@@ -397,6 +397,16 @@ export function AnalyseIcon({ size = 20 }: { size?: number }) {
   );
 }
 
+/** An arrow that turns back: take back the last order. */
+export function UndoIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M8.5 4.5L4 9l4.5 4.5" />
+      <path d="M4 9h10a5.5 5.5 0 0 1 0 11H9" />
+    </svg>
+  );
+}
+
 /** A scroll: the battle log. */
 export function LogIcon({ size = 20 }: { size?: number }) {
   return (

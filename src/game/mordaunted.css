@@ -433,6 +433,45 @@ body {
 .md-prompt:not(.md-prompt-me) p {
   color: var(--ink-soft);
 }
+/* a small button at the end of the bar: Undo, or a rematch after the battle */
+.md-prompt-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  min-height: 30px;
+  margin: -4px 0 -4px auto;
+  padding: 0 7px 2px 6px;
+  border: 1px solid var(--ink);
+  background: var(--card);
+  color: var(--ink);
+  font: 700 16px/1 var(--display);
+  cursor: pointer;
+}
+/* it stays low, so that the bar does not grow and move the map; a finger gets more room */
+.md-prompt-btn::after {
+  content: "";
+  position: absolute;
+  inset: -8px -4px;
+}
+@media (max-width: 389px) {
+  .md-undo-btn {
+    padding: 0 9px;
+  }
+  .md-undo-btn span {
+    display: none;
+  }
+}
+.md-prompt-btn:disabled {
+  opacity: 0.5;
+}
+@media (hover: hover) {
+  .md-prompt-btn:hover:not(:disabled) {
+    border-color: var(--rubric);
+    color: var(--rubric);
+  }
+}
 .md-steps {
   display: flex;
   gap: 4px;
@@ -1534,6 +1573,27 @@ body {
   justify-content: center;
   flex-wrap: wrap;
   gap: 8px;
+}
+/* coming back to an online battle: what is being played, and Skip beside it */
+.md-replay.md-missed {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  gap: 12px;
+}
+.md-root .md-missed p {
+  flex: 0 1 auto;
+  margin: 0;
+  text-align: left;
+}
+.md-missed .md-btn {
+  flex: none;
+  width: auto;
+}
+.md-waiting {
+  margin-bottom: 20px;
+}
+.md-waiting .md-online-list {
+  margin-bottom: 6px;
 }
 .md-root .md-forces-when {
   margin: 0 0 8px;

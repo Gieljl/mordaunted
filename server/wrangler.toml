@@ -30,6 +30,11 @@ class_name = "FeedbackLimiter"
 name = "STATS"
 class_name = "Stats"
 
+# The board of the waiting room (one object).
+[[durable_objects.bindings]]
+name = "WAITING"
+class_name = "WaitingRoom"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["GameRoom"]
@@ -41,3 +46,7 @@ new_sqlite_classes = ["FeedbackLimiter"]
 [[migrations]]
 tag = "v3"
 new_sqlite_classes = ["Stats"]
+
+[[migrations]]
+tag = "v4"
+new_sqlite_classes = ["WaitingRoom"]

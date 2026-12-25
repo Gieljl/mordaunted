@@ -91,7 +91,7 @@ export function Home() {
           </p>
           <Acts />
           <p className="hm-small">
-            Plays in the browser, against the computer, a friend on the same screen or a friend online with an invite link. New here? The
+            Plays in the browser, against the computer, a friend on the same screen, a friend online with an invite link, or anyone who is in the waiting room. New here? The
             tutorial is a short guided battle that teaches you the game. Your battles are saved in your own browser.
           </p>
         </div>
@@ -99,6 +99,11 @@ export function Home() {
           <MordauntedLogo size={230} />
         </div>
       </header>
+
+      <figure className="hm-field">
+        <img src={`${import.meta.env.BASE_URL}battlefield.webp`} width={1480} height={1167} alt="The Battle for Bree in progress: the Shadow in red holds the walled town, the Alliance in blue waits in the woods below" />
+        <figcaption>The Battle for Bree, round 4. The Shadow has reached the walls first.</figcaption>
+      </figure>
 
       <section className="hm-about" aria-labelledby="hm-about">
         <h2 id="hm-about">About</h2>

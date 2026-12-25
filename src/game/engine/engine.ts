@@ -1511,6 +1511,48 @@ export function concede(prev: GameState, side: Side, text: string): GameState {
   return finish(state, other(side), text);
 }
 
+/** A change of the control rule during a battle: the rule holds from the action with index `at` on. */
+export interface RuleChange {
+  at: number;
+  control: ControlRule;
+}
+
+/**
+ * Can the order that led from `before` to `after` still be taken back? Only
+ * while it showed its player nothing new: no dice were rolled and no card was
+ * drawn (both change the seed or the deck), and the same side is still giving
+ * its orders. Neither a bid nor the last order of a turn can be taken back.
+ */
+export function canTakeBack(before: GameState, after: GameState): boolean {
+  if (before.phase !== "play" || after.phase !== "play") return false;
+  if (before.round !== after.round || before.active !== after.active || before.seed !== after.seed) return false;
+  return before.players[after.active].deck.length === after.players[after.active].deck.length;
+}
+
+/**
+ * The battle without its last action, rebuilt from the start. Null when the
+ * actions no longer lead to the battle as it is now (one begun under older
+ * rules can part ways with them): then nothing is taken back. The count of
+ * events goes on, so that whatever follows is seen as new.
+ */
+export function takeBack(start: GameState, actions: Action[], now: GameState, rules: RuleChange[] = []): GameState | null {
+  if (!actions.length) return null;
+  const last = actions.length - 1;
+  try {
+    let before = start;
+    for (let i = 0; i <= last; i++) {
+      for (const r of rules) if (r.at === i) before = withControlRule(before, r.control);
+      if (i < last) before = applyAction(before, actions[i]);
+    }
+    const again = applyAction(before, actions[last]);
+    const board = (s: GameState) => JSON.stringify([s.round, s.active, s.seed, s.units, s.players, s.flags]);
+    if (board(again) !== board(now) || !canTakeBack(before, again)) return null;
+    return { ...before, events: [], eventCount: now.eventCount };
+  } catch {
+    return null;
+  }
+}
+
 /** Does this side have to act now: bid, or give orders? */
 export function mustAct(state: GameState, side: Side): boolean {
   if (state.phase === "bid") return !state.bidReady[side];

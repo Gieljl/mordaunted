@@ -72,6 +72,22 @@ body {
   transform: rotate(-6deg);
   opacity: 0.92;
 }
+/* a battle in progress, under the way in */
+.hm-field {
+  margin: 34px 0 40px;
+}
+.hm-field img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--ink);
+}
+.hm-field figcaption {
+  margin-top: 8px;
+  font-size: 16px;
+  font-style: italic;
+  color: var(--faded);
+}
 .hm-btn {
   display: inline-block;
   padding: 8px 22px 10px;

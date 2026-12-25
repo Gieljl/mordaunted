@@ -37,6 +37,14 @@ export interface MatchView {
   result: null | { winner: Side; by: "victory" | "resign" | "timeout"; at: number };
   game: GameState;
   version: number;
+  /** Number of actions so far (missing: a server from before orders could be taken back). */
+  moves?: number;
+  /** This player can take back their last order. */
+  undo?: boolean;
+  /** The battle waits on the board of the waiting room. */
+  open?: boolean;
+  /** A rematch was asked for, by this player or the opponent, and whether it was accepted. */
+  rematch?: null | { mine: boolean; taken: boolean };
   push: boolean;
   /** Per side: the player's name, if they gave one. */
   names: [string | null, string | null];
@@ -56,7 +64,22 @@ export interface MatchSummary {
   won: boolean | null;
   opponent: string | null;
   foeChat?: number;
+  rematch?: boolean;
   updatedAt: number;
+}
+
+/** A battle on the board of the waiting room (see server/src/waitingRoom.ts). */
+export interface OpenBattle {
+  id: string;
+  invite: string;
+  host: string | null;
+  scenarioId: string;
+  clock: Clock;
+  /** The side that is still free. */
+  side: Side;
+  control: ControlRule;
+  reinforcements: boolean;
+  createdAt: number;
 }
 
 /** One online battle this device takes part in. */
@@ -85,6 +108,14 @@ export interface OnlineEntry {
   muted?: boolean;
   /** The server no longer knows this battle (expired). */
   gone?: boolean;
+  /** How many actions of the battle this device has shown: the opponent's later ones are played when it opens again. */
+  seen?: number;
+  /** The battle waits on the board of the waiting room for any opponent. */
+  open?: boolean;
+  /** Made as a rematch: the opponent was told, so there is no link to send. */
+  rematchOf?: string;
+  /** The battle is over and the opponent asks for a rematch. */
+  rematch?: boolean;
   /** Notifications for this battle are off on this device (the others keep theirs). */
   quiet?: boolean;
 }
@@ -177,6 +208,8 @@ export function noteView(view: MatchView): OnlineEntry | null {
     deadline: view.deadlines[view.side],
     foeChat: lastFoeChat(view),
     muted: !!view.muted,
+    open: !!view.open,
+    rematch: !!view.rematch && !view.rematch.mine && !view.rematch.taken,
     updatedAt: Date.now(),
   };
   if (view.status !== "waiting") delete next.invite;
@@ -189,7 +222,9 @@ export function noteView(view: MatchView): OnlineEntry | null {
  * and store it. Returns the updated list (sorted).
  */
 export async function refreshGames(): Promise<OnlineEntry[]> {
-  const open = listGames().filter((e) => e.status !== "over" && !e.gone);
+  // A battle that ended in the last days is still asked after: the opponent may want a rematch.
+  const recent = Date.now() - 3 * 24 * 60 * 60 * 1000;
+  const open = sortGames(listGames()).filter((e) => !e.gone && (e.status !== "over" || (e.updatedAt ?? 0) > recent));
   if (!SERVER || !open.length) return sortGames(listGames());
   const { games } = await call<{ games: Array<MatchSummary | { id: string; error: string; status: number }> }>("/games/status", {
     body: { games: open.slice(0, 50).map((e) => ({ id: e.id, token: e.token })) },
@@ -207,6 +242,7 @@ export async function refreshGames(): Promise<OnlineEntry[]> {
       won: g.won ?? undefined,
       opponent: g.opponent ?? e.opponent ?? null,
       foeChat: g.foeChat ?? e.foeChat,
+      rematch: !!g.rematch,
       updatedAt: g.updatedAt,
     };
     if (g.status !== "waiting") delete fresh.invite;
@@ -214,6 +250,14 @@ export async function refreshGames(): Promise<OnlineEntry[]> {
   });
   storeGames(next);
   return sortGames(next);
+}
+
+/** Remember how much of a battle this device has shown. */
+export function markSeen(gameId: string, moves: number) {
+  const list = listGames();
+  const entry = list.find((e) => e.id === gameId);
+  if (!entry || entry.seen === moves) return;
+  storeGames(list.map((e) => (e.id === gameId ? { ...e, seen: moves } : e)));
 }
 
 /** Id of the opponent's latest chat line in a view (0: none). */
@@ -372,8 +416,16 @@ export function upgradeIn<T>(data: T): T {
 }
 
 export const api = {
-  create: (scenarioId: string, clock: Clock, side: Side | "random", name: string, control: ControlRule, reinforcements: boolean) =>
-    call<{ id: string; token: string; side: Side; invite: string; view: MatchView }>("/games", { body: { scenarioId, clock, side, name, control, reinforcements } }),
+  create: (scenarioId: string, clock: Clock, side: Side | "random", name: string, control: ControlRule, reinforcements: boolean, open = false) =>
+    call<{ id: string; token: string; side: Side; invite: string; view: MatchView }>("/games", { body: { scenarioId, clock, side, name, control, reinforcements, ...(open ? { open } : {}) } }),
+  /** The board of the waiting room: battles anyone may take. */
+  waiting: () => call<{ games: OpenBattle[] }>("/waiting"),
+  /** Call off a battle nobody has joined. */
+  withdraw: (e: OnlineEntry) => call<object>(`/games/${e.id}/withdraw`, { token: e.token, body: {} }),
+  /** A new battle with the sides swapped, or the invite to the one the opponent asked for first. */
+  rematch: (e: OnlineEntry) =>
+    call<{ id: string; token: string; side: Side; invite: string; view: MatchView; join?: undefined } | { join: { id: string; invite: string } }>(`/games/${e.id}/rematch`, { token: e.token, body: {} }),
+  undo: (e: OnlineEntry) => call<MatchView>(`/games/${e.id}/undo`, { token: e.token, body: {} }),
   preview: (id: string, invite: string) =>
     call<{ id: string; scenarioId: string; clock: Clock; side: Side; host: string | null; rejoin?: boolean; control?: ControlRule; reinforcements?: boolean }>(
       `/games/${encodeURIComponent(id)}/invite/${encodeURIComponent(invite)}`,
@@ -394,7 +446,7 @@ export const api = {
   feedback: (input: { kind: string; message: string; context?: Record<string, string | number>; website?: string }) =>
     call<{ number: number; url: string }>("/feedback", { body: input }),
   /** Every earlier position as this player saw it, for analysis. */
-  history: (e: OnlineEntry) => call<{ version: number; steps: GameState[] }>(`/games/${e.id}/history`, { token: e.token }),
+  history: (e: OnlineEntry) => call<{ version: number; steps: GameState[]; at?: number[]; by?: Side[] }>(`/games/${e.id}/history`, { token: e.token }),
 };
 
 /** What a link can carry: an invite to accept, or a player's own seat, carried over from another device. */
