@@ -1358,9 +1358,8 @@ export const Highlights = React.memo(function Highlights({
     </React.Fragment>
   );
   /** A chosen hex: the same colour in one thick line, with a thin white one on both sides of it. */
-  const done = (hex: number, kind: "move" | "attack" | "look") => (
+  const done = (hex: number, kind: "move" | "attack") => (
     <React.Fragment key={`done${hex}`}>
-      {kind === "look" && ring(hex, S - 2, "md-hl-tint md-hl-tint-pick", "tint")}
       {ring(hex, S - 5.75, "md-hl md-hl-done-edge", "edge")}
       {ring(hex, S - 5.75, `md-hl md-hl-done md-hl-done-${kind}`, "line")}
     </React.Fragment>
@@ -1372,7 +1371,7 @@ export const Highlights = React.memo(function Highlights({
       {picks?.filter((hex) => !targets.includes(hex) && !chosen.includes(hex)).map((hex) => open(hex, "pick"))}
       {targets.filter((hex) => !chosen.includes(hex)).map((hex) => open(hex, kind))}
       {focusHex !== null && focusHex !== inspectHex && ring(focusHex, S - 3, "md-hl md-hl-focus", "focus")}
-      {inspectHex !== null && done(inspectHex, "look")}
+      {inspectHex !== null && ring(inspectHex, S - 3, "md-hl md-hl-focus", "inspect")}
       {chosen.map((hex) => done(hex, kind))}
     </g>
   );
