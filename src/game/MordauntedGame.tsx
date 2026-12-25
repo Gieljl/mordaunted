@@ -1221,6 +1221,13 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const [analyseBusy, setAnalyseBusy] = React.useState(false);
   /** Index into the replay steps, or null when playing live. */
   const [replay, setReplay] = React.useState<number | null>(null);
+  /** Counts the taps on Analyse while there is nothing to look back on yet: the note about it shows, 0 when it is away. */
+  const [noHistory, setNoHistory] = React.useState(0);
+  React.useEffect(() => {
+    if (!noHistory) return;
+    const t = window.setTimeout(() => setNoHistory(0), 5000);
+    return () => window.clearTimeout(t);
+  }, [noHistory]);
 
   // ---- online play: the open battle, its live link and this device's list of battles
   const [net, setNet] = React.useState<{ entry: OnlineEntry; view: MatchView } | null>(null);
@@ -1794,6 +1801,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const cueKey = !session ? "none" : net ? `net:${net.entry.id}:${viewer}` : `local:${startId(session.start)}:${viewer}`;
   // Another battle, another player at this device or the tutorial's next step: the discard pile closes.
   React.useEffect(() => setPileOpen(false), [cueKey, battleOn, handover, saved?.tutorial?.step]);
+  // Until the first bids are revealed nothing has happened that Analyse could show.
+  const nothingYet = !!game && game.phase === "bid" && game.round === 1;
+  React.useEffect(() => setNoHistory(0), [cueKey, battleOn, nothingYet]);
   const justStarted = net ? net.view.version === 0 : !!session && session.actions.length === 0;
   // The way up of the map: the viewer's own side at the bottom, unless they turned it round in this battle.
   const [turnedIn, setTurnedIn] = React.useState<string | null>(null);
@@ -2927,6 +2937,10 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const exitReplay = () => setReplay(null);
   /** Step back through earlier positions; online, fetch them first (again only when the battle moved on). */
   const startAnalyse = async () => {
+    if (nothingYet) {
+      setNoHistory((n) => n + 1);
+      return;
+    }
     if (net && (netHistory?.id !== net.entry.id || netHistory.version !== net.view.version)) {
       setAnalyseBusy(true);
       try {
@@ -2941,7 +2955,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     }
     setReplay(Number.MAX_SAFE_INTEGER);
   };
-  const canAnalyse = net ? net.view.version > 0 : session.actions.length > 0;
 
   /** Tutorial: what the coach points at right now, as a CSS selector (null: nothing). */
   const spot = ((): string | null => {
@@ -3157,7 +3170,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               if (inReplay) exitReplay();
               else void startAnalyse();
             }}
-            disabled={!canAnalyse || analyseBusy}
+            disabled={analyseBusy}
+            // Still takes a tap: it then says why there is nothing to see.
+            aria-disabled={nothingYet || undefined}
             aria-pressed={inReplay}
             aria-label={inReplay ? "Back to the live game" : "Analyse: step back through earlier positions"}
             title={inReplay ? "Back to the live game" : "Analyse: step back through earlier positions"}
@@ -3227,6 +3242,11 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           <Slide show={chatOpen && !wide} from="bottom" className="md-sheet-tall md-chat-sheet">
             {chatPanel}
           </Slide>
+        )}
+        {noHistory > 0 && !chatToast && (
+          <div key={noHistory} className="md-chat-toast md-no-history" role="status">
+            <b>No history yet.</b> You can analyse the battle once the first bids are revealed.
+          </div>
         )}
         {chatToast && !chatOpen && (
           <button

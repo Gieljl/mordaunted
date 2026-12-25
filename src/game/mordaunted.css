@@ -750,13 +750,14 @@ body {
   flex: none;
 }
 @media (hover: hover) {
-  .md-tools button:hover:not(:disabled),
+  .md-tools button:hover:not(:disabled):not([aria-disabled="true"]),
   .md-zoom button:hover:not(:disabled) {
     color: var(--rubric);
     border-color: var(--rubric);
   }
 }
 .md-tools button:disabled,
+.md-tools button[aria-disabled="true"],
 .md-zoom button:disabled {
   color: #6e5a3c80;
   box-shadow: none;
