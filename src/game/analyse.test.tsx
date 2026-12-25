@@ -5,7 +5,7 @@ import { act } from "react";
 import battles from "./fixtures/battles-before-siege-engines.json";
 import { MordauntedGame } from "./MordauntedGame";
 import { RELEASES } from "./news";
-import { newGame } from "./engine/engine";
+import { applyAction, newGame, type Action, type GameState } from "./engine/engine";
 
 beforeAll(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -68,5 +68,35 @@ describe("Analyse", () => {
     await click(analyse());
     expect(note()).toBeNull();
     expect(root.querySelector(".md-replay")).not.toBeNull();
+  });
+
+  it("shows the forces, the piles and the hand of the step on screen, and those of now again afterwards", async () => {
+    const save = battles.walledtown;
+    await open(save);
+    const steps: GameState[] = [];
+    let s = save.start as unknown as GameState;
+    for (const a of save.actions) {
+      s = applyAction(s, a as Action);
+      if (s.events.length) steps.push(s);
+    }
+    const shows = (state: GameState) => {
+      const me = state.players[0];
+      expect(root.querySelector(".md-forces")!.textContent).toContain(`deck ${me.deck.length} · discard ${me.discard.length} · played ${me.played.length}`);
+      expect(root.querySelector('[data-pile="deck"] b')!.textContent).toBe(String(me.deck.length));
+      expect(root.querySelector('[data-pile="discard"] b')!.textContent).toBe(String(me.discard.length));
+      expect([...root.querySelectorAll<HTMLElement>(".md-hand .md-card[aria-pressed]")].map((c) => c.dataset.card)).toEqual(me.hand.map((c) => c.type));
+    };
+    const live = save.game as unknown as GameState;
+    shows(live);
+    expect(root.querySelector(".md-forces-when")).toBeNull();
+    await click(analyse());
+    await click(root.querySelector('[aria-label="First step"]'));
+    shows(steps[0]);
+    expect(root.querySelector(".md-forces-when")!.textContent).toContain(`step 1 of ${steps.length}`);
+    await click(root.querySelector('[aria-label="Next step"]'));
+    shows(steps[1]);
+    await click(root.querySelector('.md-replay .md-primary'));
+    shows(live);
+    expect(root.querySelector(".md-forces-when")).toBeNull();
   });
 });

@@ -493,13 +493,15 @@ function ScoreInfo({ sc, state, side, viewer }: { sc: Scenario; state: GameState
 /** Every unit's cards. Drawn again only when the battle moves on, not on every tap. */
 const Forces = React.memo(
   ForcesTable,
-  (a, b) => a.game === b.game && a.viewer === b.viewer,
+  (a, b) => a.game === b.game && a.viewer === b.viewer && a.when === b.when,
 );
 
-function ForcesTable({ game, viewer, onInfo }: { game: GameState; viewer: Side; onInfo: (t: CardType, side: Side) => void }) {
+/** `when`: in Analyse, the moment these forces are from. */
+function ForcesTable({ game, viewer, when, onInfo }: { game: GameState; viewer: Side; when?: string; onInfo: (t: CardType, side: Side) => void }) {
   const sc = getScenario(game.scenarioId);
   return (
     <div className="md-forces">
+      {when && <p className="md-forces-when" role="status">{when}</p>}
       {[viewer, other(viewer)].map((side) => {
         const p = game.players[side];
         const mine = side === viewer;
@@ -2135,6 +2137,10 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   // While a new round waits for the last one to play out, what ended it stays on screen.
   const held = !inReplay && cues.ending && !live.events.length ? cues.ending : null;
   const shown = inReplay ? replaySteps[replayIndex] : held ? { ...live, events: held } : live;
+  /** The cards on the table: those of the battle now, or in Analyse those of the position on screen. */
+  const table = inReplay ? replaySteps[replayIndex] : game;
+  const tableWhen = inReplay ? `As it was at step ${replayIndex + 1} of ${replaySteps.length}, round ${shown.round}` : undefined;
+  const myTable = table.players[viewer];
   const sc = getScenario(game.scenarioId);
   /** Other online battles waiting for my move. */
   const othersWaiting = onlineList.filter((e) => e.myMove && !e.gone && e.id !== net?.entry.id).length;
@@ -2161,8 +2167,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     setChatOpen(false);
     setPileOpen((o) => !o);
   };
-  const deckPile = <DeckPile count={me.deck.length} side={viewer} />;
-  const discardPile = <DiscardPile cards={me.discard} side={viewer} open={pileOpen} onOpen={togglePile} />;
+  const deckPile = <DeckPile count={myTable.deck.length} side={viewer} />;
+  const discardPile = <DiscardPile cards={myTable.discard} side={viewer} open={pileOpen} onOpen={togglePile} />;
   const selCard = hand.find((c) => c.id === sel) ?? null;
   const selDef = selCard ? cardDef(selCard.type, viewer) : null;
   const selUnit = selCard && selDef!.role === "unit" ? unitOf(game, viewer, selCard.type as UnitId) : null;
@@ -2830,7 +2836,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   /** Your link to the server in words, while it is not live. */
   const linkText = link === "connecting" ? "connecting…" : link === "taken" ? "your seat is now on another device" : link === "offline" ? "offline, retrying…" : null;
 
-  const bidCard = game.phase === "bid" ? game.bids[viewer] : null;
+  const bidCard = table.phase === "bid" ? table.bids[viewer] : null;
   /** In the bid: whether a side is still choosing or has bid, with its clock online while it chooses. */
   const bidChip = (side: Side, deadline: number | null = null, short = false) => {
     const done = game.bidReady[side];
@@ -3221,10 +3227,10 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           {panel}
         </Slide>
         <Slide show={pileOpen && !needHandover} from="bottom" className="md-sheet-tall md-cardpile-sheet">
-          <PileView discard={me.discard} played={me.played} deck={me.deck.length} side={viewer} easy={easy} onInfo={(type) => setInfo({ type, side: viewer })} onClose={() => setPileOpen(false)} />
+          <PileView discard={myTable.discard} played={myTable.played} deck={myTable.deck.length} side={viewer} easy={easy} onInfo={(type) => setInfo({ type, side: viewer })} onClose={() => setPileOpen(false)} />
         </Slide>
-        {piles === "map" && !inReplay && (
-          <div className={`md-map-piles${easy ? " md-piles-easy" : ""}`}>
+        {piles === "map" && (
+          <div className={`md-map-piles${inReplay ? " md-map-piles-replay" : ""}${easy ? " md-piles-easy" : ""}`}>
             {deckPile}
             {discardPile}
           </div>
@@ -3260,7 +3266,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <b style={{ color: sideInk(chatToast.side) }}>{chatName(net!.view, chatToast.side)}</b> {chatToast.text}
           </button>
         )}
-        <Slide show={inReplay && (wide || !logOpen)} from="bottom">
+        <Slide show={inReplay && !pileOpen && (wide || !logOpen)} from="bottom">
           <div className="md-panel md-replay">
             <p>
               <b>{replayIndex + 1}</b>
@@ -3278,7 +3284,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
 
       <footer className="md-bottom">
         <div className={`md-hand-area md-piles-${piles}${inReplay ? " md-hand-off" : ""}${easy ? " md-piles-easy" : ""}`}>
-          {piles === "bar" && <PileBar deck={me.deck.length} cards={me.discard} side={viewer} open={pileOpen} onOpen={togglePile} />}
+          {piles === "bar" && <PileBar deck={myTable.deck.length} cards={myTable.discard} side={viewer} open={pileOpen} onOpen={togglePile} />}
           <div
             className={`md-hand${easy ? " md-hand-easy" : ""}`}
             aria-label="Your hand"
@@ -3287,17 +3293,17 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           >
             {piles === "hand" && <div className="md-piles-col">{deckPile}{discardPile}</div>}
             {bidCard && <CardFace card={bidCard} side={viewer} dim tag="Your bid" easy={easy} />}
-            {hand.map((card) => (
+            {myTable.hand.map((card) => (
               <CardFace
                 key={card.id}
                 card={card}
                 side={viewer}
                 selected={card.id === sel}
                 easy={easy}
-                deal={cues.dealt.get(card.id)}
+                deal={inReplay ? undefined : cues.dealt.get(card.id)}
                 dim={!tutAllows(card)}
                 onClick={() => {
-                  if (!tutAllows(card) || driving) return;
+                  if (inReplay || !tutAllows(card) || driving) return;
                   clearChoice();
                   setInspect(null);
                   setLogOpen(false);
@@ -3307,7 +3313,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
                 }}
               />
             ))}
-            {!hand.length && !bidCard && <p className="md-muted md-hand-empty">No cards in hand.</p>}
+            {!myTable.hand.length && !bidCard && <p className="md-muted md-hand-empty">No cards in hand.</p>}
           </div>
         </div>
       </footer>
@@ -3329,7 +3335,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             )}
           </div>
           <div className="md-dock-body">
-            {chatOpen && chatPanel ? chatPanel : logOpen ? <LogList game={game} /> : <Forces game={game} viewer={viewer} onInfo={(type, side) => setInfo({ type, side })} />}
+            {chatOpen && chatPanel ? chatPanel : logOpen ? <LogList game={game} /> : <Forces game={table} viewer={viewer} when={tableWhen} onInfo={(type, side) => setInfo({ type, side })} />}
           </div>
         </aside>
       ) : (
@@ -3339,7 +3345,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               <h2>Forces</h2>
               <button className="md-icon md-side-close" onClick={() => setDrawer(false)} aria-label="Close" title="Close Forces">✕</button>
             </header>
-            <Forces game={game} viewer={viewer} onInfo={(type, side) => setInfo({ type, side })} />
+            <Forces game={table} viewer={viewer} when={tableWhen} onInfo={(type, side) => setInfo({ type, side })} />
           </aside>
           <div className={drawer ? "md-scrim md-scrim-on" : "md-scrim"} onClick={() => setDrawer(false)} />
         </>

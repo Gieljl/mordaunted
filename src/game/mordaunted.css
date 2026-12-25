@@ -1066,8 +1066,9 @@ body {
   padding: 10px 8px calc(9px + env(safe-area-inset-bottom));
   overflow-x: auto;
 }
-.md-hand-off {
-  opacity: 0.45;
+/* Analyse: the hand of that moment, to look at only (it still scrolls; the piles still open) */
+.md-hand-off .md-card {
+  opacity: 0.6;
   pointer-events: none;
 }
 .md-root .md-hand-empty {
@@ -1533,6 +1534,10 @@ body {
   justify-content: center;
   flex-wrap: wrap;
   gap: 8px;
+}
+.md-root .md-forces-when {
+  margin: 0 0 8px;
+  font-style: italic;
 }
 .md-replay p {
   flex: 1 0 100%;
@@ -4453,6 +4458,14 @@ a.md-btn {
   height: 58px;
 }
 .md-main:has(> .md-slide-bottom.md-slide-open) .md-map-piles {
+  visibility: hidden;
+}
+/* in Analyse: above the bar with the steps, away while the pile itself is open */
+.md-main:has(> .md-slide-bottom.md-slide-open) .md-map-piles-replay {
+  visibility: visible;
+  bottom: 122px;
+}
+.md-main:has(> .md-cardpile-sheet.md-slide-open) .md-map-piles-replay {
   visibility: hidden;
 }
 
