@@ -9,7 +9,7 @@ export interface MapLook {
   table: boolean;
   /** Unit counters cut from wood, about as thick as a poker chip; off: flat, printed counters. */
   raised: boolean;
-  /** Attacks play out on the map: arrows fly, a unit that is hit loses a card. */
+  /** Attacks play out on the map (arrows fly, a unit that is hit loses a card), and a unit that comes back lands on it. */
   attacks: boolean;
 }
 

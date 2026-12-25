@@ -97,13 +97,13 @@ export class Table {
   private readonly prints = new Map<string, CanvasTexture>();
   private readonly stuff = new Map<string, MeshStandardMaterial>();
   private readonly shapes = new Map<string, BufferGeometry>();
-  private readonly pieces = new Map<string, { group: Group; scale: Vector3; look: string; at: Pt; from: Pt; since: number }>();
+  private readonly pieces = new Map<string, { group: Group; look: string; at: Pt; from: Pt; since: number }>();
   /** What an attack puts in the air: made anew for every frame of it. */
   private readonly air = new Group();
   private board: Mesh<PlaneGeometry, MeshStandardMaterial> | null = null;
   private marks: Mesh<PlaneGeometry, MeshBasicMaterial> | null = null;
   private fight: { scene: Scene; cards: (Print | null)[] } | null = null;
-  private back: (Arrival & { card: Print | null })[] = [];
+  private back: Arrival[] = [];
   private frame = 0;
   private glide: { from: typeof START; to: typeof START; since: number; ms: number } | null = null;
   private gone = false;
@@ -146,6 +146,7 @@ export class Table {
     image.onload = () => {
       if (this.gone) return;
       canvas.getContext("2d")?.drawImage(image, 0, 0, w, h);
+      texture.userData.drawn = true;
       texture.needsUpdate = true;
       this.redraw();
     };
@@ -261,7 +262,7 @@ export class Table {
       this.drop(p.id);
       const group = this.build(p);
       this.scene.add(group);
-      this.pieces.set(p.id, { group, scale: group.scale.clone(), look, at, from, since: now });
+      this.pieces.set(p.id, { group, look, at, from, since: now });
     }
     this.redraw();
   }
@@ -281,46 +282,32 @@ export class Table {
     this.clearAir();
     this.redraw();
   }
-  /** Units on their way back to the board, with the picture of their card where that comes along. */
-  bring(back: (Arrival & { card: Print | null })[]) {
+  /** Units on their way back to the board. */
+  bring(back: Arrival[]) {
     if (!back.length && !this.back.length) return;
     this.back = back;
-    for (const { card } of back) if (card) this.cardPicture(card);
     this.redraw();
   }
   private drawReturns() {
-    const at = (x: number, y: number, h: number) => new Vector3(x - this.W / 2, h, y - this.H / 2);
     for (const r of this.back) {
       const t = returnTime(r);
-      const { x, y } = r.at;
-      const f = returnFrame(r.style, t, { x: r.camp.x - x, y: r.camp.y - y });
-      const p = this.pieces.get(unitKey(r.side, r.id));
-      if (p) {
-        const g = p.group;
-        g.visible = t >= 0 && f.seen;
-        g.position.add(new Vector3(f.dx, f.h, f.dy));
-        g.rotation.z = -rad(f.tilt) - Math.acos(within(f.face, [0, 1]));
-        g.scale.copy(p.scale).multiplyScalar(f.size);
+      const { h, tilt, dust } = returnFrame(t);
+      const g = this.pieces.get(unitKey(r.side, r.id))?.group;
+      if (g) {
+        // Not before its face is printed: it would fall blank.
+        const face = g.children[g.children.length - 1] as Mesh<BufferGeometry, MeshStandardMaterial>;
+        g.visible = t >= 0 && !!face.material.map?.userData.drawn;
+        g.position.y += h;
+        g.rotation.z = -rad(tilt);
       }
-      if (t < 0) continue;
-      if (f.glow > 0) {
-        const m = this.glassy("ball", this.ball, "#ffb52e", 0.45 * f.glow);
-        m.position.copy(at(r.camp.x, r.camp.y, 3));
-        m.scale.setScalar(8 + 7 * f.glow);
+      if (dust <= 0 || dust >= 1) continue;
+      for (let k = 0; k < 11; k++) {
+        const a = (k / 11) * 2 * Math.PI;
+        const far = 17 * r.scale + ease(dust) * 19;
+        const m = this.glassy("ball", this.ball, "#e6d6ad", 0.85 * (1 - dust));
+        m.position.set(r.at.x + Math.cos(a) * far - this.W / 2, 4, r.at.y + Math.sin(a) * far - this.H / 2);
+        m.scale.setScalar(3 + noise(k) * 4);
       }
-      const puff = (px: number, py: number, size: number, opacity: number) => {
-        const m = this.glassy("ball", this.ball, "#e6d6ad", opacity);
-        m.position.copy(at(px, py, 4));
-        m.scale.setScalar(size);
-      };
-      for (const q of f.puffs) puff(x + q.x, y + q.y, q.r, q.opacity);
-      if (f.dust > 0 && f.dust < 1)
-        for (let k = 0; k < 11; k++) {
-          const a = (k / 11) * 2 * Math.PI;
-          const far = 17 * r.scale + ease(f.dust) * 19;
-          puff(x + Math.cos(a) * far, y + Math.sin(a) * far, 3 + noise(k) * 4, 0.85 * (1 - f.dust));
-        }
-      if (r.card && f.card) this.hang(this.cardPicture(r.card), f.card.opacity, 0, Math.max(0.5, 26 * f.card.size * f.card.face), 35 * f.card.size, at(x, y + f.card.dy, 10 + f.card.h));
     }
   }
   private cardPicture = (c: Print) => this.texture(c.key, c.svg, "-13 -17.5 26 35", 416, 560);
@@ -482,7 +469,6 @@ export class Table {
       moving ||= now - p.since < SLIDE_MS;
       p.group.position.set(at.x - this.W / 2, 0, at.y - this.H / 2);
       p.group.rotation.set(0, rad(this.view.turn), 0);
-      p.group.scale.copy(p.scale);
       p.group.visible = true;
     }
     const t = this.fightTime();

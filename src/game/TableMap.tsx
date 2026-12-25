@@ -9,7 +9,6 @@ import { strength } from "./engine/engine";
 import { AimMark, CampMark, PathMark } from "./Glyph";
 import { LostCard, reduceMotion } from "./AttackFx";
 import { ATTACK_END, targetSide, unitKey } from "./attackAnim";
-import type { Arrival } from "./returnAnim";
 import { PENNANT_Y } from "./hexLayout";
 import { Board, Highlights, MapScene, Pennant, Route, TokenFace, Trail, CARD_ROOM, CLASH_MS, campMarks, coveredTop, isImmune, hexAt, hexCenter, mapSize, openHeight } from "./MapView";
 import { Piece, Print, Table } from "./table3d";
@@ -139,9 +138,6 @@ export function TableMap(props: MapScene & { onFail: () => void }) {
     if (art) arts.set(art, <LostCard side={targetSide(e)} id={e.target} />);
   });
 
-  const backArt = (a: Arrival) => `card-${a.side}-${a.id}`;
-  for (const a of arrivals) if (a.style === "card") arts.set(backArt(a), <LostCard side={a.side} id={a.id} />);
-
   // The drawings are on the page: print the new ones, and lay everything where it goes.
   const drawn = React.useRef(new Map<string, string>());
   const get = (art: string) => artRef.current!.querySelector(`[data-art="${art}"]`)!;
@@ -162,7 +158,7 @@ export function TableMap(props: MapScene & { onFail: () => void }) {
     const some = /<(polygon|polyline|circle|path)/.test(svg) ? svg : "";
     if (some !== marks.current) t.setMarks((marks.current = some));
     t.play(scene, events.map((_, i) => (cardArt(i) ? print(cardArt(i)!, 0) : null)));
-    t.bring(arrivals.map((a) => ({ ...a, card: a.style === "card" ? print(backArt(a), 0) : null })));
+    t.bring(arrivals);
   });
 
   // A card picked, or hexes to tap: they come into the open part of the window, above the panels.

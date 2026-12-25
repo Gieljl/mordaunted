@@ -1,105 +1,54 @@
-// What a unit coming back to the board looks like at each moment, in three
-// styles. Plain numbers in map units, the same for the flat map (ReturnFx.tsx)
-// and the 3D table (table3d.ts), as attackAnim.ts does for attacks.
+// What a unit coming back to the board looks like at each moment: it is put
+// down from above, bounces and throws up dust. Plain numbers in map units, the
+// same for the flat map (ReturnFx.tsx) and the 3D table (table3d.ts), as
+// attackAnim.ts does for attacks.
 
 import * as React from "react";
 import type { Side, UnitId } from "./engine/data";
 import type { GameState } from "./engine/engine";
-import { Fight, Pt, clamp, ease, gentle, unitKey } from "./attackAnim";
+import { Fight, Pt, clamp, unitKey } from "./attackAnim";
 
-/**
- * "camp": it marches out of its camp mark; "drop": it is put down on the board
- * from above; "card": its card comes up, turns over and is the counter.
- */
-export type ReturnStyle = "camp" | "drop" | "card";
-/** How long each takes (seconds). */
-export const RETURN_LENGTH: Record<ReturnStyle, number> = { camp: 1.2, drop: 0.95, card: 1.65 };
+/** How long it takes (seconds). */
+export const RETURN_LENGTH = 0.95;
 /** A unit that attacks at once is back before its own weapon flies: then it all goes faster. */
 const HURRY = 0.4;
 /** Units that come back together follow each other by this much. */
 const STAGGER = 0.28;
-
-let style: ReturnStyle = "camp";
-export const setReturnStyle = (next: ReturnStyle) => void (style = next);
 
 export interface Return {
   side: Side;
   id: UnitId;
   /** The hex it comes back on, also when it marched on in the same action. */
   hex: number;
-  style: ReturnStyle;
   /** When it begins (performance.now()), and how much faster than usual it goes. */
   start: number;
   rate: number;
 }
-/** A return with its places on the map: where the unit ends up, and its camp mark. */
+/** A return with its place on the map, and how large the unit is there: smaller on a crowded hex. */
 export interface Arrival extends Return {
   at: Pt;
-  /** How large it is there: smaller on a crowded hex. */
   scale: number;
-  camp: Pt;
 }
 
 export const returnTime = (r: Return, now = performance.now()) => ((now - r.start) / 1000) * r.rate;
-export const returnEnds = (r: Return) => r.start + (RETURN_LENGTH[r.style] * 1000) / r.rate;
+export const returnEnds = (r: Return) => r.start + (RETURN_LENGTH * 1000) / r.rate;
 
-export interface ReturnFrame {
-  /** The counter: how far from its place, how high, how large, tipped (degrees) and turned over (0 edge on, 1 face up). */
-  dx: number;
-  dy: number;
-  h: number;
-  size: number;
-  tilt: number;
-  face: number;
-  seen: boolean;
-  /** Firelight at the camp, 0 to 1. */
-  glow: number;
-  /** Dust where it lands, and at its heels: 0 to 1 while it lasts. */
-  dust: number;
-  puffs: (Pt & { r: number; opacity: number })[];
-  card: { dy: number; h: number; size: number; face: number; opacity: number } | null;
-}
+/** When it lands, comes down from its bounce, and lies still (seconds). */
+const [LAND, SECOND, STILL] = [0.36, 0.6, 0.74];
+/** From this high it falls. */
+const HIGH = 125;
 
-/** The return `r` at t seconds; `way` is how far the camp mark lies from the unit's place. */
-export function returnFrame(kind: ReturnStyle, t: number, way: Pt): ReturnFrame {
-  const f: ReturnFrame = { dx: 0, dy: 0, h: 0, size: 1, tilt: 0, face: 1, seen: true, glow: 0, dust: 0, puffs: [], card: null };
-  if (kind === "camp") {
-    f.glow = Math.sin(clamp(t / 0.95) * Math.PI);
-    f.seen = t > 0.22;
-    const p = clamp((t - 0.22) / 0.78);
-    const q = gentle(p);
-    Object.assign(f, { dx: way.x * (1 - q), dy: way.y * (1 - q), size: 0.25 + 0.75 * ease(p) });
-    // Three steps, each a hop that leans the other way.
-    const step = Math.sin(p * 3 * Math.PI);
-    f.h = Math.abs(step) * 7;
-    f.tilt = step * 9;
-    for (const [i, at] of [0.34, 0.67, 1].entries()) {
-      const u = (t - 0.22 - at * 0.78) / 0.3;
-      if (u <= 0 || u >= 1) continue;
-      const g = 1 - gentle(at);
-      for (const s of [-1, 1]) f.puffs.push({ x: way.x * g + s * (9 + 9 * u), y: way.y * g + 13 + i, r: 2.5 + 4 * u, opacity: 0.8 * (1 - u) });
-    }
-  } else if (kind === "drop") {
-    const [land, second, still] = [0.36, 0.6, 0.74];
-    const arc = (a: number, b: number, high: number) => high * 4 * ((t - a) / (b - a)) * (1 - (t - a) / (b - a));
-    f.h = t < land ? 125 * (1 - (t / land) ** 2) : t < second ? arc(land, second, 15) : t < still ? arc(second, still, 4) : 0;
-    f.tilt = t < land ? -16 * (1 - t / land) : t < second ? 5 * Math.sin(((t - land) / (second - land)) * Math.PI) : 0;
-    f.dust = clamp((t - land) / 0.5);
-  } else {
-    const [up, turn, over, land] = [0.32, 0.86, 1.14, 1.34];
-    const high = 34;
-    if (t < (turn + over) / 2) {
-      const g = ease(clamp(t / up));
-      f.seen = false;
-      f.card = { dy: 46 * (1 - g), h: high * g + 2 * Math.sin(t * 5), size: 0.35 + 1.05 * g, face: t < turn ? 1 : Math.cos(((t - turn) / (over - turn)) * Math.PI), opacity: clamp(t / 0.14) };
-    } else if (t < over) Object.assign(f, { h: high, face: -Math.cos(((t - turn) / (over - turn)) * Math.PI), size: 1.15 });
-    else {
-      const p = clamp((t - over) / (land - over));
-      Object.assign(f, { h: high * (1 - p * p), size: 1.15 - 0.15 * p });
-    }
-    f.dust = clamp((t - land) / 0.3);
-  }
-  return f;
+/** The unit t seconds into its return: how high, how far tipped (degrees), and the dust it throws up (0 to 1 while it lasts). */
+export function returnFrame(t: number): { h: number; tilt: number; dust: number } {
+  /** Part of the way from a to b. */
+  const part = (a: number, b: number) => clamp((t - a) / (b - a));
+  const bounce = (p: number, high: number) => high * 4 * p * (1 - p);
+  const fall = part(0, LAND);
+  return {
+    h: fall < 1 ? HIGH * (1 - fall ** 2) : bounce(part(LAND, SECOND), 15) + bounce(part(SECOND, STILL), 4),
+    tilt: fall < 1 ? -16 * (1 - fall) : 5 * Math.sin(part(LAND, SECOND) * Math.PI),
+    dust: part(LAND, LAND + 0.5),
+  };
 }
 
 /** Units on the board now that were off it before. */
@@ -112,7 +61,7 @@ function fresh(before: GameState, now: GameState, fight: Fight | null): Return[]
     .map((u, i) => {
       const moved = now.events.find((e) => e.kind === "move" && e.side === u.side && e.unit === u.id);
       const attacks = !!fight && fight.events[0].unit === u.id && fight.events[0].side === u.side;
-      return { side: u.side, id: u.id, hex: moved?.kind === "move" ? moved.from : u.hex, style, start: time + i * STAGGER * 1000, rate: attacks ? RETURN_LENGTH[style] / HURRY : 1 };
+      return { side: u.side, id: u.id, hex: moved?.kind === "move" ? moved.from : u.hex, start: time + i * STAGGER * 1000, rate: attacks ? RETURN_LENGTH / HURRY : 1 };
     });
 }
 
