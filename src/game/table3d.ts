@@ -439,7 +439,7 @@ export class Table {
     const [cos, sin] = [Math.cos(a), Math.sin(a)];
     const seen = (p: Pt): Pt => ({ x: p.x * cos - p.y * sin, y: p.x * sin + p.y * cos });
     const spot = cardSpot({ ...scene, A: seen(A), T: T.map(seen), W: Infinity }, i);
-    const f = lostFrame(lostStyle(), t, spot.way);
+    const f = lostFrame(lostStyle(), t, spot.way, dropColour(targetSide(scene.fight.events[i]), scene.fight.events[i].target));
     const aside = lostStyle() === "strike" ? 0 : spot.x;
     const place = (x: number, y: number, h: number) => at(T[i].x + (x + aside) * cos + y * sin, T[i].y - (x + aside) * sin + y * cos, h);
     if (f.shadow) this.glassy("spot", () => new CircleGeometry(1, 24).rotateX(-Math.PI / 2), "#1a1008", f.shadow.opacity).position.copy(place(f.shadow.x, f.shadow.y, 5.2));
@@ -459,7 +459,7 @@ export class Table {
       };
       const look = { transparent: true, depthTest: false, depthWrite: false, side: DoubleSide };
       layer(p.poly ?? WHOLE, new MeshBasicMaterial({ ...look, map: this.cardPicture(p.face < 0 ? card.back : card.face), opacity: p.opacity }), 6 + k * 0.1);
-      p.edges.forEach((e, j) => layer(e.poly, new MeshBasicMaterial({ ...look, color: e.fill, opacity: e.opacity * p.opacity }), 6.01 + k * 0.1 + j * 0.01));
+      p.edges.forEach((e, j) => layer(e.poly, new MeshBasicMaterial({ ...look, color: e.fill, opacity: e.opacity * p.opacity }), (e.under ? 5.9 : 6.001) + k * 0.1 + j * 0.001));
     });
     for (const s of f.sparks) {
       const m = this.glassy("ball", this.ball, s.fill, s.opacity);

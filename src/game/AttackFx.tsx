@@ -133,7 +133,7 @@ const WEAPON: Record<Weapon, React.ReactNode> = {
 };
 
 /** The card a unit loses, 24 by 33 round 0,0: initiative, name, emblem and company, as on the cards in the hand. */
-export function LostCard({ side, id }: { side: Side; id: UnitId }) {
+export const LostCard = React.memo(function LostCard({ side, id }: { side: Side; id: UnitId }) {
   const { name, initiative } = cardDef(id, side);
   const squad = CARDS[id].squad;
   const { color, ink } = SIDES[side];
@@ -162,7 +162,7 @@ export function LostCard({ side, id }: { side: Side; id: UnitId }) {
       )}
     </>
   );
-}
+});
 
 /** The back of the cards of one side, as large as LostCard. */
 export function LostCardBack({ side }: { side: Side }) {
@@ -190,10 +190,9 @@ function Part({ part: p, T, side, id }: { part: CardPart; T: Pt; side: Side; id:
           <polygon points={points(p.poly)} />
         </clipPath>
       )}
+      {p.edges.map((e, i) => e.under && <polygon key={i} points={points(e.poly)} fill={e.fill} fillOpacity={e.opacity} />)}
       <g clipPath={p.poly ? `url(#${clip})` : undefined}>{p.face < 0 ? <LostCardBack side={side} /> : <LostCard side={side} id={id} />}</g>
-      {p.edges.map((e, i) => (
-        <polygon key={i} points={points(e.poly)} fill={e.fill} fillOpacity={e.opacity} />
-      ))}
+      {p.edges.map((e, i) => !e.under && <polygon key={i} points={points(e.poly)} fill={e.fill} fillOpacity={e.opacity} />)}
     </g>
   );
 }
@@ -303,7 +302,7 @@ export function AttackFx({ scene, part }: { scene: Scene; part: "under" | "over"
         fight.events.map((e, i) => {
           if (e.result !== "hit") return null;
           const { x, way } = cardSpot(scene, i);
-          return <Lost key={i} f={lostFrame(lostStyle(), t - DICE_ROLL, way)} T={{ x: scene.T[i].x + (lostStyle() === "strike" ? 0 : x), y: scene.T[i].y }} side={targetSide(e)} id={e.target} />;
+          return <Lost key={i} f={lostFrame(lostStyle(), t - DICE_ROLL, way, dropColour(targetSide(e), e.target))} T={{ x: scene.T[i].x + (lostStyle() === "strike" ? 0 : x), y: scene.T[i].y }} side={targetSide(e)} id={e.target} />;
         })}
     </g>
   );

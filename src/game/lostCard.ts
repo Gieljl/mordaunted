@@ -6,9 +6,10 @@ import { Pt, Scene, clamp, ease, gentle, noise } from "./attackAnim";
 /**
  * "tear": the card comes up and is torn in two; "strike": the blow knocks it
  * out of the unit, over and over, and it lands beside it; "burn": it comes up
- * and burns away. "now": as it was before these.
+ * and burns away; "pierce": an arrow goes through it and takes it down;
+ * "blood": it is spattered and sinks back; "dust": it blows away in flakes. "now": as it was before these.
  */
-export type LostStyle = "now" | "tear" | "strike" | "burn";
+export type LostStyle = "now" | "tear" | "strike" | "burn" | "pierce" | "blood" | "dust";
 let style: LostStyle = "tear";
 export const lostStyle = () => style;
 export const setLostStyle = (next: LostStyle) => void (style = next);
@@ -41,8 +42,8 @@ export interface CardPart {
   flat: boolean;
   /** What is left of it; null for the whole card. */
   poly: Poly | null;
-  /** The paper's torn edge, or the glow and soot of the fire. */
-  edges: { poly: Poly; fill: string; opacity: number }[];
+  /** What is drawn on it (or `under` it): a torn edge, the glow and soot of the fire, an arrow, blood. */
+  edges: { poly: Poly; fill: string; opacity: number; under?: boolean }[];
 }
 
 export interface LostFrame {
@@ -82,8 +83,54 @@ function burnt(p: number, t: number) {
   };
 }
 
-/** The card `t` seconds after the attack landed. `way`: which side the blow sends it, -1 or 1. */
-export function lostFrame(kind: LostStyle, t: number, way: number): LostFrame {
+const round = (x: number, y: number, r: number): Poly => Array.from({ length: 14 }, (_, i) => ({ x: x + r * Math.cos((i / 7) * Math.PI), y: y + r * Math.sin((i / 7) * Math.PI) }));
+const onCard = (poly: Poly): Poly => poly.map((p) => ({ x: clamp(p.x, 0.5 - W, W - 0.5), y: clamp(p.y, 0.5 - H, H - 0.5) }));
+
+/** An arrow through the middle of the card, `back` short of its place. The head has come out behind the card. */
+function arrow(way: number, back: number): CardPart["edges"] {
+  const [nx, ny] = [way * 0.88, 0.475];
+  /** From along and across the arrow to the card. */
+  const at = (points: [number, number][]): Poly => points.map(([u, v]) => ({ x: (u - back) * nx - v * ny, y: (u - back) * ny + v * nx }));
+  const bar = (a: number, b: number, w: number) => at([[a, -w], [b, -w], [b, w], [a, w]]);
+  const under = back <= 0;
+  const [ink, wood] = ["#241a10", "#a8743a"];
+  return [
+    { poly: bar(0, 17, 1.1), fill: ink, opacity: 1, under },
+    { poly: bar(0, 17, 0.55), fill: wood, opacity: 1, under },
+    { poly: at([[23.5, 0], [15.5, -3.4], [15.5, 3.4]]), fill: ink, opacity: 1, under },
+    { poly: at([[22, 0], [16.2, -2.4], [16.2, 2.4]]), fill: "#d5dde2", opacity: 1, under },
+    ...(under ? [{ poly: Array.from({ length: 16 }, (_, i) => ({ x: Math.cos((i / 8) * Math.PI) * (i % 2 ? 1.6 : 3.6 + noise(i) * 2), y: Math.sin((i / 8) * Math.PI) * (i % 2 ? 1.6 : 3.4 + noise(i + 4) * 2) })), fill: ink, opacity: 1 }] : []),
+    { poly: bar(-22, 0.6, 1.1), fill: ink, opacity: 1 },
+    { poly: bar(-22, 0.6, 0.55), fill: wood, opacity: 1 },
+    ...[-1, 1].map((s) => ({ poly: at([[-24, 0], [-26.5, s * 3.6], [-18.5, s * 3.6], [-15.5, 0]]), fill: s < 0 ? "#fffdf4" : "#e4d5ae", opacity: 1 })),
+  ];
+}
+
+/** Where blood hits the card: place, size, when it lands (0 to 1), and how far it runs down. */
+const SPLATS = [[-3, 0, 4.6, 0, 13], [6.5, -5, 2.9, 0.06, 16], [-8.5, -7, 2.1, 0.14, 12], [4, 7, 3.4, 0.24, 7], [9.5, 3, 1.7, 0.34, 10], [0.5, -10.5, 1.9, 0.44, 9]] as const;
+function blood(t: number, fill: string): CardPart["edges"] {
+  return SPLATS.flatMap(([x, y, r, late, run], i) => {
+    const u = t - 0.24 - late;
+    if (u <= 0) return [];
+    const grown = r * ease(clamp(u / 0.1));
+    const down = run * ease(clamp((u - 0.08) / 0.85));
+    const w = r * 0.3;
+    const specks = Array.from({ length: 5 }, (_, k) => {
+      const a = noise(i * 7 + k) * 6.3;
+      const far = grown * (1.25 + noise(i * 5 + k + 3) * 0.7);
+      return round(x + Math.cos(a) * far, y + Math.sin(a) * far, grown * 0.2);
+    });
+    const drip: Poly[] = down > 0.3 ? [[{ x: x - w * 1.6, y }, { x: x + w * 1.6, y }, { x: x + w * 0.8, y: y + down }, { x: x - w * 0.8, y: y + down }], round(x, y + r * 0.6 + down * 0.9, w * 1.3)] : [];
+    return [round(x, y, grown), ...specks, ...drip].map((poly) => ({ poly: onCard(poly), fill, opacity: 1 }));
+  });
+}
+
+/** The card is blown away from the side the blow comes from: the ragged edge of what is left, for each height. */
+const ragged = (p: number, y: number) => clamp(-W - 6 + p * (2 * W + 14) - y * 0.22 + (noise(Math.round(y * 2) + 60) - 0.5) * 5, -W, W);
+const FLAKES = Array.from({ length: 44 }, (_, i) => ({ x: -W + 1 + ((i * 0.618) % 1) * (2 * W - 2), y: -H + 1.5 + noise(i + 2) * (2 * H - 3), r: 1.7 + noise(i + 90) * 1.5 }));
+
+/** The card `t` seconds after the attack landed. `way`: which side the blow sends it, -1 or 1; `red`: the colour of the unit's blood. */
+export function lostFrame(kind: LostStyle, t: number, way: number, red = "#b01018"): LostFrame {
   const f: LostFrame = { parts: [], sparks: [], shadow: null };
   if (t < 0 || t >= LOST_LENGTH) return f;
   const whole: CardPart = { x: 0, y: 0, h: 0, size: SIZE, turn: 0, face: 1, opacity: 1, flat: false, poly: null, edges: [] };
@@ -126,6 +173,60 @@ export function lostFrame(kind: LostStyle, t: number, way: number): LostFrame {
     for (let i = 0; i < 9; i++) {
       const q = clamp((t - from - 0.05 - noise(i) * 0.12) / 0.6);
       if (q > 0 && q < 1) f.sparks.push({ x: (noise(i + 7) - 0.5) * 60 * ease(q), y: 0, h: card.h + (noise(i + 17) - 0.4) * 50 - 34 * q * q, r: 1 + noise(i + 27) * 1.2, fill: "#fffdf4", opacity: 1 - q });
+    }
+    return f;
+  }
+  if (kind === "pierce") {
+    const [hits, falls] = [0.5, 1.08];
+    const u = t - hits;
+    const back = u < 0 ? 75 * clamp(-u / 0.13) : 0;
+    const jolt = u > 0 ? Math.exp(-7 * u) : 0;
+    const fall = Math.max(0, t - falls);
+    f.parts.push({
+      ...card,
+      x: way * (9 * jolt * Math.sin(Math.min(1, u * 14) * 1.6) + 3 * clamp(u / 0.2) + 40 * fall),
+      h: card.h - 160 * fall * fall,
+      turn: card.turn + way * (13 * jolt * Math.cos(u * 26) + 5 * clamp(u / 0.1) + 95 * fall),
+      opacity: 1 - clamp((t - 1.35) / (LOST_LENGTH - 1.35)),
+      edges: back < 75 ? arrow(way, back) : [],
+    });
+    for (let i = 0; i < 8 && u > 0; i++) {
+      const q = clamp(u / (0.3 + noise(i) * 0.25));
+      if (q < 1) f.sparks.push({ x: way * (6 + (10 + noise(i + 7) * 34) * ease(q)), y: 0, h: card.h - 6 + (noise(i + 17) - 0.5) * 46 * q - 20 * q * q, r: 1 + noise(i + 27), fill: "#fffdf4", opacity: 1 - q });
+    }
+    return f;
+  }
+  if (kind === "blood") {
+    const sink = clamp((t - 1.2) / (LOST_LENGTH - 1.2));
+    f.parts.push({ ...card, h: card.h - 34 * sink * sink, turn: card.turn + way * 7 * sink, size: card.size * (1 - 0.25 * sink), opacity: 1 - sink * sink, edges: blood(t, red) });
+    return f;
+  }
+  if (kind === "dust") {
+    const [starts, ends] = [0.48, 1.25];
+    const p = clamp((t - starts) / (ends - starts));
+    /** Mirrored, so that it always blows away with the blow. */
+    const line = Array.from({ length: 23 }, (_, i) => -H + (i / 22) * 2 * H).map((y) => ({ x: way * ragged(p, y), y }));
+    if (p === 0) f.parts.push(card);
+    else if (p < 1) f.parts.push({ ...card, poly: [...line, { x: way * W, y: H }, { x: way * W, y: -H }], edges: [] });
+    for (const [i, { x, y, r }] of FLAKES.entries()) {
+      // It comes loose as the edge passes it.
+      const born = starts + ((x + W + 6 + y * 0.22) / (2 * W + 14)) * (ends - starts);
+      const q = (t - born) / (0.4 + noise(i + 33) * 0.2);
+      if (q <= 0 || q >= 1) continue;
+      const c = { x: way * x, y };
+      const turn = way * q * (120 + noise(i) * 260);
+      const size = SIZE * (1 - 0.55 * q);
+      const [cos, sin] = [Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)];
+      // A flake turns round its own middle, not the card's.
+      f.parts.push({
+        ...card,
+        x: way * (16 + 42 * noise(i + 12)) * q * q + way * 12 * q + SIZE * c.x - size * (c.x * cos - c.y * sin),
+        h: card.h + (18 + 26 * noise(i + 21)) * q + Math.sin(q * 6 + i) * 3 - SIZE * c.y + size * (c.x * sin + c.y * cos),
+        size,
+        turn,
+        opacity: 1 - q * q,
+        poly: Array.from({ length: 5 }, (_, k) => ({ x: c.x + Math.cos(k * 1.257 + i) * r * (0.7 + noise(i + k) * 0.6), y: c.y + Math.sin(k * 1.257 + i) * r * (0.7 + noise(i + k + 5) * 0.6) })),
+      });
     }
     return f;
   }
