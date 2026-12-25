@@ -623,13 +623,13 @@ body {
 .md-hl-tint-attack {
   fill: #c0221f;
 }
-/* The unit that acts. */
+/* The unit that acts, and a hex you look at. */
 .md-hl-focus {
   stroke: #fff !important;
   stroke-width: 3 !important;
   stroke-dasharray: 3 4;
 }
-/* Chosen: one thick line in the same colour, between two thin white ones. Brown also for a hex you look at. */
+/* Chosen: one thick line in the same colour, between two thin white ones. */
 .md-hl-done-edge {
   stroke: #fff !important;
   stroke-width: 7.5 !important;
@@ -642,9 +642,6 @@ body {
 }
 .md-hl-done-attack {
   stroke: #962b1f !important;
-}
-.md-hl-done-look {
-  stroke: #8a5220 !important;
 }
 /* The way a move goes: the line and the numbered steps. */
 .md-route-line {
