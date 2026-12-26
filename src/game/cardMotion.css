@@ -5,6 +5,8 @@
   max-width: none;
   margin: 0;
   pointer-events: none;
+  transition: none;
+  will-change: transform, opacity;
 }
 .md-tail {
   position: fixed;
@@ -67,6 +69,7 @@
 @media (max-width: 719px) {
   :root[data-cards="spire"] .md-bottom:has(> .md-risen[aria-hidden="false"]) .md-hand-area {
     visibility: visible;
+    opacity: 1;
   }
   :root[data-cards="spire"] .md-bottom:has(> .md-risen[aria-hidden="false"]) .md-card-sel ~ .md-card {
     --way: 1;

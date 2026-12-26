@@ -13,7 +13,6 @@ export function setCardMotion(m: CardMotion) {
 export const useCardMotion = () => React.useSyncExternalStore((f) => (subs.add(f), () => void subs.delete(f)), () => motion);
 export const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const SPRING = "cubic-bezier(.2, 1.4, .4, 1)";
 const OUT = "cubic-bezier(.2, .8, .3, 1)";
 
 interface Box { x: number; y: number; w: number; h: number }
@@ -49,6 +48,9 @@ function copyOf(card: HTMLElement): HTMLElement {
 }
 
 export interface Flight { done: Promise<unknown>; stop: () => void }
+/** Where a card is on its way, and how it goes on from there. */
+interface Place extends Box { turn?: number; offset?: number; easing?: string }
+let broken: Box | null = null;
 /** Animations and loose copies that belong together, and go together when the next move begins. */
 class Moves {
   private all: Animation[] = [];
@@ -66,12 +68,29 @@ class Moves {
     this.loose.push(el);
     return el;
   }
-  flight(): Flight {
+  flight(el: Element): Flight {
     const stop = () => {
+      // Broken off half way: the next move starts from where the card is now, not from where it was going.
+      broken = this.all.some((a) => a.playState === "running") ? boxOf(el) : null;
       this.all.forEach((a) => a.cancel());
       this.loose.forEach((e) => e.remove());
     };
     return { done: Promise.all(this.all.map((a) => a.finished)), stop };
+  }
+  /**
+   * The card in the hand and the open card are one card: both go through the same places, the face of the hand card
+   * on top, and only that face fades. The open card under it stays solid, so the desk never shows through.
+   */
+  morph(el: HTMLElement, copy: HTMLElement, copyAt: Box, places: Place[], faces: Keyframe[], o: KeyframeAnimationOptions) {
+    const at = flat(el);
+    const through = (own: Box) => places.map((b) => ({
+      transform: `translate(${b.x - own.x}px, ${b.y - own.y}px) rotate(${b.turn ?? 0}deg) scale(${b.w / own.w}, ${b.h / own.h})`,
+      ...(b.offset === undefined ? {} : { offset: b.offset }),
+      ...(b.easing ? { easing: b.easing } : {}),
+    }));
+    this.run(el, through(at), o);
+    this.run(copy, through(copyAt), o);
+    this.run(copy, faces, o);
   }
 }
 
@@ -80,12 +99,11 @@ const inHand = (el: Element, id: number) => host(el).querySelector<HTMLElement>(
 /** The face of the card that lies open, kept for when it is played and has left the hand. */
 let face: HTMLElement | null = null;
 
-/** From the whole open card to where it lies in the hand, stretched. */
-const squeezed = (el: HTMLElement, from: Box): Keyframe => {
-  const to = flat(el);
-  return { transform: `translate(${from.x - to.x}px, ${from.y - to.y}px) scale(${from.w / to.w}, ${from.h / to.h})`, opacity: 0.4 };
-};
 const REST: Keyframe = { transform: "none", opacity: 1 };
+const larger = (b: Box, k: number, dx = 0, dy = 0): Box => ({ x: b.x + dx, y: b.y + dy, w: b.w * k, h: b.h * k });
+/** Room round a clipped card for its shadow, which would otherwise jump in at the end. */
+const WIDE = -48;
+const clip = (bottom: number) => `inset(${WIDE}px ${WIDE}px ${bottom}px ${WIDE}px)`;
 
 /** The chosen card comes up out of the hand and opens. */
 export function openCard(el: HTMLElement, id: number): Flight {
@@ -94,26 +112,27 @@ export function openCard(el: HTMLElement, id: number): Flight {
   const to = flat(el);
   if (!card) {
     m.run(el, [{ transform: "translateY(60%)", opacity: 0 }, REST], { duration: 220, easing: OUT });
-    return m.flight();
+    return m.flight(el);
   }
-  const from = { ...flat(card) };
-  const t = turn(card);
+  const from = flat(card);
+  const start = broken ?? from;
+  const t = broken ? 0 : turn(card);
   face = copyOf(card);
   const dx = to.x - from.x;
   const dy = to.y - from.y;
-  if (motion === "spire") {
-    // It springs up, straight and larger, and is the open card before it has landed.
+  if (motion === "spire" || motion === "rise") {
     const copy = m.fly(host(el), face.cloneNode(true) as HTMLElement, from);
-    m.run(copy, [
-      { transform: `rotate(${t}deg)`, opacity: 1 },
-      { transform: `translate(${dx * 0.5}px, ${dy * 0.7}px) scale(1.6)`, opacity: 1, offset: 0.6 },
-      { transform: `translate(${dx * 0.8}px, ${dy}px) scale(2)`, opacity: 0 },
-    ], { duration: 230, easing: "ease-out" });
-    m.run(el, [
-      { transform: `translate(${-dx * 0.55}px, ${-dy * 0.5}px) rotate(${t * 0.5}deg) scale(.42)`, opacity: 0 },
-      { opacity: 1, offset: 0.4 },
-      REST,
-    ], { duration: 340, delay: 90, easing: SPRING });
+    if (motion === "spire") {
+      // It springs up, straight and larger, and grows into the open card, a little past its size and back.
+      m.morph(el, copy, from, [
+        { ...start, turn: t, easing: "ease-out" },
+        { ...(broken ?? larger(from, 1.35, dx * 0.12, -Math.min(46, from.h * 0.5))), offset: 0.28, easing: "cubic-bezier(.3, 0, .2, 1)" },
+        { ...larger(to, 1.03, 0, -4), offset: 0.78, easing: "ease-in-out" },
+        to,
+      ], [{ opacity: 1 }, { opacity: 1, offset: 0.28 }, { opacity: 0, offset: 0.43 }, { opacity: 0 }], { duration: 400 });
+    } else {
+      m.morph(el, copy, from, [{ ...start, easing: OUT }, to], [{ opacity: 1 }, { opacity: 0, offset: 0.24 }, { opacity: 0 }], { duration: 280 });
+    }
   } else if (motion === "flip") {
     // The card goes up and turns over; its other side is the open card.
     const k = Math.min(1.7, (to.h * 0.95) / from.h);
@@ -134,15 +153,15 @@ export function openCard(el: HTMLElement, id: number): Flight {
     const headH = head && head.offsetHeight ? head.offsetHeight + 14 : 60;
     const rest = Math.max(0, to.h - headH);
     m.run(el, [
-      { transform: `translate(${from.x - to.x}px, ${rest + 30}px) scale(${from.w / to.w}, 1)`, clipPath: `inset(0 0 ${rest}px 0)`, opacity: 0.3, easing: OUT },
-      { transform: `translate(0, ${rest}px)`, clipPath: `inset(0 0 ${rest}px 0)`, opacity: 1, offset: 0.4, easing: OUT },
-      { transform: "none", clipPath: "inset(0 0 0 0)", opacity: 1 },
+      { transform: `translate(0, ${rest + headH + 24}px)`, clipPath: clip(rest), easing: OUT },
+      { transform: `translate(0, ${rest}px)`, clipPath: clip(rest), offset: 0.4, easing: OUT },
+      { transform: "translate(0, 0)", clipPath: clip(WIDE) },
     ], { duration: 460 });
     el.querySelectorAll(".md-opts > *, .md-bid-btn").forEach((tile, i) =>
       m.run(tile, [{ transform: "perspective(500px) rotateX(-95deg)", transformOrigin: "50% 0" }, { transform: "perspective(500px) rotateX(0deg)", transformOrigin: "50% 0" }], { duration: 240, delay: 170 + i * 40, easing: OUT }),
     );
-  } else m.run(el, [squeezed(el, from), REST], { duration: 260, easing: OUT });
-  return m.flight();
+  }
+  return m.flight(el);
 }
 
 /** The open card goes back to its place in the hand. */
@@ -153,34 +172,34 @@ export function closeCard(el: HTMLElement, id: number): Flight {
   const to = flat(card);
   const from = flat(el);
   const [dx, dy] = [to.x - from.x, to.y - from.y];
-  if (motion === "spire" || motion === "flip") {
-    // The hand shows the card again only when its copy has landed on it.
-    m.run(card, [{ visibility: "hidden" }, { visibility: "hidden" }], { duration: motion === "flip" ? 280 : 200, fill: "none" });
+  // The hand shows the card again only when it has landed there: when this flight is stopped.
+  if (motion !== "fold") m.run(card, [{ visibility: "hidden" }, { visibility: "hidden" }], { duration: 1 });
+  if (motion === "spire" || motion === "rise") {
     const copy = m.fly(host(el), copyOf(card), to);
-    if (motion === "spire") {
-      m.run(el, [REST, { transform: `translate(${dx * 0.6}px, ${dy * 0.6}px) scale(.4)`, opacity: 0 }], { duration: 130, easing: "ease-in" });
-      m.run(copy, [
-        { transform: `translate(${-dx * 0.6}px, ${-dy * 0.6}px) scale(1.5)`, opacity: 0 },
-        { transform: `rotate(${turn(card)}deg)`, opacity: 1 },
-      ], { duration: 200, easing: OUT });
-    } else {
-      m.run(el, [{ transform: "perspective(900px)" }, { transform: "perspective(900px) scale(.45, .95) rotateY(-90deg)" }], { duration: 130, easing: "ease-in" });
-      m.run(copy, [
-        { transform: `translate(${-dx}px, ${-dy}px) perspective(900px) scale(1.5) rotateY(90deg)`, opacity: 0 },
-        { transform: `translate(${-dx}px, ${-dy}px) perspective(900px) scale(1.5) rotateY(89deg)`, opacity: 1, offset: 0.01 },
-        { transform: "translate(0, 0) perspective(900px) scale(1) rotateY(0deg)", opacity: 1 },
-      ], { duration: 150, delay: 130, easing: "ease-out" });
-    }
-  } else if (motion === "fold") {
+    m.morph(el, copy, to, [{ ...(broken ?? from), easing: "cubic-bezier(.4, 0, .2, 1)" }, { ...to, turn: turn(card) }],
+      [{ opacity: 0 }, { opacity: 0, offset: 0.35 }, { opacity: 1, offset: 0.6 }, { opacity: 1 }], { duration: motion === "spire" ? 240 : 220 });
+  } else if (motion === "flip") {
+    const copy = m.fly(host(el), copyOf(card), to);
+    m.run(el, [
+      { transform: "perspective(900px) scale(1, 1) rotateY(0deg)", opacity: 1, easing: "ease-in" },
+      { transform: "perspective(900px) scale(.45, .95) rotateY(-90deg)", opacity: 1, offset: 0.999 },
+      { transform: "perspective(900px) scale(.45, .95) rotateY(-90deg)", opacity: 0 },
+    ], { duration: 130 });
+    m.run(copy, [
+      { transform: `translate(${-dx}px, ${-dy}px) perspective(900px) scale(1.5) rotateY(90deg)`, opacity: 0 },
+      { transform: `translate(${-dx}px, ${-dy}px) perspective(900px) scale(1.5) rotateY(89deg)`, opacity: 1, offset: 0.01, easing: "ease-out" },
+      { transform: "translate(0, 0) perspective(900px) scale(1) rotateY(0deg)", opacity: 1 },
+    ], { duration: 150, delay: 130 });
+  } else {
     const headH = (el.querySelector("header")?.offsetHeight || 46) + 14;
     const rest = Math.max(0, from.h - headH);
     m.run(el, [
-      { transform: "none", clipPath: "inset(0 0 0 0)", opacity: 1 },
-      { transform: `translate(0, ${rest}px)`, clipPath: `inset(0 0 ${rest}px 0)`, opacity: 1, offset: 0.6 },
-      { transform: `translate(${dx}px, ${rest + 30}px) scale(${to.w / from.w}, 1)`, clipPath: `inset(0 0 ${rest}px 0)`, opacity: 0 },
-    ], { duration: 260, easing: "ease-in" });
-  } else m.run(el, [REST, squeezed(el, to)], { duration: 180, easing: "ease-in" });
-  return m.flight();
+      { transform: "translate(0, 0)", clipPath: clip(WIDE), easing: "ease-in-out" },
+      { transform: `translate(0, ${rest}px)`, clipPath: clip(rest), offset: 0.6, easing: "ease-in" },
+      { transform: `translate(0, ${rest + headH + 24}px)`, clipPath: clip(rest) },
+    ], { duration: 280 });
+  }
+  return m.flight(el);
 }
 
 /** A played card leaves: to the discard pile, or out of the deck for the reserve. */
@@ -190,26 +209,31 @@ export function leave(el: HTMLElement, to: "pile" | "reserve"): Flight {
   const pile = el.closest(".md-game")?.querySelector<HTMLElement>('[data-pile="discard"]');
   const end = boxOf(pile);
   if (motion === "rise" || !face || !end) {
-    m.run(el, [REST, { transform: "translateY(60%)", opacity: 0 }], { duration: 180, easing: "ease-in" });
-    return m.flight();
+    // Down off the screen, solid all the way.
+    m.run(el, [{ transform: "translate(0, 0)" }, { transform: `translate(0, ${Math.max(from.h, innerHeight - from.y + from.h / 2 + 24)}px)` }], { duration: 220, easing: "ease-in" });
+    return m.flight(el);
   }
   const w = parseFloat(face.style.width);
   const h = parseFloat(face.style.height);
   const at = { x: from.x, y: from.y, w, h };
-  m.run(el, [REST, { transform: "scale(.4)", opacity: 0 }], { duration: 130, easing: "ease-in" });
   const copy = m.fly(host(el), face, at);
+  // First it is a card of the hand again, larger, over the desk; the open card goes only when that lies solid over it.
+  const lift = motion === "spire" ? -Math.min(110, at.y * 0.25) : -24;
+  const size = motion === "spire" ? 1.5 : 1.2;
+  const shrink = { duration: 200 };
+  m.morph(el, copy, at, [{ ...(broken ?? from), easing: "cubic-bezier(.3, 0, .2, 1)" }, larger(at, size, 0, lift)],
+    [{ opacity: 0 }, { opacity: 1, offset: 0.5 }, { opacity: 1 }], shrink);
+  m.run(el, [{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0, offset: 0.61 }, { opacity: 0 }], shrink);
   if (to === "reserve") {
     m.run(copy, [
-      { transform: "scale(1.3)", opacity: 0 },
-      { transform: "translateY(-30px) scale(1.3)", opacity: 1, offset: 0.4 },
-      { transform: "translateY(-120px) scale(.9)", opacity: 0 },
-    ], { duration: 460, easing: "ease-in-out" });
-    return m.flight();
+      { transform: `translate(0, ${lift}px) scale(${size})`, opacity: 1 },
+      { transform: `translate(0, ${lift - 96}px) scale(${size * 0.7})`, opacity: 0 },
+    ], { duration: 280, delay: 230, easing: "ease-in", fill: "forwards" });
+    return m.flight(el);
   }
   const [dx, dy] = [end.x - at.x, end.y - at.y];
   if (motion === "spire") {
     // It hangs over the desk for a moment, then swoops to the pile in a bow, with a tail of its side's colour.
-    const lift = -Math.min(110, at.y * 0.25);
     const bow = (t: number, k = 1) => {
       const s = 1 - t;
       const [cx, cy] = [dx * 0.25 + 60, lift - 110];
@@ -218,33 +242,56 @@ export function leave(el: HTMLElement, to: "pile" | "reserve"): Flight {
       return `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${(-200 * t * t).toFixed(1)}deg) scale(${((1.5 - 1.2 * t) * k).toFixed(3)})`;
     };
     const steps = Array.from({ length: 13 }, (_, i) => i / 12);
-    m.run(copy, [
-      { transform: "scale(.8)", opacity: 0 },
-      { transform: bow(0), opacity: 1 },
-    ], { duration: 170, easing: SPRING });
-    const swoop = { duration: 400, delay: 270, easing: "cubic-bezier(.5, 0, .8, .6)" };
+    const swoop = { duration: 400, delay: 230, easing: "cubic-bezier(.5, 0, .8, .6)" };
     const fly = m.run(copy, steps.map((t) => ({ transform: bow(t), opacity: t === 1 ? 0 : 1 })), { ...swoop, fill: "forwards" });
     for (let i = 1; i <= 9; i++) {
       const dot = document.createElement("i");
       dot.className = "md-tail";
       dot.style.setProperty("--side", face.style.getPropertyValue("--side"));
       m.fly(host(el), dot, { ...at, w: 34, h: 34 });
-      m.run(dot, steps.map((t) => ({ transform: bow(t, 1.1 - i * 0.09), opacity: t === 0 || t === 1 ? 0 : 0.5 - i * 0.045 })), { ...swoop, delay: 270 + i * 16 });
+      m.run(dot, steps.map((t) => ({ transform: bow(t, 1.1 - i * 0.09), opacity: t === 0 || t === 1 ? 0 : 0.5 - i * 0.045 })), { ...swoop, delay: swoop.delay + i * 16 });
     }
     fly.onfinish = () => hit(pile!);
   } else {
-    const spin = motion === "flip" ? " rotateY(180deg)" : "";
-    const a = m.run(copy, [
-      { transform: "translate(0, 0) perspective(900px) scale(1.2) rotateY(0deg)", opacity: 0 },
-      { transform: "translate(0, -24px) perspective(900px) scale(1.2) rotateY(0deg)", opacity: 1, offset: 0.35 },
-      { transform: `translate(${dx}px, ${dy}px) perspective(900px) scale(${Math.min(end.w / w, end.h / h).toFixed(2)})${spin || " rotateY(0deg)"}`, opacity: 0.9 },
-    ], { duration: 460, easing: "ease-in-out" });
+    const k = Math.min(end.w / w, end.h / h);
+    const on = (t: number, turned: number, rest: Keyframe = {}): Keyframe => ({
+      transform: `translate(${dx * t}px, ${lift + (dy - lift) * t}px) perspective(900px) rotateY(${turned}deg) scale(${size + (k - size) * t})`,
+      opacity: 1,
+      ...rest,
+    });
+    // Flip: it turns over on its way, and is swapped for its own front while it stands on its edge.
+    const a = m.run(copy, motion === "flip"
+      ? [on(0, 0), on(0.5, 90, { offset: 0.5 }), on(0.5, -90, { offset: 0.5 }), on(0.92, -14, { offset: 0.92 }), on(1, 0, { opacity: 0 })]
+      : [on(0, 0), on(0.92, 0, { offset: 0.92 }), on(1, 0, { opacity: 0 })],
+      { duration: 300, delay: 200, easing: "ease-in-out", fill: "forwards" });
     a.onfinish = () => hit(pile!);
   }
-  return m.flight();
+  return m.flight(el);
 }
 /** The pile gives a little under the card that lands on it. */
 const hit = (pile: HTMLElement) => pile.animate([{ transform: "none" }, { transform: "scale(1.18)" }, { transform: "none" }], { duration: 220, easing: "ease-out" });
+
+/** When a card leaves the hand or comes in, the others glide to their new places instead of jumping there. */
+export function useHandGlide(hand: React.RefObject<HTMLElement | null>) {
+  const places = React.useRef(new Map<string, { x: number; w: number }>());
+  const were = React.useRef("");
+  React.useLayoutEffect(() => {
+    const now = new Map<string, { x: number; w: number }>();
+    const cards = [...(hand.current?.querySelectorAll<HTMLElement>(".md-card[data-id]") ?? [])];
+    const ids = cards.map((c) => c.dataset.id).join();
+    const glide = were.current !== ids && !still();
+    were.current = ids;
+    for (const c of cards) {
+      const at = { x: c.offsetLeft + c.offsetWidth / 2, w: c.offsetWidth };
+      const old = places.current.get(c.dataset.id!);
+      now.set(c.dataset.id!, at);
+      // On translate and scale, so that the place in the fan (transform) moves along on its own.
+      if (glide && old && at.w && typeof c.animate === "function" && (old.x !== at.x || old.w !== at.w))
+        c.animate([{ translate: `${old.x - at.x}px 0`, scale: `${old.w / at.w} 1` }, { translate: "0px 0", scale: "1 1" }], { duration: 280, easing: OUT });
+    }
+    places.current = now;
+  });
+}
 
 /** Spire: a card is pulled up out of the hand with the finger or the mouse, and opens when let go high enough. */
 export function useCardDrag(hand: React.RefObject<HTMLElement | null>, on: boolean) {

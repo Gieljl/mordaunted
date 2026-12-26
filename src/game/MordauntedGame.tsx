@@ -130,7 +130,7 @@ import { NEWS_TAG_NAME, Release, latestReleases, markNewsSeen, newsOnOpening } f
 import { retell } from "./logRows";
 import { setBackView, useBackView } from "./lookBack";
 import { TimelineSign } from "./logSigns";
-import { useCardDrag, useCardMotion } from "./cardMotion";
+import { useHandGlide, useCardDrag, useCardMotion } from "./cardMotion";
 import { OpenCard, RisenCard } from "./RisenCard";
 import { Sign } from "./Sign";
 import { Story } from "./Story";
@@ -1284,6 +1284,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   /** On a wide screen: which tab the column beside the map shows. */
   const wide = useMedia(WIDE);
   const handBox = React.useRef<HTMLDivElement>(null);
+  useHandGlide(handBox);
   useCardDrag(handBox, useCardMotion() === "spire" && !inSetup);
   const [chatOpen, setChatOpen] = React.useState(false);
   /** The discard pile laid open over the map. */

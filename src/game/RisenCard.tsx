@@ -1,4 +1,5 @@
 import * as React from "react";
+import { flushSync } from "react-dom";
 import { cardDef, CardType, SIDES, Side } from "./engine/data";
 import { Glyph } from "./Glyph";
 import { Sign } from "./Sign";
@@ -45,9 +46,10 @@ export function RisenCard({ show, id, fate, aim, children }: {
     if (show) el.classList.remove("md-risen-up");
     flight.done.then(
       () => {
+        // Off the screen first: without its animation it would lie open again for a moment.
+        if (!show) flushSync(() => setGone(true));
         flight.stop();
         if (show) el.classList.add("md-risen-up");
-        else setGone(true);
       },
       () => {}, // broken off by the next move
     );

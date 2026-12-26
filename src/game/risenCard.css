@@ -9,6 +9,8 @@
   bottom: calc(8px + env(safe-area-inset-bottom));
   left: var(--rise-x, 8px);
   width: min(560px, calc(100% - 16px));
+  /* a layer of its own all the time: made one only while it moves, it flickers on an iPhone */
+  will-change: transform;
 }
 .md-risen[aria-hidden="true"] {
   pointer-events: none;
@@ -65,6 +67,7 @@
 /* The card is out of the hand: its place there is empty, and on a phone the open card takes the place of the whole hand. */
 .md-hand .md-card-sel {
   visibility: hidden;
+  transform: none;
 }
 @media (max-width: 719px) {
   :root .md-open {
@@ -93,8 +96,13 @@
   .md-root .md-open .md-info-btn {
     padding-inline: 11px;
   }
+  .md-hand-area {
+    transition: opacity 0.16s;
+  }
   .md-bottom:has(> .md-risen[aria-hidden="false"]) .md-hand-area {
     visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.16s, visibility 0s 0.16s;
   }
 }
 /* Where there is room, it lies on the map above the hand, and another card is one tap away. */
