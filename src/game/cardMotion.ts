@@ -2,7 +2,7 @@
 import * as React from "react";
 import "./cardMotion.css";
 
-export type CardMotion = "rise" | "spire" | "flip" | "fold";
+export type CardMotion = "rise" | "spire" | "flip" | "fold" | "edge" | "stack";
 let motion: CardMotion = "rise";
 const subs = new Set<() => void>();
 export function setCardMotion(m: CardMotion) {
@@ -105,6 +105,22 @@ const larger = (b: Box, k: number, dx = 0, dy = 0): Box => ({ x: b.x + dx, y: b.
 const WIDE = -48;
 const clip = (bottom: number) => `inset(${WIDE}px ${WIDE}px ${bottom}px ${WIDE}px)`;
 
+const left = (b: Box) => b.x - b.w / 2;
+const top = (b: Box) => b.y - b.h / 2;
+/**
+ * Edge and stack: the card in the hand sticks out over the lower edge of the screen, and is pulled up out of it. Its left upper
+ * corner goes from its place in the hand to that of the open card, while its right side opens; nothing is stretched.
+ */
+function pull(m: Moves, el: HTMLElement, copy: HTMLElement, small: Box, big: Box, up: boolean, o: KeyframeAnimationOptions) {
+  const [dx, dy] = [left(small) - left(big), top(small) - top(big)];
+  const order = <T,>(low: T, high: T) => (up ? [low, high] : [high, low]);
+  const at = (x: number, y: number): Keyframe => ({ transform: `translate(${x}px, ${y}px)` });
+  const side = (right: number): Keyframe => ({ clipPath: `inset(${WIDE}px ${right}px ${WIDE}px ${WIDE}px)` });
+  m.run(el, order({ ...at(dx, dy), ...side(big.w - small.w) }, { ...at(0, 0), ...side(WIDE) }), o);
+  m.run(copy, order(at(0, 0), at(-dx, -dy)), o);
+  m.run(copy, up ? [{ opacity: 1 }, { opacity: 0, offset: 0.3 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1, offset: 0.8 }, { opacity: 1 }], o);
+}
+
 /** The chosen card comes up out of the hand and opens. */
 export function openCard(el: HTMLElement, id: number): Flight {
   const m = new Moves();
@@ -133,6 +149,8 @@ export function openCard(el: HTMLElement, id: number): Flight {
     } else {
       m.morph(el, copy, from, [{ ...start, easing: OUT }, to], [{ opacity: 1 }, { opacity: 0, offset: 0.24 }, { opacity: 0 }], { duration: 280 });
     }
+  } else if (motion === "edge" || motion === "stack") {
+    pull(m, el, m.fly(host(el), face.cloneNode(true) as HTMLElement, from), from, to, true, { duration: 340, easing: OUT });
   } else if (motion === "flip") {
     // The card goes up and turns over; its other side is the open card.
     const k = Math.min(1.7, (to.h * 0.95) / from.h);
@@ -178,6 +196,8 @@ export function closeCard(el: HTMLElement, id: number): Flight {
     const copy = m.fly(host(el), copyOf(card), to);
     m.morph(el, copy, to, [{ ...(broken ?? from), easing: "cubic-bezier(.4, 0, .2, 1)" }, { ...to, turn: turn(card) }],
       [{ opacity: 0 }, { opacity: 0, offset: 0.35 }, { opacity: 1, offset: 0.6 }, { opacity: 1 }], { duration: motion === "spire" ? 240 : 220 });
+  } else if (motion === "edge" || motion === "stack") {
+    pull(m, el, m.fly(host(el), copyOf(card), to), to, from, false, { duration: 240, easing: "cubic-bezier(.4, 0, .2, 1)" });
   } else if (motion === "flip") {
     const copy = m.fly(host(el), copyOf(card), to);
     m.run(el, [

@@ -3564,7 +3564,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             ref={handBox}
             aria-label="Your hand"
             data-tut="hand"
-            style={{ "--deal-delay": `${cues.dealDelay}s` } as React.CSSProperties}
+            style={{ "--deal-delay": `${cues.dealDelay}s`, "--n": myTable.hand.length + (bidCard ? 1 : 0) } as React.CSSProperties}
           >
             {piles === "hand" && <div className="md-piles-col">{deckPile}{discardPile}</div>}
             {bidCard && <CardFace card={bidCard} side={viewer} dim tag="Your bid" />}

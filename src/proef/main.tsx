@@ -47,12 +47,14 @@ function begin() {
 if (!store.getItem("mordaunted:v1")) begin();
 
 const MOTIONS: { id: CardMotion; name: string; text: string }[] = [
+  { id: "edge", name: "Uit de rand", text: "De kaarten lopen door tot onder de rand van het scherm. Kies er een en hij schuift omhoog, met zijn acties erop. De andere zakken weg onder de rand." },
+  { id: "stack", name: "Over elkaar", text: "Grotere kaarten die deels over elkaar liggen, zoals je ze echt vasthoudt. Initiatief en embleem staan in de hoek die zichtbaar blijft. Kies er een en je trekt hem omhoog uit de hand." },
   { id: "spire", name: "Slay the Spire", text: "De hand is een waaier. Tik een kaart aan of trek hem omhoog: hij springt eruit en de andere wijken uiteen. Een gespeelde kaart zwiept met een staart naar de aflegstapel, en een boog van pijlen wijst naar het gekozen vak." },
   { id: "flip", name: "Omdraaien", text: "De kaart gaat omhoog en draait om. Op de achterkant staan de acties. Nieuwe kaarten komen dicht uit de stapel en draaien op hun plek open." },
   { id: "fold", name: "Openvouwen", text: "Eerst komt de bovenrand met de naam omhoog, daarna vouwen de acties er een voor een onder uit." },
   { id: "rise", name: "Opkomen", text: "De versie die je al had: de kaart groeit recht omhoog uit zijn plek." },
 ];
-setCardMotion("spire");
+setCardMotion("edge");
 
 const SETS: { id: SetId; name: string; text: string }[] = [
   { id: "naam", name: "Eigen teken", text: "Elke actie krijgt het beeld van haar naam: Range Ahead laarsafdrukken, Prowl wolvenpoten, Lightning een bliksem. Gevuld, zoals de iconen van de units." },
@@ -110,7 +112,7 @@ async function start() {
       <div className="px-page md-root">
         <div className="px-in">
           <h1>Kaartanimatie en iconen</h1>
-          <h2>Vier animaties voor de kaarten</h2>
+          <h2>Zes animaties voor de kaarten</h2>
           <div className="px-motions">
             {MOTIONS.map((m) => (
               <section key={m.id}>

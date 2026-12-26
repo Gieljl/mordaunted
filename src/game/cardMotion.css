@@ -116,19 +116,104 @@
 
 /* five or six cards on a phone are narrow: the emblem clears the number */
 @media (max-width: 520px) {
-  :root[data-cards="spire"] .md-hand .md-init {
+  :root[data-cards="spire"] :is(.md-hand, .md-flying) .md-init {
     top: 3px;
     left: 3px;
     min-width: 22px;
     height: 22px;
     font-size: 14px;
   }
-  :root[data-cards="spire"] .md-hand .md-card-glyph {
+  :root[data-cards="spire"] :is(.md-hand, .md-flying) .md-card-glyph {
     right: 3px;
   }
-  :root[data-cards="spire"] .md-hand .md-card-glyph svg {
+  :root[data-cards="spire"] :is(.md-hand, .md-flying) .md-card-glyph svg {
     width: 25px;
     height: 25px;
+  }
+}
+
+/* ---------- edge: the cards go on over the lower edge of the screen, also behind the bar of a phone; a chosen one is pulled up */
+:root:is([data-cards="edge"], [data-cards="stack"]) .md-hand {
+  padding-bottom: 0;
+  overflow: auto hidden;
+}
+:root:is([data-cards="edge"], [data-cards="stack"]) :is(.md-hand .md-card, .md-flying) {
+  justify-content: flex-start;
+  padding: 38px 4px calc(14px + env(safe-area-inset-bottom));
+  border-bottom: 0;
+}
+:root:is([data-cards="edge"], [data-cards="stack"]) .md-hand .md-card {
+  min-height: calc(92px + env(safe-area-inset-bottom));
+  transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+:root:is([data-cards="edge"], [data-cards="stack"]) .md-piles-col {
+  padding-bottom: calc(9px + env(safe-area-inset-bottom));
+  transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+:root:is([data-cards="edge"], [data-cards="stack"]) .md-risen {
+  bottom: 0;
+}
+:root:is([data-cards="edge"], [data-cards="stack"]) .md-open {
+  padding-bottom: calc(14px + env(safe-area-inset-bottom));
+  border-bottom: 0;
+}
+:root:is([data-cards="edge"], [data-cards="stack"]) .md-hand .md-card-dealt {
+  animation-name: md-deal-edge;
+}
+@keyframes md-deal-edge {
+  from {
+    transform: translateY(115%);
+  }
+}
+@media (max-width: 719px) {
+  /* the others sink away under the edge */
+  :root:is([data-cards="edge"], [data-cards="stack"]) .md-bottom:has(> .md-risen[aria-hidden="false"]) .md-hand-area {
+    opacity: 1;
+    transition: visibility 0s 0.26s;
+  }
+  :root:is([data-cards="edge"], [data-cards="stack"]) .md-bottom:has(> .md-risen[aria-hidden="false"]) :is(.md-card:not(.md-card-sel), .md-piles-col) {
+    transform: translateY(115%);
+  }
+}
+
+/* ---------- stack: as edge, but larger cards over each other, as you hold them: what matters is in the corner that stays in sight */
+:root[data-cards="stack"] .md-hand {
+  --wide: 98px;
+  --strip: clamp(36px, (100% - 66px - var(--wide)) / max(1, var(--n) - 1), 76px);
+  gap: 0;
+}
+:root[data-cards="stack"] .md-piles-col {
+  margin-right: 12px;
+}
+:root[data-cards="stack"] :is(.md-hand .md-card, .md-flying) {
+  align-items: flex-start;
+  gap: 3px;
+  padding: 4px 4px calc(12px + env(safe-area-inset-bottom)) 5px;
+  box-shadow: -3px 0 7px #1a120a59;
+}
+:root[data-cards="stack"] .md-hand .md-card {
+  flex: 0 0 var(--wide);
+  min-width: 0;
+  max-width: none;
+  min-height: calc(114px + env(safe-area-inset-bottom));
+}
+:root[data-cards="stack"] .md-hand .md-card ~ .md-card {
+  margin-left: calc(var(--strip) - var(--wide));
+}
+:root[data-cards="stack"] :is(.md-hand .md-card, .md-flying) :is(.md-init, .md-card-glyph) {
+  position: static;
+}
+:root[data-cards="stack"] :is(.md-hand .md-card, .md-flying) .md-card-name {
+  text-align: left;
+  font-size: 13px;
+}
+/* its name keeps to the strip that shows */
+:root[data-cards="stack"] .md-hand .md-card:not(:last-child) {
+  padding-right: calc(var(--wide) - var(--strip) + 2px);
+}
+@media (hover: hover) {
+  :root[data-cards="stack"] .md-hand .md-card:not(.md-card-dim, .md-card-sel):hover {
+    transform: translateY(-7px);
   }
 }
 
