@@ -139,10 +139,16 @@ function Strip({ rows, steps, at, onGo }: { rows: { row: Row; round: number }[];
   const step = Math.max(STEP, width / steps);
   const scrolls = step * steps > width + 1;
   const now = at ?? steps - 1;
+  /** The knob is held: then the line keeps still under the finger, and only moves on at its edges. */
+  const [held, setHeld] = React.useState(false);
   // The order on the map stays in view, in the middle where it can.
   React.useLayoutEffect(() => {
-    if (view.current) view.current.scrollLeft = (now + 0.5) * step - width / 2;
-  }, [now, step, width]);
+    const box = view.current;
+    if (!box) return;
+    const x = (now + 0.5) * step;
+    if (!held) box.scrollLeft = x - width / 2;
+    else box.scrollLeft = Math.min(Math.max(box.scrollLeft, x - width + 24), x - 24);
+  }, [now, step, width, held]);
   const to = (x: number) => onGo(Math.max(0, Math.min(steps - 1, Math.floor((x - track.current!.getBoundingClientRect().left) / step))));
   return (
     <div className="st-time">
@@ -178,12 +184,28 @@ function Strip({ rows, steps, at, onGo }: { rows: { row: Row; round: number }[];
               </span>
             );
           })}
+          <i className="st-track" />
+          <i className="st-track st-done" style={{ width: (now + 0.5) * step }} />
           {at !== null && <i className="st-here" style={{ left: (at + 0.5) * step }} />}
           {ticks.map(([n, { side, key }]) => (
             <span key={n} className={`st-tick st-tick-${side}`} style={{ left: (n + 0.5) * step, color: sideInk(side) }}>
               {key === 2 ? <BannerSign size={13} /> : key === 1 ? <HitSign size={12} /> : <i />}
             </span>
           ))}
+          <i
+            className="st-knob"
+            style={{ left: (now + 0.5) * step }}
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture?.(e.pointerId);
+              setHeld(true);
+            }}
+            onPointerMove={(e) => {
+              e.stopPropagation();
+              if (held) to(e.clientX);
+            }}
+            onPointerUp={() => setHeld(false)}
+            onPointerCancel={() => setHeld(false)}
+          />
         </div>
       </div>
     </div>

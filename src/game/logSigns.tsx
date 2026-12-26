@@ -17,15 +17,11 @@ export const BannerSign = ({ size = 15 }: { size?: number }) => (
 /** A hit or a banner raised. */
 export const isKey = (row: Row) => !!row.vp || (!!row.roll && row.roll.result !== "Miss");
 
-/** The timeline: the rounds, and a dot at the moment on the map. */
+/** The timeline: a slider, as under a video. */
 export const TimelineSign = () => (
-  <svg viewBox="0 0 32 24" width={32} height={24} aria-hidden="true" fill="currentColor">
-    <g fontFamily="Georgia, serif" fontSize="13" fontWeight="700" textAnchor="middle">
-      <text x="5" y="12">1</text>
-      <text x="16" y="12">2</text>
-      <text x="27" y="12">3</text>
-    </g>
-    <path d="M2 19h28" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-    <circle cx="16" cy="19" r="3.6" />
+  <svg viewBox="0 0 32 24" width={32} height={24} aria-hidden="true" stroke="currentColor" strokeLinecap="round">
+    <path d="M3 12h26" strokeWidth="2" />
+    <path d="M4 12h15" strokeWidth="5" />
+    <circle cx="19" cy="12" r="6" fill="currentColor" stroke="none" />
   </svg>
 );
