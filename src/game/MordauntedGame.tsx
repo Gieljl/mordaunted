@@ -3457,7 +3457,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <button className="md-icon" onClick={() => setNetError(null)} aria-label="Dismiss" title="Dismiss"><Sign of="close" /></button>
           </div>
         )}
-        <div className={`md-tools${easy ? " md-tools-easy" : ""}`} data-tut="tools">
+        <div className={`md-tools${easy || (lookingBack && variant === "1") ? " md-tools-easy" : ""}`} data-tut="tools">
           {!wide && <button className="md-forces-btn" onClick={() => setDrawer(true)} aria-label="Forces" title="Forces: every unit's cards, in play, in reserve and lost" data-tut="forces">
             <FactionMark side={viewer} size={20} />
             <span>Forces</span>
