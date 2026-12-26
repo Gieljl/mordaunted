@@ -126,6 +126,33 @@
   transition: none;
   will-change: transform, opacity;
 }
+/* out of the hand it is a whole card, with a lower edge */
+.md-root .md-flying {
+  border-bottom: 1px solid var(--ink);
+  border-radius: 10px;
+}
+.md-root .md-card-held {
+  min-height: 132px;
+  box-shadow: 0 14px 26px #1a120a8c;
+}
+/* a finger moves the hand sideways, and a card up out of it */
+.md-hand .md-card {
+  touch-action: pan-x;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+/* behind a played card that swoops to the pile */
+.md-tail {
+  position: fixed;
+  z-index: 3;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--side);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
 
 /* ---------- the chosen card: pulled up out of the edge, with its actions on it */
 .md-bottom {

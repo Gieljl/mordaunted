@@ -38,7 +38,7 @@ export const RELEASES: Release[] = [
     date: "26 December 2026",
     items: [
       { tag: "new", text: "Your hand now looks like playing cards, with rounded corners, a picture and the initiative large in the corner. They run on below the edge of the screen, which leaves more room for the map." },
-      { tag: "new", text: "Tap a card and it slides up out of your hand, with its actions on the card itself. Tap the cross and it slides back." },
+      { tag: "new", text: "Tap a card, or swipe it up out of your hand, and it opens with its actions on the card itself. Tap the cross or swipe it down and it slides back. A played card swoops to the discard pile." },
       { tag: "new", text: "Every action has a new icon of its own, on the cards, in the tutorial and in the rulebook." },
       { tag: "changed", text: "The draw and discard pile lie on the map, unless you chose another place for them in Settings." },
     ],

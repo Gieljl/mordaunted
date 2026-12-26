@@ -131,7 +131,7 @@ import { NEWS_TAG_NAME, Release, latestReleases, markNewsSeen, newsOnOpening } f
 import { retell } from "./logRows";
 import { setBackView, useBackView } from "./lookBack";
 import { TimelineSign } from "./logSigns";
-import { useHandGlide } from "./cardMotion";
+import { useCardSwipe, useHandGlide } from "./cardMotion";
 import { CardPicture, cardName } from "./CardPicture";
 import { OpenCard, RisenCard } from "./RisenCard";
 import { Sign } from "./Sign";
@@ -1287,6 +1287,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const wide = useMedia(WIDE);
   const handBox = React.useRef<HTMLDivElement>(null);
   useHandGlide(handBox);
+  useCardSwipe(handBox);
   const [chatOpen, setChatOpen] = React.useState(false);
   /** The discard pile laid open over the map. */
   const [pileOpen, setPileOpen] = React.useState(false);
