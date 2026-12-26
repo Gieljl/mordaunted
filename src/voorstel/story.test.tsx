@@ -8,7 +8,6 @@ import { SCENARIOS, Side } from "../game/engine/data";
 import { aiAction } from "../game/engine/ai";
 import { applyAction, newGame, type GameState } from "../game/engine/engine";
 import { battleLog, retell } from "./battleLog";
-import { setVariant } from "./look";
 
 test("every line of a long battle is told once, in order, with its own step", () => {
   for (const sc of SCENARIOS) {
@@ -46,7 +45,6 @@ describe("the log on screen", () => {
     globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
     window.scrollTo = () => {};
     Element.prototype.scrollIntoView ??= () => {};
-    setVariant("a");
     localStorage.clear();
     localStorage.setItem("mordaunted:v1", JSON.stringify(battles.osgiliath));
     localStorage.setItem("mordaunted:tutorial-done", "1");
@@ -65,24 +63,20 @@ describe("the log on screen", () => {
   const button = (text: string) => [...root.querySelectorAll("button")].find((b) => b.textContent === text);
   const prompt = () => root.querySelector(".md-prompt p")!.textContent;
 
-  it("shows a tapped order on the map in place of the list, steps on from it, and returns to the battle", async () => {
+  it("opens on the last order, steps from it, lists all, and returns to the battle", async () => {
     const before = prompt();
-    await click(root.querySelector(".md-log-btn"));
-    expect(prompt()).toBe(before);
-    await click(root.querySelectorAll(".st button.bl-row")[3]);
-    expect(prompt()).toBe("Looking back");
-    expect(root.querySelector(".st .bl")).toBeNull();
     const at = () => root.querySelector(".st-bar .bl-row")!.textContent;
-    const first = at();
-    await click(label("Next order"));
-    expect(at()).not.toBe(first);
+    await click(root.querySelector(".md-log-btn"));
+    expect(prompt()).toBe("Looking back");
+    const last = at();
     await click(label("Previous order"));
-    expect(at()).toBe(first);
-    // The order itself opens the list again, at that order.
+    expect(at()).not.toBe(last);
+    // The order itself opens the list, and a tap there shows another one on the map.
     await click(root.querySelector(".st-bar .bl-row"));
     expect(root.querySelectorAll('.st [aria-current="step"]').length).toBe(1);
-    await click(label("Close log"));
-    expect(at()).toBe(first);
+    await click([...root.querySelectorAll(".st button.bl-row")].pop());
+    expect(root.querySelector(".st .bl")).toBeNull();
+    expect(at()).toBe(last);
     await click(button("Back to battle"));
     expect(root.querySelector(".st")).toBeNull();
     expect(prompt()).toBe(before);

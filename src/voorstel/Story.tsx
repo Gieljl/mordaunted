@@ -4,6 +4,9 @@ import { FactionMark, Glyph } from "../game/Glyph";
 import { sideInk } from "../game/theme";
 import { Bit, Line, Row, battleLog } from "./battleLog";
 import { Sign } from "./Sign";
+import { BannerSign, HitSign, isKey } from "./signs";
+import { PointLine, RoundLine, UnitLine, type TimelineProps } from "./Timelines";
+import type { Variant } from "./look";
 import "./story.css";
 
 const Text = ({ of }: { of: Bit[] }) => (
@@ -107,45 +110,11 @@ function RowBody({ row, dice, brief, hits }: { row: Row; dice?: React.ReactNode;
   );
 }
 
-/** The same two signs in the list and on the timeline: a hit, and a banner raised. */
-const HitSign = ({ size = 15 }: { size?: number }) => (
-  <svg className="st-sign" viewBox="0 0 16 16" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round">
-    <path d="M2 2l9.500 9.500M14 2l-9.500 9.500M9 13.500l4.500-4.500M2.500 9l4.500 4.500M12 12l2 2M4 12l-2 2" />
-  </svg>
-);
-const BannerSign = ({ size = 15 }: { size?: number }) => (
-  <svg className="st-sign" viewBox="0 0 16 16" width={size} height={size} aria-hidden="true" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M3.500 14.500v-13" strokeWidth="1.900" />
-    <path d="M4 2.200h10l-2.800 3.300 2.800 3.300H4z" fill="currentColor" />
-  </svg>
-);
-
-/** One line: the sign of the unit, what it did, and how that ended. */
-const ShortBody = ({ row }: { row: Row }) => (
-  <>
-    <span className="bl-icon" style={{ background: SIDES[row.side!].color }}>
-      <Glyph type={row.type!} side={row.side!} size={20} />
-    </span>
-    <span className="bl-text">{row.roll ? <Text of={row.what} /> : row.what[0]?.text === "Moves" ? `${row.who} moves` : <>{row.who}: <Text of={row.what} /></>}</span>
-    {row.vp && <BannerSign />}
-    {row.roll && (
-      <span className={row.roll.result === "Miss" ? "bl-roll" : "bl-roll bl-hit"}>
-        <b>
-          {row.roll.result !== "Miss" && <HitSign />}
-          {row.roll.result}
-        </b>
-      </span>
-    )}
-  </>
-);
-
-const isKey = (row: Row) => !!row.vp || (!!row.roll && row.roll.result !== "Miss");
-
 /** The least room for one order (px): in a long battle the timeline scrolls, so that every sign stays readable. */
 const STEP = 12;
 
 /** The whole battle on one line: a tick per order, the Alliance above and the Shadow below, with a sign at each hit and each banner raised. */
-function Strip({ rows, steps, at, onGo }: { rows: { row: Row; round: number }[]; steps: number; at: number | null; onGo: (step: number | null) => void }) {
+function Strip({ rows, steps, at, onGo }: TimelineProps) {
   const view = React.useRef<HTMLDivElement>(null);
   const track = React.useRef<HTMLDivElement>(null);
   const [width, setWidth] = React.useState(300);
@@ -231,10 +200,10 @@ interface Props {
   bar: boolean;
   /** In a column of its own beside the map: room for the dice and the timeline. */
   docked: boolean;
-  /** The bar with the timeline under it. */
-  timeline?: boolean;
-  /** A list of one line per order, under the map. */
-  short?: boolean;
+  /** Which timeline is shown. */
+  variant: Variant;
+  points: [number, number][];
+  top: number;
   onGo: (step: number | null) => void;
   onList: () => void;
   onClose: () => void;
@@ -242,7 +211,7 @@ interface Props {
   dice: (n: number) => React.ReactNode;
 }
 
-export function Story({ lines, steps, at, bar, docked, timeline, short, onGo, onList, onClose, dice }: Props) {
+export function Story({ lines, steps, at, bar, docked, variant, points, top, onGo, onList, onClose, dice }: Props) {
   const rounds = React.useMemo(() => battleLog(lines), [lines]);
   const all = React.useMemo(() => rounds.flatMap(({ round, rows }) => rows.map((row) => ({ row, round }))), [rounds]);
   const stops = React.useMemo(() => {
@@ -286,11 +255,14 @@ export function Story({ lines, steps, at, bar, docked, timeline, short, onGo, on
     </button>
   );
 
+  const line: TimelineProps = { rows: all, steps, at, points, top, onGo };
+  const time = variant === "b1" ? <Strip {...line} /> : variant === "b2" ? <UnitLine {...line} /> : variant === "b3" ? <PointLine {...line} /> : <RoundLine {...line} />;
+
   if (bar) {
     // One order can roll at several units: then the number of hits.
     const rolls = shown.filter((r) => r.roll);
     const first = shown[0];
-    const line = (
+    const order = (
       <section className="st st-bar" aria-label="Looking back">
         {arrow(before, "prev", "Previous order")}
         <button className="bl-row" onClick={onList} title="Open the log at this order">
@@ -299,11 +271,10 @@ export function Story({ lines, steps, at, bar, docked, timeline, short, onGo, on
         {arrow(after, "next", "Next order")}
       </section>
     );
-    if (!timeline) return line;
     return (
       <div className="st st-with-strip">
-        {line}
-        <Strip rows={all} steps={steps} at={at} onGo={onGo} />
+        {order}
+        {time}
       </div>
     );
   }
@@ -311,7 +282,7 @@ export function Story({ lines, steps, at, bar, docked, timeline, short, onGo, on
   const row = (r: Row, key: React.Key) => {
     const on = at !== null && r.step === at;
     const nth = shown.filter((x) => x.roll).indexOf(r);
-    const body = short && r.who ? <ShortBody row={r} /> : <RowBody row={r} brief={!docked} dice={docked && on && nth >= 0 ? dice(nth) : undefined} />;
+    const body = <RowBody row={r} brief={!docked} dice={docked && on && nth >= 0 ? dice(nth) : undefined} />;
     const cls = `bl-row${r.who ? "" : " bl-plain"}${on ? " st-on" : ""}`;
     return (
       <li key={key}>
@@ -327,8 +298,8 @@ export function Story({ lines, steps, at, bar, docked, timeline, short, onGo, on
   };
 
   return (
-    <section className={`st${docked ? " st-docked" : ""}${short ? " st-short" : ""}`} aria-label="Battle log">
-      {!docked && !short && (
+    <section className={`st${docked ? " st-docked" : ""}`} aria-label="Battle log">
+      {!docked && (
         <header>
           <b className="md-sheet-title">Battle log</b>
           <button className="md-icon" onClick={onClose} aria-label="Close log" title="Close the log">
@@ -354,7 +325,7 @@ export function Story({ lines, steps, at, bar, docked, timeline, short, onGo, on
       {docked && steps > 0 && (
         <footer>
           {arrow(before, "prev", "Previous order")}
-          <Strip rows={all} steps={steps} at={at} onGo={onGo} />
+          {time}
           {arrow(after, "next", "Next order")}
         </footer>
       )}

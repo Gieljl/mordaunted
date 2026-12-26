@@ -2038,6 +2038,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     }
     return steps;
   }, [analysing, session, net, netHistory]);
+  const points = React.useMemo(() => replaySteps.map((s): [number, number] => [s.players[0].vp, s.players[1].vp]), [replaySteps]);
   /** The log in the order it happened, each line with the position it led to. */
   const story = React.useMemo(() => (session && analysing ? retell(replaySteps, session.game) : []), [session, analysing, replaySteps]);
 
@@ -2654,7 +2655,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   let prompt: string;
   if (catching && inReplay) prompt = "While you were away…";
   else if (inReplay && fresh) prompt = "Looking back";
-  else if (fresh && variant === "c" && logOpen && !wide) prompt = "Battle log";
   else if (inReplay) prompt = easy ? `Analyse: step ${replayIndex + 1} of ${replaySteps.length} · round ${shown.round}` : `Analyse · round ${shown.round}`;
   else if (game.phase === "over") prompt = easy ? `${SIDES[game.winner!].name} wins the battle.` : `${SIDES[game.winner!].name} wins`;
   else if (net && netBusy) prompt = easy ? "Sending your orders…" : "Sending…";
@@ -3265,8 +3265,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   /** The log and the look back in one: every order in turn, and a tap shows it on the map. */
   const storyPanel = (bar: boolean) => (
     <Story
-      timeline={variant === "b" && !wide}
-      short={variant === "c" && !wide}
+      variant={variant}
+      points={points}
+      top={Math.max(goalOf(sc, 0) ?? 1, goalOf(sc, 1) ?? 1, ...points.flat())}
       lines={story}
       steps={replaySteps.length}
       at={inReplay ? replayIndex : null}
@@ -3276,7 +3277,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         setInspect(null);
         setReplay(step);
         // On a phone the list makes way for the map.
-        if (!wide && variant !== "c") setLogOpen(false);
+        if (!wide) setLogOpen(false);
       }}
       onList={() => {
         setChatOpen(false);
@@ -3342,7 +3343,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   );
 
   return (
-    <div className={`md-root md-game${fresh && logOpen && !wide ? (variant === "c" ? " st-half" : " st-open") : ""}${wide ? " md-game-wide" : ""}${tutStep ? ` md-guided${tutStep.spot?.includes("tools") ? "" : " md-guided-still"}${nudge ? " md-nudge" : ""}` : ""}`}>
+    <div className={`md-root md-game${fresh && logOpen && !wide ? " st-open" : ""}${wide ? " md-game-wide" : ""}${tutStep ? ` md-guided${tutStep.spot?.includes("tools") ? "" : " md-guided-still"}${nudge ? " md-nudge" : ""}` : ""}`}>
       <header className="md-top">
         <button className="md-icon md-menu-btn" onClick={() => setMenu((m) => !m)} aria-label="Menu" aria-expanded={menu} title="Menu" data-tut="menu"><Sign of="menu" size={20} /></button>
         <div className="md-score" aria-label="Victory points" data-tut="score">
@@ -3399,7 +3400,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         )}
       </header>
 
-      <div className={`md-prompt${fresh && (inReplay || (variant === "c" && logOpen && !wide)) ? " st-looking" : ""}${myTurn && !inReplay ? " md-prompt-me" : ""}`} style={{ "--side": SIDES[viewer].color } as React.CSSProperties} data-tut="prompt">
+      <div className={`md-prompt${fresh && inReplay ? " st-looking" : ""}${myTurn && !inReplay ? " md-prompt-me" : ""}`} style={{ "--side": SIDES[viewer].color } as React.CSSProperties} data-tut="prompt">
         <ol className="md-steps">
           <li
             className={`md-step-round${roundsLeft !== null && roundsLeft <= 3 && shown.phase !== "over" ? " md-step-late" : ""}`}
@@ -3414,7 +3415,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           ))}
         </ol>
         <p aria-live="polite">{prompt}</p>
-        {fresh && !catching && (inReplay || (variant === "c" && logOpen && !wide)) && (
+        {fresh && !catching && inReplay && (
           <button
             className="md-prompt-btn"
             onClick={() => {
@@ -3545,8 +3546,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               setChatOpen(false);
               setPileOpen(false);
               setInspect(null);
-              // Option B begins on the map, at the last order.
-              if (fresh && variant === "b" && !wide && !nothingYet) setReplay(inReplay ? null : Number.MAX_SAFE_INTEGER);
+              // On a phone it begins on the map, at the last order.
+              if (fresh && !wide && !nothingYet) setReplay(inReplay ? null : Number.MAX_SAFE_INTEGER);
               else setLogOpen((o) => !o);
             }}
             className="md-log-btn"

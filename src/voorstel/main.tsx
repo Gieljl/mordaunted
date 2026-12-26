@@ -68,7 +68,6 @@ window.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
 
 type Screen = "home" | "camp" | "battle" | "settings";
 const SCREENS: [Screen, string][] = [
-  ["camp", "Camp"],
   ["battle", "Slag"],
 ];
 
@@ -131,7 +130,7 @@ async function start() {
             <button id="vs-nu" aria-pressed={!fresh} onClick={() => setFresh(false)}>
               Nu
             </button>
-            {(["a", "b", "c"] as Variant[]).map((v) => (
+            {(["b1", "b2", "b3", "b4"] as Variant[]).map((v) => (
               <button key={v} id={`vs-${v}`} aria-pressed={fresh && variant === v} aria-label={`Optie ${v.toUpperCase()}`} onClick={() => setVariant(v)}>
                 {v.toUpperCase()}
               </button>

@@ -16,9 +16,9 @@ export const Old = ({ children }: { children: React.ReactNode }) => (useFresh() 
 export type Design = "vlak" | "houtsnede" | "landschap" | "wapen";
 export const isFresh = () => fresh;
 
-/** The three ways to show the log and the look back on a phone: list first, timeline, or a short list under the map. */
-export type Variant = "a" | "b" | "c";
-let variant: Variant = "b";
+/** Four timelines under the map: ticks, units, points, or the rounds alone. */
+export type Variant = "b1" | "b2" | "b3" | "b4";
+let variant: Variant = "b1";
 export const setVariant = (v: Variant) => {
   variant = v;
   setFresh(true);
