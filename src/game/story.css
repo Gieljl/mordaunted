@@ -163,17 +163,16 @@
   flex: none;
   flex-direction: column;
   align-items: center;
+  align-self: flex-end;
   font-size: 13px;
   line-height: 18px;
 }
 .st-sides i {
   display: grid;
   place-items: center;
-  height: 22px;
+  height: 21px;
 }
 .st-view {
-  flex: 1;
-  min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -182,12 +181,8 @@
 }
 .st-strip {
   position: relative;
-  height: 64px;
+  height: 60px;
   cursor: pointer;
-  touch-action: none;
-}
-.st-scrolls {
-  touch-action: pan-x;
 }
 /* a field per round, the one on the map darker */
 .st-round {
@@ -195,7 +190,7 @@
   top: 0;
   bottom: 0;
   border-radius: 4px;
-  background: linear-gradient(color-mix(in srgb, var(--ink) 30%, transparent), color-mix(in srgb, var(--ink) 30%, transparent)) 0 40px / 100% 1px no-repeat, color-mix(in srgb, var(--ink) 7%, transparent);
+  background: linear-gradient(color-mix(in srgb, var(--ink) 30%, transparent), color-mix(in srgb, var(--ink) 30%, transparent)) 0 38px / 100% 1px no-repeat, color-mix(in srgb, var(--ink) 7%, transparent);
   font-size: 14px;
   line-height: 18px;
   text-align: center;
@@ -212,10 +207,10 @@
   transform: translateX(-50%);
 }
 .st-tick-0 {
-  top: 19px;
+  top: 18px;
 }
 .st-tick-1 {
-  top: 42px;
+  top: 39px;
 }
 .st-tick i {
   width: 6px;
@@ -232,6 +227,40 @@
   border-radius: 4px;
   background: var(--lift);
   box-shadow: inset 0 0 0 1.5px var(--ink);
+  transform: translateX(-50%);
+}
+/* a slider over the whole battle, above the rounds: it fills up to the order on the map */
+.st-line {
+  flex: 1;
+  min-width: 0;
+}
+.st-slider {
+  position: relative;
+  height: 32px;
+  cursor: pointer;
+  touch-action: none;
+}
+.st-slider::before,
+.st-done {
+  content: "";
+  position: absolute;
+  top: 14px;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--ink) 30%, transparent);
+}
+.st-slider .st-done {
+  background: var(--ink);
+}
+.st-knob {
+  position: absolute;
+  top: 7px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--ink);
   transform: translateX(-50%);
 }
 .st-sign {
@@ -290,8 +319,10 @@
 /* the map's own rule for its drawing does not hold for the signs on its buttons */
 .md-map .md-zoom .md-sign {
   position: static;
-  width: 18px;
-  height: 18px;
+  width: 24px;
+  height: 24px;
+  transform: none;
+  cursor: inherit;
 }
 .bl-hit > b {
   display: flex;

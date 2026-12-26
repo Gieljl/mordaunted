@@ -7,7 +7,7 @@ import * as React from "react";
 import { sideInk } from "./theme";
 import { REINFORCEMENTS_NOTE } from "./ReinforcementsPicker";
 import { CONTROL_RULES, ControlRule, DEFAULT_CONTROL, SIDES, Side, getScenario, missionText } from "./engine/data";
-import { BellIcon, ChatIcon, ClockIcon, MordauntedLogo } from "./Glyph";
+import { BellIcon, ClockIcon, MordauntedLogo } from "./Glyph";
 import { OnOff } from "./Settings";
 import { setStatusShown, useStatusShown } from "./onlineStatus";
 import {
@@ -779,7 +779,7 @@ export function OnlineList({
                 <span className={g.myMove && !g.gone ? "md-list-move" : "md-muted"}>{status}</span>
                 {!here && !g.gone && unreadChat(g) && (
                   <span className="md-list-chat">
-                    <ChatIcon size={16} /> New message
+                    <Sign of="chat" size={16} /> New message
                   </span>
                 )}
               </button>

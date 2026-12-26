@@ -651,9 +651,6 @@ body {
   display: block;
   flex: none;
 }
-.md-tools .md-forces-btn {
-  color: var(--rubric);
-}
 .md-zoom {
   position: absolute;
   z-index: 2;
@@ -669,27 +666,13 @@ body {
   font-size: 22px;
   line-height: 1;
 }
-.md-root .md-zoom .md-map-3d {
-  font: 700 16px/1 var(--book);
-}
 .md-root .md-zoom .md-map-turn {
   display: grid;
   place-items: center;
   padding: 0;
 }
-.md-map .md-map-turn svg {
-  position: static;
-  width: 32px;
-  height: 32px;
-  transform: none;
-  cursor: inherit;
-}
 .md-compass-needle {
   transition: transform 0.45s ease;
-}
-.md-compass-n {
-  font: 800 7.5px system-ui, sans-serif;
-  fill: currentColor;
 }
 /* The map as it comes on screen, also after it is turned round. */
 .md-map-face {
@@ -2564,9 +2547,6 @@ body {
   color: var(--ink);
   font: 600 14px var(--book);
   white-space: nowrap;
-}
-.md-guide-red {
-  color: var(--rubric);
 }
 .md-guide-hex {
   width: 34px;
