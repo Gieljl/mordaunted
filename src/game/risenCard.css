@@ -1,0 +1,105 @@
+/* The chosen card, risen out of the hand: the card itself, larger, with its actions on it. */
+.md-bottom {
+  position: relative;
+  z-index: 25;
+}
+.md-risen {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(8px + env(safe-area-inset-bottom));
+  left: var(--rise-x, 8px);
+  width: min(560px, calc(100% - 16px));
+}
+.md-risen[aria-hidden="true"] {
+  pointer-events: none;
+}
+:root .md-open {
+  /* never so high that the map is out of sight; the card scrolls instead */
+  max-height: min(66vh, 560px);
+  max-width: none;
+  min-height: 92px;
+  box-sizing: border-box;
+  padding: 0 10px 12px;
+  border: 1px solid var(--ink);
+  border-top: 5px solid var(--side);
+  background: var(--card);
+  box-shadow: 0 6px 24px #1a120a99;
+}
+:root .md-open.md-role-command {
+  background: var(--card-command);
+}
+:root .md-open.md-role-dead {
+  background: var(--card-dead);
+}
+.md-open.md-panel-slim {
+  padding-top: 10px;
+}
+.md-open > header {
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 8px 0 0;
+  border: 0;
+  touch-action: none;
+}
+.md-open-init {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: var(--bark);
+  color: var(--cream);
+  font: 700 23px var(--book);
+}
+.md-open-glyph {
+  flex: none;
+  display: grid;
+  color: var(--side);
+}
+.md-open > header > div {
+  gap: 0 8px;
+}
+.md-open > header > div > b {
+  line-height: 1.05;
+}
+/* The card is out of the hand: its place there is empty, and on a phone the open card takes the place of the whole hand. */
+.md-hand .md-card-sel {
+  visibility: hidden;
+}
+@media (max-width: 719px) {
+  :root .md-open {
+    padding-inline: 8px;
+  }
+  /* six actions side by side from 360 px */
+  .md-open .md-opts:not(.md-opts-long) {
+    grid-template-columns: repeat(auto-fit, minmax(50px, 1fr));
+    gap: 4px;
+  }
+  .md-open .md-opts:not(.md-opts-long) .md-opt-name {
+    font-size: 13.5px;
+  }
+  .md-open > header {
+    gap: 7px;
+  }
+  .md-open-init {
+    width: 36px;
+    height: 36px;
+    font-size: 21px;
+  }
+  .md-open-glyph svg {
+    width: 32px;
+    height: 32px;
+  }
+  .md-root .md-open .md-info-btn {
+    padding-inline: 11px;
+  }
+  .md-bottom:has(> .md-risen[aria-hidden="false"]) .md-hand-area {
+    visibility: hidden;
+  }
+}
+/* Where there is room, it lies on the map above the hand, and another card is one tap away. */
+@media (min-width: 720px) and (min-height: 600px) {
+  .md-risen {
+    bottom: calc(100% + 8px);
+  }
+}

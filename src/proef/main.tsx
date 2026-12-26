@@ -36,8 +36,8 @@ if (!store.getItem("mordaunted:v1")) {
   const save = JSON.parse(JSON.stringify(saves.osgiliath));
   const me = save.game.players[0];
   me.reserve.static += 1;
-  for (const t of ["pathB", "heavyA", "captain"]) me.reserve[t] -= 1;
-  me.hand = [{ id: 901, type: "pathB" }, { id: 902, type: "heavyA" }, me.hand[1], { id: 903, type: "captain" }];
+  for (const t of ["pathB", "heavyA"]) me.reserve[t] -= 1;
+  me.hand = [{ id: 901, type: "pathB" }, { id: 902, type: "heavyA" }, me.hand[1], { id: 903, type: "major" }];
   save.start = save.game;
   save.actions = [];
   save.times = [];
@@ -146,17 +146,13 @@ async function start() {
     React.useEffect(() => void setTimeout(() => press(".md-choice", /Continue/), 60), [n]);
     return (
       <>
-        <div className="px-bar md-root">
-          <button className="px-back" onClick={back}>Overzicht</button>
-          <select id="set" aria-label="Set" value={set} onChange={(e) => chooseSet(e.target.value as SetId)}>
-            {SETS.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select>
-        </div>
-        <div className="px-game">
-          <ErrorBoundary key={n}>
-            <MordauntedGame onExit={() => setN(n + 1)} />
-          </ErrorBoundary>
-        </div>
+        <select className="px-pick" id="set" aria-label="Set iconen" value={set} onChange={(e) => (e.target.value === "terug" ? back() : chooseSet(e.target.value as SetId))}>
+          {SETS.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          <option value="terug">Naar het overzicht</option>
+        </select>
+        <ErrorBoundary key={n}>
+          <MordauntedGame onExit={() => setN(n + 1)} />
+        </ErrorBoundary>
       </>
     );
   }

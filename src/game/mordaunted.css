@@ -1004,18 +1004,6 @@ body {
 .md-card-name {
   font: 700 15px/1.1 var(--display);
 }
-.md-card-acts {
-  font-size: 10.5px;
-  line-height: 1.2;
-  color: var(--faded);
-  font-style: italic;
-}
-.md-hand-easy .md-card {
-  flex-basis: 86px;
-  max-width: 140px;
-  justify-content: flex-start;
-  padding-top: 42px;
-}
 .md-card-tag {
   position: absolute;
   inset: auto 0 0 0;
