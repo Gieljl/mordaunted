@@ -1,4 +1,5 @@
 import React from "react";
+import { Sign } from "./Sign";
 
 /** A battle as it is copied: its start, every order and when each was given. */
 export function battleRecord(saved: { mode: string; ai?: string; me?: 0 | 1; start: unknown; actions: unknown[]; startedAt?: number; times?: number[] }): string {
@@ -37,7 +38,7 @@ export function CopyRecord({ record }: { record: () => string }) {
   return (
     <div className="md-center md-note">
       <button className="md-link-btn" title="Copies this battle with the time of each order, to help tune the computer opponent" onClick={() => void copy()}>
-        {state === "ok" ? "Battle record copied ✓" : "Copy battle record"}
+        {state === "ok" ? <>Battle record copied <Sign of="check" /></> : "Copy battle record"}
       </button>
       {state && state !== "ok" && (
         <>

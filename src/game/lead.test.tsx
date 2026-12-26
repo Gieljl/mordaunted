@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // Lead, in the whole game: one button for all units, the unit chosen on the map
 // by a tap, units on one hex told apart in the panel.
 import { createRoot, type Root } from "react-dom/client";

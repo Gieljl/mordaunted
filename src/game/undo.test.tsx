@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // Undo and the choice of army, in the whole game.
 import { createRoot, type Root } from "react-dom/client";
 import { act } from "react";

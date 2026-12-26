@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // The compass on the map, in the whole game: a battle saved by an older
 // version, played by two on one device, with the Shadow to give orders.
 import { act } from "react";

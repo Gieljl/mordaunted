@@ -29,33 +29,35 @@
   color: var(--rubric);
 }
 .hm-btn {
-  display: inline-block;
-  padding: 8px 22px 10px;
-  background: #5f4730;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 52px;
+  padding: 8px 18px 9px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--bark, #5f4730);
   color: var(--cream);
-  font-size: 26px;
+  font-size: 21px;
   text-decoration: none;
-  /* a plate with cut corners, like the game's buttons */
-  clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px), 0 7px);
 }
 @media (hover: hover) {
   .hm-btn:hover {
     background: var(--rubric);
   }
 }
-/* the second way in: a ruled outline instead of a plate */
+/* the second way in: a light plate */
 .hm-btn-alt {
-  padding: 6px 20px 8px;
-  border: 2px solid var(--ink);
-  background: transparent;
+  min-height: 44px;
+  background: color-mix(in srgb, var(--bark, #5f4730) 20%, transparent);
   color: var(--ink);
-  clip-path: none;
+  font-size: 18px;
 }
 @media (hover: hover) {
   .hm-btn-alt:hover {
-    border-color: var(--rubric);
-    background: transparent;
-    color: var(--rubric);
+    background: color-mix(in srgb, var(--bark, #5f4730) 34%, transparent);
+    color: var(--ink);
   }
 }
 button.hm-btn {
@@ -66,8 +68,9 @@ button.hm-btn {
   max-width: none;
   max-height: calc(100dvh - 28px);
   padding: 0;
-  border: 1px solid var(--ink);
+  border: 0;
   background: var(--vellum);
+  box-shadow: 0 10px 34px #1a120a8c;
   color: var(--ink);
   font: 16.5px/1.45 var(--book);
   overscroll-behavior: contain;
@@ -85,18 +88,19 @@ button.hm-btn {
   gap: 10px;
   margin: 0 -16px 14px;
   padding: 0 16px 12px;
-  border-bottom: 1px solid var(--ink);
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
 }
 .hm-dialog h2 {
   margin: 0;
   font-size: 28px;
 }
 .hm-close {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   flex: none;
-  border: 1px solid var(--ink);
-  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--bark, #5f4730) 20%, transparent);
   color: inherit;
   font-size: 18px;
   line-height: 1;
@@ -117,14 +121,6 @@ button.hm-btn {
   .hm-btn:active {
     opacity: 0.75;
   }
-}
-
-:root .hm-close {
-  border-color: transparent;
-}
-:root .hm-btn {
-  clip-path: none;
-  border-radius: 4px;
 }
 /* the homepage: the board first */
 :root .hm {
@@ -235,13 +231,15 @@ button.hm-btn {
 .hn-continue {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: 12px;
+  box-sizing: border-box;
+  min-height: 52px;
   margin-top: 30px;
-  padding: 12px 18px 13px;
-  border-radius: 5px;
-  background: #33261a;
-  color: #f6edd2;
+  padding: 8px 18px;
+  border-radius: 4px;
+  background: #5f4730;
+  color: #f3e7c5;
   text-decoration: none;
 }
 .hn-continue b {
@@ -342,25 +340,20 @@ button.hm-btn {
 }
 /* the homepage follows the dark theme of the game */
 :root[data-theme="dark"] {
+  --bark: #cfb47a;
+  --lift: #384255;
+  --paper: #1e2430;
   --vellum: #151a22;
   --cream: #151a22;
   --ink: #e8e0cc;
   --faded: #9aa3b2;
   --rubric: #e8806c;
 }
-:root[data-theme="dark"] .hm-btn {
-  background: #cfb47a;
+/* the popup at night: a shade above the page and a deeper dim, as in the game */
+:root[data-theme="dark"] .hm-dialog {
+  background: #1e2430;
+  box-shadow: 0 10px 34px #000000b3;
 }
-:root[data-theme="dark"] .hm-btn-alt {
-  background: #2c3442;
-}
-:root .hm-btn-alt {
-  padding: 9px 18px 11px;
-  border: 0;
-  background: color-mix(in srgb, #5f4730 20%, transparent);
-  color: var(--ink);
-  font-size: 19px;
-}
-:root[data-theme="dark"] .hm-btn-alt {
-  background: #2c3442;
+:root[data-theme="dark"] .hm-dialog::backdrop {
+  background: #05070bb3;
 }

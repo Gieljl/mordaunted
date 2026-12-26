@@ -32,15 +32,19 @@ Play it at **https://gieljl.github.io/mordaunted/**.
 **Hosting and CI**
 - The site is on GitHub Pages, at the custom domain mordaunted.yasat.nl.
 - GitHub Actions:
-  - every push to main runs typecheck, tests and build, then deploys to Pages;
+  - every pull request runs typecheck, tests, `yarn test:saves` and build;
+  - every push to main runs tests, `yarn test:saves` and build, then deploys to Pages;
   - a separate workflow deploys the server, only when something in `server/` changes.
 - yarn, Node 22.12 or later.
 
 **Tests**
-- Vitest 5 with jsdom, for:
+- Vitest 5, for:
   - the rules engine, the computer opponent and the battlefields;
   - online play and the server.
-- Two tests open battles saved by an older version (`src/game/fixtures/`), in the engine and in the whole game on screen. See `CLAUDE.md`.
+- Tests run in Node; a test file that needs a browser (the DOM, localStorage) starts with `// @vitest-environment jsdom` and gets jsdom.
+- Battles in progress outlive updates (see `CLAUDE.md`):
+  - `savedBattles.test.ts` and `oldBattle.test.tsx` open every battle an older version saved (`src/game/fixtures/`): in the engine, by the computer, on the server and in the whole game on screen;
+  - `yarn test:saves` has the version before a change play battles in a git worktree, and opens them with this one. CI runs it on every pull request and before every deploy.
 - The arena (`src/game/ai/arena.test.ts`, skipped unless `ARENA` is set) has the computer play itself many times, to measure a battlefield's balance.
 
 ## Project
@@ -61,6 +65,7 @@ Play it at **https://gieljl.github.io/mordaunted/**.
 yarn install
 yarn dev        # local server
 yarn test       # unit tests (vitest)
+yarn test:saves # battles saved by the version before this change open in this one
 yarn build      # typecheck and build into dist/
 ```
 
@@ -73,7 +78,7 @@ The host picks a battlefield, a clock and a side, and gets an invite link. Whoev
 
 A player whose clock runs out loses the battle; a player can also resign.
 
-You can have several battles running at once, with different people: every invite is a battle of its own. Players give a name (stored on the device, no account) so the list shows who each battle is against. Async players get one extra notification when an hour of their time is left. *Analyse* works online too: the server rebuilds every earlier position as that player saw it (`GET /games/:id/history`), so nothing hidden is revealed. The menu lists all battles with *your move* first and the time you have left; inside a battle the ⚔ button (with a badge for other battles waiting on you) switches straight to another one. The app checks all battles in one request (`POST /games/status`) every 30 seconds while it is on screen, and notifications name the opponent (“Your turn vs Anna”). The server keeps the full game state, checks every action with the same rules engine (`src/game/engine/`) and sends each player only their own view (`viewFor`): the enemy's hand, deck order, pending bid and the random seed stay on the server. Updates arrive over a WebSocket while the app is open. The same link shows whether the opponent is online: the dot before each player's name on the clocks is filled while that player is connected, for the opponent while they have this battle on screen. Settings → Online → Online status turns this off, for both players of a battle at once. When a player's app is closed or in the background, the server sends a Web Push notification once it is their move (their bid, or their orders once the opponent has given all of theirs), not for every order the opponent gives, and when the battle ends. On iPhone and iPad, web push only works after *Add to Home Screen*. The app icon carries a badge with the number of battles waiting for the player (their move, or an unread chat line): the app sets it while it is open, and the service worker counts on from each notification while it is closed (every push says which battle it is about and whether it is now the player's move). On iPhone and iPad the badge needs notifications allowed, like push.
+You can have several battles running at once, with different people: every invite is a battle of its own. Players give a name (stored on the device, no account) so the list shows who each battle is against. Async players get one extra notification when an hour of their time is left. *History* (looking back at the battle) works online too: the server rebuilds every earlier position as that player saw it (`GET /games/:id/history`), so nothing hidden is revealed. The menu lists all battles with *your move* first and the time you have left; inside a battle the crossed-swords button (with a badge for other battles waiting on you) goes back to camp, to the others. The app checks all battles in one request (`POST /games/status`) every 30 seconds while it is on screen, and notifications name the opponent (“Your turn vs Anna”). The server keeps the full game state, checks every action with the same rules engine (`src/game/engine/`) and sends each player only their own view (`viewFor`): the enemy's hand, deck order, pending bid and the random seed stay on the server. Updates arrive over a WebSocket while the app is open. The same link shows whether the opponent is online: the dot before each player's name on the clocks is filled while that player is connected, for the opponent while they have this battle on screen. Settings → Online → Online status turns this off, for both players of a battle at once. When a player's app is closed or in the background, the server sends a Web Push notification once it is their move (their bid, or their orders once the opponent has given all of theirs), not for every order the opponent gives, and when the battle ends. On iPhone and iPad, web push only works after *Add to Home Screen*. The app icon carries a badge with the number of battles waiting for the player (their move, or an unread chat line): the app sets it while it is open, and the service worker counts on from each notification while it is closed (every push says which battle it is about and whether it is now the player's move). On iPhone and iPad the badge needs notifications allowed, like push.
 
 **Links and the installed app**: a tapped link opens in the browser, never in the app added to the Home Screen (on Android only an app installed through Chrome can take links, once *Open supported links* is on for it; iPhone never hands them to the app), and on iPhone and iPad the app keeps its storage apart from Safari's. So the online tab has *Join a battle*, where a pasted invite (the link, the whole message, or the code) is accepted in the app itself, and an invite opened in the browser offers to copy it for the app. A battle already accepted in the browser moves with the menu's *Play in the app or on another device*: it gives the player's own seat link (`?seat=<id>.<token>`), pasted in the app or opened on another device. Both devices then play the same side; the server keeps notifications for up to 5 devices per side. On Android the manifest's `share_target` puts Mordaunted in the share sheet, so an invite can be shared from the chat app straight into the game, and the app's list also picks up battles accepted in a browser tab that shares its storage.
 
@@ -81,7 +86,7 @@ You can have several battles running at once, with different people: every invit
 
 **Undo**: a player can take back their last order while it showed them nothing new (`POST /games/:id/undo`): no dice were rolled, no card was drawn, and the turn is still theirs. A bid, and the last order of a turn, stand. `canTakeBack` in the engine decides, for battles online and offline.
 
-**While you were away**: each device remembers how much of a battle it has shown. When the player comes back, the opponent's orders since then are played one by one, from the same history *Analyse* uses, with a button to skip them.
+**While you were away**: each device remembers how much of a battle it has shown. When the player comes back, the opponent's orders since then are played one by one, from the same positions *History* shows, with a button to skip them.
 
 **Rematch**: after a battle either player can ask for another one, with the same battlefield, clock and rules and the sides swapped (`POST /games/:id/rematch`). The opponent sees the request in the finished battle and in the list, and gets a notification; accepting it starts the battle.
 
@@ -125,4 +130,4 @@ Then start the app against it: `VITE_ONLINE_SERVER=http://127.0.0.1:8787 yarn de
 
 `.github/workflows/deploy.yml` runs the tests on pull requests. Every push to `main` builds the site and deploys it to GitHub Pages. The build takes its base path from the Pages settings, so a custom domain works without changes.
 
-For news worth telling players (a new battlefield, rules that change, a big new feature), add an entry at the top of `RELEASES` in `src/game/news.ts` before the push. Players who come back after the update see it once, in a "What's new" popup on the start screen; new players do not. Give each line a tag (`new`, `improved`, `changed` or `fixed`), shown as a label before it. An update without a new entry shows nothing. Settings → What's new shows the last 10 releases again.
+For news worth telling players (a new battlefield, rules that change, a big new feature), add an entry at the top of `RELEASES` in `src/game/news.ts` before the push. Players who come back after the update see it once, in a "What's new" popup on the start screen; new players do not. Give each line a tag (`new`, `improved`, `changed` or `fixed`), shown as a label before it. An update without a new entry shows nothing. Menu → What's new shows the last 10 releases again.

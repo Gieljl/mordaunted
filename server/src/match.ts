@@ -5,6 +5,7 @@
 // clocks, hidden information) be tested with vitest like the engine itself.
 
 import { CONTROL_RULES, ControlRule, DEFAULT_CONTROL, SCENARIOS, SIDES, Side, other } from "../../src/game/engine/data";
+import { newLines } from "../../src/game/engine/log";
 import { Action, GameState, applyAction, canTakeBack, concede, controlRule, mustAct, newGame, takeBack, upgradeState, viewFor } from "../../src/game/engine/engine";
 
 export type Clock = "realtime" | "async";
@@ -429,6 +430,8 @@ export function replayOf(m: Match, side: Side): { steps: GameState[]; at: number
   const at: number[] = [];
   const by: Side[] = [];
   let s = openingOf(m);
+  // Each position brings only the lines that are new in it, so the log goes over the line once.
+  let told: GameState["log"] = [];
   for (const [i, action] of m.actions.entries()) {
     try {
       s = applyAction(s, action);
@@ -438,7 +441,8 @@ export function replayOf(m: Match, side: Side): { steps: GameState[]; at: number
     }
     if (!s.events.length) continue;
     const v = viewFor(s, side);
-    v.log = [];
+    v.log = newLines(told, s.log);
+    told = s.log;
     steps.push(v);
     at.push(i + 1);
     by.push(action.side);
@@ -446,7 +450,7 @@ export function replayOf(m: Match, side: Side): { steps: GameState[]; at: number
   // A resignation or timeout ends the game without an action: show that last position too.
   if (m.result && m.result.by !== "victory") {
     const v = viewFor(m.state, side);
-    v.log = [];
+    v.log = newLines(told, m.state.log);
     steps.push(v);
     at.push(m.actions.length + 1);
     by.push(other(m.result.winner));

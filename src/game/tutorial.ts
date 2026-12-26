@@ -365,12 +365,13 @@ export const TUTORIAL: TutorialStep[] = [
   },
   {
     title: "The buttons",
-    text: `Forces shows every unit's cards, Analyse steps back through the battle and Log lists all that happened. The book holds the rules; ☰ has Settings and the way back to camp.`,
+    text: `Forces shows every unit's cards, and History looks back at every order of the battle. The book holds the rules; the menu has Settings and the way back to camp.`,
+    more: `History can show a timeline and the whole log: tap a place in them to see that moment on the map. On a wide screen both are under Log, beside the map. In your own battles Undo takes back an order, as long as no dice rolled and no card was drawn.`,
     spot: ["tools", "rulebook", "menu"],
   },
   {
     title: "You are ready",
-    text: `You hold {vp:8}: {vp:2} more and you win. Now play on by yourself. Tap a card and then its i to read what it can do.`,
+    text: `You hold {vp:8}: {vp:2} more and you win. Now play on by yourself. Tap a card and then Details to read what it can do.`,
     more: `When neither side has infantry left on the map, the most victory points win.`,
     spot: ["vp"],
   },

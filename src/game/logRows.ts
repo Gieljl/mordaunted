@@ -1,13 +1,19 @@
 // The battle log as rows to scan: who, what, and how it ended. The engine keeps its log as sentences;
 // this reads them back, and a sentence it does not know stays whole.
 import { CARD_TYPES, CardType, Side, SIDES, cardDef } from "./engine/data";
-import type { LogEntry } from "./engine/engine";
+import type { GameState, LogEntry } from "./engine/engine";
+import { newLines } from "./engine/log";
 
 export interface Bit {
   text: string;
   side?: Side;
 }
+export interface Line extends LogEntry {
+  /** The position (index into the steps) this line led to; missing where it cannot be shown. */
+  step?: number;
+}
 export interface Row {
+  step?: number;
   side: Side | null;
   type?: CardType;
   /** The unit or card, without its side: the color says that. */
@@ -23,7 +29,7 @@ export interface RoundLog {
   round: number;
   /** Victory points at the end of the round, once it is over. */
   vp?: [number, number];
-  /** The newest first. */
+  /** In the order they happened. */
   rows: Row[];
 }
 
@@ -95,7 +101,7 @@ const adds = (text: string) => /: \+\d+ path| has moved: /.test(text);
 /** Sentences that open the order after them. */
 const opens = (text: string) => / (returns to .*|rallies)\.$/.test(text);
 
-export function battleLog(log: LogEntry[]): RoundLog[] {
+export function battleLog(log: Line[]): RoundLog[] {
   const rounds: RoundLog[] = [];
   let before: { row: Row; text: string } | undefined;
   for (const entry of log) {
@@ -110,7 +116,7 @@ export function battleLog(log: LogEntry[]): RoundLog[] {
       round.vp = [+end[1], +end[2]];
       continue;
     }
-    const row = rowOf(entry);
+    const row = { ...rowOf(entry), step: entry.step };
     if (before && row.who && before.row.side === row.side) {
       // Also after a Lead: the paths are those of the unit that was led.
       if (adds(entry.text)) {
@@ -119,11 +125,23 @@ export function battleLog(log: LogEntry[]): RoundLog[] {
       }
       if (before.row.who === row.who && opens(before.text)) {
         row.notes.unshift(before.row.what);
-        round.rows.shift();
+        round.rows.pop();
       }
     }
-    round.rows.unshift(row);
+    round.rows.push(row);
     before = { row, text: entry.text };
   }
-  return rounds.reverse();
+  return rounds;
+}
+
+/** The whole battle, line by line, each with the step it belongs to: also the lines the log itself has let go. */
+export function retell(steps: GameState[], game: GameState, online = false): Line[] {
+  // A server from before this sends the steps without lines: then they stand there without a way to their position.
+  if (!steps.some((s) => s.log.length)) return game.log;
+  const out: Line[] = [];
+  steps.forEach((s, step) => {
+    // Online a step brings only its new lines, on this device its whole log.
+    for (const line of online ? s.log : newLines(out, s.log)) out.push({ ...line, step });
+  });
+  return [...out, ...newLines(out, game.log)];
 }

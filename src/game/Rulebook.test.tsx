@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // The rulebook: every chapter in the contents is there, and a battlefield
 // draws its map and starting cards once it is opened.
 import { act } from "react";

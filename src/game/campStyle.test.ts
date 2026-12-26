@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { campStyle, setCampStyle } from "./campStyle";
 
 describe("camp mark style", () => {

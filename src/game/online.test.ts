@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { OnlineEntry, badgeCount, badgeGames, linkFromUrl, parseLink, seatUrl, syncBadge, upgradeIn } from "./online";
 import battles from "./fixtures/battles-before-siege-engines.json";
 import { GameState, unitOf, viewFor } from "./engine/engine";

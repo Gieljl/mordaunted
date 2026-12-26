@@ -33,6 +33,31 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-26c",
+    title: "Look back at the battle",
+    date: "26 December 2026",
+    items: [
+      { tag: "new", text: "History takes the place of Analyse and Log. It opens the map at the last order, and the arrows go through the battle one order at a time." },
+      { tag: "new", text: "There you can turn on a timeline with every hit and banner, with a frame to drag through the battle, and the whole log. Tap a line to see that moment on the map. The game remembers what you turned on." },
+      { tag: "improved", text: "While you look back, a dark bar shows that this is not the battle as it is now." },
+      { tag: "improved", text: "Every sign on a button is now drawn, so it looks the same on every phone." },
+      { tag: "improved", text: "The menu now opens like every other popup, in the middle of the screen with the battle dimmed behind it." },
+      { tag: "improved", text: "The buttons on the map have icons in one style: Forces, History, Timeline, Log, Chat, 3D, the compass and zoom." },
+      { tag: "improved", text: "The tutorial, the rulebook and its guide to the buttons tell about all of this, and about Undo and the rematch." },
+    ],
+  },
+  {
+    id: "2026-12-26b",
+    title: "One set of buttons",
+    date: "26 December 2026",
+    items: [
+      { tag: "improved", text: "What a card can do is now a tile with its icon on brown, so you no longer take it for a button like Confirm." },
+      { tag: "improved", text: "Buttons, choices and menus look the same everywhere: a brown plate is the main button, a red line marks what you chose, and an arrow opens something." },
+      { tag: "changed", text: "The i on a chosen card is now a button that says Details." },
+      { tag: "changed", text: "Ending a battle and resigning have a red button, because you cannot take them back." },
+    ],
+  },
+  {
     id: "2026-12-26",
     title: "New emblems and a calmer look",
     date: "26 December 2026",

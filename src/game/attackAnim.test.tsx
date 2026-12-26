@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // An attack on the map: which change of position is one, what the map shows
 // while the dice roll, and that every attack in the game can be drawn.
 import { createRoot } from "react-dom/client";

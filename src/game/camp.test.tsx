@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // The camp: where every battle starts and the one way back out of a battle.
 import { createRoot, type Root } from "react-dom/client";
 import { act } from "react";
@@ -82,6 +83,13 @@ describe("the camp", () => {
     expect(root.querySelectorAll(".md-setup a").length).toBe(0);
     await click(root.querySelector<HTMLElement>('[aria-label="Menu"]')!);
     expect(button("Homepage")).toBeDefined();
+  });
+
+  it("opens the menu as a popup like the others, which a tap beside it closes", async () => {
+    await click(root.querySelector<HTMLElement>('[aria-label="Menu"]')!);
+    expect(root.querySelector('.md-backdrop > [role="dialog"][aria-label="Menu"] .md-menu')).not.toBeNull();
+    await click(root.querySelector<HTMLElement>(".md-backdrop")!);
+    expect(root.querySelector(".md-menu")).toBeNull();
   });
 
   it("has What's new, About and the Home Screen guide in its menu, not in the settings", async () => {

@@ -20,41 +20,38 @@
   outline-offset: 2px;
 }
 .ah .ah-btn {
-  min-height: 42px;
-  padding: 7px 20px 8px;
+  min-height: 44px;
+  padding: 8px 18px 9px;
   border: 0;
-  background: var(--ah-plate);
-  color: var(--cream, #e6d6ad);
-  font: 700 17px var(--display);
-  clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px), 0 7px);
-}
-.ah .ah-btn-line {
-  border: 1px solid var(--ink);
-  background: transparent;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ah-plate) 20%, transparent);
   color: var(--ink);
-  clip-path: none;
+  font: 700 18px/1.15 var(--display);
 }
 .ah .ah-install {
   display: block;
   width: 100%;
   margin-bottom: 14px;
-  font-size: 20px;
+  background: var(--ah-plate);
+  color: var(--cream, #e6d6ad);
 }
 .ah-seg {
   display: flex;
-  border: 1px solid var(--ink);
+  box-shadow: inset 0 -1px 0 var(--ink);
 }
 .ah .ah-seg button {
   flex: 1;
-  min-height: 42px;
+  min-height: 44px;
   padding: 6px 10px;
   border: 0;
-  background: transparent;
+  border-bottom: 4px solid transparent;
+  background: none;
   font: 700 17px var(--display);
 }
 .ah .ah-seg button[aria-pressed="true"] {
-  background: var(--ah-plate);
-  color: var(--cream, #e6d6ad);
+  border-bottom-color: var(--rubric);
+  background: color-mix(in srgb, var(--lift, #fbf4de) 70%, transparent);
+  color: var(--rubric);
 }
 .ah-show {
   display: grid;

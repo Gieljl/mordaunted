@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // The scouts' Dash on the battle screen: two hexes, tapped one after the other, that both lie next to the scouts.
 import { createRoot, type Root } from "react-dom/client";
 import { act } from "react";

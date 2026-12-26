@@ -14,6 +14,7 @@ import { PENNANT_Y } from "./hexLayout";
 import { Board, Highlights, MapScene, Pennant, Route, TokenFace, Trail, CARD_ROOM, CLASH_MS, campMarks, coveredTop, isImmune, hexAt, hexCenter, mapSize, openHeight } from "./MapView";
 import { Piece, Print, Table } from "./table3d";
 import { isDark, useThemeChoice } from "./theme";
+import { Sign } from "./Sign";
 
 /** What a stylesheet can say about a drawing: written into the drawing itself, as a picture takes no stylesheet along. */
 const STYLED = ["fill", "fill-opacity", "stroke", "stroke-opacity", "stroke-width", "stroke-dasharray", "stroke-linecap", "stroke-linejoin", "opacity", "display", "font-family", "font-size", "font-weight", "font-style", "letter-spacing"];
@@ -291,10 +292,10 @@ export function TableMap(props: MapScene & { onFail: () => void }) {
       </svg>
       <div className="md-zoom">
         {props.toggle}
-        <button className="md-zoom-step" onClick={() => table.current?.zoom(1.4)} aria-label="Zoom in" title="Zoom in">+</button>
-        <button className="md-zoom-step" onClick={() => table.current?.zoom(1 / 1.4)} aria-label="Zoom out" title="Zoom out">−</button>
+        <button className="md-zoom-step" onClick={() => table.current?.zoom(1.4)} aria-label="Zoom in" title="Zoom in"><Sign of="plus" size={24} /></button>
+        <button className="md-zoom-step" onClick={() => table.current?.zoom(1 / 1.4)} aria-label="Zoom out" title="Zoom out"><Sign of="minus" size={24} /></button>
         <button onClick={() => table.current?.reset()} aria-label="Show whole map" title="Show the whole map, from where you started" disabled={atStart}>
-          ⤢
+          <Sign of="whole" size={24} />
         </button>
       </div>
     </div>
