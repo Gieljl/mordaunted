@@ -8,6 +8,7 @@ import { SCENARIOS, Side } from "../game/engine/data";
 import { aiAction } from "../game/engine/ai";
 import { applyAction, newGame, type GameState } from "../game/engine/engine";
 import { battleLog, retell } from "./battleLog";
+import { setVariant } from "./look";
 
 test("every line of a long battle is told once, in order, with its own step", () => {
   for (const sc of SCENARIOS) {
@@ -45,6 +46,7 @@ describe("the log on screen", () => {
     globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
     window.scrollTo = () => {};
     Element.prototype.scrollIntoView ??= () => {};
+    setVariant("a");
     localStorage.clear();
     localStorage.setItem("mordaunted:v1", JSON.stringify(battles.osgiliath));
     localStorage.setItem("mordaunted:tutorial-done", "1");

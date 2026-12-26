@@ -18,7 +18,7 @@ export const isFresh = () => fresh;
 
 /** The three ways to show the log and the look back on a phone: list first, timeline, or a short list under the map. */
 export type Variant = "a" | "b" | "c";
-let variant: Variant = "a";
+let variant: Variant = "b";
 export const setVariant = (v: Variant) => {
   variant = v;
   setFresh(true);
