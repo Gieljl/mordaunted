@@ -1,0 +1,50 @@
+.tt{display:flex;flex-direction:column;gap:5px;width:fit-content;max-width:100%;padding:5px 9px;border-radius:7px;background:var(--paper);color:var(--ink);box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 18%,transparent),0 5px 16px #3b2a1447;font:600 15px/1.2 var(--book);text-align:left}
+:root[data-theme="dark"] .tt{background:#2c3442}
+.tt-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 7px;min-height:30px}
+.tt-row>span,.tt-who,.tt-duel,.tt-num,.tt-from,.tt-res,.tt-dice,.tt-roll,.tt-bid{display:inline-flex;align-items:center;gap:5px}
+.tt svg{flex:none}
+.tt-duel{gap:5px}
+.tt-act{color:var(--rubric)}
+.tt-num,.tt-total,.tt-score{font-weight:700;gap:3px;font-size:16px;white-space:nowrap}
+.tt-from{color:var(--faded);gap:2px!important}
+.tt-gone{opacity:.8}
+.tt-gap{width:30px}
+.tt-own{padding:0 5px 1px;border-radius:3px;background:var(--rubric);color:var(--cream);font-size:13px}
+.tt-roll{gap:6px}
+.tt .tt-need{padding:1px 5px 2px;border:1.5px solid currentColor;border-radius:4px;color:var(--faded);font:800 14px/1.2 var(--book)}
+.tt-who b{white-space:nowrap}
+.tt-dice{gap:1px}
+.tt .md-die{width:24px;height:28px;font-size:13px;padding-bottom:2px}
+.tt-res{gap:3px;color:var(--rubric);white-space:nowrap}
+.tt-res.tt-miss{color:var(--faded)}
+.tt-wait{visibility:hidden}
+.tt-bid{padding:2px 8px 2px 5px;border-radius:5px;color:var(--c);font:700 18px/1.2 var(--book);opacity:.62}
+:root[data-theme="dark"] .tt-bid:not(.tt-first){color:var(--ink)}
+.tt-bid.tt-first{background:var(--c);color:#fff;opacity:1}
+.tt-raise svg{animation:tt-raise .5s .1s cubic-bezier(.3,1.6,.6,1) backwards}
+@keyframes tt-raise{from{transform:translateY(12px) scale(.6);opacity:0}}
+/* plek over de kaart: het vel zelf zit op de strook */
+.md-root .md-banner.tt-over{left:62px;right:62px;padding:0;background:none;box-shadow:none;border:0;max-width:none;align-items:center;gap:5px;font-size:15px}
+.md-root .md-banner.tt-over>div{display:flex;flex-wrap:nowrap}
+.md-root .md-banner.tt-stack{animation:none}
+.tt-stack .tt{align-items:center;transform-origin:top center}
+.tt-new{animation:md-drop .25s ease-out,md-fade .6s ease-in 7s forwards}
+.tt-stack .tt-old{opacity:.86;zoom:.82;animation:none}
+.tt-stack .tt-old-2{opacity:.6;zoom:.7}
+.tt-map{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden}
+.tt-at{position:absolute;left:0;top:0;visibility:hidden;animation:md-fade .6s ease-in 5s forwards}
+.tt-at::after{content:"";position:absolute;left:var(--tip);bottom:-6px;margin-left:-7px;border:7px solid transparent;border-top-color:var(--paper);border-bottom:0}
+.tt-at[data-below="1"]::after{bottom:auto;top:-6px;border:7px solid transparent;border-bottom-color:var(--paper);border-top:0}
+:root[data-theme="dark"] .tt-at::after{border-top-color:#2c3442}
+:root[data-theme="dark"] .tt-at[data-below="1"]::after{border-top-color:transparent;border-bottom-color:#2c3442}
+.tt-round{display:flex;flex-direction:column;align-items:center;gap:6px}
+.md-root .tt-round>b{padding:10px 34px 12px;background:var(--bark);color:var(--cream);font:700 38px/1 var(--display);clip-path:var(--banner)}
+.md-root .tt-round>span{display:flex;gap:14px;padding:5px 14px;background:color-mix(in srgb,var(--ink) 82%,transparent);color:var(--cream);font:700 17px/1.2 var(--book);clip-path:var(--banner)}
+:root[data-theme="dark"] .md-root .tt-round>span{background:var(--bark)}
+.tt-round i{display:inline-flex;align-items:center;gap:5px;font-style:normal}
+.md-root .md-chat-toast.tt-flat{display:flex;align-items:center;gap:8px;border:0;border-radius:7px;background-image:none;box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 18%,transparent),0 5px 16px #3b2a1447;font-weight:600}
+.tt-flat svg{flex:none}.tt-chat{display:flex}
+.tt-clip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (prefers-reduced-motion:reduce){.tt-raise svg{animation:none}}
+/* telefoon: de knoppen staan alleen rechts, dus de strook mag links tot de rand */
+@media (max-width:700px){.md-root .md-banner.tt-over{left:8px;right:52px}.tt-over .tt{padding-inline:7px}}
