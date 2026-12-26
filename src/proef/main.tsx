@@ -35,9 +35,9 @@ store.setItem("mordaunted:news-seen", RELEASES[0].id);
 if (!store.getItem("mordaunted:v1")) store.setItem("mordaunted:v1", JSON.stringify(saves.osgiliath));
 
 const LOOKS: { id: Look; name: string; text: string }[] = [
-  { id: "kop", name: "Kop", text: "De uitslag staat groot bovenaan, met de dobbelstenen ernaast. Wie en waar staat er klein onder. Elke toast heeft dezelfde opbouw." },
-  { id: "zin", name: "Zin", text: "Een korte, gewone zin. Alleen de uitslag heeft een gekleurd vlak, en namen hebben de kleur van hun kant." },
-  { id: "gewicht", name: "Klein en groot", text: "Hoe belangrijker, hoe groter. Een beweging of een misser is een klein regeltje, een treffer krijgt een kop, en een keerpunt (vlag gehesen, unit van het bord) vult de toast met de kleur van de kant die het deed." },
+  { id: "kop", name: "Kop", text: "Links groot het fiche van de unit, daarnaast de uitslag als kop met wie en waar er klein onder. Elke toast heeft dezelfde opbouw." },
+  { id: "zin", name: "Zin", text: "Een korte, gewone zin met kleine fiches voor de namen. De uitslag heeft een gekleurd vlak met een eigen icoon." },
+  { id: "gewicht", name: "Klein en groot", text: "Hoe belangrijker, hoe groter, en elke uitslag heeft een eigen icoon. Een beweging of een misser is een klein regeltje, een treffer krijgt een kop, en een keerpunt (vlag gehesen, unit van het bord) vult de toast met de kleur van de kant die het deed." },
 ];
 const press = (sel: string, re: RegExp) => [...document.querySelectorAll<HTMLElement>(sel)].find((x) => re.test(`${x.textContent}`.trim()))?.click();
 

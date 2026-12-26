@@ -31,7 +31,7 @@
 .tx-gewicht.tx-w3 .md-die:not(.md-die-hit){background:#ffffff40;color:#fff}
 @keyframes tx-pop{from{transform:scale(.85);opacity:.4}}
 .md-root .md-banner.tx-over{left:62px;right:62px;display:flex;align-items:center;gap:5px;padding:0;background:none;box-shadow:none;border:0;max-width:none}
-.md-root .md-banner.tx-over>div{display:block}
+.md-root .md-banner.tx-over>div:not(.tx-kop){display:block}.md-root .md-banner.tx-over>.tx-kop{display:flex;flex-wrap:nowrap;justify-content:flex-start}
 @media(max-width:700px){.md-root .md-banner.tx-over{left:8px;right:52px}}
 .tt-svg{flex:none}
 .tt-round{display:flex;flex-direction:column;align-items:center;gap:6px}
@@ -45,3 +45,16 @@
 @media (prefers-reduced-motion:reduce){.tx{animation:none}}
 .tx-gewicht.tx-w3 .tx-head path{fill:#fdf3d7;stroke:none}.tx-gewicht.tx-w3 .tx-head text{fill:#241a10}
 .tx b,.tx small{white-space:nowrap}
+/* iconen naast de tekst */
+.tx svg{flex:none}
+.tx-name svg{display:none;margin-right:4px;vertical-align:-6px}
+.tx-zin .tx-name svg,.tx-gewicht.tx-plain .tx-name svg{display:inline-block}
+.tx-zin .tx-head{display:inline-flex;gap:5px;vertical-align:middle;padding:1px 8px 2px 6px}
+.tx-zin .tx-head svg{width:18px;height:18px}
+.tx-zin .tx-head .tt-tok{width:22px;height:22px}
+.tx-kop{display:flex;align-items:center;gap:10px;padding-left:9px}
+.tx-kop .tx-big{display:flex;color:var(--c,var(--ink))}
+.tx-body{min-width:0;flex:1}
+.tx-gewicht .tx-head svg{width:25px;height:25px}
+.tx-gewicht.tx-w3 .tx-head svg{width:31px;height:31px}
+.tx-gewicht.tx-w3 .tx-head .tt-svg path{fill-opacity:0;stroke:currentColor}
