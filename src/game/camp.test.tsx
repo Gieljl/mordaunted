@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // The camp: where every battle starts and the one way back out of a battle.
 import { createRoot, type Root } from "react-dom/client";
 import { act } from "react";

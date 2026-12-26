@@ -141,7 +141,7 @@ import { useAudioUnlock, useBattleMusic, useEndSound, useEventSounds, useRoundCu
 import { ReinforcementsPicker, storeReinforcements, storedReinforcements } from "./ReinforcementsPicker";
 import { ControlRulePicker, storeControl, storedControl } from "./ControlRulePicker";
 
-type Mode = "ai" | "hotseat" | "online";
+export type Mode = "ai" | "hotseat" | "online";
 
 /** What starting a battle asks for; clock and side only matter online, the level only against the computer. */
 interface StartChoice {
@@ -158,7 +158,8 @@ interface StartChoice {
   reinforcements: boolean;
 }
 
-interface Saved {
+/** A battle on this device, as kept in localStorage (STORAGE_KEY). The next version opens it again: see CLAUDE.md. */
+export interface Saved {
   mode: Mode;
   /** Position before the first action; with `actions` it rebuilds any earlier position. */
   start: GameState;
@@ -830,7 +831,7 @@ const FieldTile = React.memo(function FieldTile({ id, on, onPick }: { id: string
   return (
     <button role="radio" aria-checked={on} className={on ? "md-field-tile md-field-tile-on" : "md-field-tile"} onClick={() => onPick(id)}>
       <span className="md-field-map" aria-hidden="true">
-        <MapView state={preview} scenario={sc} targets={[]} targetKind={null} chosenHex={null} focusHex={null} inspectHex={null} onHexTap={() => undefined} />
+        <MapView state={preview} scenario={sc} targets={[]} targetKind={null} chosenHex={null} focusHex={null} inspectHex={null} onHexTap={() => undefined} still />
       </span>
       <b>{sc.name}</b>
       {sc.status === "beta" && <span className="md-beta">Beta</span>}
@@ -862,7 +863,7 @@ function BattlefieldPicker({ scenario, setScenario }: { scenario: string; setSce
       </div>
       <div className="md-field-big">
         <div className="md-map-preview" aria-hidden="true">
-          <MapView state={preview} scenario={sc} targets={[]} targetKind={null} chosenHex={null} focusHex={null} inspectHex={null} onHexTap={() => undefined} />
+          <MapView state={preview} scenario={sc} targets={[]} targetKind={null} chosenHex={null} focusHex={null} inspectHex={null} onHexTap={() => undefined} still />
         </div>
         <p className="md-field-note">
           <b>{sc.name}.</b> {sc.blurb}
@@ -1784,7 +1785,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     setWhy(null);
   };
   // Keys on a keyboard: 1 to 9 pick a card of the hand, Enter carries out the order (or the bid), F Forces,
-  // L the log, U takes back the last order, ? the rulebook. They go through the same buttons as a tap, so they follow the same rules.
+  // L History (on a wide screen too), U takes back the last order, ? the rulebook. They go through the same buttons as a tap, so they follow the same rules.
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -3524,7 +3525,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         )}
         {noHistory > 0 && !chatToast && (
           <div key={noHistory} className="md-chat-toast md-no-history" role="status">
-            <b>No history yet.</b> You can analyse the battle once the first bids are revealed.
+            <b>No history yet.</b> You can look back at the battle once the first bids are revealed.
           </div>
         )}
         {chatToast && !chatOpen && (

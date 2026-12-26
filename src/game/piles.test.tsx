@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // The draw and the discard pile on the battle screen, in a battle saved by an older version.
 import { createRoot, type Root } from "react-dom/client";
 import { act } from "react";

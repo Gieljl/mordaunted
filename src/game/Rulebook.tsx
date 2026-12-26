@@ -1195,7 +1195,7 @@ function BattlefieldMap({ sc }: { sc: Scenario }) {
   const state = React.useMemo(() => newGame(sc.id, 1), [sc.id]);
   return (
     <div className="md-map-preview md-rules-map" role="img" aria-label={`${sc.name} at the start: the ${SIDES[0].name} ${sc.fronts[0]}, the ${SIDES[1].name} ${sc.fronts[1]}.`}>
-      <MapView state={state} scenario={sc} targets={[]} targetKind={null} chosenHex={null} focusHex={null} inspectHex={null} onHexTap={() => undefined} />
+      <MapView state={state} scenario={sc} targets={[]} targetKind={null} chosenHex={null} focusHex={null} inspectHex={null} onHexTap={() => undefined} still />
     </div>
   );
 }
@@ -1427,6 +1427,7 @@ export function Rules({ control, battle, chapter }: { control?: ControlRule; cha
           <li>On an equal bid, the holder of the initiative goes first and keeps it. Otherwise the higher bid takes it.</li>
           <li>The first side plays all its cards, one action each; then the other side does.</li>
           <li>A bid card goes to the discard pile at once, without its actions. Cards you play go there at the end of the round.</li>
+          <li>You may take back an order with Undo, as long as it showed you nothing new: no dice rolled and no card was drawn, and your turn is not over.</li>
           <li>A unit that falls back on its last card stays on the map with no cards: it cannot act, and the first hit removes it. Keep a card that reinforces, or nothing brings your reserve in.</li>
         </ul>
       </Fine>

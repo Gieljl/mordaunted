@@ -1108,6 +1108,8 @@ export interface MapProps {
   onHexTap: (hex: number) => void;
   /** The tutorial: whenever this changes, the map shows the whole battlefield again. */
   wholeAt?: number;
+  /** A picture of the battlefield (the picker, the rulebook): no buttons on it. */
+  still?: boolean;
   /** Offer the 3D table: a button on the map switches to it and back. */
   table?: boolean;
   /**
@@ -2230,14 +2232,14 @@ function FlatMap(props: MapScene) {
         {route && route.length > 1 && <Route sc={sc} route={route} part="marks" />}
         </g>
       </svg>
-      <div className="md-zoom" data-tut="zoom">
+      {!props.still && <div className="md-zoom" data-tut="zoom">
         {props.toggle}
         <button className="md-zoom-step" onClick={() => (stopGlide(), zoomAt(centre().x, centre().y, 1.4))} aria-label="Zoom in" title="Zoom in"><Sign of="plus" size={24} /></button>
         <button className="md-zoom-step" onClick={() => (stopGlide(), zoomAt(centre().x, centre().y, 1 / 1.4))} aria-label="Zoom out" title="Zoom out"><Sign of="minus" size={24} /></button>
         <button onClick={() => (stopGlide(), setView(() => ({ x: 0, y: 0, k: 1 })))} aria-label="Show whole map" title="Show the whole map" disabled={whole}>
           <Sign of="whole" size={24} />
         </button>
-      </div>
+      </div>}
     </div>
   );
 }

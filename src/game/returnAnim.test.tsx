@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // A unit coming back to the board: when that is one, and what the map shows meanwhile.
 import { act } from "react";
 import { createRoot } from "react-dom/client";

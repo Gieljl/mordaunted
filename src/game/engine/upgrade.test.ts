@@ -3,26 +3,18 @@
 // (Bree and Amon Sûl, a few orders into round 3), exactly as that version
 // stored them. Every new unit, card type or GameState field must keep them
 // working: extend upgradeState, and keep these tests passing.
+// These are the checks particular to the siege engines and later fields;
+// savedBattles.test.ts plays this fixture on (and every other one), by the
+// computer at every level and on the server.
 import battles from "../fixtures/battles-before-siege-engines.json";
 import beforeGiants from "../fixtures/battles-before-reinforcements.json";
 import { CARD_TYPES, GIANT_IDS, Side, UNIT_IDS, isGiant } from "./data";
-import { Action, GameState, aimOf, applyAction, newGame, reinforceable, strength, unitOf, upgradeState, viewFor } from "./engine";
+import { Action, GameState, aimOf, applyAction, newGame, reinforceable, strength, unitOf, upgradeState } from "./engine";
 import { aiAction } from "./ai";
-import { LEVELS, computerAction } from "../ai/index";
 import { Match, upgradeMatch } from "../../../server/src/match";
 
 const old = (map: keyof typeof battles) => JSON.parse(JSON.stringify(battles[map].game)) as GameState;
 const MAPS = Object.keys(battles) as (keyof typeof battles)[];
-
-/** Plays on with the given AI for both sides, at most `limit` actions. */
-function playOn(state: GameState, pick: (s: GameState, side: Side) => ReturnType<typeof aiAction>, limit: number): GameState {
-  let s = state;
-  for (let n = 0; s.phase !== "over" && n < limit; n++) {
-    const side: Side = s.phase === "bid" ? (s.bidReady[0] ? 1 : 0) : s.active;
-    s = applyAction(s, pick(s, side)!);
-  }
-  return s;
-}
 
 describe("battles saved by an older version", () => {
   it("the fixture is from before the siege engines", () => {
@@ -87,27 +79,6 @@ describe("battles saved by an older version", () => {
     expect(upgradeState(up)).toBe(up);
   });
 
-  it("play on to the end against the simple computer", () => {
-    for (const map of MAPS) expect(playOn(upgradeState(old(map)), aiAction, 600).phase).toBe("over");
-  });
-
-  it("play on against the computer at every level", () => {
-    for (const map of MAPS)
-      for (const level of Object.keys(LEVELS) as (keyof typeof LEVELS)[]) {
-        let seed = 1;
-        const s = playOn(upgradeState(old(map)), (st, side) => computerAction(st, side, LEVELS[level], seed++), 24);
-        expect(s.round).toBeGreaterThanOrEqual(3);
-      }
-    // The Commander thinks for a while: give it time on a slow machine.
-  }, 120_000);
-
-  it("each side's view keeps the upgrade", () => {
-    for (const map of MAPS) {
-      const g = upgradeState(old(map));
-      for (const side of [0, 1] as Side[]) expect(upgradeState(viewFor(g, side))).toEqual(viewFor(g, side));
-    }
-  });
-
   it("an online match read back on the server is brought up to this version", () => {
     const m = { state: old("amonsul") } as Match;
     upgradeMatch(m);
@@ -131,7 +102,8 @@ describe("battles saved before the Reinforcements", () => {
           expect(strength(g, side, id)).toBe(0);
           expect(reinforceable(g, side)).not.toContain(id);
         }
-      const end = playOn(g, aiAction, 800);
+      let end = g;
+      for (let i = 0; end.phase !== "over" && i < 800; i++) end = applyAction(end, aiAction(end, end.phase === "bid" ? (end.bidReady[0] ? 1 : 0) : end.active)!);
       expect(end.phase).toBe("over");
       expect(end.units.filter((u) => isGiant(u.id)).every((u) => u.hex === -1)).toBe(true);
     }

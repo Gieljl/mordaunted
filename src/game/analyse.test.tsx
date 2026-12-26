@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // Analyse, in the whole game: before the first bids are revealed there is
 // nothing to look back on, and a tap on the button says so.
 import { createRoot, type Root } from "react-dom/client";

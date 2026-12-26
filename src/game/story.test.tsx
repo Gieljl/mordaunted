@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // The log and the look back in one: every line of the battle opens the position it led to.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";

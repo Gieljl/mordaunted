@@ -43,6 +43,7 @@ export const RELEASES: Release[] = [
       { tag: "improved", text: "Every sign on a button is now drawn, so it looks the same on every phone." },
       { tag: "improved", text: "The menu now opens like every other popup, in the middle of the screen with the battle dimmed behind it." },
       { tag: "improved", text: "The buttons on the map have icons in one style: Forces, History, Timeline, Log, Chat, 3D, the compass and zoom." },
+      { tag: "improved", text: "The tutorial, the rulebook and its guide to the buttons tell about all of this, and about Undo and the rematch." },
     ],
   },
   {

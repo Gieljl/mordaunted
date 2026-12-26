@@ -9,6 +9,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest",
+    "test:saves": "node scripts/previous-saves.mjs",
+    "fixture:save": "node scripts/previous-saves.mjs --fixture",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

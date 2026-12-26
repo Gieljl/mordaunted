@@ -23,7 +23,10 @@ export default defineConfig({
   },
   test: {
     globals: true,
-    environment: "jsdom",
+    // Most tests need no browser: a test file that does (the DOM, localStorage,
+    // window) says so in its first line, `// @vitest-environment jsdom`.
+    // Setting up jsdom for every file took a third of the test run.
+    environment: "node",
     include: ["src/**/*.test.{ts,tsx}", "server/src/**/*.test.ts"],
   },
 });

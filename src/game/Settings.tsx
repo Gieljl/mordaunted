@@ -9,10 +9,11 @@ import { CampStyle, setCampStyle, useCampStyle } from "./campStyle";
 import { setMapLook, useMapLook } from "./mapLook";
 import { Compass } from "./MapView";
 import { SIDES } from "./engine/data";
-import { CampMark, FactionMark } from "./Glyph";
+import { CampMark, FactionMark, UndoIcon } from "./Glyph";
 import { isStandalone } from "./device";
 import { playSfx, setSoundSettings, unlockAudio, useSoundSettings } from "./audio";
 import { Sign } from "./Sign";
+import { TimelineSign } from "./logSigns";
 
 /** Advanced: short labels, details on demand. Beginner: every action and rule spelled out. */
 export type View = "advanced" | "beginner";
@@ -250,7 +251,7 @@ export function ButtonGuide() {
   return (
     <ul className="md-guide">
       <Row icon={<span className="md-guide-plate"><Sign of="menu" size={17} /></span>} name="Menu.">
-        Rulebook, Settings, feedback; apart at the bottom, ending this battle (online: resigning) and the way out: back to camp, where your battles are and a new one begins.
+        Rulebook, Settings, feedback, What's new and how to put the game on your Home Screen. At the bottom, in red, ending this battle (online: resigning), and the way out: back to camp, where your battles are and a new one begins.
       </Row>
       <Row
         icon={
@@ -278,11 +279,20 @@ export function ButtonGuide() {
       <Row icon={<span className="md-guide-plate">1 Bid</span>} name="The message bar.">
         The round, which part of it it is, and what to do now. On a battlefield with a last round: Round 3 of 15, in red for the last three. Above the map, every move and every dice roll is shown as it happens.
       </Row>
+      <Row icon={<span className="md-guide-plate"><UndoIcon size={17} /></span>} name="Undo.">
+        In the message bar: takes back your last order, as long as no dice rolled, no card was drawn and your turn is not over. Not during the tutorial.
+      </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="helm" size={24} /></span>} name="Forces.">
         Every unit's cards: in play, in your reserve and lost. Units that are off the board are marked. On a wide screen Forces, the log and the chat have a column of their own beside the map.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="history" size={17} /></span>} name="History.">
-        Look back at every order, one by one on the map. There you can turn on a timeline and the whole log; the live battle waits until you return.
+        Look back at every order on the map: the arrows go through the battle one by one, and the cross in the brown bar brings you back to it. On a wide screen the Log tab beside the map does the same.
+      </Row>
+      <Row icon={<span className="md-guide-plate"><TimelineSign /></span>} name="Timeline.">
+        In History: the whole battle on one line, with the round numbers, a target at every hit and a flag at every banner. Drag the frame, or tap a place, to go to that order.
+      </Row>
+      <Row icon={<span className="md-guide-plate"><Sign of="log" size={24} /></span>} name="Log.">
+        In History: every order in words. Tap a line to see that moment on the map.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="chat" size={17} /></span>} name="Chat.">
         Online only: talk to your opponent. A dot means a new message.
@@ -291,7 +301,7 @@ export function ButtonGuide() {
         How many cards each holds. Tap the discard pile to see its cards, and those you played this round. Settings has other places for the piles.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="swords" size={18} /></span>} name="Battles.">
-        Online only: back to camp, to your other battles; the number says how many wait for your move.
+        Online only: back to camp, to your other battles; the number says how many wait for your move. When a battle is over, Rematch in the message bar asks for another one with the sides swapped.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="plus" size={14} /> <Sign of="minus" size={14} /></span>} name="Zoom.">
         With a mouse: zoom in and out; <Sign of="whole" size={14} /> shows the whole map again (on a touch screen only <Sign of="whole" size={14} />: pinch and drag the map). The mouse wheel zooms too.
@@ -306,10 +316,10 @@ export function ButtonGuide() {
         Tap a hex to see its terrain, its objective and the units on it. Tap a unit there for its card.
       </Row>
       <Row icon={<span className="md-guide-card">7</span>} name="Your hand.">
-        Tap a card to see what it can do, then pick an action. The number in the corner is its initiative. Details on a chosen card explains it in full.
+        Tap a card to see what it can do: each action is a tile with its icon on brown. The number in the corner is its initiative. Details on a chosen card explains it in full.
       </Row>
       <Row icon={<span className="md-guide-plate">Esc</span>} name="Keyboard.">
-        Esc closes what lies on top, or goes back a step. 1 to 9 pick a card of your hand, Enter carries out the order or the bid, F opens Forces, L the log, ? the rulebook.
+        Esc closes what lies on top, or goes back a step. 1 to 9 pick a card of your hand, Enter carries out the order or the bid, U takes back the last order. F opens Forces, L History, ? the rulebook. In History the left and right arrows go one order back or on.
       </Row>
     </ul>
   );

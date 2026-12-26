@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { setStatusShown, statusShown, watchStatusShown } from "./onlineStatus";
 
 describe("the online status setting", () => {
