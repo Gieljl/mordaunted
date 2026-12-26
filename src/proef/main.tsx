@@ -1,4 +1,4 @@
-// Alle toasts van een battle: nu en in vier voorstellen, en het echte spel om elk voorstel in te proberen.
+// Alle toasts van een battle: nu en in drie voorstellen, en het echte spel om elk voorstel in te proberen.
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 import saves from "../game/fixtures/battles-before-reinforcements.json";
@@ -35,10 +35,9 @@ store.setItem("mordaunted:news-seen", RELEASES[0].id);
 if (!store.getItem("mordaunted:v1")) store.setItem("mordaunted:v1", JSON.stringify(saves.osgiliath));
 
 const LOOKS: { id: Look; name: string; text: string }[] = [
-  { id: "strook", name: "Strook", text: "Bijna alles op één regel, met de fiches van de kaart in plaats van namen. De optelsom vervalt: alleen het getal dat je nodig hebt blijft staan." },
-  { id: "naam", name: "Met naam", text: "Dezelfde tekens, met de naam van elke unit erbij. Een aanval neemt twee regels. Het makkelijkst te lezen voor wie de fiches nog niet kent." },
-  { id: "vak", name: "Bij het vak", text: "De uitslag staat als ballonnetje bij het vak waar het gebeurt. Wie en waar zie je al op de kaart. Wat geen vak heeft, zoals het bieden, staat bovenaan als strook. Op de 3D-tafel staat voorlopig alles bovenaan." },
-  { id: "stapel", name: "Stapel", text: "De strook, en de twee vorige meldingen blijven er kleiner onder staan. Zo mis je niets als de computer snel achter elkaar speelt. Bedekt het meest van de kaart." },
+  { id: "kop", name: "Kop", text: "De uitslag staat groot bovenaan, met de dobbelstenen ernaast. Wie en waar staat er klein onder. Elke toast heeft dezelfde opbouw." },
+  { id: "zin", name: "Zin", text: "Een korte, gewone zin. Alleen de uitslag heeft een gekleurd vlak, en namen hebben de kleur van hun kant." },
+  { id: "gewicht", name: "Klein en groot", text: "Hoe belangrijker, hoe groter. Een beweging of een misser is een klein regeltje, een treffer krijgt een kop, en een keerpunt (vlag gehesen, unit van het bord) vult de toast met de kleur van de kant die het deed." },
 ];
 const press = (sel: string, re: RegExp) => [...document.querySelectorAll<HTMLElement>(sel)].find((x) => re.test(`${x.textContent}`.trim()))?.click();
 
@@ -55,10 +54,7 @@ async function start() {
   const New = ({ x, look }: { x: Ex; look: Look }) => {
     const sc = SCENARIOS.find((s) => s.id === x.sc)!;
     const state = { players: x.vp.map((vp) => ({ vp })) } as never;
-    const rows = T.toastRows(x.events, { sc, viewer: viewer(x), names: look === "naam", you: true, state, small: look === "vak" });
-    // Een gewone beweging heeft bij het vak geen melding.
-    if (!rows.length) return <p className="px-none">Geen toast: je ziet het fiche al bewegen.</p>;
-    return <div className={look === "vak" && rows.some((r) => r.hex !== undefined) ? "px-at" : undefined}><T.Strip rows={rows} /></div>;
+    return <div className="px-notes"><T.Notes notes={T.toastNotes(x.events, { sc, viewer: viewer(x), you: true, state })} look={look as Exclude<Look, "nu">} /></div>;
   };
 
   const Pick = () => {
@@ -78,10 +74,10 @@ async function start() {
   );
 
   function Overview({ play }: { play: () => void }) {
-    const look = useLook() === "nu" ? "strook" : useLook();
+    const look = useLook();
     const cur = LOOKS.find((s) => s.id === look)!;
     const all = examples as unknown as { group: string; items: Ex[] }[];
-    const hit = all[1].items[1];
+    const four = [all[2].items[0], all[1].items[0], all[1].items[1], all[3].items[0]];
     const online = <><Pair name="Chatbericht"
       now={<div className="md-chat-toast px-still"><b style={{ color: sideInk(1) }}>Sam</b> Nice move, but my trolls are coming for that bridge next round!</div>}
       next={<div className="md-chat-toast tt-flat px-still"><T.ChatToast side={1} name="Sam" text="Nice move, but my trolls are coming for that bridge next round!" /></div>} />
@@ -90,14 +86,15 @@ async function start() {
       <div className="px-page md-root">
         <div className="px-in">
           <h1>Toasts in een battle</h1>
-          <p>Elke melding die tijdens een battle over de kaart komt, nu en in vier kortere opties. De voorbeelden komen uit echte battles.</p>
-          <h2>Dezelfde treffer in elke optie</h2>
+          <p>Elke melding die tijdens een battle over de kaart komt, nu en in drie nieuwe opties. De voorbeelden komen uit echte battles.</p>
+          <h2>Dezelfde vier momenten in elke optie</h2>
           <div className="px-compare">
-            <section><h3>Nu</h3><Now x={hit} /></section>
-            {LOOKS.map((s) => (
+            {[{ id: "nu" as Look, name: "Nu" }, ...LOOKS].map((s) => (
               <section key={s.id}>
                 <h3>{s.name}</h3>
-                {s.id === "stapel" ? <div className="tt-stack px-stack"><New x={hit} look="strook" /><div className="tt-old"><New x={all[2].items[1]} look="strook" /></div><div className="tt-old tt-old-2"><New x={all[3].items[0]} look="strook" /></div></div> : <New x={hit} look={s.id} />}
+                <div className="px-notes">
+                  {four.map((x, i) => (s.id === "nu" ? <Now key={i} x={x} /> : <New key={i} x={x} look={s.id} />))}
+                </div>
               </section>
             ))}
           </div>

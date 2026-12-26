@@ -1,42 +1,39 @@
-.tt{display:flex;flex-direction:column;gap:5px;width:fit-content;max-width:100%;padding:5px 9px;border-radius:7px;background:var(--paper);color:var(--ink);box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 18%,transparent),0 5px 16px #3b2a1447;font:600 15px/1.2 var(--book);text-align:left}
-:root[data-theme="dark"] .tt{background:#2c3442}
-.tt-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 7px;min-height:30px}
-.tt-row>span,.tt-who,.tt-duel,.tt-num,.tt-from,.tt-res,.tt-dice,.tt-roll,.tt-bid{display:inline-flex;align-items:center;gap:5px}
-.tt svg{flex:none}
-.tt-duel{gap:5px}
-.tt-act{color:var(--rubric)}
-.tt-num,.tt-total,.tt-score{font-weight:700;gap:3px;font-size:16px;white-space:nowrap}
-.tt-from{color:var(--faded);gap:2px!important}
-.tt-gone{opacity:.8}
-.tt-gap{width:30px}
-.tt-own{padding:0 5px 1px;border-radius:3px;background:var(--rubric);color:var(--cream);font-size:13px}
-.tt-roll{gap:6px}
-.tt .tt-need{padding:1px 5px 2px;border:1.5px solid currentColor;border-radius:4px;color:var(--faded);font:800 14px/1.2 var(--book)}
-.tt-who b{white-space:nowrap}
-.tt-dice{gap:1px}
-.tt .md-die{width:24px;height:28px;font-size:13px;padding-bottom:2px}
-.tt-res{gap:3px;color:var(--rubric);white-space:nowrap}
-.tt-res.tt-miss{color:var(--faded)}
-.tt-wait{visibility:hidden}
-.tt-bid{padding:2px 8px 2px 5px;border-radius:5px;color:var(--c);font:700 18px/1.2 var(--book);opacity:.62}
-:root[data-theme="dark"] .tt-bid:not(.tt-first){color:var(--ink)}
-.tt-bid.tt-first{background:var(--c);color:#fff;opacity:1}
-.tt-raise svg{animation:tt-raise .5s .1s cubic-bezier(.3,1.6,.6,1) backwards}
-@keyframes tt-raise{from{transform:translateY(12px) scale(.6);opacity:0}}
-/* plek over de kaart: het vel zelf zit op de strook */
-.md-root .md-banner.tt-over{left:62px;right:62px;padding:0;background:none;box-shadow:none;border:0;max-width:none;align-items:center;gap:5px;font-size:15px}
-.md-root .md-banner.tt-over>div{display:flex;flex-wrap:nowrap}
-.md-root .md-banner.tt-stack{animation:none}
-.tt-stack .tt{align-items:center;transform-origin:top center}
-.tt-new{animation:md-drop .25s ease-out,md-fade .6s ease-in 7s forwards}
-.tt-stack .tt-old{opacity:.86;zoom:.82;animation:none}
-.tt-stack .tt-old-2{opacity:.6;zoom:.7}
-.tt-map{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden}
-.tt-at{position:absolute;left:0;top:0;visibility:hidden;animation:md-fade .6s ease-in 5s forwards}
-.tt-at::after{content:"";position:absolute;left:var(--tip);bottom:-6px;margin-left:-7px;border:7px solid transparent;border-top-color:var(--paper);border-bottom:0}
-.tt-at[data-below="1"]::after{bottom:auto;top:-6px;border:7px solid transparent;border-bottom-color:var(--paper);border-top:0}
-:root[data-theme="dark"] .tt-at::after{border-top-color:#2c3442}
-:root[data-theme="dark"] .tt-at[data-below="1"]::after{border-top-color:transparent;border-bottom-color:#2c3442}
+/* een toast: de uitslag groot, wie en waar klein */
+.tx{width:fit-content;max-width:100%;padding:7px 12px 8px;border-radius:7px;background:var(--paper);color:var(--ink);box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 18%,transparent),0 5px 16px #3b2a1447;font:15px/1.3 var(--book);text-align:left}
+:root[data-theme="dark"] .tx{background:#2c3442}
+.md-root .tx p{margin:0;max-width:none}
+.tx p{color:var(--faded)}
+.tx b{color:var(--s,var(--ink));font-weight:700}
+.tx b.tx-own{color:var(--rubric)}
+.tx-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 16px}
+.tx-head{display:inline-flex;align-items:center;gap:6px;color:var(--ink);font:700 23px/1.15 var(--display)}
+.tx-w3 .tx-head,.tx:has(.md-die-hit) .tx-head{color:var(--rubric)}
+.tx .tx-head.tx-dull{color:var(--faded)}
+.tx-dice,.tx-dice>span{display:inline-flex;align-items:center;gap:1px}
+.tx-dice small{margin-right:5px;color:var(--faded);font:700 14px var(--book)}
+.tx .md-die{width:24px;height:28px;padding-bottom:2px;font-size:13px}
+/* zin: een gewone zin, met de uitslag als gekleurd woord */
+.tx-zin{padding:6px 11px 7px}
+.tx-zin p{line-height:1.6;color:var(--ink)}
+.tx-zin .tx-dice{vertical-align:middle}
+.tx-zin .tx-head{padding:0 7px 1px;border-radius:4px;background:var(--bark);color:var(--cream);font:700 15px/1.45 var(--book);white-space:nowrap}
+.tx-zin.tx-w3 .tx-head,.tx-zin:has(.md-die-hit) .tx-head{background:var(--rubric);color:var(--cream)}
+.tx-zin .tx-head.tx-dull{padding:0;background:none;color:var(--faded)}
+.tx-zin .tx-head svg{height:17px;width:auto}
+/* gewicht: bijzaken klein, uitslag groter, een keerpunt als gekleurd vlak */
+.tx-gewicht.tx-w1{padding:4px 10px 5px;font-size:14px}
+.tx-gewicht.tx-w1 .tx-head{font:700 16px/1.2 var(--book)}
+.tx-gewicht.tx-w3{padding:9px 16px 11px;background:var(--c);color:#fff;text-align:center;animation:tx-pop .35s cubic-bezier(.3,1.5,.6,1)}
+.tx-gewicht.tx-w3 :is(p,b,b.tx-own,.tx-head,small){color:#fff}
+.tx-gewicht.tx-w3 .tx-head{font-size:29px}
+.tx-gewicht.tx-w3 .tx-top{justify-content:center}
+.tx-gewicht.tx-w3 .md-die-hit{background:#fff;color:#241a10}
+.tx-gewicht.tx-w3 .md-die:not(.md-die-hit){background:#ffffff40;color:#fff}
+@keyframes tx-pop{from{transform:scale(.85);opacity:.4}}
+.md-root .md-banner.tx-over{left:62px;right:62px;display:flex;align-items:center;gap:5px;padding:0;background:none;box-shadow:none;border:0;max-width:none}
+.md-root .md-banner.tx-over>div{display:block}
+@media(max-width:700px){.md-root .md-banner.tx-over{left:8px;right:52px}}
+.tt-svg{flex:none}
 .tt-round{display:flex;flex-direction:column;align-items:center;gap:6px}
 .md-root .tt-round>b{padding:10px 34px 12px;background:var(--bark);color:var(--cream);font:700 38px/1 var(--display);clip-path:var(--banner)}
 .md-root .tt-round>span{display:flex;gap:14px;padding:5px 14px;background:color-mix(in srgb,var(--ink) 82%,transparent);color:var(--cream);font:700 17px/1.2 var(--book);clip-path:var(--banner)}
@@ -45,6 +42,6 @@
 .md-root .md-chat-toast.tt-flat{display:flex;align-items:center;gap:8px;border:0;border-radius:7px;background-image:none;box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 18%,transparent),0 5px 16px #3b2a1447;font-weight:600}
 .tt-flat svg{flex:none}.tt-chat{display:flex}
 .tt-clip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media (prefers-reduced-motion:reduce){.tt-raise svg{animation:none}}
-/* telefoon: de knoppen staan alleen rechts, dus de strook mag links tot de rand */
-@media (max-width:700px){.md-root .md-banner.tt-over{left:8px;right:52px}.tt-over .tt{padding-inline:7px}}
+@media (prefers-reduced-motion:reduce){.tx{animation:none}}
+.tx-gewicht.tx-w3 .tx-head path{fill:#fdf3d7;stroke:none}.tx-gewicht.tx-w3 .tx-head text{fill:#241a10}
+.tx b,.tx small{white-space:nowrap}
