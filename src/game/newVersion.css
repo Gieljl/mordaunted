@@ -1,7 +1,7 @@
 /* The popup for a new version: a small sheet over the homepage or the game, with colours of its own because it stands
    outside both. The rest of the page stays in use, so a turn is never cut off. */
 .nv {
-  --nv-paper: #f1e6c6;
+  --nv-paper: #d6c295;
   --nv-ink: #241a10;
   --nv-plate: #5f4730;
   --nv-letters: #e6d6ad;
@@ -14,9 +14,8 @@
   width: min(360px, calc(100vw - 32px));
   transform: translateX(-50%);
   padding: 14px 16px 16px;
-  border: 1px solid var(--nv-ink);
   background: var(--nv-paper);
-  box-shadow: 0 0 0 4px var(--nv-paper), 0 0 0 5px var(--nv-ink), 0 14px 40px #241a1080;
+  box-shadow: 0 10px 34px #1a120a8c;
   color: var(--nv-ink);
   font: 16.5px/1.4 "Brygada 1918", "Palatino Linotype", Georgia, serif;
   animation: nv-in 0.25s ease-out;
@@ -35,7 +34,7 @@
 }
 .nv h2 {
   margin: 0 0 4px;
-  font-size: 24px;
+  font-size: 28px;
   line-height: 1.05;
   color: var(--nv-rubric);
 }

@@ -84,6 +84,13 @@ describe("the camp", () => {
     expect(button("Homepage")).toBeDefined();
   });
 
+  it("opens the menu as a popup like the others, which a tap beside it closes", async () => {
+    await click(root.querySelector<HTMLElement>('[aria-label="Menu"]')!);
+    expect(root.querySelector('.md-backdrop > [role="dialog"][aria-label="Menu"] .md-menu')).not.toBeNull();
+    await click(root.querySelector<HTMLElement>(".md-backdrop")!);
+    expect(root.querySelector(".md-menu")).toBeNull();
+  });
+
   it("has What's new, About and the Home Screen guide in its menu, not in the settings", async () => {
     for (const [item, title] of [
       ["What's new", "What's new"],
