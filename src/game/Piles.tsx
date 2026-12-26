@@ -34,7 +34,7 @@ export function DiscardPile({ cards, side, open, onOpen }: { cards: Card[]; side
       title="Discard pile: tap to look through it"
       onClick={onOpen}
     >
-      <i>{top && <CardPicture type={top.type} side={side} plain />}</i>
+      <i>{top && <CardPicture type={top.type} side={side} at="plain" />}</i>
       <div>
         <b>{cards.length}</b>
         <span>Discard</span>

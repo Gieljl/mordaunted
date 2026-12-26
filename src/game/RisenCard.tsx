@@ -1,6 +1,7 @@
 import * as React from "react";
 import { flushSync } from "react-dom";
 import { cardDef, CardType, SIDES, Side } from "./engine/data";
+import { useCardDesign } from "./cardDesign";
 import { CardPicture, cardName } from "./CardPicture";
 import { Sign } from "./Sign";
 import { closeCard, leave, openCard, still } from "./cardMotion";
@@ -78,23 +79,30 @@ export function OpenCard({ type, side, slim, stats, onAbout, onClose, children }
   children: React.ReactNode;
 }) {
   const def = cardDef(type, side);
+  const design = useCardDesign();
   const from = React.useRef<number | null>(null);
   return (
     <div
       className={`md-panel md-open md-role-${def.role}${slim ? " md-panel-slim" : ""}`}
       style={{ "--side": SIDES[side].color } as React.CSSProperties}
+      onPointerDown={(e) => {
+        const at = e.target as Element;
+        from.current = at.closest(".md-open-art, .md-open-top") && !at.closest("button") ? e.clientY : null;
+      }}
+      onPointerUp={(e) => {
+        if (from.current !== null && e.clientY - from.current > 30) onClose();
+        from.current = null;
+      }}
+      onPointerCancel={() => (from.current = null)}
     >
-      <header
-        className="md-open-top"
-        onPointerDown={(e) => (from.current = (e.target as Element).closest("button") ? null : e.clientY)}
-        onPointerUp={(e) => {
-          if (from.current !== null && e.clientY - from.current > 30) onClose();
-          from.current = null;
-        }}
-        onPointerCancel={() => (from.current = null)}
-      >
-        <CardPicture type={type} side={side} wide />
-        <span className="md-open-init" title="Initiative" aria-label={`Initiative ${def.initiative}`}>{def.initiative}</span>
+      <div className="md-open-art">
+        <span className="md-open-pic">
+          <CardPicture type={type} side={side} at={design === "stempels" || design === "speelkaart" ? "beside" : "below"} />
+          <span className="md-open-init" title="Initiative" aria-label={`Initiative ${def.initiative}`}>{def.initiative}</span>
+        </span>
+        <b className="md-open-name" aria-hidden="true">{def.name}</b>
+      </div>
+      <header className="md-open-top">
         <div>
           {/* the company's letter is on the picture */}
           <b>{cardName(def.name)}</b>
@@ -105,7 +113,7 @@ export function OpenCard({ type, side, slim, stats, onAbout, onClose, children }
         </button>
         <button className="md-icon" onClick={onClose} aria-label="Deselect card" title="Put the card back in your hand"><Sign of="close" /></button>
       </header>
-      {children}
+      <div className="md-open-body">{children}</div>
     </div>
   );
 }

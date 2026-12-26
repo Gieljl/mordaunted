@@ -1,12 +1,28 @@
-/* The playing cards: in the hand, open with their actions, and on their way. Their printed colours are the same in both themes. */
-.md-card,
-.md-open {
+/* The playing cards: in the hand, open with their actions, and on their way. They are printed on light card, the same in both themes. */
+.md-root :is(.md-card, .md-open, .md-cardpile) {
   --print: #f7eed6;
   --press: #1d1712;
+  --card: #f7eed6;
+  --card-command: #f1e2b8;
+  --card-dead: #d9cdb0;
+  --lift: #fbf4de;
+  --paper: #f7eed6;
+  --cream: #e6d6ad;
+  --ink: #241a10;
+  --ink-soft: #46361f;
+  --bark: #5f4730;
+  --faded: #43341d;
+  --rubric: #7b1c14;
+  --tan: #b59b6b;
+  color: var(--ink);
 }
-
-/* ---------- the picture: a woodcut in the colour of the side */
+/* the two tones of a woodcut, and its rays */
+.md-root {
+  --lit: #f7eed6;
+  --shade: #a9b9d3;
+}
 .md-pic {
+  --shade: color-mix(in srgb, var(--ground) 46%, #f7eed6);
   position: absolute;
   inset: 0;
   width: 100%;
@@ -16,43 +32,51 @@
   fill: var(--ground);
 }
 .md-pic-rays {
-  fill: color-mix(in srgb, var(--ground) 76%, #100c08);
+  fill: color-mix(in srgb, var(--ground) 72%, #100c08);
 }
 .md-pic-command .md-pic-ground {
-  fill: color-mix(in srgb, var(--ground) 62%, #100c08);
+  fill: color-mix(in srgb, var(--ground) 64%, #100c08);
 }
 .md-pic-command .md-pic-rays {
   fill: color-mix(in srgb, var(--ground) 44%, #100c08);
 }
-.md-pic-shadow {
-  color: var(--press);
+/* the company, in its colour */
+.md-co {
+  position: absolute;
+  right: 4%;
+  bottom: 4%;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border: 1.5px solid #f7eed6;
+  border-radius: 50%;
+  color: #1d1712;
+  font: 800 11px/1 system-ui, sans-serif;
 }
-.md-pic-emblem {
-  color: var(--print);
+.md-root .md-cardpile .md-co {
+  width: 13px;
+  height: 13px;
+  font-size: 9px;
 }
 
-/* ---------- in the hand: the cards go on over the lower edge of the screen, also behind the bar of a phone */
+/* ---------- in the hand: the cards go on over the lower edge of the screen */
 .md-card {
   position: relative;
   flex: 1 0 62px;
-  max-width: 112px;
-  /* just its picture and its name in sight: the rest of the desk is for the map */
-  min-height: calc(70px + max(0px, env(safe-area-inset-bottom) - 18px));
+  max-width: 104px;
+  min-height: calc(96px + max(0px, env(safe-area-inset-bottom) - 18px));
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 3px;
-  padding: 3px 3px 0;
-  border: 1px solid var(--ink);
-  border-bottom: 0;
+  gap: 5px;
+  padding: 4px 4px 0;
+  border: 0;
   border-radius: 10px 10px 0 0;
   background: var(--card);
-  box-shadow: 0 2px 6px #1a120a66;
+  box-shadow: 0 0 0 1px #1d171255, 0 3px 7px #1a120a80;
   container-type: inline-size;
   transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.3, 1);
-}
-.md-root .md-card {
-  color: var(--ink);
 }
 .md-role-command {
   background: var(--card-command);
@@ -66,9 +90,9 @@
 .md-card-top {
   position: relative;
   flex: none;
-  height: 44px;
+  height: 68px;
   overflow: hidden;
-  border-radius: 7px 7px 2px 2px;
+  border-radius: 6px 6px 2px 2px;
 }
 .md-init,
 .md-open-init {
@@ -77,27 +101,50 @@
   left: 0;
   display: grid;
   place-items: center;
-  width: 25px;
-  height: 27px;
+  width: 29px;
+  height: 31px;
   border: solid var(--press);
-  border-width: 0 2px 2px 0;
-  background: var(--print);
+  border-width: 0 3px 3px 0;
+  background: var(--card);
   color: var(--press);
-  font: 700 21px/1 var(--book);
+  font: 700 25px/1 var(--book);
   font-variant-numeric: lining-nums;
 }
 .md-card-name {
   font: 700 13px/1 var(--display);
-  font-size: clamp(9.5px, 16cqw, 15px);
+  font-size: clamp(9.5px, 16.5cqw, 15.5px);
   white-space: nowrap;
 }
 .md-card-tag {
   position: absolute;
-  inset: 32px 3px auto;
+  inset: 36px 3px auto;
   background: var(--bark);
   color: var(--cream);
   font-size: 11px;
   font-style: italic;
+}
+/* whole playing cards, five wide and seven high */
+:root:is([data-design="speelkaart"], [data-design="actiekaarten"]) .md-hand {
+  padding-bottom: max(8px, env(safe-area-inset-bottom) - 12px);
+}
+:root:is([data-design="speelkaart"], [data-design="actiekaarten"]) .md-card {
+  min-height: 0;
+  max-width: 92px;
+  height: auto;
+  aspect-ratio: 5 / 7;
+  border-radius: 9px;
+  padding-bottom: 0;
+  gap: 0;
+}
+:root:is([data-design="speelkaart"], [data-design="actiekaarten"]) .md-card-top {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+:root:is([data-design="speelkaart"], [data-design="actiekaarten"]) .md-card-name {
+  display: grid;
+  place-items: center;
+  height: 22px;
 }
 /* The open card is out of the hand: its place there is empty. */
 .md-hand .md-card-sel {
@@ -154,7 +201,7 @@
   will-change: transform, opacity;
 }
 
-/* ---------- the chosen card: pulled up out of the edge, with its actions on it */
+/* ---------- the chosen card: pulled up out of the edge, with its actions printed on it */
 .md-bottom {
   position: relative;
   z-index: 25;
@@ -164,127 +211,490 @@
   z-index: 2;
   bottom: 0;
   left: var(--rise-x, 8px);
-  width: min(560px, calc(100% - 16px));
+  width: min(460px, calc(100% - 16px));
   /* a layer of its own all the time: made one only while it moves, it flickers on an iPhone */
   will-change: transform;
 }
 .md-risen[aria-hidden="true"] {
   pointer-events: none;
 }
-:root .md-open {
+:root .md-root .md-open {
   /* never so high that the map is out of sight; the card scrolls instead */
   max-height: min(66vh, 560px);
   max-width: none;
-  min-height: 92px;
   box-sizing: border-box;
-  padding: 4px 4px max(12px, env(safe-area-inset-bottom) - 2px);
-  border: 1px solid var(--ink);
-  border-bottom: 0;
-  border-radius: 14px 14px 0 0;
+  padding: 5px 5px max(10px, env(safe-area-inset-bottom) - 6px);
+  border: 0;
+  border-radius: 13px 13px 0 0;
   background: var(--card);
-  box-shadow: 0 6px 24px #1a120a99;
+  box-shadow: 0 0 0 1px #1d171266, 0 6px 24px #1a120a99;
 }
-:root .md-open.md-role-command {
+:root .md-root .md-open.md-role-command {
   background: var(--card-command);
 }
-:root .md-open.md-role-dead {
+:root .md-root .md-open.md-role-dead {
   background: var(--card-dead);
 }
-.md-open > :not(header) {
-  margin-inline: 5px;
-}
-.md-open.md-panel-slim {
-  padding-top: 12px;
-}
-:root .md-open > .md-open-top {
-  position: relative;
-  gap: 6px;
-  min-height: 58px;
-  margin: 0 0 9px;
-  padding: 0 6px 0 98px;
-  overflow: hidden;
-  border: 0;
-  border-radius: 10px 10px 3px 3px;
-  color: var(--print);
+.md-open-art {
   touch-action: none;
 }
-.md-open-init {
-  width: 36px;
-  height: 39px;
-  font-size: 30px;
-}
-.md-open-top > :is(div, button) {
+.md-open-pic {
   position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 9px;
+}
+.md-open .md-co {
+  right: 6px;
+  bottom: 6px;
+  width: 23px;
+  height: 23px;
+  border-width: 2px;
+  font-size: 14px;
+}
+.md-open-init {
+  width: 38px;
+  height: 41px;
+  font-size: 32px;
+}
+.md-open-name {
+  display: none;
+}
+:root .md-open > .md-open-top {
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  touch-action: none;
 }
 .md-open-top > div {
   gap: 0 8px;
 }
+.md-open-top > div {
+  row-gap: 3px;
+}
 .md-open-top > div > b {
   line-height: 1;
-  text-shadow: 0 1px 2px #100c08cc;
-}
-.md-open-top .md-panel-cards {
-  color: inherit;
-  text-shadow: 0 1px 2px #100c08cc;
 }
 .md-root .md-open-top button {
-  background: var(--print);
-  color: var(--press);
+  min-height: 38px;
+  height: 38px;
+  background: color-mix(in srgb, var(--bark) 20%, transparent);
+  color: var(--ink);
+  box-shadow: none;
 }
+.md-root .md-open-top .md-icon {
+  width: 38px;
+}
+.md-root .md-open-top .md-info-btn {
+  padding-inline: 10px;
+}
+.md-open.md-panel-slim {
+  padding: 12px 12px max(12px, env(safe-area-inset-bottom) - 2px);
+}
+.md-open.md-panel-slim .md-open-art {
+  display: none;
+}
+.md-opt-pic {
+  --shade: color-mix(in srgb, var(--side) 46%, #f7eed6);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.md-act-print {
+  width: 34px;
+  height: 34px;
+}
+.md-root .md-open .md-opt-off {
+  opacity: 1;
+}
+.md-root .md-open .md-opt-off > * {
+  opacity: 0.4;
+}
+.md-root .md-open .md-opt {
+  background: none;
+  box-shadow: none;
+}
+
+/* "regels": the picture on the left as in the hand, the actions as printed lines on the same card */
+[data-design="regels"] .md-open:not(.md-panel-slim) {
+  display: grid;
+  grid-template: "art top" auto "art body" 1fr / 108px minmax(0, 1fr);
+  gap: 4px 10px;
+  border-radius: 13px;
+}
+[data-design="regels"] .md-open-art {
+  grid-area: art;
+}
+[data-design="regels"] .md-open-pic {
+  position: sticky;
+  top: 0;
+  height: 100%;
+  min-height: 130px;
+}
+[data-design="regels"] .md-open-top > div > b {
+  font-size: 20px;
+}
+[data-design="regels"] .md-open-body {
+  padding-right: 5px;
+}
+[data-design="regels"] .md-open .md-opts {
+  grid-template-columns: 1fr 1fr;
+  gap: 0 8px;
+}
+:root[data-design="regels"] .md-root .md-open .md-opt {
+  grid-column: span 2;
+  display: grid;
+  align-content: center;
+  min-height: 44px;
+  padding: 3px 0;
+  border-top: 1.5px solid color-mix(in srgb, var(--ink) 30%, transparent);
+  border-radius: 0;
+  text-align: left;
+}
+:root[data-design="regels"] .md-root .md-open .md-opts:not(.md-opts-long) .md-opt-hold {
+  grid-column: span 1;
+}
+[data-design="regels"] .md-open .md-opt-name {
+  flex-direction: row;
+  gap: 8px;
+  font-size: 18px;
+}
+[data-design="regels"] .md-open .md-opt-hold .md-opt-name {
+  font-size: 15.5px;
+  gap: 5px;
+}
+[data-design="regels"] .md-open .md-actchip {
+  margin: 0 0 0 auto;
+}
+[data-design="regels"] .md-opt-pic {
+  --lit: color-mix(in srgb, var(--side) 88%, #100c08);
+  --shade: color-mix(in srgb, var(--side) 50%, #f7eed6);
+}
+[data-design="regels"] .md-opt-hold .md-opt-pic {
+  --lit: #7d6a50;
+  --shade: #b7a583;
+}
+[data-design="regels"] .md-opt-hold .md-act-print {
+  width: 26px;
+  height: 26px;
+}
+[data-design="regels"] .md-open .md-opt-text {
+  margin-left: 42px;
+}
+
+/* "stempels": a wide picture, and each action a small woodcut of its own, in the colour of the side */
+[data-design="stempels"] .md-open-pic {
+  height: 62px;
+}
+[data-design="stempels"] .md-open:not(.md-panel-slim) .md-open-top {
+  position: absolute;
+  inset: 5px 5px auto 122px;
+  height: 62px;
+  padding-right: 8px;
+  color: var(--print);
+}
+/* on the narrowest phones the count of the cards goes, for the name */
 @media (max-width: 350px) {
-  :root .md-open .md-opts:not(.md-opts-long) .md-opt-name {
-    font-size: 11.5px;
+  :root[data-design="stempels"] .md-open-top .md-panel-cards {
+    display: none;
   }
-  :root .md-open > .md-open-top {
-    gap: 4px;
-    padding: 0 4px 0 90px;
-  }
-  :root .md-open > .md-open-top > div > b {
-    font-size: 15.5px;
-  }
-  :root .md-open > .md-open-top > .md-info-btn {
-    padding: 0 5px;
-    font-size: 14px;
+  :root[data-design="stempels"] .md-open-top > div > b {
+    font-size: 16px;
   }
 }
-/* a phone on its side */
-@media (orientation: landscape) and (max-height: 520px) {
-  :root .md-open > .md-open-top {
-    min-height: 46px;
-    padding-left: 82px;
-  }
-  .md-open-init {
-    width: 30px;
-    height: 32px;
-    font-size: 25px;
-  }
-  .md-card {
-    min-height: calc(66px + max(0px, env(safe-area-inset-bottom) - 18px));
-  }
+[data-design="stempels"] .md-open-pic .md-pic {
+  width: 122px;
+  overflow: visible;
 }
+[data-design="stempels"] .md-open-pic .md-co {
+  right: auto;
+  left: 88px;
+  bottom: 4px;
+}
+[data-design="stempels"] .md-open-top > div > b {
+  text-shadow: 2px 2px 0 #1d1712;
+}
+[data-design="stempels"] .md-open-top .md-panel-cards {
+  color: inherit;
+}
+:root[data-design="stempels"] .md-root .md-open-top button {
+  background: var(--print);
+}
+[data-design="stempels"] .md-open:not(.md-panel-slim) .md-open-body {
+  padding: 9px 3px 0;
+}
+
+/* a woodcut under an action, for the designs that have one */
+:root:not([data-design="regels"]) .md-opt-pic {
+  position: relative;
+  background: repeating-conic-gradient(from 3deg at 50% 50%, var(--ray) 0 5deg, transparent 5deg 17deg), var(--side);
+  --ray: color-mix(in srgb, var(--side) 72%, #100c08);
+}
+:root:not([data-design="regels"]) .md-role-command .md-opt-pic {
+  --ground: color-mix(in srgb, var(--side) 64%, #100c08);
+  --ray: color-mix(in srgb, var(--side) 44%, #100c08);
+  background-color: var(--ground);
+}
+:root:not([data-design="regels"]) .md-opt-hold .md-opt-pic {
+  --shade: #b9b2a6;
+  --ray: #4a463f;
+  background-color: #6d675d;
+}
+[data-design="stempels"] .md-open .md-opts:not(.md-opts-long) {
+  grid-template-columns: repeat(auto-fit, minmax(50px, 1fr));
+  gap: 6px;
+}
+:root[data-design="stempels"] .md-root .md-open .md-opts:not(.md-opts-long) .md-opt {
+  min-height: 88px;
+  padding: 0;
+}
+[data-design="stempels"] .md-open .md-opts:not(.md-opts-long) .md-opt-name {
+  gap: 5px;
+  font-size: 14px;
+}
+[data-design="stempels"] .md-opts:not(.md-opts-long) .md-opt-pic {
+  width: 100%;
+  box-sizing: border-box;
+  height: 52px;
+  border: 2px solid var(--press);
+  border-radius: 6px;
+}
+
+/* "speelkaart": one long playing card, five by seven, with everything on it */
+[data-design="speelkaart"] .md-risen:has(.md-open:not(.md-panel-slim)) {
+  bottom: max(8px, env(safe-area-inset-bottom) - 12px);
+  width: min(262px, calc(100% - 16px));
+}
+[data-design="speelkaart"] .md-risen:has(.md-open:not(.md-panel-slim)):has(.md-opts-long, .md-explain) {
+  width: min(330px, calc(100% - 16px));
+}
+:root[data-design="speelkaart"] .md-root .md-open:not(.md-panel-slim) {
+  padding: 7px;
+  border-radius: 16px;
+}
+[data-design="speelkaart"] .md-open-pic {
+  height: 146px;
+}
+[data-design="speelkaart"] .md-open-init {
+  width: 46px;
+  height: 49px;
+  font-size: 40px;
+}
+[data-design="speelkaart"] .md-open:not(.md-panel-slim) .md-open-top {
+  min-height: 40px;
+}
+[data-design="speelkaart"] .md-open .md-open-top > div {
+  justify-content: space-between;
+  padding: 0 4px;
+}
+[data-design="speelkaart"] .md-open-top .md-icon {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+:root[data-design="speelkaart"] .md-root .md-open-top .md-icon {
+  background: var(--print);
+}
+:root[data-design="speelkaart"] .md-root .md-open-top .md-info-btn {
+  min-height: 32px;
+  height: 32px;
+}
+[data-design="speelkaart"] .md-open .md-opts:not(.md-opts-long) {
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+:root[data-design="speelkaart"] .md-root .md-open .md-opts:not(.md-opts-long) .md-opt {
+  min-height: 52px;
+  padding: 0 3px 0 0;
+  border: 2px solid var(--press);
+  border-radius: 7px;
+}
+[data-design="speelkaart"] .md-open .md-opts:not(.md-opts-long) .md-opt-name {
+  flex: 1;
+  height: 100%;
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  align-content: center;
+  gap: 1px 5px;
+  font-size: 14.5px;
+  text-align: left;
+}
+[data-design="speelkaart"] .md-opts:not(.md-opts-long) .md-opt-pic {
+  grid-row: 1 / span 2;
+  width: 40px;
+  height: 100%;
+  min-height: 52px;
+  border-right: 2px solid var(--press);
+}
+[data-design="speelkaart"] .md-opts:not(.md-opts-long) .md-opt-name > :nth-child(2):last-child {
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+[data-design="speelkaart"] .md-opts:not(.md-opts-long) .md-opt-name > :nth-child(2):not(:last-child) {
+  align-self: end;
+}
+[data-design="speelkaart"] .md-open .md-opts:not(.md-opts-long) .md-actchip {
+  justify-self: start;
+  align-self: start;
+  margin: 0;
+}
+
+/* "actiekaarten": the long card, and beside it a small card for every action */
+[data-design="actiekaarten"] .md-risen {
+  bottom: max(8px, env(safe-area-inset-bottom) - 12px);
+}
+:root[data-design="actiekaarten"] .md-root .md-open:not(.md-panel-slim) {
+  display: grid;
+  grid-template: "art top" auto "art body" 1fr / 126px minmax(0, 1fr);
+  gap: 6px 8px;
+  padding: 0;
+  overflow: visible;
+  background: none;
+  box-shadow: none;
+}
+:root[data-design="actiekaarten"] .md-root .md-open.md-panel-slim {
+  border-radius: 13px;
+}
+[data-design="actiekaarten"] .md-open-art {
+  grid-area: art;
+  display: flex;
+  flex-direction: column;
+  height: 196px;
+  padding: 5px 5px 0;
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px #1d171266, 0 5px 14px #1a120a99;
+}
+[data-design="actiekaarten"] .md-role-command .md-open-art {
+  background: var(--card-command);
+}
+[data-design="actiekaarten"] .md-open-pic {
+  flex: 1;
+}
+[data-design="actiekaarten"] .md-open-name {
+  display: grid;
+  place-items: center;
+  height: 31px;
+  font: 700 18px/1 var(--display);
+}
+[data-design="actiekaarten"] .md-open-top {
+  justify-content: flex-end;
+}
+[data-design="actiekaarten"] .md-open-top > div > b {
+  display: none;
+}
+[data-design="actiekaarten"] .md-open-top .md-panel-cards {
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: var(--card);
+}
+:root[data-design="actiekaarten"] .md-root .md-open-top button {
+  background: var(--card);
+  box-shadow: 0 0 0 1px #1d171255, 0 2px 5px #1a120a66;
+}
+[data-design="actiekaarten"] .md-open:not(.md-panel-slim) .md-open-body {
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--card);
+}
+[data-design="actiekaarten"] .md-open:not(.md-panel-slim) .md-open-body:has(.md-opts:not(.md-opts-long)) {
+  padding: 0;
+  background: none;
+}
+[data-design="actiekaarten"] .md-open .md-opts:not(.md-opts-long) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+[data-design="actiekaarten"] .md-open .md-opts:not(.md-opts-long):has(> :nth-child(4):last-child) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+:root[data-design="actiekaarten"] .md-root .md-open .md-opts:not(.md-opts-long) .md-opt {
+  min-height: 73px;
+  padding: 3px 3px 0;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px #1d171255, 0 3px 7px #1a120a80;
+}
+[data-design="actiekaarten"] .md-open .md-opts:not(.md-opts-long) .md-opt-name {
+  height: 100%;
+  gap: 0;
+  font-size: 13.5px;
+}
+[data-design="actiekaarten"] .md-open .md-opt-name > span:nth-child(2) {
+  display: grid;
+  place-items: center;
+  flex: 1;
+}
+[data-design="actiekaarten"] .md-opts:not(.md-opts-long) .md-opt-pic {
+  width: 100%;
+  height: 40px;
+  border-radius: 6px 6px 2px 2px;
+}
+[data-design="actiekaarten"] .md-open .md-opts:not(.md-opts-long) .md-actchip {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  margin: 0;
+  padding: 1px 3px;
+  border-radius: 0 5px 0 5px;
+  background: var(--card);
+}
+
+/* nothing lies behind the loose cards */
+[data-design="actiekaarten"] .md-game:has(.md-risen[aria-hidden="false"]) .md-map-piles {
+  visibility: hidden;
+}
+
+/* with what each action does: rows, the picture on the left */
+:root:not([data-design="regels"]) .md-root .md-open .md-opts-long .md-opt {
+  min-height: 62px;
+  padding: 5px 0 5px 64px;
+}
+:root:not([data-design="regels"]) .md-opts-long .md-opt-pic {
+  position: absolute;
+  inset: 7px auto auto 0;
+  width: 52px;
+  height: 48px;
+  box-sizing: border-box;
+  border: 2px solid var(--press);
+  border-radius: 6px;
+}
+
 @media (max-width: 719px) {
-  /* six actions side by side from 360 px */
-  .md-open .md-opts:not(.md-opts-long) {
-    grid-template-columns: repeat(auto-fit, minmax(50px, 1fr));
-    gap: 4px;
-  }
-  .md-open .md-opts:not(.md-opts-long) .md-opt-name {
-    font-size: 13.5px;
-  }
-  .md-root .md-open .md-info-btn {
-    padding-inline: 10px;
-  }
   /* it takes the place of the whole hand: the other cards sink away under the edge */
-  .md-bottom:has(> .md-risen[aria-hidden="false"]) .md-hand-area {
+  :root:not([data-design="speelkaart"]) .md-bottom:has(> .md-risen[aria-hidden="false"]) .md-hand-area {
     visibility: hidden;
     transition: visibility 0s 0.26s;
   }
-  .md-bottom:has(> .md-risen[aria-hidden="false"]) :is(.md-card:not(.md-card-sel), .md-piles-col) {
+  :root:not([data-design="speelkaart"]) .md-bottom:has(> .md-risen[aria-hidden="false"]) :is(.md-card:not(.md-card-sel), .md-piles-col) {
     transform: translateY(115%);
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .md-card-dealt {
     animation: none;
+  }
+}
+[data-design="actiekaarten"] .md-open:not(.md-panel-slim) .md-open-body:has(.md-opts-long, .md-explain) {
+  max-height: min(52vh, 420px);
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+.md-open .md-opts-long .md-opt-name {
+  align-items: center;
+  justify-content: flex-start;
+}
+[data-design="regels"] .md-open .md-opt-reason {
+  margin-left: 42px;
+}
+@media (max-width: 350px) {
+  [data-design="stempels"] .md-open .md-opts:not(.md-opts-long) {
+    grid-template-columns: repeat(auto-fit, minmax(42px, 1fr));
+    gap: 5px;
+  }
+  [data-design="stempels"] .md-open .md-opts:not(.md-opts-long) .md-opt-name {
+    font-size: 11.5px;
   }
 }

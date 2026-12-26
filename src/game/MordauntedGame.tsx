@@ -74,7 +74,8 @@ import { playingTime, playingTimeText } from "./playTime";
 import { Seen, reportBattle, reportDue } from "./battleStats";
 import { CopyRecord, battleRecord } from "./BattleRecord";
 import { ActChip, CardIcon, DieIcon, FactionMark, GiantMark, Glyph, MordauntedLogo, PennantIcon, ClockIcon, HourglassIcon, UndoIcon } from "./Glyph";
-import { ActIcon, drawnAs } from "./ActIcon";
+import { ActIcon, ActPrint } from "./ActIcon";
+import { useCardDesign } from "./cardDesign";
 import { DefenceSum, DieFaces } from "./Dice";
 import { reduceMotion } from "./AttackFx";
 import { ATTACK_END, DICE_ROLL } from "./attackAnim";
@@ -439,6 +440,7 @@ function Slide({ show, from, className, children }: { show: boolean; from: "bott
 
 function CardFace({ card, side, selected, tag, dim, deal, onClick }: { card: Card; side: Side; selected?: boolean; tag?: string; dim?: boolean; deal?: number; onClick?: () => void }) {
   const def = cardDef(card.type, side);
+  const design = useCardDesign();
   const style = { "--side": SIDES[side].color, ...(deal !== undefined ? { "--deal": deal } : {}) } as React.CSSProperties;
   return (
     <button
@@ -452,7 +454,7 @@ function CardFace({ card, side, selected, tag, dim, deal, onClick }: { card: Car
       data-id={card.id}
     >
       <span className="md-card-top">
-        <CardPicture type={card.type} side={side} />
+        <CardPicture type={card.type} side={side} at={design === "speelkaart" || design === "actiekaarten" ? "below" : "beside"} />
         <span className="md-init">{def.initiative}</span>
       </span>
       <span className="md-card-name">{cardName(def.name)}</span>
@@ -483,7 +485,7 @@ function CardInfo({ type, side }: { type: CardType; side: Side }) {
         {def.actions.map((a) => (
           <React.Fragment key={a.id}>
             <dt>
-              <ActIcon act={a.id} name={drawnAs(type, a.name)} size={18} />
+              <ActIcon act={a.id} size={18} />
               {a.name} <ActChip spec={a} />
             </dt>
             <dd>{a.text}</dd>
@@ -699,7 +701,7 @@ function AttackRow({ ev, sc, again, bare }: { ev: Extract<GameEvent, { kind: "at
   return (
     <>
       {!bare && <span className="md-banner-act">
-        <ActIcon act={act} name={drawnAs(ev.unit, actName(ev.unit, act, ev.side))} size={17} />
+        <ActIcon act={act} size={17} />
         <span>
           <b style={{ color: sideInk(ev.side) }}>{SIDES[ev.side].name} {cardDef(ev.unit, ev.side).name}</b>: {actName(ev.unit, act, ev.side)} at{" "}
           {own && <b className="md-own-hit">its own </b>}
@@ -2990,7 +2992,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         <div className="md-confirm">
           <p>
             <b className="md-confirm-act">
-              <ActIcon act={pending.act} name={pending.spec.name} size={20} />
+              <ActIcon act={pending.act} size={20} />
               {pending.spec.name}
             </b>{" "}
             {detail}
@@ -3060,8 +3062,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
                 onClick={() => (o.key === "lead" ? startLead() : pickOption(o))}
               >
                 <span className="md-opt-name">
-                  <ActIcon act={o.act} name={drawnAs(selCard.type, o.spec.name)} size={18} />
-                  {o.spec.name}
+                  <span className="md-opt-pic"><ActPrint act={o.act} /></span>
+                  <span>{o.spec.name}</span>
                   <ActChip spec={o.spec} />
                 </span>
                 {easy && <span className="md-opt-text">{o.spec.text}</span>}

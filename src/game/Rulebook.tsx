@@ -49,7 +49,7 @@ import {
 import { isHit, newGame } from "./engine/engine";
 import { DefenceSum, Dice, DieFaces } from "./Dice";
 import { ActChip, AimMark, CampMark, CardIcon, DieIcon, FactionMark, FactionShape, GiantMark, GlyphShape, HexIcon, HourglassIcon, NoGiantsMark, PathMark, PennantIcon } from "./Glyph";
-import { ActIcon, ActIconKind, drawnAs } from "./ActIcon";
+import { ActIcon, ActIconKind } from "./ActIcon";
 import { HexTile, MapView, TokenArt } from "./MapView";
 import { ButtonGuide } from "./Settings";
 import { Sign } from "./Sign";
@@ -289,7 +289,7 @@ function ActionCard({ row }: { row: CardRow }) {
       <ul className="md-actlist">
         {def.actions.map((a) => (
           <li key={a.id}>
-            <ActIcon act={a.id} name={side === undefined ? undefined : drawnAs(row.type, a.name)} />
+            <ActIcon act={a.id} />
             <div>
               <b>{side === undefined ? bothAct(row.type, a.id) : a.name}</b>
               <ActChip spec={a} />{" "}
