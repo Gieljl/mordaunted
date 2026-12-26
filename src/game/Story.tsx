@@ -302,7 +302,7 @@ export function Story({ lines, steps, at, bar, docked, onGo, dice }: Props) {
   const shown = all.flatMap(({ row }) => (row.step !== undefined && row.step === at ? [row] : []));
   const arrow = (to: number | null | undefined, of: "prev" | "next", name: string) => (
     <button className="md-icon" disabled={to === undefined} onClick={() => onGo(to!)} aria-label={name} title={name}>
-      <Sign of={of} size={24} />
+      <Sign of={of} size={20} />
     </button>
   );
 

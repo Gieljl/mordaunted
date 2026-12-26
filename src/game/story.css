@@ -91,18 +91,36 @@
 .md-root .st-looking:has(.md-clock-short) {
   flex-wrap: wrap;
 }
-/* and a frame like that of an old picture, so that the map is never taken for the battle of now */
-:root[data-theme="dark"] .st-history .md-map::after {
-  border-color: var(--bark);
+/* the buttons are a size smaller here, so that the map stays the main thing; each keeps 44px to touch */
+.st-history .md-tools button {
+  width: 50px;
+  height: 40px;
+  gap: 2px;
+  font-size: 10px;
 }
-.st-history .md-map::after {
+.st-history .md-tools button svg {
+  width: 18px;
+  height: 18px;
+}
+.md-root .st-looking .md-prompt-btn {
+  position: relative;
+  min-height: 34px;
+  height: 34px;
+  padding-block: 0;
+  font-size: 15px;
+}
+.md-root .st-bar > .md-icon,
+.md-root .st > footer > .md-icon {
+  position: relative;
+  width: 36px;
+  height: 36px;
+}
+.st-looking .md-prompt-btn::after,
+.st-bar > .md-icon::after,
+.st > footer > .md-icon::after {
   content: "";
   position: absolute;
-  z-index: 4;
-  inset: 0;
-  border: 6px solid var(--lift);
-  box-shadow: inset 0 0 26px 6px #1a120a73;
-  pointer-events: none;
+  inset: -5px;
 }
 .st > .bl {
   position: relative;
