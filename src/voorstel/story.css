@@ -8,6 +8,7 @@
   height: auto;
   min-height: 0;
 }
+.st-half .md-bottom,
 .st-open .md-bottom,
 .st-open .md-tools,
 .st-open .md-map-piles,
@@ -307,156 +308,121 @@
   display: block;
 }
 
-/* the timelines that name the rounds in a word at the left */
-.st-word {
-  flex: none;
-  width: 38px;
-  font-size: 13px;
-  line-height: 18px;
-}
-/* B2: a tile per order */
-.st-units {
-  display: flex;
-  gap: 2px;
-  scrollbar-width: none;
-}
-.st-field {
-  flex: none;
-  padding: 0 4px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--ink) 7%, transparent);
-  text-align: center;
-}
-.st-field-on {
-  background: color-mix(in srgb, var(--ink) 17%, transparent);
-}
-.st-field > b {
-  display: block;
-  position: sticky;
-  left: 6px;
-  width: max-content;
-  padding: 0 4px;
-  font: 400 14px/18px var(--book);
-}
-.st-field-on > b {
-  font-weight: 700;
-}
-.st-field > div {
-  display: flex;
-}
-.md-root .st-field button {
-  width: 36px;
-  height: 54px;
-  padding: 3px 2px 0;
-  border: 0;
-  border-radius: 4px;
-  background: none;
-  color: var(--ink);
-}
-.st-field button i {
-  display: grid;
-  place-items: center;
-  height: 32px;
-  border-radius: 4px;
-  color: #f7eed6;
-}
-.st-field button .st-coin {
-  width: 24px;
-  height: 24px;
-  margin: 4px auto;
-  border-radius: 50%;
-}
-.st-field button > span {
-  display: block;
-  height: 16px;
-  line-height: 15px;
-}
-.md-root .st-field button[data-on] {
-  background: var(--paper);
-  box-shadow: inset 0 0 0 2px var(--ink);
-}
-/* B3: the points of both sides */
-.st-points {
-  align-items: flex-start;
-  width: 38px;
-}
-.st-points b {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  height: 23px;
-  font-size: 15px;
-}
-.st-chart {
-  position: relative;
+/* the timeline between the arrows, and the log under it */
+.st-bar > .st-time {
   flex: 1;
-  height: 66px;
-  cursor: pointer;
-  touch-action: none;
+  min-width: 0;
 }
-.st-chart .st-round {
-  background-image: none;
-  white-space: nowrap;
+.st-with-log {
+  height: 47%;
+  padding-bottom: 0;
 }
-.st-chart svg {
-  position: absolute;
-  top: 18px;
-  left: 0;
-  width: 100%;
-  height: 46px;
+.st-with-log > .bl {
+  margin: 0;
+  padding: 0 8px 8px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
 }
-.st-at {
-  position: absolute;
-  top: 18px;
-  bottom: 0;
-  width: 2px;
-  margin-left: -1px;
-  background: var(--ink);
-}
-.st-knob {
-  position: absolute;
-  width: 10px;
-  height: 10px;
-  margin: -5px;
-  border-radius: 50%;
-  box-shadow: 0 0 0 2px var(--paper);
-}
-/* B4: the rounds alone */
-.st-rounds {
+/* 2: a button for each under the order */
+.st-pick {
   display: flex;
-  gap: 4px;
+  flex: none;
+  gap: 6px;
+  margin: 6px 6px 0;
 }
-.st-time:has(> .st-rounds) {
+.st-with-log .st-pick {
+  margin: 0 6px 8px;
+}
+.md-root .st-pick button {
+  display: flex;
+  flex: 1;
   align-items: center;
-}
-.md-root .st-rounds button {
-  position: relative;
-  flex: 1 0 44px;
+  justify-content: center;
+  gap: 8px;
   height: 44px;
   border: 0;
   border-radius: 4px;
-  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  background: color-mix(in srgb, var(--bark) 20%, transparent);
+  color: var(--ink);
+  font: 16px var(--book);
+}
+.md-root .st-pick button[aria-pressed="true"] {
+  background: var(--bark);
+  color: var(--cream);
+}
+/* 3: a grip to pull */
+.md-root .st-grip {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 100%;
+  height: 28px;
+  border: 0;
+  background: none;
+  touch-action: none;
+}
+.st-grip i {
+  width: 52px;
+  height: 5px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--ink) 45%, transparent);
+}
+.st-grip + .st-bar {
+  padding-top: 0;
+}
+/* 4: one button with a menu */
+.st-menu {
+  position: relative;
+}
+.st-menu > button[aria-expanded="true"] {
+  background: var(--bark);
+  color: var(--cream);
+}
+.st-menu > div {
+  position: absolute;
+  top: 0;
+  right: calc(100% + 6px);
+  width: 176px;
+  border-radius: 4px;
+  background: var(--paper);
+  box-shadow: 0 3px 12px #1d171266;
+}
+.md-root .st-menu > div button {
+  flex-direction: row;
+  justify-content: space-between;
+  width: 100%;
+  height: 48px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  box-shadow: none;
   color: var(--ink);
   font: 17px var(--book);
 }
-.md-root .st-rounds button[data-on] {
-  padding-bottom: 6px;
-  background: var(--bark);
-  color: var(--cream);
-  font-weight: 700;
+.st-menu > div button + button {
+  border-top: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
 }
-.st-rounds button > i {
+.st-menu [role="switch"] i {
+  position: relative;
+  width: 42px;
+  height: 24px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ink) 30%, transparent);
+}
+.st-menu [role="switch"] i::after {
+  content: "";
   position: absolute;
-  right: 6px;
-  bottom: 6px;
-  left: 6px;
-  height: 4px;
-  border-radius: 2px;
-  background: color-mix(in srgb, currentColor 35%, transparent);
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--paper);
+  transition: transform 0.15s;
 }
-.st-rounds button > i > i {
-  display: block;
-  height: 100%;
-  border-radius: 2px;
-  background: currentColor;
+.st-menu [aria-checked="true"] i {
+  background: var(--bark);
+}
+.st-menu [aria-checked="true"] i::after {
+  background: var(--cream);
+  transform: translateX(18px);
 }

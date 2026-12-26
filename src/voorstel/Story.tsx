@@ -5,8 +5,7 @@ import { sideInk } from "../game/theme";
 import { Bit, Line, Row, battleLog } from "./battleLog";
 import { Sign } from "./Sign";
 import { BannerSign, HitSign, isKey } from "./signs";
-import { PointLine, RoundLine, UnitLine, type TimelineProps } from "./Timelines";
-import type { Variant } from "./look";
+import { setBackView, useBackView, type Variant } from "./look";
 import "./story.css";
 
 const Text = ({ of }: { of: Bit[] }) => (
@@ -114,7 +113,7 @@ function RowBody({ row, dice, brief, hits }: { row: Row; dice?: React.ReactNode;
 const STEP = 12;
 
 /** The whole battle on one line: a tick per order, the Alliance above and the Shadow below, with a sign at each hit and each banner raised. */
-function Strip({ rows, steps, at, onGo }: TimelineProps) {
+function Strip({ rows, steps, at, onGo }: { rows: { row: Row; round: number }[]; steps: number; at: number | null; onGo: (step: number | null) => void }) {
   const view = React.useRef<HTMLDivElement>(null);
   const track = React.useRef<HTMLDivElement>(null);
   const [width, setWidth] = React.useState(300);
@@ -191,6 +190,40 @@ function Strip({ rows, steps, at, onGo }: TimelineProps) {
   );
 }
 
+/** A grip to pull the panel up or down: the order alone, with the timeline, with the log as well. */
+function Grip() {
+  const view = useBackView();
+  const stage = view.log ? 2 : view.time ? 1 : 0;
+  const to = (n: number) => setBackView({ time: n > 0, log: n > 1 });
+  const from = React.useRef<{ y: number; stage: number; moved: boolean } | null>(null);
+  return (
+    <button
+      className="st-grip"
+      aria-label={["Show the timeline", "Show the log", "Show less"][stage]}
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        from.current = { y: e.clientY, stage, moved: false };
+      }}
+      onPointerMove={(e) => {
+        const start = from.current;
+        if (!start || !e.buttons) return;
+        const n = Math.max(0, Math.min(2, start.stage + Math.round((start.y - e.clientY) / 60)));
+        if (n !== stage) {
+          start.moved = true;
+          to(n);
+        }
+      }}
+      // A tap opens one step further, and from the last step closes.
+      onClick={() => {
+        if (!from.current?.moved) to((stage + 1) % 3);
+        from.current = null;
+      }}
+    >
+      <i />
+    </button>
+  );
+}
+
 interface Props {
   lines: Line[];
   steps: number;
@@ -200,18 +233,15 @@ interface Props {
   bar: boolean;
   /** In a column of its own beside the map: room for the dice and the timeline. */
   docked: boolean;
-  /** Which timeline is shown. */
+  /** How the player turns the timeline and the log on or off, on a phone. */
   variant: Variant;
-  points: [number, number][];
-  top: number;
   onGo: (step: number | null) => void;
-  onList: () => void;
   onClose: () => void;
   /** The dice of the n-th attack of the position on the map. */
   dice: (n: number) => React.ReactNode;
 }
 
-export function Story({ lines, steps, at, bar, docked, variant, points, top, onGo, onList, onClose, dice }: Props) {
+export function Story({ lines, steps, at, bar, docked, variant, onGo, onClose, dice }: Props) {
   const rounds = React.useMemo(() => battleLog(lines), [lines]);
   const all = React.useMemo(() => rounds.flatMap(({ round, rows }) => rows.map((row) => ({ row, round }))), [rounds]);
   const stops = React.useMemo(() => {
@@ -237,6 +267,7 @@ export function Story({ lines, steps, at, bar, docked, variant, points, top, onG
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const view = useBackView();
   // The order on the map stays in the middle of the list; live, the list ends at the latest.
   const list = React.useRef<HTMLDivElement>(null);
   const count = all.length;
@@ -246,7 +277,7 @@ export function Story({ lines, steps, at, bar, docked, variant, points, top, onG
     const row = at === null ? null : box.querySelector<HTMLElement>('[aria-current="step"]');
     if (at === null) box.scrollTop = box.scrollHeight;
     else if (row) box.scrollTop += row.getBoundingClientRect().top - box.getBoundingClientRect().top - (box.clientHeight - row.offsetHeight) / 2;
-  }, [at, bar, count]);
+  }, [at, bar, count, view.log]);
 
   const shown = all.flatMap(({ row }) => (row.step !== undefined && row.step === at ? [row] : []));
   const arrow = (to: number | null | undefined, of: "prev" | "next", name: string) => (
@@ -255,29 +286,7 @@ export function Story({ lines, steps, at, bar, docked, variant, points, top, onG
     </button>
   );
 
-  const line: TimelineProps = { rows: all, steps, at, points, top, onGo };
-  const time = variant === "b1" ? <Strip {...line} /> : variant === "b2" ? <UnitLine {...line} /> : variant === "b3" ? <PointLine {...line} /> : <RoundLine {...line} />;
-
-  if (bar) {
-    // One order can roll at several units: then the number of hits.
-    const rolls = shown.filter((r) => r.roll);
-    const first = shown[0];
-    const order = (
-      <section className="st st-bar" aria-label="Looking back">
-        {arrow(before, "prev", "Previous order")}
-        <button className="bl-row" onClick={onList} title="Open the log at this order">
-          {first && (shown.length > 1 && rolls.length ? <RowBody row={{ ...first, roll: undefined }} brief hits={rolls.filter(isKey).length} /> : <RowBody row={first} brief />)}
-        </button>
-        {arrow(after, "next", "Next order")}
-      </section>
-    );
-    return (
-      <div className="st st-with-strip">
-        {order}
-        {time}
-      </div>
-    );
-  }
+  const time = <Strip rows={all} steps={steps} at={at} onGo={onGo} />;
 
   const row = (r: Row, key: React.Key) => {
     const on = at !== null && r.step === at;
@@ -297,6 +306,61 @@ export function Story({ lines, steps, at, bar, docked, variant, points, top, onG
     );
   };
 
+  const log = (
+    <div className="bl" ref={list}>
+      {rounds.map(({ round, vp, rows }) => (
+        <section key={round}>
+          <h3>
+            Round {round}
+            {vp && (
+              <span className="bl-vp">
+                <Score values={vp} /> VP
+              </span>
+            )}
+          </h3>
+          <ol>{rows.map(row)}</ol>
+        </section>
+      ))}
+    </div>
+  );
+
+  if (bar) {
+    const withTime = docked || view.time;
+    const withLog = !docked && view.log;
+    // One order can roll at several units: then the number of hits.
+    const rolls = shown.filter((r) => r.roll);
+    const first = shown[0];
+    return (
+      <div className={`st st-with-strip${withLog ? " st-with-log" : ""}`}>
+        {!docked && variant === "3" && <Grip />}
+        <section className="st st-bar" aria-label="Looking back">
+          {arrow(before, "prev", "Previous order")}
+          {/* The log marks the order itself: then the timeline has its place between the arrows. */}
+          {withTime && withLog ? (
+            time
+          ) : (
+            <div className="bl-row">
+              {first && (shown.length > 1 && rolls.length ? <RowBody row={{ ...first, roll: undefined }} brief hits={rolls.filter(isKey).length} /> : <RowBody row={first} brief />)}
+            </div>
+          )}
+          {arrow(after, "next", "Next order")}
+        </section>
+        {withTime && !withLog && time}
+        {!docked && variant === "2" && (
+          <div className="st-pick">
+            <button aria-pressed={view.time} onClick={() => setBackView({ time: !view.time })}>
+              <Sign of="timeline" size={20} /> Timeline
+            </button>
+            <button aria-pressed={view.log} onClick={() => setBackView({ log: !view.log })}>
+              <Sign of="log" size={20} /> Log
+            </button>
+          </div>
+        )}
+        {withLog && log}
+      </div>
+    );
+  }
+
   return (
     <section className={`st${docked ? " st-docked" : ""}`} aria-label="Battle log">
       {!docked && (
@@ -307,21 +371,7 @@ export function Story({ lines, steps, at, bar, docked, variant, points, top, onG
           </button>
         </header>
       )}
-      <div className="bl" ref={list}>
-        {rounds.map(({ round, vp, rows }) => (
-          <section key={round}>
-            <h3>
-              Round {round}
-              {vp && (
-                <span className="bl-vp">
-                  <Score values={vp} /> VP
-                </span>
-              )}
-            </h3>
-            <ol>{rows.map(row)}</ol>
-          </section>
-        ))}
-      </div>
+      {log}
       {docked && steps > 0 && (
         <footer>
           {arrow(before, "prev", "Previous order")}

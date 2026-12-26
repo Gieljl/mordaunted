@@ -16,11 +16,35 @@ export const Old = ({ children }: { children: React.ReactNode }) => (useFresh() 
 export type Design = "vlak" | "houtsnede" | "landschap" | "wapen";
 export const isFresh = () => fresh;
 
-/** Four timelines under the map: ticks, units, points, or the rounds alone. */
-export type Variant = "b1" | "b2" | "b3" | "b4";
-let variant: Variant = "b1";
+/** Four ways to turn the timeline and the log on or off: buttons on the map, buttons under the order, a grip, or one button with a menu. */
+export type Variant = "1" | "2" | "3" | "4";
+let variant: Variant = "1";
 export const setVariant = (v: Variant) => {
   variant = v;
   setFresh(true);
 };
-export const useVariant = () => React.useSyncExternalStore((cb) => (listeners.add(cb), () => void listeners.delete(cb)), () => variant);
+const subscribe = (cb: () => void) => (listeners.add(cb), () => void listeners.delete(cb));
+export const useVariant = () => React.useSyncExternalStore(subscribe, () => variant);
+
+/** What stands under the map while looking back; both off until the player turns them on, and then remembered. */
+export interface View {
+  time: boolean;
+  log: boolean;
+}
+const KEY = "mordaunted:look-back";
+let view: View = { time: false, log: false };
+try {
+  view = { ...view, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };
+} catch {
+  /* no storage: both off */
+}
+export const setBackView = (change: Partial<View>) => {
+  view = { ...view, ...change };
+  try {
+    localStorage.setItem(KEY, JSON.stringify(view));
+  } catch {
+    /* no storage: until the page closes */
+  }
+  for (const l of listeners) l();
+};
+export const useBackView = () => React.useSyncExternalStore(subscribe, () => view);

@@ -63,19 +63,25 @@ describe("the log on screen", () => {
   const button = (text: string) => [...root.querySelectorAll("button")].find((b) => b.textContent === text);
   const prompt = () => root.querySelector(".md-prompt p")!.textContent;
 
-  it("opens on the last order, steps from it, lists all, and returns to the battle", async () => {
+  it("opens on the last order, steps from it, turns the timeline and the log on and off, and returns to the battle", async () => {
     const before = prompt();
     const at = () => root.querySelector(".st-bar .bl-row")!.textContent;
     await click(root.querySelector(".md-log-btn"));
     expect(prompt()).toBe("Looking back");
+    expect(root.querySelector(".st-time, .st .bl")).toBeNull();
     const last = at();
     await click(label("Previous order"));
     expect(at()).not.toBe(last);
-    // The order itself opens the list, and a tap there shows another one on the map.
-    await click(root.querySelector(".st-bar .bl-row"));
+    await click(label("Timeline"));
+    expect(root.querySelector(".st-time")).toBeTruthy();
+    await click(label("Log"));
     expect(root.querySelectorAll('.st [aria-current="step"]').length).toBe(1);
+    // A tap in the log shows that order on the map, and the log stays.
     await click([...root.querySelectorAll(".st button.bl-row")].pop());
-    expect(root.querySelector(".st .bl")).toBeNull();
+    expect(root.querySelector(".st .bl")).toBeTruthy();
+    await click(label("Timeline"));
+    await click(label("Log"));
+    expect(root.querySelector(".st-time, .st .bl")).toBeNull();
     expect(at()).toBe(last);
     await click(button("Back to battle"));
     expect(root.querySelector(".st")).toBeNull();

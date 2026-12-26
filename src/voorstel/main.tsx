@@ -130,9 +130,9 @@ async function start() {
             <button id="vs-nu" aria-pressed={!fresh} onClick={() => setFresh(false)}>
               Nu
             </button>
-            {(["b1", "b2", "b3", "b4"] as Variant[]).map((v) => (
-              <button key={v} id={`vs-${v}`} aria-pressed={fresh && variant === v} aria-label={`Optie ${v.toUpperCase()}`} onClick={() => setVariant(v)}>
-                {v.toUpperCase()}
+            {(["1", "2", "3", "4"] as Variant[]).map((v) => (
+              <button key={v} id={`vs-${v}`} aria-pressed={fresh && variant === v} aria-label={`Optie ${v}`} onClick={() => setVariant(v)}>
+                {v}
               </button>
             ))}
           </div>

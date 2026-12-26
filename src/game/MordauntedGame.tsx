@@ -127,8 +127,9 @@ import { ArmyPicker, WaitingRoom, BackupScreen, BattleLinks, JoinBox, JoinScreen
 import { BookIcon, ButtonGuide, GearIcon, SettingsPanel, View } from "./Settings";
 import { Rules } from "./Rulebook";
 import { NEWS_TAG_NAME, Release, latestReleases, markNewsSeen, newsOnOpening } from "./news";
-import { Old, isFresh, useFresh, useVariant } from "../voorstel/look";
+import { Old, isFresh, setBackView, useBackView, useFresh, useVariant } from "../voorstel/look";
 import { Story } from "../voorstel/Story";
+import { ViewMenu } from "../voorstel/ViewMenu";
 import { retell } from "../voorstel/battleLog";
 import { AddToHome } from "./AddToHome";
 import { InstallHint } from "./InstallHint";
@@ -2017,6 +2018,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   // rebuilt from the start state and the list of actions. Online the server
   // does that and sends each position as this player saw it.
   const variant = useVariant();
+  const back = useBackView();
   const storyOpen = useFresh() && logOpen;
   const analysing = replay !== null || storyOpen;
   const replaySteps = React.useMemo(() => {
@@ -2038,7 +2040,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     }
     return steps;
   }, [analysing, session, net, netHistory]);
-  const points = React.useMemo(() => replaySteps.map((s): [number, number] => [s.players[0].vp, s.players[1].vp]), [replaySteps]);
   /** The log in the order it happened, each line with the position it led to. */
   const story = React.useMemo(() => (session && analysing ? retell(replaySteps, session.game) : []), [session, analysing, replaySteps]);
 
@@ -3266,8 +3267,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const storyPanel = (bar: boolean) => (
     <Story
       variant={variant}
-      points={points}
-      top={Math.max(goalOf(sc, 0) ?? 1, goalOf(sc, 1) ?? 1, ...points.flat())}
       lines={story}
       steps={replaySteps.length}
       at={inReplay ? replayIndex : null}
@@ -3279,10 +3278,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         // On a phone the list makes way for the map.
         if (!wide) setLogOpen(false);
       }}
-      onList={() => {
-        setChatOpen(false);
-        setLogOpen(true);
-      }}
       onClose={() => setLogOpen(false)}
       dice={(n) => {
         const ev = shown.events.filter((e) => e.kind === "attack")[n];
@@ -3290,6 +3285,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       }}
     />
   );
+
+  /** On a phone, on the map with an order under it. */
+  const lookingBack = fresh && !catching && !wide && inReplay && !logOpen;
 
   /** Tutorial: what the coach points at right now, as a CSS selector (null: nothing). */
   const spot = ((): string | null => {
@@ -3343,7 +3341,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   );
 
   return (
-    <div className={`md-root md-game${fresh && logOpen && !wide ? " st-open" : ""}${wide ? " md-game-wide" : ""}${tutStep ? ` md-guided${tutStep.spot?.includes("tools") ? "" : " md-guided-still"}${nudge ? " md-nudge" : ""}` : ""}`}>
+    <div className={`md-root md-game${fresh && logOpen && !wide ? " st-open" : ""}${lookingBack && back.log ? " st-half" : ""}${wide ? " md-game-wide" : ""}${tutStep ? ` md-guided${tutStep.spot?.includes("tools") ? "" : " md-guided-still"}${nudge ? " md-nudge" : ""}` : ""}`}>
       <header className="md-top">
         <button className="md-icon md-menu-btn" onClick={() => setMenu((m) => !m)} aria-label="Menu" aria-expanded={menu} title="Menu" data-tut="menu"><Sign of="menu" size={20} /></button>
         <div className="md-score" aria-label="Victory points" data-tut="score">
@@ -3539,7 +3537,20 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <AnalyseIcon />
             <span>{analyseBusy ? "Loading" : "Analyse"}</span>
           </button>}
-          <button
+          {lookingBack && variant === "1" && (
+            <>
+              <button aria-pressed={back.time} onClick={() => setBackView({ time: !back.time })} aria-label="Timeline" title="Timeline">
+                <Sign of="timeline" size={22} />
+                <span>Timeline</span>
+              </button>
+              <button aria-pressed={back.log} onClick={() => setBackView({ log: !back.log })} aria-label="Log" title="Log">
+                <LogIcon />
+                <span>Log</span>
+              </button>
+            </>
+          )}
+          {lookingBack && variant === "4" && <ViewMenu />}
+          {!lookingBack && <button
             onClick={() => {
               setSel(null);
               clearChoice();
@@ -3557,7 +3568,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           >
             <LogIcon />
             <span>Log</span>
-          </button>
+          </button>}
           {net && (
             <button
               className="md-chat-btn"
