@@ -165,7 +165,10 @@
   align-items: center;
   align-self: flex-end;
   font-size: 13px;
-  line-height: 18px;
+  line-height: 20px;
+}
+.st-sides span {
+  margin-bottom: 8px;
 }
 .st-sides i {
   display: grid;
@@ -173,6 +176,8 @@
   height: 21px;
 }
 .st-view {
+  flex: 1;
+  min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -181,23 +186,19 @@
 }
 .st-strip {
   position: relative;
-  height: 60px;
+  height: 74px;
   cursor: pointer;
 }
 /* a field per round, the one on the map darker */
 .st-round {
   position: absolute;
-  top: 0;
+  top: 31px;
   bottom: 0;
   border-radius: 4px;
-  background: linear-gradient(color-mix(in srgb, var(--ink) 30%, transparent), color-mix(in srgb, var(--ink) 30%, transparent)) 0 38px / 100% 1px no-repeat, color-mix(in srgb, var(--ink) 7%, transparent);
-  font-size: 14px;
-  line-height: 18px;
-  text-align: center;
+  background: linear-gradient(color-mix(in srgb, var(--ink) 30%, transparent), color-mix(in srgb, var(--ink) 30%, transparent)) 0 21px / 100% 1px no-repeat, color-mix(in srgb, var(--ink) 7%, transparent);
 }
 .st-round-on {
   background-color: color-mix(in srgb, var(--ink) 17%, transparent);
-  font-weight: 700;
 }
 .st-tick {
   position: absolute;
@@ -207,10 +208,10 @@
   transform: translateX(-50%);
 }
 .st-tick-0 {
-  top: 18px;
+  top: 32px;
 }
 .st-tick-1 {
-  top: 39px;
+  top: 53px;
 }
 .st-tick i {
   width: 6px;
@@ -221,46 +222,67 @@
 /* the order on the map */
 .st-here {
   position: absolute;
-  top: 18px;
+  top: 26px;
   bottom: 0;
   width: 18px;
   border-radius: 4px;
   background: var(--lift);
-  box-shadow: inset 0 0 0 1.5px var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--bark);
   transform: translateX(-50%);
 }
-/* a slider over the whole battle, above the rounds: it fills up to the order on the map */
-.st-line {
-  flex: 1;
-  min-width: 0;
-}
+/* the bar with the rounds, darker up to the order on the map, and the knob with the round it is in */
 .st-slider {
-  position: relative;
-  height: 32px;
-  cursor: pointer;
+  position: absolute;
+  inset: 0 0 auto;
+  height: 28px;
+  color: var(--paper);
+  cursor: grab;
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.st-slider:active {
+  cursor: grabbing;
 }
 .st-slider::before,
 .st-done {
   content: "";
   position: absolute;
-  top: 14px;
+  top: 4px;
   left: 0;
   width: 100%;
-  height: 4px;
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--ink) 30%, transparent);
+  height: 20px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--bark) 78%, var(--paper));
 }
 .st-slider .st-done {
-  background: var(--ink);
+  background: var(--bark);
+}
+.st-number {
+  position: absolute;
+  top: 4px;
+  height: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+}
+.st-number + .st-number {
+  box-shadow: inset 1px 0 0 color-mix(in srgb, var(--paper) 45%, transparent);
 }
 .st-knob {
   position: absolute;
-  top: 7px;
-  width: 18px;
-  height: 18px;
+  top: 1px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--bark);
   border-radius: 50%;
-  background: var(--ink);
+  background: var(--lift);
+  color: var(--bark);
+  font-size: 13px;
+  line-height: 1;
   transform: translateX(-50%);
 }
 .st-sign {
