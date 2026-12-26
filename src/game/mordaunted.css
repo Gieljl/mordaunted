@@ -1907,14 +1907,19 @@ body {
 }
 .md-battles-btn {
   position: relative;
-  min-width: 42px;
-  padding: 6px 10px;
+}
+.md-battles-btn .md-sign {
+  stroke-width: 2;
 }
 .md-battles-btn .md-badge {
   position: absolute;
-  top: -7px;
-  right: -7px;
+  top: -4px;
+  right: -4px;
+  min-width: 17px;
+  height: 17px;
   margin: 0;
+  padding: 0 4px;
+  font-size: 11px;
 }
 .md-modal .md-online-list {
   margin-top: 6px;
@@ -2475,9 +2480,18 @@ body {
   .md-round-short {
     display: inline;
   }
-  .md-root .md-top-btn {
+}
+/* the narrowest phones: with the button to your battles there too, the scores need the room; still 44px to touch */
+@media (max-width: 350px) {
+  .md-root .md-top .md-icon {
+    position: relative;
     width: 36px;
     height: 36px;
+  }
+  .md-root .md-top .md-icon::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
   }
 }
 
