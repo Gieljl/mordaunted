@@ -93,17 +93,6 @@ export function HourglassIcon({ size = 14 }: { size?: number }) {
   );
 }
 
-/** A magnifying glass over a page: look back at earlier positions. */
-export function AnalyseIcon({ size = 20 }: { size?: number }) {
-  return (
-    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="10" cy="10" r="6" />
-      <path d="M14.5 14.5L20.5 20.5" strokeWidth="2.4" />
-      <path d="M10 6.8v3.2l2 1.4" strokeWidth="1.5" />
-    </svg>
-  );
-}
-
 /** An arrow that turns back: take back the last order. */
 export function UndoIcon({ size = 18 }: { size?: number }) {
   return (

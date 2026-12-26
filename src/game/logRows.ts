@@ -2,6 +2,7 @@
 // this reads them back, and a sentence it does not know stays whole.
 import { CARD_TYPES, CardType, Side, SIDES, cardDef } from "./engine/data";
 import type { GameState, LogEntry } from "./engine/engine";
+import { newLines } from "./engine/log";
 
 export interface Bit {
   text: string;
@@ -133,30 +134,14 @@ export function battleLog(log: Line[]): RoundLog[] {
   return rounds;
 }
 
-/** How many of the last lines of `next` came after `prev`. A log keeps its last 200 lines, so its length alone does not say. */
-function added(prev: LogEntry[], next: LogEntry[]) {
-  const same = (a?: LogEntry, b?: LogEntry) => a?.round === b?.round && a?.side === b?.side && a?.text === b?.text;
-  if (!prev.length) return next.length;
-  for (let k = 0; k < next.length; k++) {
-    let i = 1;
-    while (i <= 8 && i <= prev.length && i + k <= next.length && same(prev[prev.length - i], next[next.length - k - i])) i++;
-    if (i > Math.min(8, prev.length, next.length - k)) return k;
-  }
-  return next.length;
-}
-
 /** The whole battle, line by line, each with the step it belongs to: also the lines the log itself has let go. */
-export function retell(steps: GameState[], game: GameState): Line[] {
-  // Online the server sends earlier positions without their log: the lines are there, the way back from them is not.
-  if (!steps.length || !steps.some((s) => s.log.length)) return game.log;
+export function retell(steps: GameState[], game: GameState, online = false): Line[] {
+  // A server from before this sends the steps without lines: then they stand there without a way to their position.
+  if (!steps.some((s) => s.log.length)) return game.log;
   const out: Line[] = [];
-  let prev: LogEntry[] = [];
   steps.forEach((s, step) => {
-    const k = added(prev, s.log);
-    for (const line of s.log.slice(s.log.length - k)) out.push({ ...line, step });
-    prev = s.log;
+    // Online a step brings only its new lines, on this device its whole log.
+    for (const line of online ? s.log : newLines(out, s.log)) out.push({ ...line, step });
   });
-  const k = added(prev, game.log);
-  if (k < game.log.length) for (const line of game.log.slice(game.log.length - k)) out.push(line);
-  return out;
+  return [...out, ...newLines(out, game.log)];
 }

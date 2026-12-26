@@ -5,7 +5,7 @@ import { sideInk } from "./theme";
 import { Bit, Line, Row, battleLog } from "./logRows";
 import { Sign } from "./Sign";
 import { BannerSign, HitSign, isKey } from "./logSigns";
-import { setBackView, useBackView, type Variant } from "./lookBack";
+import { useBackView } from "./lookBack";
 import "./story.css";
 
 const Text = ({ of }: { of: Bit[] }) => (
@@ -190,40 +190,6 @@ function Strip({ rows, steps, at, onGo }: { rows: { row: Row; round: number }[];
   );
 }
 
-/** A grip to pull the panel up or down: the order alone, with the timeline, with the log as well. */
-function Grip() {
-  const view = useBackView();
-  const stage = view.log ? 2 : view.time ? 1 : 0;
-  const to = (n: number) => setBackView({ time: n > 0, log: n > 1 });
-  const from = React.useRef<{ y: number; stage: number; moved: boolean } | null>(null);
-  return (
-    <button
-      className="st-grip"
-      aria-label={["Show the timeline", "Show the log", "Show less"][stage]}
-      onPointerDown={(e) => {
-        e.currentTarget.setPointerCapture?.(e.pointerId);
-        from.current = { y: e.clientY, stage, moved: false };
-      }}
-      onPointerMove={(e) => {
-        const start = from.current;
-        if (!start || !e.buttons) return;
-        const n = Math.max(0, Math.min(2, start.stage + Math.round((start.y - e.clientY) / 60)));
-        if (n !== stage) {
-          start.moved = true;
-          to(n);
-        }
-      }}
-      // A tap opens one step further, and from the last step closes.
-      onClick={() => {
-        if (!from.current?.moved) to((stage + 1) % 3);
-        from.current = null;
-      }}
-    >
-      <i />
-    </button>
-  );
-}
-
 interface Props {
   lines: Line[];
   steps: number;
@@ -233,14 +199,12 @@ interface Props {
   bar: boolean;
   /** In a column of its own beside the map: room for the dice and the timeline. */
   docked: boolean;
-  /** How the player turns the timeline and the log on or off, on a phone. */
-  variant: Variant;
   onGo: (step: number | null) => void;
   /** The dice of the n-th attack of the position on the map. */
   dice: (n: number) => React.ReactNode;
 }
 
-export function Story({ lines, steps, at, bar, docked, variant, onGo, dice }: Props) {
+export function Story({ lines, steps, at, bar, docked, onGo, dice }: Props) {
   const rounds = React.useMemo(() => battleLog(lines), [lines]);
   const all = React.useMemo(() => rounds.flatMap(({ round, rows }) => rows.map((row) => ({ row, round }))), [rounds]);
   const stops = React.useMemo(() => {
@@ -331,30 +295,20 @@ export function Story({ lines, steps, at, bar, docked, variant, onGo, dice }: Pr
     const first = shown[0];
     return (
       <div className={`st st-with-strip${withLog ? " st-with-log" : ""}`}>
-        {!docked && variant === "3" && <Grip />}
-        <section className="st st-bar" aria-label="Looking back">
+        {/* The log marks the order itself, so the order is not told twice: then the timeline stands between the arrows, or nothing at all. */}
+        {(withTime || !withLog) && <section className="st st-bar" aria-label="Looking back">
           {arrow(before, "prev", "Previous order")}
-          {/* The log marks the order itself: then the timeline has its place between the arrows. */}
           {withTime && withLog ? (
             time
           ) : (
             <div className="bl-row">
+              {!first && at !== null && `Order ${at + 1} of ${steps}`}
               {first && (shown.length > 1 && rolls.length ? <RowBody row={{ ...first, roll: undefined }} brief hits={rolls.filter(isKey).length} /> : <RowBody row={first} brief />)}
             </div>
           )}
           {arrow(after, "next", "Next order")}
-        </section>
+        </section>}
         {withTime && !withLog && time}
-        {!docked && variant === "2" && (
-          <div className="md-seg st-pick">
-            <button aria-pressed={view.time} onClick={() => setBackView({ time: !view.time })}>
-              <Sign of="timeline" size={20} /> Timeline
-            </button>
-            <button aria-pressed={view.log} onClick={() => setBackView({ log: !view.log })}>
-              <Sign of="log" size={20} /> Log
-            </button>
-          </div>
-        )}
         {withLog && log}
       </div>
     );

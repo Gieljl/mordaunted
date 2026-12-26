@@ -7,6 +7,7 @@ import { RELEASES } from "./news";
 import { SCENARIOS, Side } from "./engine/data";
 import { aiAction } from "./engine/ai";
 import { applyAction, newGame, type GameState } from "./engine/engine";
+import { newLines } from "./engine/log";
 import { battleLog, retell } from "./logRows";
 
 test("every line of a long battle is told once, in order, with its own step", () => {
@@ -21,6 +22,8 @@ test("every line of a long battle is told once, in order, with its own step", ()
       attacks += s.events.filter((e) => e.kind === "attack").length;
     }
     const lines = retell(steps, s);
+    // Online each step brings only its own lines: that tells the same battle.
+    expect(retell(steps.map((x, i) => ({ ...x, log: newLines(steps[i - 1]?.log ?? [], x.log) })), s, true)).toEqual(lines);
     expect(lines.filter((l) => l.text.includes("needing")).length).toBe(attacks);
     // Every banner raised is told with the points it brought.
     expect(battleLog(lines).flatMap((r) => r.rows).filter((r) => r.vp).length).toBe(steps.flatMap((x) => x.events).filter((e) => e.kind === "capture").length);
@@ -79,7 +82,10 @@ describe("the log on screen", () => {
     // A tap in the log shows that order on the map, and the log stays.
     await click([...root.querySelectorAll(".st button.bl-row")].pop());
     expect(root.querySelector(".st .bl")).toBeTruthy();
+    // The log alone marks the order itself: no line above it that says the same.
     await click(label("Timeline"));
+    expect(root.querySelector(".st .bl")).toBeTruthy();
+    expect(root.querySelector(".st-bar")).toBeNull();
     await click(label("Log"));
     expect(root.querySelector(".st-time, .st .bl")).toBeNull();
     expect(at()).toBe(last);

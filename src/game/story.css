@@ -77,6 +77,20 @@
   background: var(--cream);
   color: var(--bark);
 }
+/* online the clocks keep still here, until one is nearly out: then they stand on a strip of their own */
+.st-looking .md-clock {
+  flex: 1 0 100%;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.st-looking .md-clock:not(:has(.md-clock-short)) {
+  display: none;
+}
+.md-root .st-looking:has(.md-clock-short) {
+  flex-wrap: wrap;
+}
 /* and a frame like that of an old picture, so that the map is never taken for the battle of now */
 :root[data-theme="dark"] .st-history .md-map::after {
   border-color: var(--bark);
@@ -319,63 +333,4 @@
   margin: 0;
   padding: 0 8px 8px;
   border-top: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
-}
-/* 2: a button for each under the order */
-.st-pick {
-  display: flex;
-  flex: none;
-  gap: 6px;
-  margin: 6px 6px 0;
-}
-.st-with-log .st-pick {
-  margin: 0 6px 8px;
-}
-.md-root .st-pick button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-/* 3: a grip to pull */
-.md-root .st-grip {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 100%;
-  height: 28px;
-  border: 0;
-  background: none;
-  touch-action: none;
-}
-.st-grip i {
-  width: 52px;
-  height: 5px;
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--ink) 45%, transparent);
-}
-.st-grip + .st-bar {
-  padding-top: 0;
-}
-/* 4: one button with a menu */
-.st-menu {
-  position: relative;
-}
-.st-menu > div {
-  position: absolute;
-  top: 0;
-  right: calc(100% + 6px);
-  width: 156px;
-  padding: 2px 14px;
-  border-radius: 4px;
-  background: var(--paper);
-  box-shadow: 0 3px 12px #1d171266;
-}
-.st-menu .md-check {
-  gap: 12px;
-  min-height: 48px;
-  margin: 0;
-  font: 700 18px var(--display);
-}
-.st-menu .md-check + .md-check {
-  border-top: 1px solid var(--line);
 }

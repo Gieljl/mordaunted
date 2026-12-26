@@ -6,6 +6,7 @@
 // simple and lets an online, turn-based server run the exact same code and
 // send each player only viewFor(state, side).
 
+import { LOG_LINES } from "./log";
 import {
   ControlRule,
   DEFAULT_CONTROL,
@@ -425,7 +426,7 @@ export function strength(state: GameState, side: Side, type: CardType): number {
 
 function log(state: GameState, side: Side | null, text: string) {
   state.log.push({ round: state.round, side, text });
-  if (state.log.length > 200) state.log.splice(0, state.log.length - 200);
+  if (state.log.length > LOG_LINES) state.log.splice(0, state.log.length - LOG_LINES);
 }
 
 function emit(state: GameState, event: GameEvent) {

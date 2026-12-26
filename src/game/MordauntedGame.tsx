@@ -128,10 +128,10 @@ import { BookIcon, ButtonGuide, GearIcon, SettingsPanel, View } from "./Settings
 import { Rules } from "./Rulebook";
 import { NEWS_TAG_NAME, Release, latestReleases, markNewsSeen, newsOnOpening } from "./news";
 import { retell } from "./logRows";
-import { setBackView, useBackView, useVariant } from "./lookBack";
+import { setBackView, useBackView } from "./lookBack";
+import { TimelineSign } from "./logSigns";
 import { Sign } from "./Sign";
 import { Story } from "./Story";
-import { ViewMenu } from "./ViewMenu";
 import { AddToHome } from "./AddToHome";
 import { InstallHint } from "./InstallHint";
 import { isStandalone } from "./device";
@@ -1978,7 +1978,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   // Analysis: the engine is deterministic, so every earlier position can be
   // rebuilt from the start state and the list of actions. Online the server
   // does that and sends each position as this player saw it.
-  const variant = useVariant();
   const back = useBackView();
   const analysing = replay !== null || (logOpen && wide);
   const replaySteps = React.useMemo(() => {
@@ -2001,7 +2000,28 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     return steps;
   }, [analysing, session, net, netHistory]);
   /** The log in the order it happened, each line with the position it led to. */
-  const story = React.useMemo(() => (session && analysing ? retell(replaySteps, session.game) : []), [session, analysing, replaySteps]);
+  const story = React.useMemo(() => (session && analysing ? retell(replaySteps, session.game, !!net) : []), [session, analysing, replaySteps, net]);
+
+  /** Online the server has the earlier positions: fetch them, again only when the battle has moved on. */
+  const loadHistory = async () => {
+    if (!net || (netHistory?.id === net.entry.id && netHistory.version === net.view.version)) return true;
+    setAnalyseBusy(true);
+    try {
+      const h = await api.history(net.entry);
+      setNetHistory({ id: net.entry.id, version: h.version, steps: h.steps });
+      return true;
+    } catch (e) {
+      setNetError(errText(e));
+      return false;
+    } finally {
+      setAnalyseBusy(false);
+    }
+  };
+  // On a wide screen the log stands open beside the battle, and each line opens its position.
+  const logLive = wide && logOpen && !catching && !!net && !(net.view.game.phase === "bid" && net.view.game.round === 1);
+  React.useEffect(() => {
+    if (logLive) void loadHistory();
+  }, [logLive, net?.entry.id, net?.view.version]);
 
   // Coming back to an online battle: the missed orders follow each other by themselves.
   const stepsLeft = catching && replay !== null ? replaySteps.length - 1 - replay : 0;
@@ -3199,31 +3219,15 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               />
   ) : null;
   const exitReplay = () => (catching ? caughtUp() : setReplay(null));
-  /** Step back through earlier positions; online, fetch them first (again only when the battle moved on). */
+  /** Step back through earlier positions. */
   const startAnalyse = async () => {
-    if (nothingYet) {
-      setNoHistory((n) => n + 1);
-      return;
-    }
-    if (net && (netHistory?.id !== net.entry.id || netHistory.version !== net.view.version)) {
-      setAnalyseBusy(true);
-      try {
-        const h = await api.history(net.entry);
-        setNetHistory({ id: net.entry.id, version: h.version, steps: h.steps });
-      } catch (e) {
-        setNetError(errText(e));
-        return;
-      } finally {
-        setAnalyseBusy(false);
-      }
-    }
-    setReplay(Number.MAX_SAFE_INTEGER);
+    if (nothingYet) setNoHistory((n) => n + 1);
+    else if (await loadHistory()) setReplay(Number.MAX_SAFE_INTEGER);
   };
 
   /** The log and the look back in one: every order in turn, and a tap shows it on the map. */
   const storyPanel = (bar: boolean) => (
     <Story
-      variant={variant}
       lines={story}
       steps={replaySteps.length}
       at={inReplay ? replayIndex : null}
@@ -3463,15 +3467,15 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <button className="md-icon" onClick={() => setNetError(null)} aria-label="Dismiss" title="Dismiss"><Sign of="close" /></button>
           </div>
         )}
-        <div className={`md-tools${easy || (lookingBack && variant === "1") ? " md-tools-easy" : ""}`} data-tut="tools">
+        <div className={`md-tools${easy || (lookingBack) ? " md-tools-easy" : ""}`} data-tut="tools">
           {!wide && <button className="md-forces-btn" onClick={() => setDrawer(true)} aria-label="Forces" title="Forces: every unit's cards, in play, in reserve and lost" data-tut="forces">
             <FactionMark side={viewer} size={20} />
             <span>Forces</span>
           </button>}
-          {lookingBack && !wide && variant === "1" && (
+          {lookingBack && !wide && (
             <>
               <button aria-pressed={back.time} onClick={() => setBackView({ time: !back.time })} aria-label="Timeline" title="Timeline">
-                <Sign of="timeline" size={22} />
+                <TimelineSign />
                 <span>Timeline</span>
               </button>
               <button aria-pressed={back.log} onClick={() => setBackView({ log: !back.log })} aria-label="Log" title="Log">
@@ -3480,7 +3484,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               </button>
             </>
           )}
-          {lookingBack && !wide && variant === "4" && <ViewMenu />}
           {!lookingBack && (
             <button
               onClick={() => {
