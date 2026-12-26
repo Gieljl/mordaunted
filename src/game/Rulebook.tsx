@@ -49,7 +49,8 @@ import {
 import { isHit, newGame } from "./engine/engine";
 import { DefenceSum, Dice, DieFaces } from "./Dice";
 import { ActChip, AimMark, CampMark, CardIcon, DieIcon, FactionMark, FactionShape, GiantMark, GlyphShape, HexIcon, HourglassIcon, NoGiantsMark, PathMark, PennantIcon } from "./Glyph";
-import { ActIcon, ActIconKind, drawnAs } from "./ActIcon";
+import { ActIcon, ActIconKind, ActStamp } from "./ActIcon";
+import { PrintedCard, SmallCard } from "./CardPicture";
 import { HexTile, MapView, TokenArt } from "./MapView";
 import { ButtonGuide } from "./Settings";
 import { Sign } from "./Sign";
@@ -274,22 +275,20 @@ function ActionCard({ row }: { row: CardRow }) {
       <header>
         <span className="md-actcard-glyphs">
           {(side === undefined ? ([0, 1] as Side[]) : [side]).map((s) => (
-            <Emblem key={s} type={row.type} side={s} />
+            <SmallCard key={s} type={row.type} side={s} width={side === undefined ? 50 : 58} />
           ))}
         </span>
         <span className="md-actcard-name">
           <b>{row.title}</b>
           <span>{row.names}</span>
+          <span>Initiative {def.initiative}</span>
         </span>
         <UnitMarks type={row.type} side={side ?? 0} />
-        <span className="md-initbox" title="Initiative, for the bid" aria-label={`Initiative ${def.initiative}`}>
-          {def.initiative}
-        </span>
       </header>
       <ul className="md-actlist">
         {def.actions.map((a) => (
           <li key={a.id}>
-            <ActIcon act={a.id} name={side === undefined ? undefined : drawnAs(row.type, a.name)} />
+            <ActStamp act={a.id} side={side} />
             <div>
               <b>{side === undefined ? bothAct(row.type, a.id) : a.name}</b>
               <ActChip spec={a} />{" "}
@@ -328,7 +327,7 @@ function ActionOverview() {
           <ul className="md-actlist">
             {ANY_CARD.map((a) => (
               <li key={a.act}>
-                <ActIcon act={a.act} />
+                <ActStamp act={a.act} />
                 <div>
                   <b>{a.name}</b>{" "}
                   <span className="md-act-text">{a.text}</span>
@@ -346,26 +345,23 @@ function ActionOverview() {
         <section className="md-actcard" aria-label="Dread">
           <header>
             <span className="md-actcard-glyphs">
-              <Emblem type="static" side={0} />
-              <Emblem type="static" side={1} />
+              <SmallCard type="static" side={0} width={50} />
             </span>
             <span className="md-actcard-name">
               <b>Dread</b>
               <span>a useless card</span>
-            </span>
-            <span className="md-initbox" title="Initiative, for the bid" aria-label={`Initiative ${CARDS.static.initiative}`}>
-              {CARDS.static.initiative}
+              <span>Initiative {CARDS.static.initiative}</span>
             </span>
           </header>
           <ul className="md-actlist">
             <li>
-              <ActIcon act="bid" />
+              <ActStamp act="bid" />
               <div>
                 <span className="md-act-text">Only good to bid or discard. It clogs your deck.</span>
               </div>
             </li>
             <li>
-              <ActIcon act="fix" />
+              <ActStamp act="fix" />
               <div>
                 <b>{bothAct("pathA", "fix")}</b>{" "}
                 <span className="md-act-text">Your scouts take it out of the game for good.</span>
@@ -378,23 +374,12 @@ function ActionOverview() {
   );
 }
 
-/** A card in a picture of the round: its initiative in the corner and its emblem; face down without a type. */
+/** A card in a picture of the round, as in the hand: its initiative in the corner and its emblem; face down without a type. */
 const RoundCard = ({ x, y = 4, side, type, faded = false }: { x: number; y?: number; side: Side; type?: CardType; faded?: boolean }) => (
   <g transform={`translate(${x} ${y})`} opacity={faded ? 0.35 : undefined}>
-    <rect width="26" height="36" rx="2.5" className="md-pile" />
-    <rect width="26" height="4" rx="1.5" fill={SIDES[side].color} />
-    {type ? (
-      <>
-        <text x="4" y="14.5" className="md-fig-label md-fig-strong">
-          {CARDS[type].initiative}
-        </text>
-        <g transform="translate(5.5 15) scale(0.72)" color={sideInk(side)}>
-          <GlyphShape type={type} side={side} noTag />
-        </g>
-      </>
-    ) : (
-      <rect x="4" y="8" width="18" height="24" rx="1.5" fill={SIDES[side].color} fillOpacity="0.3" />
-    )}
+    <g transform="translate(13 18) scale(1.08)">
+      <PrintedCard type={type} side={side} />
+    </g>
   </g>
 );
 
@@ -1051,7 +1036,7 @@ function WhoGoesWhere() {
       text: "Anywhere. Makes no paths.",
     },
     {
-      who: <ActIcon act="guide" size={24} />,
+      who: <ActStamp act="guide" size={34} />,
       name: `Led by the ${look("captain")}`,
       text: "Any unit: onto your paths or your banners. Makes no paths.",
     },
@@ -1395,17 +1380,17 @@ export function Rules({ control, battle, chapter }: { control?: ControlRule; cha
         <h3 id="rb-brief">The rules in brief</h3>
         <ol className="md-trio">
           <li>
-            <ActIcon act="bid" size={34} />
+            <ActStamp act="bid" size={44} />
             <b>Bid</b>
             <span>Draw 4 cards, secretly bid 1. The higher initiative goes first.</span>
           </li>
           <li>
-            <ActIcon act="move" size={34} />
+            <ActStamp act="move" size={44} />
             <b>Orders</b>
             <span>Play your other cards one by one: march, attack, reinforce.</span>
           </li>
           <li>
-            <ActIcon act="capture" size={34} />
+            <ActStamp act="capture" size={44} />
             <b>Win</b>
             <span>Capture objectives with infantry. Reach the goal in points and you win at once.</span>
           </li>

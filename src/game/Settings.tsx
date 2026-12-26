@@ -12,6 +12,7 @@ import { SIDES } from "./engine/data";
 import { CampMark, FactionMark, UndoIcon } from "./Glyph";
 import { isStandalone } from "./device";
 import { playSfx, setSoundSettings, unlockAudio, useSoundSettings } from "./audio";
+import { SmallCard } from "./CardPicture";
 import { Sign } from "./Sign";
 import { TimelineSign } from "./logSigns";
 
@@ -315,8 +316,8 @@ export function ButtonGuide() {
       <Row icon={<span className="md-guide-plate md-guide-hex" />} name="A hex.">
         Tap a hex to see its terrain, its objective and the units on it. Tap a unit there for its card.
       </Row>
-      <Row icon={<span className="md-guide-card">7</span>} name="Your hand.">
-        Tap a card to see what it can do: each action is a tile with its icon on brown. The number in the corner is its initiative. Details on a chosen card explains it in full.
+      <Row icon={<SmallCard type="riflesA" side={0} width={36} />} name="Your hand.">
+        Tap a card, or swipe it up: it opens with a stamp for each action it can do. The cross, or a swipe down, puts it back. The number in the corner is its initiative. Details on a chosen card explains it in full.
       </Row>
       <Row icon={<span className="md-guide-plate">Esc</span>} name="Keyboard.">
         Esc closes what lies on top, or goes back a step. 1 to 9 pick a card of your hand, Enter carries out the order or the bid, U takes back the last order. F opens Forces, L History (on a wide screen the log), ? the rulebook. In History the left and right arrows go one order back or on.

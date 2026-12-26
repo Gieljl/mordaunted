@@ -4,7 +4,7 @@
    - icon button (.md-icon, .md-tools, .md-zoom): a square of 44px; on the map 36px, in brown, with a brown frame and a red icon when it is on
    - choice (.md-seg, .md-tabs, .md-choices, ...): no plate; the chosen one is lighter with a red line under it
    - row (.md-menu, .md-online-list, .md-more, .md-fine): a line under it, and an arrow: right goes there, down folds open
-   - action of a card (.md-opt): a tile with its icon on brown, so it never looks like a button
+   - action of a card (.md-opt): a woodcut stamp in the colour of the side (cards.css), so it never looks like a button
    What you cannot use now is faded the same way everywhere. */
 .md-root {
   --plate-btn: color-mix(in srgb, var(--bark) 20%, transparent);
@@ -406,13 +406,6 @@
   width: 100%;
   font: 700 14.5px/1.05 var(--display);
 }
-.md-opt-name > svg:first-child {
-  width: calc(100% + 4px);
-  height: 50px;
-  padding: 10px 0;
-  background: var(--bark);
-  color: var(--cream);
-}
 /* what it takes or gives, under the name: on the plate it would cover the icon */
 .md-opt .md-actchip {
   margin-top: -4px;
@@ -420,17 +413,6 @@
   background: color-mix(in srgb, var(--bark) 18%, transparent);
   color: var(--ink);
   font-size: 12px;
-}
-/* Hold and Fall back ask nothing of the card */
-.md-opt-hold .md-opt-name > svg:first-child {
-  background: color-mix(in srgb, var(--ink) 22%, transparent);
-  color: var(--ink);
-}
-@media (hover: hover) {
-  .md-opt:hover:not(.md-opt-off) .md-opt-name > svg:first-child {
-    background: var(--rubric);
-    color: var(--cream);
-  }
 }
 /* five tiles beside each other on the narrowest phones too */
 @media (max-width: 350px) {
@@ -451,13 +433,6 @@
 .md-opts-long .md-opt-name {
   flex-direction: row;
   font-size: 18px;
-}
-.md-opts-long .md-opt-name > svg:first-child {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 54px;
-  height: 100%;
-  padding: 0 14px;
 }
 .md-opt-text {
   font-size: 13.5px;

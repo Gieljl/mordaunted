@@ -7,7 +7,7 @@ import * as React from "react";
 import { ActionId, CardType, SIDES, Side, TERRAIN, UnitId, cardDef, getScenario } from "./engine/data";
 import { GameEvent, GameState, attackOdds, unitOf, unitsAt } from "./engine/engine";
 import { CampMark, CardIcon, DieIcon, FactionMark, Glyph, HexIcon, PathMark, PennantIcon } from "./Glyph";
-import { ActIcon } from "./ActIcon";
+import { ActStamp } from "./ActIcon";
 import { DefenceSum, DieFaces } from "./Dice";
 import { HexTile, TokenArt } from "./MapView";
 import { DiceLesson, RollLesson } from "./Rulebook";
@@ -91,8 +91,8 @@ export const COACH_ICONS: Record<string, (value: string) => Icon> = {
   foe: (t) => ({ node: glyph(t, 1), label: "" }),
   /** An action's icon, as on its button: {act:move:Range Ahead}, or {act:recover} for what any card can do. */
   act: (a) => {
-    const [id, name] = a.split(":");
-    return { node: <ActIcon act={id as ActionId} name={name} size={18} />, label: "" };
+    const [id] = a.split(":");
+    return { node: <ActStamp act={id as ActionId} side={0} size={24} />, label: "" };
   },
   path: () => ({ node: mark(<PathMark x={0} y={0} side={0} title="Your path" scale={1.4} />), label: "" }),
   camp: () => ({ node: mark(<CampMark side={0} />), label: "" }),

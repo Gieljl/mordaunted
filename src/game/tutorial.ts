@@ -16,7 +16,7 @@
 //
 // Step texts may hold icons, written {name} or {name:value}: see COACH_ICONS
 // in Coach.tsx, e.g. {vp:10} a pennant with 10, {armour:4} a token's shield,
-// {dice:2} two dice, {act:move:March} an action's icon.
+// {dice:2} two dice, {act:move:March} an action's stamp.
 
 import { armorOf, ActionId, CardType, FALL_BACK, RECOVER, SIDES, Side, TERRAIN, UnitId, actName, cardDef, getScenario, lookName, mirrorHex } from "./engine/data";
 import { Action, Card, GameState, applyAction, newGame, spawnHex } from "./engine/engine";
@@ -170,13 +170,13 @@ export const TUTORIAL: TutorialStep[] = [
   {
     title: "Your hand",
     text: `Every round you draw 4 cards: one to bid, the others to give one order each. A unit's card orders that unit. Your ${kind("major")} and ${kind("adjutant")}s have no token: they command the others.`,
-    more: `The number in the corner of a card is its initiative {init:7}. It only counts when you bid the card.`,
+    more: `The large number in the corner of a card is its initiative {init:7}: it only counts when you bid the card. The letter at its picture is the company.`,
     spot: ["hand"],
   },
   {
     title: "Bid for the initiative",
-    text: `Who goes first? Both sides secretly give up a card, and the higher number goes first. Tap the Dread {dread} and press Bid. A Dread can give no orders, so you lose nothing.`,
-    more: `A card you bid gives no order this round: it goes to your discard pile.`,
+    text: `Who goes first? Both sides secretly give up a card, and the higher number goes first. Tap the Dread {dread}, or swipe it up out of your hand: the card opens. Then press Bid. A Dread can give no orders, so you lose nothing.`,
+    more: `A card you bid gives no order this round: it goes to your discard pile. Opened the wrong card? Swipe it down, or tap its cross, and it slides back into your hand.`,
     card: "static",
     expect: bid,
   },
@@ -199,7 +199,7 @@ export const TUTORIAL: TutorialStep[] = [
   },
   {
     title: actName("pathA", "move", 0),
-    text: `Tap ${n("pathA")}, choose ${order("pathA", "move")}, tap the village, then Bree, and press Confirm. Each new path puts a Dread {dread} on your discard pile: a useless card that you draw later.`,
+    text: `Tap ${n("pathA")}: the stamps on the open card are its actions. Choose ${order("pathA", "move")}, tap the village, then Bree, and press Confirm. Each new path puts a Dread {dread} on your discard pile: a useless card that you draw later.`,
     more: `They go up to {hexes:2}, and you tap each hex they enter: only those become paths. A hex that is already your path costs no Dread.`,
     card: "pathA",
     acts: ["move"],
@@ -249,7 +249,7 @@ export const TUTORIAL: TutorialStep[] = [
   },
   {
     title: "Your camp",
-    text: `The new cards lie on your discard pile. When your deck runs out, that pile becomes your new deck. A unit that was not on the map starts at your camp {camp}: here are your ${kind("heavy")}.`,
+    text: `The new cards lie on your discard pile, on the map: tap it to see them. When your deck runs out, that pile becomes your new deck. A unit that was not on the map starts at your camp {camp}: here are your ${kind("heavy")}.`,
     hexes: camp,
     figure: "camp",
   },

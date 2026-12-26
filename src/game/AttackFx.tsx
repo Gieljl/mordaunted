@@ -2,10 +2,10 @@
 // it hits, and the map waiting for the dice before it shows the outcome.
 
 import * as React from "react";
-import { CARDS, SIDES, SQUAD_COLORS, Side, UnitId, cardDef } from "./engine/data";
+import { Side, UnitId } from "./engine/data";
 import type { GameState } from "./engine/engine";
 import { ATTACK_END, DICE_ROLL, Fight, Frame, Pt, Scene, Weapon, attackFrame, boltPath, dropColour, ease, fiery, fightBetween, holdFor, noise, targetSide, unitKey } from "./attackAnim";
-import { FactionShape, GlyphShape } from "./Glyph";
+import { PrintedCard } from "./CardPicture";
 import { CardPart, LostFrame, cardSpot, lostFrame } from "./lostCard";
 
 const INK = "#241a10";
@@ -132,51 +132,11 @@ const WEAPON: Record<Weapon, React.ReactNode> = {
   ),
 };
 
-/** The card a unit loses, 24 by 33 round 0,0: initiative, name, emblem and company, as on the cards in the hand. */
+/** The card a unit loses, face up and on its face, as the cards in the hand. */
 export const LostCard = React.memo(function LostCard({ side, id }: { side: Side; id: UnitId }) {
-  const { name, initiative } = cardDef(id, side);
-  const squad = CARDS[id].squad;
-  const { color, ink } = SIDES[side];
-  return (
-    <>
-      <rect x="-12" y="-16.5" width="24" height="33" rx="2.2" fill="#f6edd2" stroke={INK} strokeWidth="1" />
-      <rect x="-10.4" y="-14.9" width="20.8" height="29.8" rx="1.2" fill="none" stroke={color} strokeWidth="1.3" />
-      <path d="M-10.4 -14.9H10.4V-7.6H-10.4Z" fill={color} />
-      <text y="-9.9" textAnchor="middle" className="md-lost-name" {...(name.length > 9 ? { textLength: 18.6, lengthAdjust: "spacingAndGlyphs" } : {})}>
-        {name}
-      </text>
-      <g transform="translate(-7.8 -6.2) scale(0.65)" color={ink}>
-        <GlyphShape type={id} side={side} noTag />
-      </g>
-      <circle cx="-6.2" cy="11.2" r="2.9" fill={ink} />
-      <text x="-6.2" y="12.9" textAnchor="middle" className="md-lost-init">
-        {initiative}
-      </text>
-      {squad && (
-        <>
-          <circle cx="6.2" cy="11.2" r="2.9" fill={SQUAD_COLORS[squad]} stroke={INK} strokeWidth="0.5" />
-          <text x="6.2" y="12.8" textAnchor="middle" className="md-lost-squad">
-            {squad}
-          </text>
-        </>
-      )}
-    </>
-  );
+  return <PrintedCard type={id} side={side} />;
 });
-
-/** The back of the cards of one side, as large as LostCard. */
-export function LostCardBack({ side }: { side: Side }) {
-  const { color, dark } = SIDES[side];
-  return (
-    <>
-      <rect x="-12" y="-16.5" width="24" height="33" rx="2.2" fill="#f6edd2" stroke={INK} strokeWidth="1" />
-      <rect x="-10.2" y="-14.7" width="20.4" height="29.4" rx="1.2" fill={color} stroke={dark} strokeWidth="0.8" />
-      <g transform="translate(-7.8 -7.8) scale(0.65)">
-        <FactionShape side={side} />
-      </g>
-    </>
-  );
-}
+export const LostCardBack = ({ side }: { side: Side }) => <PrintedCard side={side} />;
 
 const points = (poly: Pt[]) => poly.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(" ");
 

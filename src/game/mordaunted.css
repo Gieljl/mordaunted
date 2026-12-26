@@ -590,12 +590,12 @@ body {
 }
 /* The card a unit loses, flying off the map. */
 .md-lost-name {
-  font: 700 3.7px var(--book);
-  fill: #fff;
+  font: 700 4.4px var(--display);
+  fill: #241a10;
 }
 .md-lost-init {
-  font: 800 4.8px system-ui, sans-serif;
-  fill: #fff;
+  font: 700 7.4px var(--book);
+  fill: #1d1712;
 }
 .md-lost-squad {
   font: 800 4.4px system-ui, sans-serif;
@@ -1263,12 +1263,32 @@ body {
 }
 
 /* card info and short explanations */
+.md-info-stats i {
+  font-style: normal;
+}
 .md-info-stats {
   display: flex;
   align-items: center;
   gap: 6px;
   margin-bottom: 8px !important;
   font-style: italic;
+}
+.md-info-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.md-info-card > div {
+  min-width: 0;
+}
+.md-info-card .md-info-stats {
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.md-info-stats > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 .md-info-acts {
   margin: 12px 0 4px;
@@ -1283,7 +1303,7 @@ body {
 }
 .md-info-acts dd {
   margin: 2px 0 0;
-  padding-left: 26px;
+  padding-left: 42px;
   padding-bottom: 8px;
   border-bottom: 1px dotted var(--faded);
 }
@@ -2485,18 +2505,6 @@ body {
   background: var(--plate-hex);
   clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
 }
-.md-guide-card {
-  display: inline-flex;
-  align-items: flex-start;
-  justify-content: flex-start;
-  width: 30px;
-  height: 40px;
-  padding: 2px 3px;
-  border: 1px solid var(--ink);
-  border-top: 4px solid #3d6fb6;
-  background: var(--card);
-  font: 700 12px var(--book);
-}
 .md-guide-score {
   display: inline-flex;
   align-items: center;
@@ -2870,14 +2878,21 @@ body {
   background: var(--paper);
 }
 .md-actcard header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 4px 10px;
+}
+.md-actcard .md-unit-marks {
+  margin-bottom: 7px;
+  grid-column: 2;
 }
 .md-actcard-glyphs {
+  grid-row: span 2;
+  margin-bottom: 8px;
   display: inline-flex;
   flex: none;
-  gap: 1px;
+  gap: 4px;
 }
 .md-actcard-name {
   display: grid;
@@ -2900,15 +2915,12 @@ body {
 }
 .md-rules .md-actlist li {
   display: grid;
-  grid-template-columns: 22px 1fr;
-  gap: 8px;
+  grid-template-columns: 34px 1fr;
+  gap: 10px;
+  align-items: center;
   margin: 0;
-  padding: 4px 0;
+  padding: 5px 0;
   border-top: 1px dotted var(--faded);
-}
-.md-actlist li > svg {
-  margin-top: 1px;
-  color: var(--bark);
 }
 .md-actlist b {
   font: 700 16px var(--book);
@@ -3967,35 +3979,14 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  min-height: 70px;
-  padding: 4px 3px 6px;
-  border: 1px solid var(--ink);
-  border-top: 4px solid var(--side);
-  border-radius: 0;
-  background: var(--card);
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
 }
-.md-root .md-minicard.md-role-command {
-  background: var(--card-command);
-}
-.md-minicard-top {
-  align-self: stretch;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  color: var(--side);
-}
-.md-minicard-top i {
-  min-width: 20px;
-  height: 20px;
-  display: grid;
-  place-items: center;
-  background: var(--bark);
-  color: var(--cream);
-  font: 700 13px var(--book);
-}
-.md-minicard b {
-  font: 700 13.5px/1.1 var(--display);
+.md-minicard .md-small {
+  --w: 100%;
 }
 .md-minicard small {
   font-size: 11px;
@@ -4006,8 +3997,9 @@ body {
 .md-minicard-n {
   position: absolute;
   right: -5px;
-  top: -9px;
-  padding: 2px 5px;
+  top: -7px;
+  padding: 3px 6px;
+  border-radius: 9px;
   background: var(--rubric);
   color: var(--paper);
   font: 700 13px/1.1 var(--book);
@@ -4034,9 +4026,6 @@ body {
   .md-cardpile-view p,
   .md-cardpile-view small {
     display: none;
-  }
-  .md-root .md-minicard {
-    min-height: 60px;
   }
 }
 

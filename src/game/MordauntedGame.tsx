@@ -74,7 +74,7 @@ import { playingTime, playingTimeText } from "./playTime";
 import { Seen, reportBattle, reportDue } from "./battleStats";
 import { CopyRecord, battleRecord } from "./BattleRecord";
 import { ActChip, CardIcon, DieIcon, FactionMark, GiantMark, Glyph, MordauntedLogo, PennantIcon, ClockIcon, HourglassIcon, UndoIcon } from "./Glyph";
-import { ActIcon, drawnAs } from "./ActIcon";
+import { ActIcon, ActStamp } from "./ActIcon";
 import { DefenceSum, DieFaces } from "./Dice";
 import { reduceMotion } from "./AttackFx";
 import { ATTACK_END, DICE_ROLL } from "./attackAnim";
@@ -132,7 +132,7 @@ import { retell } from "./logRows";
 import { setBackView, useBackView } from "./lookBack";
 import { TimelineSign } from "./logSigns";
 import { useCardSwipe, useHandGlide } from "./cardMotion";
-import { CardPicture, cardName } from "./CardPicture";
+import { CardPicture, cardName, SmallCard } from "./CardPicture";
 import { OpenCard, RisenCard } from "./RisenCard";
 import { Sign } from "./Sign";
 import { Story } from "./Story";
@@ -465,15 +465,22 @@ function CardInfo({ type, side }: { type: CardType; side: Side }) {
   const def = cardDef(type, side);
   return (
     <div className="md-info">
-      <p className="md-info-stats">
-        <span className="md-initbox">{def.initiative}</span> initiative
-        {def.role === "unit" && (
-          <>
-            <span className="md-shieldbox">{armorOf(type as UnitId, side)}</span> armour
-          </>
-        )}
-      </p>
-      <p className="md-muted">{def.blurb}</p>
+      <div className="md-info-card">
+        <SmallCard type={type} side={side} width={92} />
+        <div>
+          <p className="md-info-stats">
+            <span>
+              <i className="md-initbox">{def.initiative}</i> initiative
+            </span>
+            {def.role === "unit" && (
+              <span>
+                <i className="md-shieldbox">{armorOf(type as UnitId, side)}</i> armour
+              </span>
+            )}
+          </p>
+          <p className="md-muted">{def.blurb}</p>
+        </div>
+      </div>
       {isGiant(type) && (
         <p className="md-giant-rule">
           <GiantMark size={20} /> {giantRule(side)}
@@ -483,7 +490,7 @@ function CardInfo({ type, side }: { type: CardType; side: Side }) {
         {def.actions.map((a) => (
           <React.Fragment key={a.id}>
             <dt>
-              <ActIcon act={a.id} name={drawnAs(type, a.name)} size={18} />
+              <ActStamp act={a.id} side={side} size={34} />
               {a.name} <ActChip spec={a} />
             </dt>
             <dd>{a.text}</dd>
@@ -699,7 +706,7 @@ function AttackRow({ ev, sc, again, bare }: { ev: Extract<GameEvent, { kind: "at
   return (
     <>
       {!bare && <span className="md-banner-act">
-        <ActIcon act={act} name={drawnAs(ev.unit, actName(ev.unit, act, ev.side))} size={17} />
+        <ActIcon act={act} size={17} />
         <span>
           <b style={{ color: sideInk(ev.side) }}>{SIDES[ev.side].name} {cardDef(ev.unit, ev.side).name}</b>: {actName(ev.unit, act, ev.side)} at{" "}
           {own && <b className="md-own-hit">its own </b>}
@@ -767,13 +774,9 @@ function ReinforceDialog({
           const n = count(type);
           return (
             <div key={type} className={n ? "md-pick md-pick-on" : "md-pick"}>
-              <span className="md-chip md-chip-lg" style={{ background: SIDES[side].color }}>
-                <Glyph type={type} side={side} size={26} />
-              </span>
+              <SmallCard type={type} side={side} width={54} />
               <div className="md-pick-text">
-                <b>
-                  {def.name} <span className="md-muted">· initiative {def.initiative}</span>
-                </b>
+                <b>{def.name}</b>
                 <span>{def.actions.map((a) => a.name).join(" · ")}</span>
                 <span className="md-muted">
                   In play {strength(game, side, type)} · reserve {p.reserve[type] - n}
@@ -2990,7 +2993,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         <div className="md-confirm">
           <p>
             <b className="md-confirm-act">
-              <ActIcon act={pending.act} name={pending.spec.name} size={20} />
+              <ActIcon act={pending.act} size={20} />
               {pending.spec.name}
             </b>{" "}
             {detail}
@@ -3060,8 +3063,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
                 onClick={() => (o.key === "lead" ? startLead() : pickOption(o))}
               >
                 <span className="md-opt-name">
-                  <ActIcon act={o.act} name={drawnAs(selCard.type, o.spec.name)} size={18} />
-                  {o.spec.name}
+                  <ActStamp act={o.act} side={viewer} />
+                  <span>{o.spec.name}</span>
                   <ActChip spec={o.spec} />
                 </span>
                 {easy && <span className="md-opt-text">{o.spec.text}</span>}

@@ -1,6 +1,5 @@
-import * as React from "react";
 import { CARD_TYPES, CardType, SIDES, Side, cardDef } from "./engine/data";
-import { CardBack, CardPicture } from "./CardPicture";
+import { CardBack, CardPicture, SmallCard } from "./CardPicture";
 import { Card } from "./engine/engine";
 import { FactionMark, Glyph } from "./Glyph";
 import { Sign } from "./Sign";
@@ -34,7 +33,7 @@ export function DiscardPile({ cards, side, open, onOpen }: { cards: Card[]; side
       title="Discard pile: tap to look through it"
       onClick={onOpen}
     >
-      <i>{top && <CardPicture type={top.type} side={side} plain />}</i>
+      <i>{top && <CardPicture type={top.type} side={side} at="plain" />}</i>
       <div>
         <b>{cards.length}</b>
         <span>Discard</span>
@@ -69,12 +68,8 @@ function PileCards({ cards, side, easy, onInfo }: { cards: Card[]; side: Side; e
       {grouped(cards).map(({ type, n }) => {
         const def = cardDef(type, side);
         return (
-          <button key={type} className={`md-minicard md-role-${def.role}`} style={{ "--side": SIDES[side].color } as React.CSSProperties} onClick={() => onInfo(type)} aria-label={`${n} × ${def.name}: what the card does`}>
-            <span className="md-minicard-top">
-              <i>{def.initiative}</i>
-              <Glyph type={type} side={side} size={24} />
-            </span>
-            <b>{def.name}</b>
+          <button key={type} className="md-minicard" onClick={() => onInfo(type)} aria-label={`${n} × ${def.name}: what the card does`}>
+            <SmallCard type={type} side={side} />
             {easy && <small>{def.actions.map((a) => a.name).join(" · ") || "No action"}</small>}
             {n > 1 && <span className="md-minicard-n">×{n}</span>}
           </button>
