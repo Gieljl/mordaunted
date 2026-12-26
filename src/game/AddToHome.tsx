@@ -392,7 +392,7 @@ export function AddToHome() {
       <div className="ah-show">
         <div className="ah-view">
           <Picture key={phone} phone={phone} step={steps[at]} index={at} />
-          <button className="ah-btn ah-btn-line" onClick={() => setPlaying(!playing)}>
+          <button className="ah-btn" onClick={() => setPlaying(!playing)}>
             {playing ? "Pause" : "Play"}
           </button>
         </div>

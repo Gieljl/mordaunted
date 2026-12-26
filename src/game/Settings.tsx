@@ -308,7 +308,7 @@ export function ButtonGuide() {
         Tap a hex to see its terrain, its objective and the units on it. Tap a unit there for its card.
       </Row>
       <Row icon={<span className="md-guide-card">7</span>} name="Your hand.">
-        Tap a card to see what it can do, then pick an action. The number in the corner is its initiative. The i button on a chosen card explains it in full.
+        Tap a card to see what it can do, then pick an action. The number in the corner is its initiative. Details on a chosen card explains it in full.
       </Row>
       <Row icon={<span className="md-guide-plate">Esc</span>} name="Keyboard.">
         Esc closes what lies on top, or goes back a step. 1 to 9 pick a card of your hand, Enter carries out the order or the bid, F opens Forces, L the log, ? the rulebook.

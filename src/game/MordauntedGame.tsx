@@ -1,6 +1,7 @@
 import * as React from "react";
 import { sideInk, useThemeChoice } from "./theme";
 import "./mordaunted.css";
+import "./buttons.css";
 import { DeckPile, DiscardPile, PileBar, PileView } from "./Piles";
 import { usePileStyle } from "./pileStyle";
 import {
@@ -3053,8 +3054,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               </span>
             )}
           </div>
-          <button className="md-icon md-info-btn" onClick={() => setInfo({ type: selCard.type, side: viewer })} aria-label={`About ${selDef.name}`} title={`About ${selDef.name}: what each of its actions does`}>
-            i
+          <button className="md-btn md-info-btn" onClick={() => setInfo({ type: selCard.type, side: viewer })} aria-label={`About ${selDef.name}`} title={`About ${selDef.name}: what each of its actions does`}>
+            Details
           </button>
           <button className="md-icon" onClick={() => { setSel(null); clearChoice(); }} aria-label="Deselect card" title="Put the card back in your hand">✕</button>
         </header>
@@ -3708,7 +3709,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           <p>The battle stops here and is not kept. You go back to camp, where you can begin a new battle or the tutorial.</p>
           <div className="md-row">
             <button className="md-btn" onClick={() => setDialog(null)}>Keep playing</button>
-            <button className="md-btn md-primary" onClick={() => { setDialog(null); setSaved(null); localStorage.removeItem(STORAGE_KEY); backToCamp("skirmish"); }}>
+            <button className="md-btn md-primary md-danger" onClick={() => { setDialog(null); setSaved(null); localStorage.removeItem(STORAGE_KEY); backToCamp("skirmish"); }}>
               End battle
             </button>
           </div>
@@ -3720,7 +3721,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           <div className="md-row">
             <button className="md-btn" onClick={() => setDialog(null)}>Fight on</button>
             <button
-              className="md-btn md-primary"
+              className="md-btn md-primary md-danger"
               onClick={() => {
                 setDialog(null);
                 api.resign(net.entry).then(takeView, (e) => setNetError(errText(e)));

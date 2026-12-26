@@ -33,6 +33,17 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-26b",
+    title: "One set of buttons",
+    date: "26 December 2026",
+    items: [
+      { tag: "improved", text: "What a card can do is now a tile with its icon on brown, so you no longer take it for a button like Confirm." },
+      { tag: "improved", text: "Buttons, choices and menus look the same everywhere: a brown plate is the main button, a red line marks what you chose, and an arrow opens something." },
+      { tag: "changed", text: "The i on a chosen card is now a button that says Details." },
+      { tag: "changed", text: "Ending a battle and resigning have a red button, because you cannot take them back." },
+    ],
+  },
+  {
     id: "2026-12-26",
     title: "New emblems and a calmer look",
     date: "26 December 2026",

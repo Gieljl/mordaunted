@@ -1,0 +1,480 @@
+/* Every button in the game, in one place. There are six kinds, and each has one look:
+   - main button (.md-primary): a brown plate, one per screen or dialog; red when what it does cannot be undone (.md-danger)
+   - button (.md-btn): a light plate; the small ones in a bar or a text are 36px high, the rest 44px
+   - icon button (.md-icon, .md-tools, .md-zoom): a square of 44px
+   - choice (.md-seg, .md-tabs, .md-choices, ...): no plate; the chosen one is lighter with a red line under it
+   - row (.md-menu, .md-online-list, .md-more, .md-fine): a line under it, and an arrow: right goes there, down folds open
+   - action of a card (.md-opt): a tile with its icon on brown, so it never looks like a button
+   What you cannot use now is faded the same way everywhere. */
+.md-root {
+  --plate-btn: color-mix(in srgb, var(--bark) 20%, transparent);
+  --plate-btn-hover: color-mix(in srgb, var(--bark) 34%, transparent);
+  --lift: #fbf4de;
+  --danger: #8a1f14;
+  --line: color-mix(in srgb, var(--ink) 33%, transparent);
+}
+:root[data-theme="dark"] .md-root {
+  --lift: #384255;
+  --danger: #b5402e;
+}
+
+/* ---------- main button and button */
+.md-root .md-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 18px 9px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--plate-btn);
+  color: var(--ink);
+  font: 700 18px/1.15 var(--display);
+  text-decoration: none;
+}
+.md-root .md-primary {
+  background: var(--bark);
+  color: var(--cream);
+}
+.md-root .md-danger {
+  color: var(--rubric);
+}
+.md-root .md-primary.md-danger {
+  background: var(--danger);
+  color: #fbeedd;
+}
+.md-root .md-block {
+  display: flex;
+  width: 100%;
+  margin-top: 12px;
+}
+.md-root .md-giant-rules {
+  margin-top: 10px;
+}
+/* the start of a battle or the tutorial */
+.md-root .md-tut-go,
+.md-root .md-setup .md-primary.md-block {
+  min-height: 52px;
+  font-size: 21px;
+}
+.md-root .md-setup .md-primary.md-block {
+  margin: 22px 0 8px;
+}
+@media (hover: hover) {
+  .md-root .md-btn:hover:not(:disabled) {
+    background: var(--plate-btn-hover);
+  }
+  .md-root .md-primary:hover:not(:disabled) {
+    background: var(--rubric);
+  }
+  .md-root .md-primary.md-danger:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--danger) 82%, #000);
+  }
+}
+
+/* small buttons, in a bar or beside a text */
+.md-root .md-prompt-btn,
+.md-root .md-toc button,
+.md-root .md-chat-quick button,
+.md-root .md-link-btn,
+.md-root .md-tutor-where,
+.md-root .md-tutor-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 12px 5px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--plate-btn);
+  color: var(--ink);
+  font: 700 15.5px/1.15 var(--display);
+}
+.md-root .md-chat-quick button {
+  flex: none;
+}
+.md-settings p + .md-btn {
+  margin-top: 8px;
+}
+@media (hover: hover) {
+  .md-root .md-prompt-btn:hover:not(:disabled),
+  .md-root .md-toc button:hover,
+  .md-root .md-chat-quick button:hover:not(:disabled),
+  .md-root .md-link-btn:hover,
+  .md-root .md-tutor-where:hover,
+  .md-root .md-tutor-more:hover {
+    background: var(--plate-btn-hover);
+  }
+}
+
+/* ---------- icon buttons */
+.md-root .md-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: var(--plate-btn);
+  font: 400 18px/1 Arial, sans-serif;
+}
+.md-root .md-stepper button {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--plate-btn);
+  font-size: 20px;
+  line-height: 1;
+}
+/* on the map they need a plate of their own */
+.md-tools button,
+.md-zoom button {
+  border: 0;
+  border-radius: 4px;
+  background: var(--paper);
+  box-shadow: 0 2px 5px #1a120a66;
+}
+.md-tools button[aria-pressed="true"],
+:root[data-theme="dark"] .md-tools button[aria-pressed="true"] {
+  background: var(--lift);
+  color: var(--rubric);
+  box-shadow: inset 0 -4px 0 var(--rubric), 0 2px 5px #1a120a66;
+}
+@media (hover: hover) {
+  .md-root .md-icon:hover:not(:disabled),
+  .md-root .md-stepper button:hover:not(:disabled) {
+    background: var(--plate-btn-hover);
+  }
+  .md-tools button:hover:not(:disabled):not([aria-disabled="true"]),
+  .md-zoom button:hover:not(:disabled) {
+    color: var(--rubric);
+  }
+}
+
+/* ---------- choices */
+.md-seg,
+.md-tabs {
+  display: flex;
+  box-shadow: inset 0 -1px 0 var(--ink);
+}
+.md-tabs {
+  display: grid;
+}
+.md-root .md-seg button,
+.md-root .md-tab,
+.md-root .md-dock-tabs button,
+.md-root .md-unit-pick button,
+.md-root .md-choices .md-choice {
+  position: relative;
+  min-height: 44px;
+  border: 0;
+  border-bottom: 4px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+}
+.md-root .md-seg button,
+.md-root .md-dock-tabs button {
+  flex: 1;
+  font: 700 17px var(--display);
+}
+.md-root .md-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 6px;
+}
+.md-root .md-unit-pick button {
+  padding: 5px 10px;
+  box-shadow: inset 0 -1px 0 var(--line);
+  text-align: left;
+}
+.md-root .md-choices .md-choice {
+  padding: 10px 14px 11px;
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+.md-root .md-choices .md-choice b {
+  font-size: 18px;
+}
+.md-root .md-seg button[aria-pressed="true"],
+.md-root .md-tab[aria-selected="true"],
+.md-root .md-dock-tabs button[aria-selected="true"],
+.md-root .md-unit-pick button[aria-pressed="true"],
+.md-root .md-choices .md-choice[aria-pressed="true"] {
+  border-bottom-color: var(--rubric);
+  background: color-mix(in srgb, var(--lift) 70%, transparent);
+  box-shadow: none;
+  color: var(--rubric);
+}
+.md-root .md-choices .md-choice span {
+  color: var(--ink);
+}
+.md-field-tile-on .md-field-map {
+  box-shadow: 0 5px 0 0 var(--rubric);
+}
+@media (hover: hover) {
+  .md-root .md-seg button:hover:not(:disabled),
+  .md-root .md-tab:hover:not(:disabled),
+  .md-root .md-dock-tabs button:hover,
+  .md-root .md-unit-pick button:hover,
+  .md-root .md-choices .md-choice:hover {
+    color: var(--rubric);
+  }
+}
+.md-check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 12px;
+  font-size: 15px;
+}
+.md-check input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--bark);
+}
+
+/* ---------- rows */
+.md-root .md-menu button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 50px;
+  padding: 10px 34px 10px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  font: 700 18px/1.2 var(--display);
+  text-align: left;
+}
+.md-root .md-menu button:last-child {
+  border-bottom: 0;
+}
+/* the lines between the rows are enough */
+.md-menu hr {
+  display: none;
+}
+.md-root .md-menu .md-menu-danger {
+  color: var(--danger);
+}
+:root[data-theme="dark"] .md-root .md-menu .md-menu-danger {
+  color: var(--rubric);
+}
+.md-choice {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 34px 12px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  text-align: left;
+}
+.md-choice b {
+  font: 700 22px/1.15 var(--display);
+}
+.md-choice-on b {
+  color: var(--rubric);
+}
+.md-more {
+  margin: 22px 0;
+}
+.md-more[open] {
+  padding-bottom: 12px;
+}
+.md-more summary,
+.md-fine > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font: 700 18px/1.2 var(--display);
+  cursor: pointer;
+  list-style: none;
+}
+.md-more summary {
+  min-height: 50px;
+  border-top: 1px solid var(--line);
+}
+.md-fine > summary {
+  min-height: 44px;
+  padding-block: 6px;
+  font-size: 17px;
+}
+.md-more summary::-webkit-details-marker,
+.md-fine > summary::-webkit-details-marker {
+  display: none;
+}
+.md-root .md-steplist button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 50px;
+  padding: 4px 6px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  text-align: left;
+}
+.md-menu button::after,
+.md-online-list .md-choice::after,
+.md-more summary::after,
+.md-fine > summary::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border: solid currentColor;
+  border-width: 2px 2px 0 0;
+  opacity: 0.65;
+}
+.md-menu button::after,
+.md-online-list .md-choice::after {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%) rotate(45deg);
+}
+.md-more summary::after,
+.md-fine > summary::after {
+  margin: -4px 4px 0 6px;
+  transform: rotate(135deg);
+}
+.md-more[open] summary::after,
+.md-fine[open] > summary::after {
+  margin-top: 4px;
+  transform: rotate(-45deg);
+}
+@media (hover: hover) {
+  .md-root .md-menu button:hover,
+  .md-choice:hover:not(:disabled) b,
+  .md-more summary:hover,
+  .md-fine > summary:hover {
+    color: var(--rubric);
+  }
+}
+
+/* ---------- the actions of a card: tiles side by side, or rows with what each does (the beginner view) */
+.md-opts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(52px, 1fr));
+  gap: 6px;
+}
+.md-root .md-opt {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 92px;
+  padding: 0 2px 6px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 4px;
+  background: var(--lift);
+  box-shadow: 0 1px 3px #1a120a59;
+  text-align: center;
+}
+.md-opt-name {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  font: 700 14.5px/1.05 var(--display);
+}
+.md-opt-name > svg:first-child {
+  width: calc(100% + 4px);
+  height: 50px;
+  padding: 10px 0;
+  background: var(--bark);
+  color: var(--cream);
+}
+.md-opt .md-actchip {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  padding: 0 5px;
+  background: #fff;
+  color: #241a10;
+  font-size: 12px;
+}
+/* Hold and Fall back ask nothing of the card */
+.md-opt-hold .md-opt-name > svg:first-child {
+  background: color-mix(in srgb, var(--ink) 22%, transparent);
+  color: var(--ink);
+}
+@media (hover: hover) {
+  .md-opt:hover:not(.md-opt-off) .md-opt-name > svg:first-child {
+    background: var(--rubric);
+    color: var(--cream);
+  }
+}
+/* five tiles beside each other on the narrowest phones too */
+@media (max-width: 350px) {
+  .md-opts:not(.md-opts-long) .md-opt-name {
+    font-size: 13px;
+  }
+}
+.md-opts-long {
+  grid-template-columns: 1fr;
+}
+.md-root .md-opts-long .md-opt {
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 64px;
+  padding: 8px 12px 8px 66px;
+  text-align: left;
+}
+.md-opts-long .md-opt-name {
+  flex-direction: row;
+  font-size: 18px;
+}
+.md-opts-long .md-opt-name > svg:first-child {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 54px;
+  height: 100%;
+  padding: 0 14px;
+}
+.md-opt-text {
+  font-size: 13.5px;
+  line-height: 1.3;
+}
+.md-opt-reason {
+  font-size: 13px;
+  color: var(--rubric);
+}
+
+/* ---------- not now */
+.md-root .md-btn:disabled,
+.md-root .md-icon:disabled,
+.md-root .md-prompt-btn:disabled,
+.md-root .md-chat-quick button:disabled,
+.md-root .md-stepper button:disabled,
+.md-root .md-steplist button:disabled,
+.md-tools button:disabled,
+.md-tools button[aria-disabled="true"],
+.md-zoom button:disabled,
+.md-seg button:disabled:not(.md-seg-on),
+.md-tab:disabled,
+.md-choice:disabled,
+.md-opt-off {
+  opacity: 0.42;
+}
