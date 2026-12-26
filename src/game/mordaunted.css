@@ -13,13 +13,13 @@ body {
    Rough vellum, iron-gall ink, a red rubric now and then, flat ruled edges,
    banner-cut buttons. The map is an inked campaign map on that page. */
 .md-root {
-  /* the page itself: the top bar, the menus, the dialogs */
+  /* the page itself, and the game's top and bottom bars */
   --vellum: #d6c295;
   /* light parchment: small chips and letters on filled buttons, and the prompt bar */
   --cream: #e6d6ad;
   --prompt: #e6d6ad;
-  /* every popup (menu, dialog, the Forces panel): its sheet, its shadow, and what it dims behind it */
-  --pop: var(--vellum);
+  /* every popup (menu, dialog, the Forces panel): its sheet, a shade lighter than the bars, its shadow, and what it dims behind it */
+  --pop: var(--cream);
   --pop-shadow: 0 10px 34px #1a120a8c;
   --pop-dim: #241a1080;
   --paper: #f1e6c6;
