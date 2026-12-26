@@ -115,7 +115,6 @@ const STEP = 12;
 /** The whole battle on one line: a tick per order, the Alliance above and the Shadow below, with a sign at each hit and each banner raised. */
 function Strip({ rows, steps, at, onGo }: { rows: { row: Row; round: number }[]; steps: number; at: number | null; onGo: (step: number | null) => void }) {
   const view = React.useRef<HTMLDivElement>(null);
-  const track = React.useRef<HTMLDivElement>(null);
   const [width, setWidth] = React.useState(300);
   React.useLayoutEffect(() => {
     const measure = () => setWidth(view.current?.clientWidth || 300);
@@ -139,17 +138,16 @@ function Strip({ rows, steps, at, onGo }: { rows: { row: Row; round: number }[];
   const step = Math.max(STEP, width / steps);
   const scrolls = step * steps > width + 1;
   const now = at ?? steps - 1;
-  /** The knob is held: then the line keeps still under the finger, and only moves on at its edges. */
-  const [held, setHeld] = React.useState(false);
   // The order on the map stays in view, in the middle where it can.
   React.useLayoutEffect(() => {
-    const box = view.current;
-    if (!box) return;
-    const x = (now + 0.5) * step;
-    if (!held) box.scrollLeft = x - width / 2;
-    else box.scrollLeft = Math.min(Math.max(box.scrollLeft, x - width + 24), x - 24);
-  }, [now, step, width, held]);
-  const to = (x: number) => onGo(Math.max(0, Math.min(steps - 1, Math.floor((x - track.current!.getBoundingClientRect().left) / step))));
+    if (view.current) view.current.scrollLeft = (now + 0.5) * step - width / 2;
+  }, [now, step, width]);
+  /** The order under the finger, on the slider or among the rounds. */
+  const to = (e: React.PointerEvent | React.MouseEvent) => {
+    const { left, width } = e.currentTarget.getBoundingClientRect();
+    onGo(Math.max(0, Math.min(steps - 1, Math.floor(((e.clientX - left) / width) * steps))));
+  };
+  const share = `${((now + 0.5) / steps) * 100}%`;
   return (
     <div className="st-time">
       <div className="st-sides" aria-hidden="true">
@@ -160,11 +158,10 @@ function Strip({ rows, steps, at, onGo }: { rows: { row: Row; round: number }[];
           </i>
         ))}
       </div>
-      <div className="st-view" ref={view}>
+      <div className="st-line">
+        {/* The whole battle, also when the rounds below scroll. */}
         <div
-          ref={track}
-          className={scrolls ? "st-strip st-scrolls" : "st-strip"}
-          style={{ width: scrolls ? step * steps : undefined }}
+          className="st-slider"
           role="slider"
           tabIndex={0}
           aria-label="Moment in the battle"
@@ -172,40 +169,32 @@ function Strip({ rows, steps, at, onGo }: { rows: { row: Row; round: number }[];
           aria-valuemax={steps}
           aria-valuenow={now + 1}
           aria-valuetext={at === null ? "Now" : `Order ${at + 1} of ${steps}`}
-          onClick={(e) => to(e.clientX)}
-          // The whole battle in view: drag along it. Longer: a drag scrolls, a tap picks.
-          onPointerMove={(e) => !scrolls && e.buttons === 1 && to(e.clientX)}
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture?.(e.pointerId);
+            to(e);
+          }}
+          onPointerMove={(e) => e.buttons === 1 && to(e)}
         >
-          {rounds.map(({ round, from }, i) => {
-            const end = rounds[i + 1]?.from ?? steps;
-            return (
-              <span key={round} className={now >= from && now < end ? "st-round st-round-on" : "st-round"} style={{ left: from * step, width: (end - from) * step - 2 }}>
-                {round}
+          <i className="st-done" style={{ width: share }} />
+          <i className="st-knob" style={{ left: share }} />
+        </div>
+        <div className="st-view" ref={view}>
+          <div className="st-strip" style={{ width: scrolls ? step * steps : undefined }} onClick={to}>
+            {rounds.map(({ round, from }, i) => {
+              const end = rounds[i + 1]?.from ?? steps;
+              return (
+                <span key={round} className={now >= from && now < end ? "st-round st-round-on" : "st-round"} style={{ left: from * step, width: (end - from) * step - 2 }}>
+                  {round}
+                </span>
+              );
+            })}
+            {at !== null && <i className="st-here" style={{ left: (at + 0.5) * step }} />}
+            {ticks.map(([n, { side, key }]) => (
+              <span key={n} className={`st-tick st-tick-${side}`} style={{ left: (n + 0.5) * step, color: sideInk(side) }}>
+                {key === 2 ? <BannerSign size={13} /> : key === 1 ? <HitSign size={12} /> : <i />}
               </span>
-            );
-          })}
-          <i className="st-track" />
-          <i className="st-track st-done" style={{ width: (now + 0.5) * step }} />
-          {at !== null && <i className="st-here" style={{ left: (at + 0.5) * step }} />}
-          {ticks.map(([n, { side, key }]) => (
-            <span key={n} className={`st-tick st-tick-${side}`} style={{ left: (n + 0.5) * step, color: sideInk(side) }}>
-              {key === 2 ? <BannerSign size={13} /> : key === 1 ? <HitSign size={12} /> : <i />}
-            </span>
-          ))}
-          <i
-            className="st-knob"
-            style={{ left: (now + 0.5) * step }}
-            onPointerDown={(e) => {
-              e.currentTarget.setPointerCapture?.(e.pointerId);
-              setHeld(true);
-            }}
-            onPointerMove={(e) => {
-              e.stopPropagation();
-              if (held) to(e.clientX);
-            }}
-            onPointerUp={() => setHeld(false)}
-            onPointerCancel={() => setHeld(false)}
-          />
+            ))}
+          </div>
         </div>
       </div>
     </div>
