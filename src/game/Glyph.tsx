@@ -93,46 +93,12 @@ export function HourglassIcon({ size = 14 }: { size?: number }) {
   );
 }
 
-/** A magnifying glass over a page: look back at earlier positions. */
-export function AnalyseIcon({ size = 20 }: { size?: number }) {
-  return (
-    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="10" cy="10" r="6" />
-      <path d="M14.5 14.5L20.5 20.5" strokeWidth="2.4" />
-      <path d="M10 6.8v3.2l2 1.4" strokeWidth="1.5" />
-    </svg>
-  );
-}
-
 /** An arrow that turns back: take back the last order. */
 export function UndoIcon({ size = 18 }: { size?: number }) {
   return (
     <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M8.5 4.5L4 9l4.5 4.5" />
       <path d="M4 9h10a5.5 5.5 0 0 1 0 11H9" />
-    </svg>
-  );
-}
-
-/** A scroll: the battle log. */
-export function LogIcon({ size = 20 }: { size?: number }) {
-  return (
-    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M6 3.5h11.5a2 2 0 0 1 2 2V17" />
-      <path d="M6 3.5a2 2 0 0 0-2 2v1.5h3.5" />
-      <path d="M6 3.5a2 2 0 0 1 2 2V18.5a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V17h-11v1.5a2 2 0 0 1-2 2" />
-      <path d="M11 8h5M11 11h5M11 14h3.5" strokeWidth="1.4" />
-    </svg>
-  );
-}
-
-/** Chat: two speech scrolls, one answering the other. */
-export function ChatIcon({ size = 20 }: { size?: number }) {
-  return (
-    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" style={{ flex: "none" }}>
-      <path d="M3.5 4.5h11v7.5H8l-3 2.5V12H3.5z" />
-      <path d="M17 8.5h3.5V16H19v2.5L16 16h-5.5v-1.5" />
-      <path d="M6.5 7.5h5M6.5 9.5h3" strokeWidth="1.3" />
     </svg>
   );
 }

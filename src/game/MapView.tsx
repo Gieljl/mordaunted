@@ -9,6 +9,7 @@ import { ATTACK_END, Fight, Scene, gentle, targetSide } from "./attackAnim";
 import { AimMark, CampMark, GiantSign, NoGiantsMark, GlyphShape, PathMark, VELLUM } from "./Glyph";
 import { COVER_Y, HILL_SHIELDS, HexLayout, PENNANT_Y, WALL_RADIUS, layoutHex } from "./hexLayout";
 import { setMapLook, useMapLook } from "./mapLook";
+import { Sign } from "./Sign";
 
 const S = 40;
 const HEX_W = Math.sqrt(3) * S;
@@ -1619,17 +1620,15 @@ function arrivalsOf(sc: Scenario, returns: Return[], byHex: Map<number, Unit[]>,
   });
 }
 
-/** A compass whose red needle points to the north of the map. */
+/** A compass: the dark half of its needle points to the north of the map. */
 export function Compass({ turned }: { turned: boolean }) {
   return (
-    <svg viewBox="-16 -16 32 32" width="32" height="32" aria-hidden="true">
-      <circle r="14" fill="none" stroke="currentColor" strokeWidth="1.2" />
-      <path d="M-14 0h3M11 0h3" stroke="currentColor" strokeWidth="1.2" />
+    <svg className="md-sign" viewBox="-12 -12 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+      <circle r="9" />
       <g className="md-compass-needle" style={{ transform: `rotate(${turned ? 180 : 0}deg)` }}>
-        <path d="M0 -4L4 4H-4Z" transform="translate(0 -1)" fill="#b0382c" />
-        <path d="M-2 4.6h4L0 12.4Z" fill="currentColor" opacity="0.55" />
+        <path d="M0 -5.5L2.7 0H-2.7Z" fill="currentColor" strokeWidth="1" />
+        <path d="M0 5.5L-2.7 0H2.7Z" strokeWidth="1.4" />
       </g>
-      <text className="md-compass-n" y={turned ? 12.6 : -5.4} textAnchor="middle">N</text>
     </svg>
   );
 }
@@ -1689,7 +1688,7 @@ export const MapView = React.memo(function MapView(props: MapProps) {
       title={name}
       aria-busy={wanted && !Table}
     >
-      {look.table && !failed ? "2D" : "3D"}
+      <Sign of={look.table && !failed ? "flat" : "table"} size={24} />
     </button>
   );
   const turnName = `Turn the map round (${props.turned ? "south" : "north"} is up now)`;
@@ -2233,10 +2232,10 @@ function FlatMap(props: MapScene) {
       </svg>
       <div className="md-zoom" data-tut="zoom">
         {props.toggle}
-        <button className="md-zoom-step" onClick={() => (stopGlide(), zoomAt(centre().x, centre().y, 1.4))} aria-label="Zoom in" title="Zoom in">+</button>
-        <button className="md-zoom-step" onClick={() => (stopGlide(), zoomAt(centre().x, centre().y, 1 / 1.4))} aria-label="Zoom out" title="Zoom out">−</button>
+        <button className="md-zoom-step" onClick={() => (stopGlide(), zoomAt(centre().x, centre().y, 1.4))} aria-label="Zoom in" title="Zoom in"><Sign of="plus" size={24} /></button>
+        <button className="md-zoom-step" onClick={() => (stopGlide(), zoomAt(centre().x, centre().y, 1 / 1.4))} aria-label="Zoom out" title="Zoom out"><Sign of="minus" size={24} /></button>
         <button onClick={() => (stopGlide(), setView(() => ({ x: 0, y: 0, k: 1 })))} aria-label="Show whole map" title="Show the whole map" disabled={whole}>
-          ⤢
+          <Sign of="whole" size={24} />
         </button>
       </div>
     </div>

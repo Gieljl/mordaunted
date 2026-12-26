@@ -307,11 +307,13 @@ describe("online match", () => {
     expect(h0[h0.length - 1].units).toEqual(m.state.units);
     for (const v of h0) {
       expect(v.seed).toBe(0);
-      expect(v.log).toEqual([]);
       expect(v.players[1].hand.every((c) => c.id < 0)).toBe(true);
     }
+    // Each step brings its own lines of the log, and together they are the whole log.
+    expect(h0.flatMap((v) => v.log)).toEqual(m.state.log);
     resign(m, 1, now + 1);
     const after = historyOf(m, 0)!;
+    expect(after.flatMap((v) => v.log)).toEqual(m.state.log);
     expect(after.length).toBe(h0.length + 1);
     expect(after[after.length - 1].phase).toBe("over");
   });

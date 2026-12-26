@@ -9,9 +9,10 @@ import { CampStyle, setCampStyle, useCampStyle } from "./campStyle";
 import { setMapLook, useMapLook } from "./mapLook";
 import { Compass } from "./MapView";
 import { SIDES } from "./engine/data";
-import { AnalyseIcon, CampMark, ChatIcon, FactionMark, LogIcon } from "./Glyph";
+import { CampMark, FactionMark } from "./Glyph";
 import { isStandalone } from "./device";
 import { playSfx, setSoundSettings, unlockAudio, useSoundSettings } from "./audio";
+import { Sign } from "./Sign";
 
 /** Advanced: short labels, details on demand. Beginner: every action and rule spelled out. */
 export type View = "advanced" | "beginner";
@@ -248,7 +249,7 @@ function Row({ icon, name, children }: { icon: React.ReactNode; name: string; ch
 export function ButtonGuide() {
   return (
     <ul className="md-guide">
-      <Row icon={<span className="md-guide-plate">☰</span>} name="Menu.">
+      <Row icon={<span className="md-guide-plate"><Sign of="menu" size={17} /></span>} name="Menu.">
         Rulebook, Settings, feedback; apart at the bottom, ending this battle (online: resigning) and the way out: back to camp, where your battles are and a new one begins.
       </Row>
       <Row
@@ -277,32 +278,29 @@ export function ButtonGuide() {
       <Row icon={<span className="md-guide-plate">1 Bid</span>} name="The message bar.">
         The round, which part of it it is, and what to do now. On a battlefield with a last round: Round 3 of 15, in red for the last three. Above the map, every move and every dice roll is shown as it happens.
       </Row>
-      <Row icon={<span className="md-guide-plate md-guide-red"><FactionMark side={0} size={17} /></span>} name="Forces.">
+      <Row icon={<span className="md-guide-plate"><Sign of="alliance" size={24} /></span>} name="Forces.">
         Every unit's cards: in play, in your reserve and lost. Units that are off the board are marked. On a wide screen Forces, the log and the chat have a column of their own beside the map.
       </Row>
-      <Row icon={<span className="md-guide-plate"><AnalyseIcon size={17} /></span>} name="Analyse.">
-        Step back through every action of the battle; the live battle waits until you return.
+      <Row icon={<span className="md-guide-plate"><Sign of="history" size={17} /></span>} name="History.">
+        Look back at every order, one by one on the map. There you can turn on a timeline and the whole log; the live battle waits until you return.
       </Row>
-      <Row icon={<span className="md-guide-plate"><LogIcon size={17} /></span>} name="Log.">
-        Everything that happened, newest first.
-      </Row>
-      <Row icon={<span className="md-guide-plate"><ChatIcon size={17} /></span>} name="Chat.">
+      <Row icon={<span className="md-guide-plate"><Sign of="chat" size={17} /></span>} name="Chat.">
         Online only: talk to your opponent. A dot means a new message.
       </Row>
       <Row icon={<span className="md-guide-plate md-guide-pile">7</span>} name="Draw and discard pile.">
         How many cards each holds. Tap the discard pile to see its cards, and those you played this round. Settings has other places for the piles.
       </Row>
-      <Row icon={<span className="md-guide-plate">⚔</span>} name="Battles.">
+      <Row icon={<span className="md-guide-plate"><Sign of="swords" size={18} /></span>} name="Battles.">
         Online only: back to camp, to your other battles; the number says how many wait for your move.
       </Row>
-      <Row icon={<span className="md-guide-plate">+ −</span>} name="Zoom.">
-        With a mouse: zoom in and out; ⤢ shows the whole map again (on a touch screen only ⤢: pinch and drag the map). The mouse wheel zooms too.
+      <Row icon={<span className="md-guide-plate"><Sign of="plus" size={14} /> <Sign of="minus" size={14} /></span>} name="Zoom.">
+        With a mouse: zoom in and out; <Sign of="whole" size={14} /> shows the whole map again (on a touch screen only <Sign of="whole" size={14} />: pinch and drag the map). The mouse wheel zooms too.
       </Row>
-      <Row icon={<span className="md-guide-plate">3D</span>} name="3D table.">
+      <Row icon={<span className="md-guide-plate"><Sign of="table" size={24} /></span>} name="3D table.">
         Lays the battle out on a table, and 2D brings the flat map back. With a mouse: drag to slide the board, drag with the right button to turn and tilt it. On a touch screen one finger turns and tilts, two fingers slide and zoom. Not during the tutorial.
       </Row>
       <Row icon={<span className="md-guide-plate"><Compass turned={false} /></span>} name="Compass.">
-        Turns the map round; the red needle points north. Each battle begins with your own side at the bottom, except where the sides face each other from west and east. Not during the tutorial.
+        Turns the map round; the dark half of the needle points north. Each battle begins with your own side at the bottom, except where the sides face each other from west and east. Not during the tutorial.
       </Row>
       <Row icon={<span className="md-guide-plate md-guide-hex" />} name="A hex.">
         Tap a hex to see its terrain, its objective and the units on it. Tap a unit there for its card.

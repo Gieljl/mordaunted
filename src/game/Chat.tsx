@@ -6,6 +6,7 @@ import { BellIcon } from "./Glyph";
 import { sideInk } from "./theme";
 import { SIDES, Side, other } from "./engine/data";
 import type { ChatMessage, MatchView } from "./online";
+import { Sign } from "./Sign";
 
 const QUICK = ["Good luck!", "Well played", "Nice move!", "Oops…", "Thinking…", "Good game!"];
 export const CHAT_MAX = 300;
@@ -98,7 +99,7 @@ export function ChatPanel({
           {muted ? "Unmute" : "Mute"}
         </button>
         <button className="md-icon" onClick={onClose} aria-label="Close chat" title="Close the chat">
-          ✕
+          <Sign of="close" />
         </button>
       </header>
       <ol className="md-chat-list" ref={listRef} aria-live="polite" aria-label="Messages">

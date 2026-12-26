@@ -6,6 +6,7 @@ import { About } from "../game/About";
 import { AddToHome } from "../game/AddToHome";
 import { isStandalone } from "../game/device";
 import { useThemeChoice } from "../game/theme";
+import { Sign } from "../game/Sign";
 
 /** The camp: the game's own start, where every battle begins and every battle leads back to. */
 const CAMP = `${import.meta.env.BASE_URL}play/`;
@@ -49,7 +50,7 @@ function InstallGuide() {
             <header>
               <h2 id="hm-install">Add to Home Screen</h2>
               <button className="hm-close" onClick={() => ref.current?.close()} aria-label="Close" title="Close">
-                ✕
+                <Sign of="close" />
               </button>
             </header>
             <AddToHome />
