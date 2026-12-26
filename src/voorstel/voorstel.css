@@ -1,0 +1,70 @@
+/* ---------- the bar of the proposal itself */
+.vs-stage {
+  position: fixed;
+  inset: 0 0 52px;
+  overflow: hidden;
+  /* the game's own fixed layers stay inside the stage */
+  transform: translate(0);
+}
+.vs-home {
+  overflow-y: auto;
+  background: var(--vellum);
+}
+.vs-bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 2000;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px;
+  background: #1f2429;
+  color: #fff;
+  font: 600 14px/1 system-ui, sans-serif;
+}
+.vs-bar button {
+  min-height: 44px;
+  padding: 0 9px;
+  border: 0;
+  background: none;
+  color: #c3cad1;
+  font: inherit;
+  cursor: pointer;
+}
+.vs-bar button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
+.vs-look {
+  display: flex;
+  flex: none;
+}
+.vs-look button[aria-pressed="true"] {
+  background: #fff;
+  color: #1f2429;
+}
+.vs-screens {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.vs-screens button[aria-current] {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+@media (max-width: 400px) {
+.vs-bar {
+    font-size: 13px;
+    gap: 4px;
+    padding: 0 4px;
+  }
+.vs-bar button {
+    padding: 0 7px;
+  }
+}
+
+.vs-stage .md-modal {
+  max-height: calc(100dvh - 52px - 28px);
+}

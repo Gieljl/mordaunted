@@ -1,0 +1,336 @@
+/* The log and the look back in one. On a phone one thing at a time: the list, or the map with the order on it. */
+.md-main:has(> .st, > .st-over) {
+  display: flex;
+  flex-direction: column;
+}
+.md-main:has(> .st, > .st-over) > .md-map {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+.st-half .md-bottom,
+.st-half .md-map-piles,
+.md-main:has(> .st, > .st-over) .md-map-piles {
+  display: none;
+}
+.st {
+  position: relative;
+  z-index: 6;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  min-height: 0;
+  padding: 6px 12px 0;
+  background-color: var(--paper);
+  background-image: var(--texture);
+}
+.md-main > .st-bar,
+.st-bar {
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 6px;
+}
+.md-root .st-bar .bl-row {
+  flex: 1;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.st-bar .bl-text > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* looking back: the round, the words and the way back */
+.st-looking .md-steps li:not(.md-step-round) {
+  display: none;
+}
+.st > .bl {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 0 -12px;
+  padding: 0 12px calc(12px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.st ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.st li + li {
+  border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.st .bl-row {
+  flex-wrap: wrap;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+.md-root .st .bl-row {
+  font: 15px/1.25 var(--book);
+}
+.st .bl-row + .bl-row {
+  border-top: 0;
+}
+.st .st-on {
+  background: var(--lift);
+  box-shadow: inset 0 -3px 0 var(--rubric);
+}
+.st-dice {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  gap: 12px;
+  padding: 2px 0 2px 44px;
+}
+.st-dice > b {
+  display: none;
+}
+.st-time {
+  display: flex;
+  gap: 8px;
+  font-variant-numeric: lining-nums;
+}
+/* what the rows are: the round, the Alliance, the Shadow */
+.st-sides {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  font-size: 13px;
+  line-height: 18px;
+}
+.st-sides i {
+  display: grid;
+  place-items: center;
+  height: 22px;
+}
+.st-view {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.st-view::-webkit-scrollbar {
+  display: none;
+}
+.st-strip {
+  position: relative;
+  height: 64px;
+  cursor: pointer;
+  touch-action: none;
+}
+.st-scrolls {
+  touch-action: pan-x;
+}
+/* a field per round, the one on the map darker */
+.st-round {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 4px;
+  background: linear-gradient(color-mix(in srgb, var(--ink) 30%, transparent), color-mix(in srgb, var(--ink) 30%, transparent)) 0 40px / 100% 1px no-repeat, color-mix(in srgb, var(--ink) 7%, transparent);
+  font-size: 14px;
+  line-height: 18px;
+  text-align: center;
+}
+.st-round-on {
+  background-color: color-mix(in srgb, var(--ink) 17%, transparent);
+  font-weight: 700;
+}
+.st-tick {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  height: 20px;
+  transform: translateX(-50%);
+}
+.st-tick-0 {
+  top: 19px;
+}
+.st-tick-1 {
+  top: 42px;
+}
+.st-tick i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+/* the order on the map */
+.st-here {
+  position: absolute;
+  top: 18px;
+  bottom: 0;
+  width: 18px;
+  border-radius: 4px;
+  background: var(--lift);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+  transform: translateX(-50%);
+}
+.st-sign {
+  display: inline-block;
+  flex: none;
+  vertical-align: -0.15em;
+}
+.bl-roll > .st-vp {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.st > footer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0 10px;
+}
+.st > footer .st-time {
+  flex: 1;
+  min-width: 0;
+}
+/* a wide screen: the column beside the map */
+.md-dock-body:has(> .st) {
+  overflow: hidden;
+  padding: 0;
+}
+.md-dock-body > .st {
+  height: 100%;
+  background: none;
+  box-shadow: none;
+}
+.st-over {
+  flex: none;
+  width: min(560px, 100%);
+  margin: 0 auto;
+}
+
+/* the drawn signs */
+.md-sign {
+  display: inline-block;
+  flex: none;
+  vertical-align: -0.2em;
+}
+.md-icon > .md-sign,
+.md-zoom .md-sign {
+  display: block;
+  margin: auto;
+}
+.md-btn > .md-sign {
+  width: 0.95em;
+  height: 0.95em;
+}
+/* the map's own rule for its drawing does not hold for the signs on its buttons */
+.md-map .md-zoom .md-sign {
+  position: static;
+  width: 18px;
+  height: 18px;
+}
+.bl-hit > b {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+}
+.st-bar .bl-roll > .st-vp .bl-score {
+  display: none;
+}
+/* option B: the timeline under the order */
+.st-with-strip {
+  padding: 0 0 8px;
+}
+.st-with-strip .st-time {
+  margin: 2px 8px 0;
+}
+.st-bar .bl-roll {
+  max-width: 4.6em;
+}
+.st-bar .bl-roll .st-sign,
+.md-main:has(> .st-with-strip) .md-zoom {
+  display: none;
+}
+.st-bar .bl-roll > .st-vp .st-sign {
+  display: block;
+}
+
+/* the timeline between the arrows, and the log under it */
+.st-bar > .st-time {
+  flex: 1;
+  min-width: 0;
+}
+.st-with-log {
+  height: 47%;
+  padding-bottom: 0;
+}
+.st-with-log > .bl {
+  margin: 0;
+  padding: 0 8px 8px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
+}
+/* 2: a button for each under the order */
+.st-pick {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  margin: 6px 6px 0;
+}
+.st-with-log .st-pick {
+  margin: 0 6px 8px;
+}
+.md-root .st-pick button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+/* 3: a grip to pull */
+.md-root .st-grip {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 100%;
+  height: 28px;
+  border: 0;
+  background: none;
+  touch-action: none;
+}
+.st-grip i {
+  width: 52px;
+  height: 5px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--ink) 45%, transparent);
+}
+.st-grip + .st-bar {
+  padding-top: 0;
+}
+/* 4: one button with a menu */
+.st-menu {
+  position: relative;
+}
+.st-menu > div {
+  position: absolute;
+  top: 0;
+  right: calc(100% + 6px);
+  width: 156px;
+  padding: 2px 14px;
+  border-radius: 4px;
+  background: var(--paper);
+  box-shadow: 0 3px 12px #1d171266;
+}
+.st-menu .md-check {
+  gap: 12px;
+  min-height: 48px;
+  margin: 0;
+  font: 700 18px var(--display);
+}
+.st-menu .md-check + .md-check {
+  border-top: 1px solid var(--line);
+}

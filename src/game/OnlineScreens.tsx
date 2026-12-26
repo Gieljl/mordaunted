@@ -36,6 +36,7 @@ import {
   timeLeft,
   unreadChat,
 } from "./online";
+import { Sign } from "./Sign";
 
 /**
  * Copy text to the clipboard. Where the clipboard API is not allowed, select
@@ -137,7 +138,7 @@ export function ReopenSeat({ entry, view }: { entry: OnlineEntry; view: MatchVie
               </button>
             )}
             <button className={canShare ? "md-btn" : "md-btn md-primary"} onClick={copy}>
-              {copied === "ok" ? "Link copied ✓" : "Copy link"}
+              {copied === "ok" ? <>Link copied <Sign of="check" /></> : "Copy link"}
             </button>
           </div>
           {copied === "manual" && <p className="md-muted md-note">Copying is not allowed here: the link above is selected, copy it with Ctrl+C or ⌘C.</p>}
@@ -439,7 +440,7 @@ export function Lobby({
                 </button>
               )}
               <button className={canShare ? "md-btn" : "md-btn md-primary"} onClick={copy}>
-                {copied === "ok" ? "Link copied ✓" : "Copy link"}
+                {copied === "ok" ? <>Link copied <Sign of="check" /></> : "Copy link"}
               </button>
             </div>
             {copied === "manual" && <p className="md-muted md-note">Copying is not allowed here: the link above is selected, copy it with Ctrl+C or ⌘C.</p>}
@@ -454,7 +455,7 @@ export function Lobby({
           </div>
         )}
         <button className="md-btn md-block" onClick={onLeave}>
-          ← Back to your battles
+          <Sign of="back" /> Back to your battles
         </button>
         {view.moves !== undefined && (
           <button className="md-btn md-block md-danger" disabled={busy} onClick={onWithdraw}>
@@ -478,7 +479,7 @@ function AppHint({ url }: { url: string }) {
       </p>
       <div className="md-invite-acts">
         <button className="md-btn" onClick={copy}>
-          {copied === "ok" ? "Invite copied ✓" : "Copy the invite"}
+          {copied === "ok" ? <>Invite copied <Sign of="check" /></> : "Copy the invite"}
         </button>
       </div>
       {copied === "manual" && (
@@ -555,7 +556,7 @@ export function JoinScreen({
         )}
         {error && <p className="md-error">{error}</p>}
         <button className="md-btn md-block" onClick={onCancel}>
-          {preview ? "Not now" : "← To your battles"}
+          {preview ? "Not now" : <><Sign of="back" /> To your battles</>}
         </button>
       </div>
     </div>
@@ -663,7 +664,7 @@ export function SeatLink({ entry, waiting }: { entry: OnlineEntry; waiting?: boo
       <input ref={fieldRef} className="md-invite" readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label="Link to your seat in this battle" />
       <div className="md-row md-row-start">
         <button className="md-btn md-primary" onClick={copy}>
-          {copied === "ok" ? "Link copied ✓" : "Copy link"}
+          {copied === "ok" ? <>Link copied <Sign of="check" /></> : "Copy link"}
         </button>
       </div>
       {copied === "manual" && <p className="md-muted md-note">Copying is not allowed here: the link above is selected, copy it with Ctrl+C or ⌘C.</p>}
@@ -711,7 +712,7 @@ export function SeatScreen({
         )}
         {error && <p className="md-error">{error}</p>}
         <button className="md-btn md-block" onClick={onCancel}>
-          {view ? "Not now" : "← To your battles"}
+          {view ? "Not now" : <><Sign of="back" /> To your battles</>}
         </button>
       </div>
     </div>
@@ -784,7 +785,7 @@ export function OnlineList({
               </button>
               {(g.status === "over" || g.status === "waiting" || g.gone) && !here && (
                 <button className="md-icon" onClick={() => onForget(g)} aria-label={`Remove the battle on ${sc.name} from this list`} title="Remove from this list">
-                  ✕
+                  <Sign of="close" />
                 </button>
               )}
             </li>
@@ -912,7 +913,7 @@ function BackupLink() {
               </button>
             )}
             <button className={canShare ? "md-btn" : "md-btn md-primary"} onClick={copy}>
-              {copied === "ok" ? "Link copied ✓" : "Copy link"}
+              {copied === "ok" ? <>Link copied <Sign of="check" /></> : "Copy link"}
             </button>
           </div>
           {copied === "manual" && <p className="md-muted md-note">Copying is not allowed here: the link above is selected, copy it with Ctrl+C or ⌘C.</p>}

@@ -6,6 +6,7 @@ import * as React from "react";
 import { GameEvent, GameState } from "./engine/engine";
 import { CoachText, Figure } from "./Coach";
 import { CHAPTERS, TUTORIAL, TutorialStep, chapterOf, stepBefore } from "./tutorial";
+import { Sign } from "./Sign";
 
 interface GuideProps {
   step: TutorialStep;
@@ -34,13 +35,13 @@ function Controls(p: GuideProps & { away: boolean }) {
   return (
     <div className="md-tutor-nav">
       <button className="md-btn md-tutor-back" disabled={before === null} onClick={() => before !== null && p.onGo(before)} aria-label="Back one step">
-        ‹ Back
+        <Sign of="prev" /> Back
       </button>
       <Where index={p.index} onList={p.onList} />
       {!free && <span className="md-tutor-do">{!asks ? "Watch…" : p.away ? "Slide the map" : "Tap the gold"}</span>}
       {free && (
         <button className={`md-btn md-tutor-next${asks ? "" : " md-primary"}`} onClick={p.onNext}>
-          {last ? "Finish" : asks || p.step.when ? "Skip ›" : "Next ›"}
+          {last ? "Finish" : <>{asks || p.step.when ? "Skip" : "Next"} <Sign of="next" /></>}
         </button>
       )}
     </div>
@@ -49,7 +50,7 @@ function Controls(p: GuideProps & { away: boolean }) {
 
 const Close = ({ onLeave }: { onLeave: () => void }) => (
   <button className="md-icon md-tutor-x" onClick={onLeave} aria-label="Leave the tutorial" title="Leave the tutorial">
-    ✕
+    <Sign of="close" />
   </button>
 );
 
@@ -60,7 +61,7 @@ const Where = ({ index, onList }: { index: number; onList: () => void }) => (
     <span>
       {index + 1}/{TUTORIAL.length}
     </span>
-    <span aria-hidden="true">▾</span>
+    <span aria-hidden="true"><Sign of="down" /></span>
   </button>
 );
 
@@ -251,7 +252,7 @@ export function StepList({ index, far, onGo }: { index: number; far: number; onG
               chapterOf(i) !== n || s.when ? null : (
                 <li key={i}>
                   <button ref={i === index ? here : undefined} disabled={i > far} aria-current={i === index ? "step" : undefined} onClick={() => onGo(i)}>
-                    <span aria-hidden="true">{i === index ? "➤" : i < far ? "✓" : ""}</span>
+                    <span aria-hidden="true">{i === index ? <Sign of="here" /> : i < far ? <Sign of="check" /> : null}</span>
                     {s.title}
                   </button>
                 </li>

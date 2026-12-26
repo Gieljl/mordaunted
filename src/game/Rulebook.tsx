@@ -51,6 +51,7 @@ import { DefenceSum, Dice, DieFaces } from "./Dice";
 import { ActChip, AimMark, ActIcon, ActIconKind, CampMark, CardIcon, DieIcon, FactionMark, FactionShape, GiantMark, GlyphShape, HexIcon, HourglassIcon, NoGiantsMark, PathMark, PennantIcon } from "./Glyph";
 import { HexTile, MapView, TokenArt } from "./MapView";
 import { ButtonGuide } from "./Settings";
+import { Sign } from "./Sign";
 
 /** Scroll the rulebook to a chapter. */
 const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1344,7 +1345,7 @@ const CHAPTERS: [string, string, React.ReactNode][] = [
   ["rb-end", "Winning", <PennantIcon size={14} />],
   ["rb-camp", "Camp", <Mark size={16}><CampMark side={0} /></Mark>],
   ["rb-giants", "Reinforcements", <ActIcon act="fell" size={16} />],
-  ["rb-buttons", "Buttons", <span aria-hidden="true">☰</span>],
+  ["rb-buttons", "Buttons", <Sign of="menu" size={16} />],
   ["rb-maps", "Battlefields", <HexIcon />],
 ];
 

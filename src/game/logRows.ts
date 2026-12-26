@@ -1,13 +1,18 @@
 // The battle log as rows to scan: who, what, and how it ended. The engine keeps its log as sentences;
 // this reads them back, and a sentence it does not know stays whole.
 import { CARD_TYPES, CardType, Side, SIDES, cardDef } from "./engine/data";
-import type { LogEntry } from "./engine/engine";
+import type { GameState, LogEntry } from "./engine/engine";
 
 export interface Bit {
   text: string;
   side?: Side;
 }
+export interface Line extends LogEntry {
+  /** The position (index into the steps) this line led to; missing where it cannot be shown. */
+  step?: number;
+}
 export interface Row {
+  step?: number;
   side: Side | null;
   type?: CardType;
   /** The unit or card, without its side: the color says that. */
@@ -23,7 +28,7 @@ export interface RoundLog {
   round: number;
   /** Victory points at the end of the round, once it is over. */
   vp?: [number, number];
-  /** The newest first. */
+  /** In the order they happened. */
   rows: Row[];
 }
 
@@ -95,7 +100,7 @@ const adds = (text: string) => /: \+\d+ path| has moved: /.test(text);
 /** Sentences that open the order after them. */
 const opens = (text: string) => / (returns to .*|rallies)\.$/.test(text);
 
-export function battleLog(log: LogEntry[]): RoundLog[] {
+export function battleLog(log: Line[]): RoundLog[] {
   const rounds: RoundLog[] = [];
   let before: { row: Row; text: string } | undefined;
   for (const entry of log) {
@@ -110,7 +115,7 @@ export function battleLog(log: LogEntry[]): RoundLog[] {
       round.vp = [+end[1], +end[2]];
       continue;
     }
-    const row = rowOf(entry);
+    const row = { ...rowOf(entry), step: entry.step };
     if (before && row.who && before.row.side === row.side) {
       // Also after a Lead: the paths are those of the unit that was led.
       if (adds(entry.text)) {
@@ -119,11 +124,39 @@ export function battleLog(log: LogEntry[]): RoundLog[] {
       }
       if (before.row.who === row.who && opens(before.text)) {
         row.notes.unshift(before.row.what);
-        round.rows.shift();
+        round.rows.pop();
       }
     }
-    round.rows.unshift(row);
+    round.rows.push(row);
     before = { row, text: entry.text };
   }
-  return rounds.reverse();
+  return rounds;
+}
+
+/** How many of the last lines of `next` came after `prev`. A log keeps its last 200 lines, so its length alone does not say. */
+function added(prev: LogEntry[], next: LogEntry[]) {
+  const same = (a?: LogEntry, b?: LogEntry) => a?.round === b?.round && a?.side === b?.side && a?.text === b?.text;
+  if (!prev.length) return next.length;
+  for (let k = 0; k < next.length; k++) {
+    let i = 1;
+    while (i <= 8 && i <= prev.length && i + k <= next.length && same(prev[prev.length - i], next[next.length - k - i])) i++;
+    if (i > Math.min(8, prev.length, next.length - k)) return k;
+  }
+  return next.length;
+}
+
+/** The whole battle, line by line, each with the step it belongs to: also the lines the log itself has let go. */
+export function retell(steps: GameState[], game: GameState): Line[] {
+  // Online the server sends earlier positions without their log: the lines are there, the way back from them is not.
+  if (!steps.length || !steps.some((s) => s.log.length)) return game.log;
+  const out: Line[] = [];
+  let prev: LogEntry[] = [];
+  steps.forEach((s, step) => {
+    const k = added(prev, s.log);
+    for (const line of s.log.slice(s.log.length - k)) out.push({ ...line, step });
+    prev = s.log;
+  });
+  const k = added(prev, game.log);
+  if (k < game.log.length) for (const line of game.log.slice(game.log.length - k)) out.push(line);
+  return out;
 }

@@ -1,6 +1,7 @@
 import * as React from "react";
 import { isAndroid, isIos, isStandalone } from "./device";
 import { MordauntedLogo } from "./Glyph";
+import { Sign } from "./Sign";
 
 const OFF_KEY = "mordaunted:install-hint-off";
 const dismissed = () => {
@@ -36,7 +37,7 @@ export function InstallHint({ onShow }: { onShow: () => void }) {
         Add
       </button>
       <button className="md-icon" onClick={close} aria-label="Close" title="Don't show this again">
-        ✕
+        <Sign of="close" />
       </button>
     </section>
   );

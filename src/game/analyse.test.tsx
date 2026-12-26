@@ -26,7 +26,7 @@ const click = async (el: Element | null | undefined) => {
   await act(async () => el!.dispatchEvent(new MouseEvent("click", { bubbles: true })));
   await act(async () => new Promise((r) => setTimeout(r, 60)));
 };
-const analyse = () => root.querySelector<HTMLButtonElement>('.md-tools button[aria-label^="Analyse"]');
+const analyse = () => root.querySelector<HTMLButtonElement>('.md-log-btn');
 const note = () => root.querySelector(".md-no-history");
 
 const open = async (save: object) => {
@@ -52,22 +52,22 @@ describe("Analyse", () => {
     expect(note()).toBeNull();
     await click(analyse());
     expect(note()!.textContent).toContain("No history yet");
-    expect(root.querySelector(".md-replay")).toBeNull();
+    expect(root.querySelector(".st-bar")).toBeNull();
     // Giving the bid reveals both: the note goes, and Analyse opens.
     await click(root.querySelector(".md-hand [data-card]"));
     await click(root.querySelector('[data-tut="bid"]'));
     await act(async () => new Promise((r) => setTimeout(r, 1500)));
     expect(note()).toBeNull();
-    await click(root.querySelector(".md-tools button[aria-pressed]"));
+    await click(analyse());
     expect(note()).toBeNull();
-    expect(root.querySelector(".md-replay")).not.toBeNull();
+    expect(root.querySelector(".st-bar")).not.toBeNull();
   });
 
   it("opens the earlier positions of a battle under way, without the note", async () => {
     await open(battles.walledtown);
     await click(analyse());
     expect(note()).toBeNull();
-    expect(root.querySelector(".md-replay")).not.toBeNull();
+    expect(root.querySelector(".st-bar")).not.toBeNull();
   });
 
   it("shows the forces, the piles and the hand of the step on screen, and those of now again afterwards", async () => {
@@ -90,12 +90,13 @@ describe("Analyse", () => {
     shows(live);
     expect(root.querySelector(".md-forces-when")).toBeNull();
     await click(analyse());
-    await click(root.querySelector('[aria-label="First step"]'));
+    const back = () => root.querySelector<HTMLButtonElement>('[aria-label="Previous order"]')!;
+    while (!back().disabled) await click(back());
     shows(steps[0]);
     expect(root.querySelector(".md-forces-when")!.textContent).toContain(`step 1 of ${steps.length}`);
-    await click(root.querySelector('[aria-label="Next step"]'));
+    await click(root.querySelector('[aria-label="Next order"]'));
     shows(steps[1]);
-    await click(root.querySelector('.md-replay .md-primary'));
+    await click([...root.querySelectorAll("button")].find((b) => b.textContent === "Back to battle"));
     shows(live);
     expect(root.querySelector(".md-forces-when")).toBeNull();
   });
