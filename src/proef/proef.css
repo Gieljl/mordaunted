@@ -1,0 +1,22 @@
+.px-page.md-root { --px-red: #962b1f; --px-blue: #2a5390; overflow: hidden auto; -webkit-overflow-scrolling: touch; background: var(--paper); color: var(--ink); font-size: 16px; line-height: 1.5; }
+:root[data-theme="dark"] .px-page.md-root { --px-red: #ffb2a3; --px-blue: #a9cbff; }
+.px-in { max-width: 1120px; margin: 0 auto; padding: 24px 16px 60px; }
+.px-page .px-in h1 { margin: 0; font: 700 40px/1.05 var(--display); }
+.px-page .px-in h2 { margin: 32px 0 10px; font: 700 26px/1.1 var(--display); }
+.px-page h3 { margin: 0 0 6px; font: 700 18px/1.2 var(--display); }
+.px-page .px-in p { margin: 6px 0; max-width: 65ch; }
+.px-compare, .px-all { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 20px 24px; margin-top: 16px; }
+.px-compare .px-card h3 { display: none; }
+.px-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.px-seg, .px-side { display: flex; flex-wrap: wrap; gap: 6px; }
+.px-page .px-seg button, .px-page .px-side button { min-height: 44px; padding: 6px 14px; border: 0; border-bottom: 4px solid transparent; border-radius: 0; background: none; color: var(--ink); font: 700 17px var(--display); box-shadow: inset 0 -1px 0 var(--line); }
+.px-page .px-seg button[aria-pressed="true"], .px-page .px-side button[aria-pressed="true"] { border-bottom-color: var(--rubric); background: var(--lift); color: var(--rubric); }
+.px-page #speel { margin: 8px 0 4px; }
+.px-bar.md-root { position: fixed; z-index: 50; inset: 0 0 auto; height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 8px; background: var(--bark); }
+.px-bar button, .px-bar select { height: 36px; padding: 0 12px; border: 0; border-radius: 4px; background: var(--paper); color: var(--ink); font: 700 16px var(--display); }
+.px-bar select { flex: 1; max-width: 280px; }
+/* het spel vult het scherm onder de balk: transform houdt ook de vaste onderdelen erbinnen */
+.px-game { position: fixed; inset: 44px 0 0; transform: translateZ(0); overflow: hidden; }
+/* nieuwe sets: het aantal stenen, kaarten of vakken staat onder de naam, zodat het het icoon niet bedekt */
+.px-card[data-acts]:not([data-acts="nu"]) .md-actchip,
+:root[data-acts]:not([data-acts="nu"]) .px-game .md-opts:not(.md-opts-long) .md-actchip { position: static; margin-top: -4px; background: color-mix(in srgb, var(--bark) 18%, transparent); color: var(--ink); }

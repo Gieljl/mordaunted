@@ -479,7 +479,7 @@ function CardInfo({ type, side }: { type: CardType; side: Side }) {
         {def.actions.map((a) => (
           <React.Fragment key={a.id}>
             <dt>
-              <ActIcon act={a.id} size={18} />
+              <ActIcon act={a.id} name={isGiant(type) && a.name === "Strike" ? "Ent Strike" : a.name} size={18} />
               {a.name} <ActChip spec={a} />
             </dt>
             <dd>{a.text}</dd>
@@ -695,7 +695,7 @@ function AttackRow({ ev, sc, again, bare }: { ev: Extract<GameEvent, { kind: "at
   return (
     <>
       {!bare && <span className="md-banner-act">
-        <ActIcon act={act} size={17} />
+        <ActIcon act={act} name={actName(ev.unit, act, ev.side)} size={17} />
         <span>
           <b style={{ color: sideInk(ev.side) }}>{SIDES[ev.side].name} {cardDef(ev.unit, ev.side).name}</b>: {actName(ev.unit, act, ev.side)} at{" "}
           {own && <b className="md-own-hit">its own </b>}
@@ -2981,7 +2981,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         <div className="md-confirm">
           <p>
             <b className="md-confirm-act">
-              <ActIcon act={pending.act} size={20} />
+              <ActIcon act={pending.act} name={pending.spec.name} size={20} />
               {pending.spec.name}
             </b>{" "}
             {detail}
@@ -3051,7 +3051,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
                 onClick={() => (o.key === "lead" ? startLead() : pickOption(o))}
               >
                 <span className="md-opt-name">
-                  <ActIcon act={o.act} size={18} />
+                  <ActIcon act={o.act} name={isGiant(selCard.type) && o.spec.name === "Strike" ? "Ent Strike" : o.spec.name} size={18} />
                   {o.spec.name}
                   <ActChip spec={o.spec} />
                 </span>

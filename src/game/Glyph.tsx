@@ -2,6 +2,7 @@ import * as React from "react";
 import { ActionId, ActionSpec, CARDS, CampKey, CardType, SIDES, SQUAD_COLORS, Side } from "./engine/data";
 import { CampStyle, useCampStyle } from "./campStyle";
 import { Emblem, TrailSign } from "./emblems";
+import { SetIcon, SetScope, useSet } from "../proef/ActSets";
 
 /** The emblem of a unit or card (emblems.tsx) in a 24x24 box, in currentColor, with its company's letter. */
 export function GlyphShape({ type, side, tagColor, noTag }: { type: CardType; side: Side; tagColor?: string; noTag?: boolean }) {
@@ -328,7 +329,10 @@ const ACT_ICON: Record<ActIconKind, React.ReactNode> = {
 };
 
 /** What an action does, as a small line picture. */
-export function ActIcon({ act, size = 20 }: { act: ActIconKind; size?: number }) {
+export function ActIcon({ act, size = 20, name }: { act: ActIconKind; size?: number; name?: string }) {
+  const all = useSet();
+  const set = React.useContext(SetScope) ?? all;
+  if (set !== "nu") return <SetIcon act={act} name={name} size={size} set={set} />;
   return (
     <svg viewBox="0 0 16 16" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" style={{ flex: "none" }}>
       {ACT_ICON[act]}
