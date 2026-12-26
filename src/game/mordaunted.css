@@ -627,12 +627,13 @@ body {
   z-index: 5;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 /* Square plates: an icon in the advanced view, icon and name in the beginner view. */
 .md-tools button {
-  width: 44px;
-  height: 44px;
+  position: relative;
+  width: 36px;
+  height: 36px;
   padding: 0;
   display: flex;
   flex-direction: column;
@@ -646,16 +647,16 @@ body {
   display: none;
 }
 .md-tools-easy button {
-  width: 58px;
-  height: 58px;
+  width: 56px;
+  height: 46px;
 }
 .md-tools-easy button span {
   display: block;
 }
 @media (min-width: 700px) {
   .md-tools button {
-    width: 58px;
-    height: 58px;
+    width: 56px;
+    height: 46px;
   }
   .md-tools button span {
     display: block;
@@ -664,6 +665,16 @@ body {
 .md-tools button svg {
   display: block;
   flex: none;
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.9;
+}
+/* small to see, but 44px to touch */
+.md-tools button::after,
+.md-zoom button::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
 }
 .md-zoom {
   position: absolute;
@@ -672,13 +683,12 @@ body {
   bottom: 8px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 .md-zoom button {
-  width: 44px;
-  height: 44px;
-  font-size: 22px;
-  line-height: 1;
+  position: relative;
+  width: 36px;
+  height: 36px;
 }
 .md-root .md-zoom .md-map-turn {
   display: grid;

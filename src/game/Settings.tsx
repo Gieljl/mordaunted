@@ -278,7 +278,7 @@ export function ButtonGuide() {
       <Row icon={<span className="md-guide-plate">1 Bid</span>} name="The message bar.">
         The round, which part of it it is, and what to do now. On a battlefield with a last round: Round 3 of 15, in red for the last three. Above the map, every move and every dice roll is shown as it happens.
       </Row>
-      <Row icon={<span className="md-guide-plate"><Sign of="alliance" size={24} /></span>} name="Forces.">
+      <Row icon={<span className="md-guide-plate"><Sign of="helm" size={24} /></span>} name="Forces.">
         Every unit's cards: in play, in your reserve and lost. Units that are off the board are marked. On a wide screen Forces, the log and the chat have a column of their own beside the map.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="history" size={17} /></span>} name="History.">
