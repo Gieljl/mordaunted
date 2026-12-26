@@ -3323,7 +3323,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         </button>
         {hasOthers && (
           <button
-            className="md-btn md-battles-btn"
+            className="md-icon md-top-btn md-battles-btn"
             onClick={() => backToCamp()}
             aria-label={`Back to camp: your battles${othersWaiting ? `, ${othersWaiting} waiting for your move` : ""}`}
             title="Back to camp: your battles"

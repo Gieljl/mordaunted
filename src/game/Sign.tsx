@@ -12,7 +12,7 @@ const SIGNS = {
   plus: "M12 4.5v15M4.5 12h15",
   minus: "M4.5 12h15",
   whole: "M14 4.5h5.5V10M10 19.5H4.5V14M19.5 4.5L13.5 10.5M4.5 19.5l6-6",
-  swords: "M4.5 4.5l12 12M4.5 4.5l.7 3.6L15 18M4.5 4.5l3.6.7L18 15M13 19.500l6.5-6.500M16.8 16.800l3.2 3.200M19.5 4.500l-6.3 6.300M19.5 4.500l-.7 3.6-3.6 3.600M19.5 4.500l-3.6.7-3.6 3.600M8.7 15l-1.5 1.500M4.5 13l6.5 6.500M7.2 16.800L4 20",
+  swords: "M4 3.5l16 17M20 3.5l-16 17M13 19l6-5.5M11 19l-6-5.5",
   history: "M4 12a8 8 0 1 0 2.6-5.9M4 3.5v4h4M12 8v4.5l3 2",
   // The buttons on the map: all line, of one weight.
   helm: "M5 10.5a7 7 0 0 1 14 0v7l-4.5 3v-6l2-3h-9l2 3v6l-4.5-3zM12 11.5V16",
@@ -24,7 +24,7 @@ const SIGNS = {
 
 export function Sign({ of, size = 18 }: { of: keyof typeof SIGNS; size?: number }) {
   return (
-    <svg className="md-sign" viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={of === "swords" ? 1.6 : size < 24 ? 2.4 : 2} strokeLinecap="round" strokeLinejoin="round">
+    <svg className="md-sign" viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={size < 24 ? 2.4 : 2} strokeLinecap="round" strokeLinejoin="round">
       <path d={SIGNS[of]} />
     </svg>
   );
