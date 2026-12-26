@@ -300,7 +300,7 @@ export function ButtonGuide() {
       <Row icon={<span className="md-guide-plate md-guide-pile">7</span>} name="Draw and discard pile.">
         How many cards each holds. Tap the discard pile to see its cards, and those you played this round. Settings has other places for the piles.
       </Row>
-      <Row icon={<span className="md-guide-plate"><Sign of="swords" size={18} /></span>} name="Battles.">
+      <Row icon={<span className="md-guide-plate"><Sign of="camp" size={18} /></span>} name="Battles.">
         Online only: back to camp, to your other battles; the number says how many wait for your move. When a battle is over, Rematch in the message bar asks for another one with the sides swapped.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="plus" size={14} /> <Sign of="minus" size={14} /></span>} name="Zoom.">

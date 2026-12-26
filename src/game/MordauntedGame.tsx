@@ -3328,7 +3328,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             aria-label={`Back to camp: your battles${othersWaiting ? `, ${othersWaiting} waiting for your move` : ""}`}
             title="Back to camp: your battles"
           >
-            <Sign of="swords" size={22} />{othersWaiting > 0 && <span className="md-badge">{othersWaiting}</span>}
+            <Sign of="camp" size={22} />{othersWaiting > 0 && <span className="md-badge">{othersWaiting}</span>}
           </button>
         )}
       </header>
