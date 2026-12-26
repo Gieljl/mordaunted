@@ -130,6 +130,7 @@ import { NEWS_TAG_NAME, Release, latestReleases, markNewsSeen, newsOnOpening } f
 import { retell } from "./logRows";
 import { setBackView, useBackView } from "./lookBack";
 import { TimelineSign } from "./logSigns";
+import { useCardDrag, useCardMotion } from "./cardMotion";
 import { OpenCard, RisenCard } from "./RisenCard";
 import { Sign } from "./Sign";
 import { Story } from "./Story";
@@ -434,9 +435,9 @@ function Slide({ show, from, className, children }: { show: boolean; from: "bott
   );
 }
 
-function CardFace({ card, side, selected, tag, dim, deal, onClick }: { card: Card; side: Side; selected?: boolean; tag?: string; dim?: boolean; deal?: number; onClick?: () => void }) {
+function CardFace({ card, side, selected, tag, dim, deal, fan = 0, onClick }: { card: Card; side: Side; selected?: boolean; tag?: string; dim?: boolean; deal?: number; /** Its place from the middle of the hand. */ fan?: number; onClick?: () => void }) {
   const def = cardDef(card.type, side);
-  const style = { "--side": SIDES[side].color, ...(deal !== undefined ? { "--deal": deal } : {}) } as React.CSSProperties;
+  const style = { "--side": SIDES[side].color, "--fan": fan, ...(deal !== undefined ? { "--deal": deal } : {}) } as React.CSSProperties;
   return (
     <button
       className={`md-card md-role-${def.role}${selected ? " md-card-sel" : ""}${dim ? " md-card-dim" : ""}${deal !== undefined ? " md-card-dealt" : ""}`}
@@ -1282,6 +1283,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const [logOpen, setLogOpen] = React.useState(false);
   /** On a wide screen: which tab the column beside the map shows. */
   const wide = useMedia(WIDE);
+  const handBox = React.useRef<HTMLDivElement>(null);
+  useCardDrag(handBox, useCardMotion() === "spire" && !inSetup);
   const [chatOpen, setChatOpen] = React.useState(false);
   /** The discard pile laid open over the map. */
   const [pileOpen, setPileOpen] = React.useState(false);
@@ -3557,14 +3560,16 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           {piles === "bar" && <PileBar deck={myTable.deck.length} cards={myTable.discard} side={viewer} open={pileOpen} onOpen={togglePile} />}
           <div
             className="md-hand"
+            ref={handBox}
             aria-label="Your hand"
             data-tut="hand"
             style={{ "--deal-delay": `${cues.dealDelay}s` } as React.CSSProperties}
           >
             {piles === "hand" && <div className="md-piles-col">{deckPile}{discardPile}</div>}
             {bidCard && <CardFace card={bidCard} side={viewer} dim tag="Your bid" />}
-            {myTable.hand.map((card) => (
+            {myTable.hand.map((card, i) => (
               <CardFace
+                fan={i - (myTable.hand.length - 1) / 2}
                 key={card.id}
                 card={card}
                 side={viewer}
@@ -3585,7 +3590,11 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             {!myTable.hand.length && !bidCard && <p className="md-muted md-hand-empty">No cards in hand.</p>}
           </div>
         </div>
-        <RisenCard show={!!openCard && !inReplay && !pileOpen && (wide || (!logOpen && !chatOpen))} id={sel}>
+        <RisenCard show={!!openCard && !inReplay && !pileOpen && (wide || (!logOpen && !chatOpen))} id={sel} aim={pending ? chosenHex : null} fate={(id) => {
+          const me = game.players[viewer];
+          if (game.bids[viewer]?.id === id || me.hand.some((c) => c.id === id)) return "hand";
+          return [...me.played, ...me.discard].some((c) => c.id === id) ? "pile" : "reserve";
+        }}>
           {openCard}
         </RisenCard>
       </footer>

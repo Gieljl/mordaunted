@@ -1,0 +1,173 @@
+/* The hand in motion. A copy of a card on its way, over everything on the desk. */
+.md-root .md-flying {
+  position: fixed;
+  z-index: 4;
+  max-width: none;
+  margin: 0;
+  pointer-events: none;
+}
+.md-tail {
+  position: fixed;
+  z-index: 3;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--side);
+  pointer-events: none;
+}
+.md-aim-arrow {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.md-aim-arrow path {
+  fill: #b0382c;
+  stroke: #fdf3d7;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+/* ---------- spire: the hand is a fan, its cards over each other; a chosen one drives the others apart */
+:root[data-cards="spire"] .md-hand {
+  overflow: visible;
+  padding-bottom: calc(14px + env(safe-area-inset-bottom));
+}
+:root[data-cards="spire"] .md-hand .md-card {
+  --way: 0;
+  flex: 0 1 100px;
+  min-width: 0;
+  margin-inline: -3px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transform-origin: 50% 100%;
+  transform: translate(calc(var(--way) * 130%), calc(max(var(--fan), -1 * var(--fan)) * 4px - 6px + max(var(--way), -1 * var(--way)) * 120%)) rotate(calc(var(--fan) * 4deg + var(--way) * 20deg));
+  transition: transform 0.32s cubic-bezier(0.2, 1.1, 0.4, 1), box-shadow 0.12s;
+}
+:root[data-cards="spire"] .md-hand .md-card-pulled {
+  z-index: 5;
+  transition: none;
+  box-shadow: 0 14px 26px #1a120a8c;
+}
+@media (hover: hover) {
+  :root[data-cards="spire"] .md-hand .md-card:not(.md-card-pulled, .md-card-dim):hover {
+    z-index: 4;
+    transform: translateY(-30px) scale(1.28);
+  }
+  :root[data-cards="spire"] .md-hand .md-card:hover ~ .md-card {
+    --way: 0.1;
+  }
+  :root[data-cards="spire"] .md-hand .md-card:has(~ .md-card:hover) {
+    --way: -0.1;
+  }
+}
+@media (max-width: 719px) {
+  :root[data-cards="spire"] .md-bottom:has(> .md-risen[aria-hidden="false"]) .md-hand-area {
+    visibility: visible;
+  }
+  :root[data-cards="spire"] .md-bottom:has(> .md-risen[aria-hidden="false"]) .md-card-sel ~ .md-card {
+    --way: 1;
+  }
+  :root[data-cards="spire"] .md-bottom:has(> .md-risen[aria-hidden="false"]) .md-card:has(~ .md-card-sel) {
+    --way: -1;
+  }
+  :root[data-cards="spire"] .md-bottom:has(> .md-risen[aria-hidden="false"]) .md-piles-col {
+    opacity: 0;
+    pointer-events: none;
+  }
+  :root[data-cards="spire"] .md-piles-col {
+    transition: opacity 0.2s;
+  }
+}
+/* drawn: out of the draw pile, in a bow, turning into its place */
+:root[data-cards="spire"] .md-hand .md-card-dealt {
+  animation-name: md-deal-spire;
+  animation-duration: 0.56s;
+  animation-timing-function: linear;
+}
+@keyframes md-deal-spire {
+  from {
+    opacity: 0;
+    transform: translate(calc(-100% * (var(--deal, 0) + 1)), 10px) rotate(-110deg) scale(0.2);
+    animation-timing-function: ease-out;
+  }
+  15% {
+    opacity: 1;
+  }
+  55% {
+    transform: translate(calc(-42% * (var(--deal, 0) + 1)), -74px) rotate(-24deg) scale(0.85);
+    animation-timing-function: ease-in-out;
+  }
+}
+
+/* room beside the piles for the first card, which leans that way */
+:root[data-cards="spire"] .md-piles-col {
+  margin-right: 14px;
+}
+:root[data-cards="spire"] .md-hand {
+  padding-right: 18px;
+}
+
+/* five or six cards on a phone are narrow: the emblem clears the number */
+@media (max-width: 520px) {
+  :root[data-cards="spire"] .md-hand .md-init {
+    top: 3px;
+    left: 3px;
+    min-width: 22px;
+    height: 22px;
+    font-size: 14px;
+  }
+  :root[data-cards="spire"] .md-hand .md-card-glyph {
+    right: 3px;
+  }
+  :root[data-cards="spire"] .md-hand .md-card-glyph svg {
+    width: 25px;
+    height: 25px;
+  }
+}
+
+/* ---------- flip: drawn face down, turned over in its place */
+:root[data-cards="flip"] .md-hand .md-card-dealt {
+  animation-name: md-deal-flip;
+  animation-duration: 0.6s;
+  animation-timing-function: ease-in-out;
+}
+:root[data-cards="flip"] .md-hand .md-card-dealt::after {
+  content: "";
+  position: absolute;
+  inset: -5px -1px -1px;
+  background: var(--bark);
+  box-shadow: inset 0 0 0 4px var(--bark), inset 0 0 0 5px var(--cream);
+  opacity: 0;
+  animation: md-back 0.6s backwards;
+  animation-delay: inherit;
+}
+@keyframes md-deal-flip {
+  from {
+    opacity: 0;
+    transform: perspective(700px) translateX(calc(-100% * (var(--deal, 0) + 1))) rotateY(180deg) scale(0.8);
+  }
+  12% {
+    opacity: 1;
+  }
+  50% {
+    transform: perspective(700px) translateY(-8px) rotateY(180deg);
+  }
+}
+@keyframes md-back {
+  from, 74.9% {
+    opacity: 1;
+  }
+  75%, to {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-cards] .md-hand .md-card-dealt,
+  :root[data-cards] .md-hand .md-card-dealt::after {
+    animation: none;
+  }
+}

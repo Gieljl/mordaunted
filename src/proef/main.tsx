@@ -6,6 +6,7 @@ import { RELEASES } from "../game/news";
 import { useThemeChoice } from "../game/theme";
 import { cardDef, CardType, HOLD, SIDES, Side } from "../game/engine/data";
 import { chooseSet, SetId, SetScope, useSet } from "./ActSets";
+import { CardMotion, setCardMotion, useCardMotion } from "../game/cardMotion";
 import "./proef.css";
 
 let store: Storage | null = null;
@@ -31,7 +32,7 @@ if (!store) {
 }
 store.setItem("mordaunted:tutorial-done", "1");
 store.setItem("mordaunted:news-seen", RELEASES[0].id);
-if (!store.getItem("mordaunted:v1")) {
+function begin() {
   // Een lopende slag, met voor deze proef de kaarten met de meeste acties in de hand.
   const save = JSON.parse(JSON.stringify(saves.osgiliath));
   const me = save.game.players[0];
@@ -41,8 +42,17 @@ if (!store.getItem("mordaunted:v1")) {
   save.start = save.game;
   save.actions = [];
   save.times = [];
-  store.setItem("mordaunted:v1", JSON.stringify(save));
+  store!.setItem("mordaunted:v1", JSON.stringify(save));
 }
+if (!store.getItem("mordaunted:v1")) begin();
+
+const MOTIONS: { id: CardMotion; name: string; text: string }[] = [
+  { id: "spire", name: "Slay the Spire", text: "De hand is een waaier. Tik een kaart aan of trek hem omhoog: hij springt eruit en de andere wijken uiteen. Een gespeelde kaart zwiept met een staart naar de aflegstapel, en een boog van pijlen wijst naar het gekozen vak." },
+  { id: "flip", name: "Omdraaien", text: "De kaart gaat omhoog en draait om. Op de achterkant staan de acties. Nieuwe kaarten komen dicht uit de stapel en draaien op hun plek open." },
+  { id: "fold", name: "Openvouwen", text: "Eerst komt de bovenrand met de naam omhoog, daarna vouwen de acties er een voor een onder uit." },
+  { id: "rise", name: "Opkomen", text: "De versie die je al had: de kaart groeit recht omhoog uit zijn plek." },
+];
+setCardMotion("spire");
 
 const SETS: { id: SetId; name: string; text: string }[] = [
   { id: "naam", name: "Eigen teken", text: "Elke actie krijgt het beeld van haar naam: Range Ahead laarsafdrukken, Prowl wolvenpoten, Lightning een bliksem. Gevuld, zoals de iconen van de units." },
@@ -99,9 +109,19 @@ async function start() {
     return (
       <div className="px-page md-root">
         <div className="px-in">
-          <h1>Actie-iconen</h1>
-          <p>Vier nieuwe sets naast de huidige, op de tegels uit het spel.</p>
-          <h2>Dezelfde kaart in elke set</h2>
+          <h1>Kaartanimatie en iconen</h1>
+          <h2>Vier animaties voor de kaarten</h2>
+          <div className="px-motions">
+            {MOTIONS.map((m) => (
+              <section key={m.id}>
+                <h3>{m.name}</h3>
+                <p>{m.text}</p>
+                <button className="md-btn md-primary" data-motion={m.id} onClick={() => (setCardMotion(m.id), play())}>Speel</button>
+              </section>
+            ))}
+          </div>
+          <p>Met Sound the Horns van de King trek je twee kaarten, dus daarmee zie je ook het trekken.</p>
+          <h2>Vier sets iconen, naast de huidige</h2>
           <div className="px-side" role="group" aria-label="Kant">
             {([0, 1] as Side[]).map((s) => (
               <button key={s} aria-pressed={side === s} onClick={() => setSide(s)}>{SIDES[s].name}</button>
@@ -141,15 +161,28 @@ async function start() {
 
   function Play({ back }: { back: () => void }) {
     const set = useSet();
+    const motion = useCardMotion();
     React.useEffect(() => void (document.documentElement.dataset.acts = set), [set]);
     const [n, setN] = React.useState(0);
     React.useEffect(() => void setTimeout(() => press(".md-choice", /Continue/), 60), [n]);
     return (
       <>
-        <select className="px-pick" id="set" aria-label="Set iconen" value={set} onChange={(e) => (e.target.value === "terug" ? back() : chooseSet(e.target.value as SetId))}>
-          {SETS.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          <option value="terug">Naar het overzicht</option>
-        </select>
+        <div className="px-pick">
+          <select id="motion" aria-label="Kaartanimatie" value={motion} onChange={(e) => setCardMotion(e.target.value as CardMotion)}>
+            {MOTIONS.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+          </select>
+          <select id="set" aria-label="Meer" value="" onChange={(e) => {
+            const v = e.target.value;
+            if (v === "terug") back();
+            else if (v === "opnieuw") (begin(), setN(n + 1));
+            else chooseSet(v as SetId);
+          }}>
+            <option value="" disabled>Meer</option>
+            <option value="opnieuw">Slag opnieuw</option>
+            {SETS.map((s) => <option key={s.id} value={s.id}>{s.id === set ? "✓ " : ""}Iconen: {s.name}</option>)}
+            <option value="terug">Naar het overzicht</option>
+          </select>
+        </div>
         <ErrorBoundary key={n}>
           <MordauntedGame onExit={() => setN(n + 1)} />
         </ErrorBoundary>
