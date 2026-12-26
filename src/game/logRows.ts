@@ -85,7 +85,7 @@ function rowOf({ side, text }: LogEntry): Row {
   }
   // The order itself first, what it led to below it.
   const [, first, more] = rest.match(/^(.*?)\.(?: (.*))?$/) ?? [rest, rest, ""];
-  const vp = more?.match(/^\w+ (\d+) VP, \w+ (\d+) VP$/);
+  const vp = more?.match(/^\w+ (\d+) VP, \w+ (\d+) VP\.?$/);
   if (vp) return { ...base, what: bits(tidy(first)), vp: [+vp[1], +vp[2]] };
   return { ...base, what: bits(tidy(first)), notes: more ? [bits(tidy(more))] : [] };
 }
