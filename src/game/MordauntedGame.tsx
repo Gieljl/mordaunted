@@ -3370,14 +3370,14 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         </ol>
         {lookingBack ? (
           <p aria-live="polite">
-            <Sign of="history" size={22} /> History <span>round {shown.round}<span className="st-of"> of {game.round}</span></span>
+            <Sign of="history" size={22} /> History <span>round {shown.round} of {game.round}</span>
           </p>
         ) : (
           <p aria-live="polite">{prompt}</p>
         )}
         {lookingBack && (
-          <button className="md-prompt-btn" onClick={exitReplay} title="Back to the live battle">
-            Back to battle
+          <button className="md-prompt-btn st-leave" onClick={exitReplay} aria-label="Back to battle" title="Back to the live battle">
+            <Sign of="close" size={20} />
           </button>
         )}
         {canUndo && (

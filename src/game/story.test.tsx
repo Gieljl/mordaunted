@@ -63,7 +63,6 @@ describe("the log on screen", () => {
     root.remove();
   });
   const label = (name: string) => root.querySelector(`[aria-label="${name}"]`);
-  const button = (text: string) => [...root.querySelectorAll("button")].find((b) => b.textContent === text);
   const prompt = () => root.querySelector(".md-prompt p")!.textContent;
 
   it("opens on the last order, steps from it, turns the timeline and the log on and off, and returns to the battle", async () => {
@@ -89,7 +88,7 @@ describe("the log on screen", () => {
     await click(label("Log"));
     expect(root.querySelector(".st-time, .st .bl")).toBeNull();
     expect(at()).toBe(last);
-    await click(button("Back to battle"));
+    await click(root.querySelector<HTMLElement>('[aria-label="Back to battle"]')!);
     expect(root.querySelector(".st")).toBeNull();
     expect(prompt()).toBe(before);
   });

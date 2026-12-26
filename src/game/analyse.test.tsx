@@ -96,7 +96,7 @@ describe("Analyse", () => {
     expect(root.querySelector(".md-forces-when")!.textContent).toContain(`step 1 of ${steps.length}`);
     await click(root.querySelector('[aria-label="Next order"]'));
     shows(steps[1]);
-    await click([...root.querySelectorAll("button")].find((b) => b.textContent === "Back to battle"));
+    await click(root.querySelector<HTMLElement>('[aria-label="Back to battle"]') ?? undefined);
     shows(live);
     expect(root.querySelector(".md-forces-when")).toBeNull();
   });

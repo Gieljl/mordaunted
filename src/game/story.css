@@ -59,23 +59,19 @@
 .md-root .st-looking {
   flex-wrap: nowrap;
 }
-@media (max-width: 350px) {
-  .st-of {
-    display: none;
-  }
-  .md-root .st-looking p {
-    gap: 6px;
-  }
-  .md-root .st-looking .md-prompt-btn {
-    padding-inline: 9px;
-  }
-}
 .st-looking p span {
   font: 400 15px var(--book);
 }
-.md-root .st-looking .md-prompt-btn {
-  background: var(--cream);
-  color: var(--bark);
+.md-root .st-looking .st-leave {
+  width: 28px;
+  min-height: 28px;
+  height: 28px;
+  padding: 0;
+  background: none;
+  color: inherit;
+}
+.st-looking .st-leave::after {
+  inset: -8px;
 }
 /* online the clocks keep still here, until one is nearly out: then they stand on a strip of their own */
 .st-looking .md-clock {
@@ -102,20 +98,12 @@
   width: 18px;
   height: 18px;
 }
-.md-root .st-looking .md-prompt-btn {
-  position: relative;
-  min-height: 34px;
-  height: 34px;
-  padding-block: 0;
-  font-size: 15px;
-}
 .md-root .st-bar > .md-icon,
 .md-root .st > footer > .md-icon {
   position: relative;
   width: 36px;
   height: 36px;
 }
-.st-looking .md-prompt-btn::after,
 .st-bar > .md-icon::after,
 .st > footer > .md-icon::after {
   content: "";
