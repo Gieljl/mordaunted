@@ -41,6 +41,7 @@ export const RELEASES: Release[] = [
       { tag: "new", text: "There you can turn on a timeline with every hit and banner, and the whole log. Tap a line to see that moment on the map. The game remembers what you turned on." },
       { tag: "improved", text: "While you look back, a dark bar and a frame around the map show that this is not the battle as it is now." },
       { tag: "improved", text: "Every sign on a button is now drawn, so it looks the same on every phone." },
+      { tag: "improved", text: "The menu now opens like every other popup, in the middle of the screen with the battle dimmed behind it." },
     ],
   },
   {

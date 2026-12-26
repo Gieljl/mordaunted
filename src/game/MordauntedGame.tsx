@@ -353,7 +353,7 @@ const pct = (x: number) => `${Math.min(99, Math.max(1, Math.round(x * 100)))}%`;
 // ------------------------------------------------------------ small parts
 
 /**
- * Escape closes what lies on top: the newest dialog first, then the menu, a panel or a choice on the map.
+ * Escape closes what lies on top: the newest dialog first (the menu too), then a panel or a choice on the map.
  * Each layer that Escape can close registers here while it is on screen; the last one registered answers.
  */
 const escapeStack: React.MutableRefObject<(() => boolean) | undefined>[] = [];
@@ -984,7 +984,6 @@ function Setup({
   const [reinforcements, setReinforcements] = React.useState(storedReinforcements);
   const [feedback, setFeedback] = React.useState(false);
   const [menu, setMenu] = React.useState(false);
-  useEscape(menu ? () => (setMenu(false), true) : undefined);
   const waiting = online.filter((g) => g.myMove && !g.gone).length;
   // An unfinished tutorial has its own place at the top; the list holds the other battles.
   const tutorialOn = !!current?.tutorial;
@@ -1013,19 +1012,6 @@ function Setup({
           <button className="md-icon md-top-btn" onClick={() => setMenu((m) => !m)} aria-label="Menu" aria-expanded={menu} title="Menu">
             <Sign of="menu" size={20} />
           </button>
-          {menu && (
-            <>
-              <div className="md-menu-scrim" onClick={() => setMenu(false)} aria-hidden="true" />
-              <div className="md-menu md-camp-menu" onClick={() => setMenu(false)}>
-                {!tutorialOn && (tutorialDone || inProgress) && <button onClick={onTutorial}>{tutorialDone ? "Play the tutorial again" : "Play the tutorial"}</button>}
-                <button onClick={() => setFeedback(true)}>Feedback or a bug</button>
-                {!isStandalone() && <button onClick={onInstall}>Add to Home Screen</button>}
-                <button onClick={onNews}>What's new</button>
-                <button onClick={onAbout}>About Mordaunted</button>
-                <button onClick={onExit}>Homepage</button>
-              </div>
-            </>
-          )}
         </div>
         <h1>
           <MordauntedLogo size={44} /> Camp
@@ -1204,6 +1190,18 @@ function Setup({
         </div>
 
       </div>
+      {menu && (
+        <Modal title="Menu" onClose={() => setMenu(false)}>
+          <div className="md-menu" onClick={() => setMenu(false)}>
+            {!tutorialOn && (tutorialDone || inProgress) && <button onClick={onTutorial}>{tutorialDone ? "Play the tutorial again" : "Play the tutorial"}</button>}
+            <button onClick={() => setFeedback(true)}>Feedback or a bug</button>
+            {!isStandalone() && <button onClick={onInstall}>Add to Home Screen</button>}
+            <button onClick={onNews}>What's new</button>
+            <button onClick={onAbout}>About Mordaunted</button>
+            <button onClick={onExit}>Homepage</button>
+          </div>
+        </Modal>
+      )}
       {feedback && (
         <Modal title="Send feedback" onClose={() => setFeedback(false)}>
           <FeedbackForm details={{ Screen: "Camp", ...deviceDetails() }} onClose={() => setFeedback(false)} />
@@ -1822,10 +1820,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-  // Escape, once no dialog is open: the menu, a panel, the log or chat, the choice on the map, then the chosen card.
+  // Escape, once no dialog (the menu is one too) is open: a panel, the log or chat, the choice on the map, then the chosen card.
   useEscape(() => {
-    if (menu) setMenu(false);
-    else if (drawer) setDrawer(false);
+    if (drawer) setDrawer(false);
     else if (pileOpen) setPileOpen(false);
     else if (logOpen) setLogOpen(false);
     else if (chatOpen) setChatOpen(false);
@@ -3333,25 +3330,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <Sign of="swords" size={22} />{othersWaiting > 0 && <span className="md-badge">{othersWaiting}</span>}
           </button>
         )}
-        {menu && <div className="md-menu-scrim" onClick={() => setMenu(false)} aria-hidden="true" />}
-        {menu && (
-          <div className="md-menu" onClick={() => setMenu(false)}>
-            <button onClick={() => setDialog("rules")}>Rulebook</button>
-            {net && <button onClick={() => setDialog("links")}>Links for this battle</button>}
-            <button onClick={() => setDialog("settings")}>Settings</button>
-            <button onClick={() => setDialog("feedback")}>Send feedback</button>
-            {!isStandalone() && <button onClick={() => setDialog("install")}>Add to Home Screen</button>}
-            <button onClick={openNews}>What's new</button>
-            <button onClick={() => setDialog("about")}>About Mordaunted</button>
-            <hr />
-            {net ? (
-              net.view.status === "playing" && <button className="md-menu-danger" onClick={() => setDialog("resign")}>Yield the field (resign)</button>
-            ) : (
-              <button className="md-menu-danger" onClick={() => setDialog("new")}>{saved?.tutorial ? "End the tutorial battle" : "End this battle"}</button>
-            )}
-            <button onClick={() => backToCamp()}><Sign of="back" /> Back to camp{othersWaiting ? ` (${othersWaiting} waiting)` : ""}</button>
-          </div>
-        )}
       </header>
 
       <div className={`md-prompt${lookingBack ? " st-looking" : ""}${myTurn && !inReplay ? " md-prompt-me" : ""}`} style={{ "--side": SIDES[viewer].color } as React.CSSProperties} data-tut="prompt">
@@ -3654,6 +3632,25 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           onClose={() => setReinforce(null)}
           onConfirm={(picks) => dispatch({ t: "play", side: viewer, cardId: selCard.id, act: "reinforce", picks })}
         />
+      )}
+      {menu && (
+        <Modal title="Menu" onClose={() => setMenu(false)}>
+          <div className="md-menu" onClick={() => setMenu(false)}>
+            <button onClick={() => setDialog("rules")}>Rulebook</button>
+            {net && <button onClick={() => setDialog("links")}>Links for this battle</button>}
+            <button onClick={() => setDialog("settings")}>Settings</button>
+            <button onClick={() => setDialog("feedback")}>Send feedback</button>
+            {!isStandalone() && <button onClick={() => setDialog("install")}>Add to Home Screen</button>}
+            <button onClick={openNews}>What's new</button>
+            <button onClick={() => setDialog("about")}>About Mordaunted</button>
+            {net ? (
+              net.view.status === "playing" && <button className="md-menu-danger" onClick={() => setDialog("resign")}>Yield the field (resign)</button>
+            ) : (
+              <button className="md-menu-danger" onClick={() => setDialog("new")}>{saved?.tutorial ? "End the tutorial battle" : "End this battle"}</button>
+            )}
+            <button onClick={() => backToCamp()}><Sign of="back" /> Back to camp{othersWaiting ? ` (${othersWaiting} waiting)` : ""}</button>
+          </div>
+        </Modal>
       )}
       {info && (
         <Modal title={`${SIDES[info.side].name} ${cardDef(info.type, info.side).name}`} onClose={() => setInfo(null)}>

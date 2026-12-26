@@ -18,7 +18,10 @@ body {
   /* light parchment: small chips and letters on filled buttons, and the prompt bar */
   --cream: #e6d6ad;
   --prompt: #e6d6ad;
-  --menu: var(--vellum);
+  /* every popup (menu, dialog, the Forces panel): its sheet, its shadow, and what it dims behind it */
+  --pop: var(--vellum);
+  --pop-shadow: 0 10px 34px #1a120a8c;
+  --pop-dim: #241a1080;
   --paper: #f1e6c6;
   --desk: #d9c596;
   --ink: #241a10;
@@ -68,8 +71,10 @@ body {
   --vellum: #151a22;
   --cream: #151a22;
   --prompt: #2c3442;
-  /* a shade above the page, so the menu stands out at night */
-  --menu: var(--paper);
+  /* a shade above the page, so a popup stands out at night */
+  --pop: var(--paper);
+  --pop-shadow: 0 10px 34px #000000b3;
+  --pop-dim: #05070bb3;
   --paper: #1e2430;
   --desk: #262d3a;
   --ink: #e8e0cc;
@@ -300,25 +305,6 @@ body {
     opacity: 0.55;
   }
 }
-/* behind the open menu: a tap anywhere else closes it */
-.md-menu-scrim {
-  position: fixed;
-  inset: 0;
-  z-index: 29;
-}
-.md-menu {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 8px;
-  z-index: 30;
-  display: flex;
-  flex-direction: column;
-  min-width: 240px;
-  background: var(--menu);
-  border: 1px solid var(--ink);
-  box-shadow: 0 0 0 3px var(--menu), 0 0 0 4px var(--ink), 0 12px 30px #3b2a1455;
-}
-
 /* prompt: the step of the round and what to do now */
 .md-prompt {
   grid-area: prompt;
@@ -1418,8 +1404,7 @@ body {
   width: min(370px, 92vw);
   overflow-y: auto;
   padding: 12px 16px 20px;
-  border-right: 1px solid var(--ink);
-  background-color: var(--vellum);
+  background-color: var(--pop);
   background-image: var(--texture);
   transform: translateX(-100%);
   visibility: hidden;
@@ -1430,24 +1415,25 @@ body {
 .md-side-open {
   transform: none;
   visibility: visible;
-  box-shadow: 10px 0 40px #3b2a1466;
+  box-shadow: var(--pop-shadow);
   transition: transform 0.26s ease;
 }
 .md-side > header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-bottom: 8px;
+  margin: 0 -16px;
+  padding: 0 16px 10px;
   border-bottom: 1px solid var(--ink);
 }
 .md-side h2 {
-  font-size: 32px;
+  font-size: 28px;
 }
 .md-scrim {
   position: absolute;
   inset: 0;
   z-index: 46;
-  background: #241a1055;
+  background: var(--pop-dim);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.26s;
@@ -1518,7 +1504,7 @@ body {
   font-weight: 600;
   font-style: italic;
 }
-/* ---------- dialogs: a sheet with a double rule */
+/* ---------- popups: the menu and every dialog are the same sheet over a dimmed page */
 .md-backdrop {
   position: absolute;
   inset: 0;
@@ -1527,7 +1513,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: 14px;
-  background: #241a1080;
+  background: var(--pop-dim);
 }
 .md-handover {
   background-color: var(--desk);
@@ -1540,10 +1526,9 @@ body {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--ink);
-  background-color: var(--vellum);
+  background-color: var(--pop);
   background-image: var(--texture);
-  box-shadow: 0 0 0 4px var(--vellum), 0 0 0 5px var(--ink), 0 20px 60px #241a1080;
+  box-shadow: var(--pop-shadow);
 }
 .md-modal-wide {
   width: min(600px, 100%);
@@ -1576,7 +1561,7 @@ body {
   margin: 12px -16px -16px;
   padding: 10px 16px 12px;
   border-top: 1px solid var(--ink);
-  background-color: var(--vellum);
+  background-color: var(--pop);
   background-image: var(--texture);
 }
 .md-modal-body > p + p {
@@ -4315,9 +4300,7 @@ body {
   background: none;
   color: var(--rubric);
 }
-:root .md-menu,
 :root .md-panel,
-:root .md-modal,
 :root .md-chat-toast,
 :root .md-crash-card {
   border: 0;
@@ -4332,6 +4315,7 @@ body {
   border-bottom: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
 }
 :root .md-modal > header,
+:root .md-side > header,
 :root .md-modal-foot {
   border-color: color-mix(in srgb, var(--ink) 25%, transparent);
 }
@@ -4421,10 +4405,6 @@ body {
 .md-setup-tools {
   position: relative;
   z-index: 30;
-}
-.md-menu.md-camp-menu {
-  right: 0;
-  left: auto;
 }
 /* the control rule: one filled row like the other choices, that opens in place */
 :root .md-more summary .md-muted {
