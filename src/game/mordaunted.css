@@ -18,8 +18,9 @@ body {
   /* light parchment: small chips and letters on filled buttons, and the prompt bar */
   --cream: #e6d6ad;
   --prompt: #e6d6ad;
-  /* every popup (menu, dialog, the Forces panel): its sheet, a shade lighter than the bars, its shadow, and what it dims behind it */
-  --pop: var(--cream);
+  /* every popup (menu, dialog, the Forces panel): its sheet, lighter than the bars, the blocks on that sheet, its shadow, and what it dims behind it */
+  --pop: #ecdfba;
+  --pop-paper: #f8f0d8;
   --pop-shadow: 0 10px 34px #1a120a8c;
   --pop-dim: #241a1080;
   --paper: #f1e6c6;
@@ -73,6 +74,7 @@ body {
   --prompt: #2c3442;
   /* a shade above the page, so a popup stands out at night */
   --pop: var(--paper);
+  --pop-paper: var(--paper);
   --pop-shadow: 0 10px 34px #000000b3;
   --pop-dim: #05070bb3;
   --paper: #1e2430;
@@ -1498,6 +1500,11 @@ body {
   font-style: italic;
 }
 /* ---------- popups: the menu and every dialog are the same sheet over a dimmed page */
+.md-modal,
+.md-side {
+  /* the sheet is close to the usual paper, so the blocks on it are lighter still */
+  --paper: var(--pop-paper);
+}
 .md-backdrop {
   position: absolute;
   inset: 0;

@@ -1,7 +1,7 @@
 /* The popup for a new version: a small sheet over the homepage or the game, with colours of its own because it stands
    outside both. The rest of the page stays in use, so a turn is never cut off. */
 .nv {
-  --nv-paper: #e6d6ad;
+  --nv-paper: #ecdfba;
   --nv-ink: #241a10;
   --nv-plate: #5f4730;
   --nv-letters: #e6d6ad;
