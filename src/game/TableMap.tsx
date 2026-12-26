@@ -292,10 +292,10 @@ export function TableMap(props: MapScene & { onFail: () => void }) {
       </svg>
       <div className="md-zoom">
         {props.toggle}
-        <button className="md-zoom-step" onClick={() => table.current?.zoom(1.4)} aria-label="Zoom in" title="Zoom in">+</button>
-        <button className="md-zoom-step" onClick={() => table.current?.zoom(1 / 1.4)} aria-label="Zoom out" title="Zoom out">−</button>
+        <button className="md-zoom-step" onClick={() => table.current?.zoom(1.4)} aria-label="Zoom in" title="Zoom in"><Sign of="plus" size={24} /></button>
+        <button className="md-zoom-step" onClick={() => table.current?.zoom(1 / 1.4)} aria-label="Zoom out" title="Zoom out"><Sign of="minus" size={24} /></button>
         <button onClick={() => table.current?.reset()} aria-label="Show whole map" title="Show the whole map, from where you started" disabled={atStart}>
-          <Sign of="whole" size={18} />
+          <Sign of="whole" size={24} />
         </button>
       </div>
     </div>

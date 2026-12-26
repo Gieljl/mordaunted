@@ -19,9 +19,8 @@ export const isKey = (row: Row) => !!row.vp || (!!row.roll && row.roll.result !=
 
 /** The timeline: a slider, as under a video. */
 export const TimelineSign = () => (
-  <svg viewBox="0 0 32 24" width={32} height={24} aria-hidden="true" stroke="currentColor" strokeLinecap="round">
-    <path d="M3 12h26" strokeWidth="2" />
-    <path d="M4 12h15" strokeWidth="5" />
-    <circle cx="19" cy="12" r="6" fill="currentColor" stroke="none" />
+  <svg viewBox="0 0 24 24" width={24} height={24} aria-hidden="true" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+    <path d="M2.5 12h19" />
+    <circle cx="14.5" cy="12" r="5" fill="currentColor" stroke="none" />
   </svg>
 );

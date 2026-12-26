@@ -319,8 +319,10 @@
 /* the map's own rule for its drawing does not hold for the signs on its buttons */
 .md-map .md-zoom .md-sign {
   position: static;
-  width: 18px;
-  height: 18px;
+  width: 24px;
+  height: 24px;
+  transform: none;
+  cursor: inherit;
 }
 .bl-hit > b {
   display: flex;
