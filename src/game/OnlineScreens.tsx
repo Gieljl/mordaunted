@@ -457,7 +457,7 @@ export function Lobby({
           ← Back to your battles
         </button>
         {view.moves !== undefined && (
-          <button className="md-btn md-block" disabled={busy} onClick={onWithdraw}>
+          <button className="md-btn md-block md-danger" disabled={busy} onClick={onWithdraw}>
             Call it off
           </button>
         )}

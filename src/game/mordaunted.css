@@ -146,44 +146,7 @@ body {
   color: var(--rubric);
 }
 
-/* ---------- buttons: ruled outlines, and an ink banner for the main one */
-.md-btn {
-  min-height: 42px;
-  padding: 7px 16px;
-  border: 1px solid var(--ink);
-  border-radius: 0;
-  background: transparent;
-  font-family: var(--display);
-  font-size: 17px;
-  font-weight: 700;
-}
-@media (hover: hover) {
-  .md-btn:hover:not(:disabled) {
-    color: var(--rubric);
-    border-color: var(--rubric);
-  }
-}
-.md-btn:disabled {
-  opacity: 0.4;
-}
-.md-root .md-primary {
-  padding: 8px 26px 9px;
-  border: 0;
-  background: var(--bark);
-  color: var(--cream);
-  clip-path: var(--banner);
-}
-@media (hover: hover) {
-  .md-root .md-primary:hover:not(:disabled) {
-    background: var(--rubric);
-    color: var(--cream);
-  }
-}
-.md-block {
-  display: block;
-  width: 100%;
-  margin-top: 10px;
-}
+/* ---------- a row of buttons (the buttons themselves: buttons.css) */
 .md-row {
   display: flex;
   gap: 10px;
@@ -191,22 +154,6 @@ body {
   align-items: center;
   flex-wrap: wrap;
   margin-top: 12px;
-}
-.md-icon {
-  width: 40px;
-  height: 40px;
-  flex: none;
-  border: 1px solid var(--ink);
-  border-radius: 0;
-  background: transparent;
-  font-size: 18px;
-  line-height: 1;
-}
-@media (hover: hover) {
-  .md-icon:hover:not(:disabled) {
-    color: var(--rubric);
-    border-color: var(--rubric);
-  }
 }
 .md-link {
   border: 0;
@@ -241,20 +188,6 @@ body {
 .md-dock-tabs {
   display: flex;
   border-bottom: 1px solid var(--ink);
-}
-.md-root .md-dock-tabs button {
-  position: relative;
-  flex: 1;
-  min-height: 44px;
-  border: 0;
-  border-bottom: 3px solid transparent;
-  background: none;
-  font: 700 17px var(--display);
-  color: var(--ink-soft);
-}
-.md-root .md-dock-tabs button[aria-selected="true"] {
-  border-bottom-color: var(--rubric);
-  color: var(--ink);
 }
 .md-dock-body {
   flex: 1;
@@ -385,33 +318,6 @@ body {
   border: 1px solid var(--ink);
   box-shadow: 0 0 0 3px var(--menu), 0 0 0 4px var(--ink), 0 12px 30px #3b2a1455;
 }
-.md-menu hr {
-  width: 100%;
-  margin: 4px 0;
-  border: 0;
-  border-top: 1px solid var(--ink);
-}
-.md-menu .md-menu-danger {
-  color: var(--rubric);
-  font-weight: 700;
-}
-.md-menu button {
-  padding: 12px 16px;
-  text-align: left;
-  background: none;
-  border: 0;
-  border-bottom: 1px dotted var(--faded);
-  font-family: var(--display);
-  font-size: 18px;
-}
-.md-menu button:last-child {
-  border-bottom: 0;
-}
-@media (hover: hover) {
-  .md-menu button:hover {
-    color: var(--rubric);
-  }
-}
 
 /* prompt: the step of the round and what to do now */
 .md-prompt {
@@ -436,18 +342,8 @@ body {
 /* a small button at the end of the bar: Undo, or a rematch after the battle */
 .md-prompt-btn {
   position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
   flex: none;
-  min-height: 30px;
   margin: -4px 0 -4px auto;
-  padding: 0 7px 2px 6px;
-  border: 1px solid var(--ink);
-  background: var(--card);
-  color: var(--ink);
-  font: 700 16px/1 var(--display);
-  cursor: pointer;
 }
 /* it stays low, so that the bar does not grow and move the map; a finger gets more room */
 .md-prompt-btn::after {
@@ -456,20 +352,11 @@ body {
   inset: -8px -4px;
 }
 @media (max-width: 389px) {
-  .md-undo-btn {
-    padding: 0 9px;
+  .md-root .md-undo-btn {
+    padding-inline: 9px;
   }
   .md-undo-btn span {
     display: none;
-  }
-}
-.md-prompt-btn:disabled {
-  opacity: 0.5;
-}
-@media (hover: hover) {
-  .md-prompt-btn:hover:not(:disabled) {
-    border-color: var(--rubric);
-    color: var(--rubric);
   }
 }
 .md-steps {
@@ -742,13 +629,6 @@ body {
   flex-direction: column;
   gap: 6px;
 }
-.md-tools button,
-.md-zoom button {
-  border: 1px solid var(--ink);
-  border-radius: 0;
-  background: var(--paper);
-  box-shadow: 0 2px 6px #3b2a1433;
-}
 /* Square plates: an icon in the advanced view, icon and name in the beginner view. */
 .md-tools button {
   width: 44px;
@@ -784,23 +664,6 @@ body {
 .md-tools button svg {
   display: block;
   flex: none;
-}
-@media (hover: hover) {
-  .md-tools button:hover:not(:disabled):not([aria-disabled="true"]),
-  .md-zoom button:hover:not(:disabled) {
-    color: var(--rubric);
-    border-color: var(--rubric);
-  }
-}
-.md-tools button:disabled,
-.md-tools button[aria-disabled="true"],
-.md-zoom button:disabled {
-  color: #6e5a3c80;
-  box-shadow: none;
-}
-.md-tools button[aria-pressed="true"] {
-  background: var(--bark);
-  color: var(--cream);
 }
 .md-tools .md-forces-btn {
   color: var(--rubric);
@@ -1041,10 +904,7 @@ body {
 }
 .md-inspect .md-icon {
   float: right;
-  width: 30px;
-  height: 30px;
   margin: -4px -4px 4px 8px;
-  font-size: 14px;
 }
 .md-inspect-unit {
   display: flex;
@@ -1255,10 +1115,6 @@ body {
 .md-panel > header > div > b {
   font: 700 22px var(--display);
 }
-.md-panel > header .md-icon {
-  width: 34px;
-  height: 34px;
-}
 .md-panel-slim > header {
   display: none;
 }
@@ -1268,11 +1124,6 @@ body {
   gap: 3px;
   font-size: 14px;
   font-style: italic;
-}
-.md-root .md-info-btn {
-  border-radius: 50%;
-  color: var(--rubric);
-  font: italic 700 18px Georgia, serif;
 }
 .md-chip {
   display: inline-grid;
@@ -1325,81 +1176,19 @@ body {
   color: var(--ink);
   font-size: 14.5px;
 }
-.md-root .md-giant-rules {
-  margin-top: 8px;
-}
 .md-inspect-rule {
   flex: 1 0 100%;
   padding-left: 33px;
   text-align: left;
 }
 /* actions: cut-corner plates, a number chip where it matters */
-.md-opts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.md-root .md-opt {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  min-height: 46px;
-  padding: 8px 24px 9px;
-  border: 0;
-  border-radius: 0;
-  background: var(--bark);
-  color: var(--cream);
-  clip-path: var(--banner);
-  text-align: center;
-}
-@media (hover: hover) {
-  .md-root .md-opt:hover {
-    background: var(--rubric);
-  }
-}
-.md-opt-name {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font: 700 18px/1.1 var(--display);
-}
-.md-root .md-opt-hold {
-  flex-grow: 0;
-  border: 1px solid var(--ink);
-  background: transparent;
-  color: var(--ink);
-}
-@media (hover: hover) {
-  .md-root .md-opt-hold:hover {
-    background: transparent;
-    border-color: var(--rubric);
-    color: var(--rubric);
-  }
-}
-.md-root .md-opt-off,
-.md-root .md-opt-off:hover {
-  border: 1px dashed var(--faded);
-  background: transparent;
-  color: var(--faded);
-}
 .md-actchip {
   display: inline-flex;
   align-items: center;
   gap: 2px;
   padding: 1px 6px;
   border-radius: 10px;
-  background: var(--cream);
-  color: var(--ink);
   font: 800 13px/1.3 var(--book);
-}
-.md-opt-hold .md-actchip,
-.md-opt-off .md-actchip {
-  background: transparent;
-  border: 1px solid currentColor;
-  color: inherit;
 }
 .md-why {
   margin-top: 8px !important;
@@ -1408,21 +1197,6 @@ body {
   color: var(--rubric);
 }
 /* beginner view: each action with its rule spelled out */
-.md-root .md-opts-long .md-opt {
-  flex: 1 1 230px;
-  align-items: flex-start;
-  padding: 9px 30px 11px;
-  text-align: left;
-}
-.md-opt-text {
-  font-size: 13.5px;
-  line-height: 1.3;
-  opacity: 0.9;
-}
-.md-opt-reason {
-  font-size: 13px;
-  color: var(--rubric);
-}
 .md-explain {
   margin: 10px 0 4px !important;
   font-size: 14.5px;
@@ -1549,16 +1323,6 @@ body {
   margin-top: 6px;
   width: 100%;
 }
-.md-unit-pick button {
-  padding: 5px 10px;
-  border: 1px solid var(--ink);
-  background: transparent;
-  text-align: left;
-}
-.md-unit-pick button[aria-pressed="true"] {
-  background: var(--bark);
-  color: var(--cream);
-}
 .md-replay {
   display: flex;
   align-items: center;
@@ -1595,10 +1359,6 @@ body {
   flex: 1 0 100%;
   text-align: center;
   font: 600 17px var(--book);
-}
-.md-replay .md-icon {
-  width: 46px;
-  height: 46px;
 }
 
 /* card info and short explanations */
@@ -1866,17 +1626,6 @@ body {
   align-items: center;
   gap: 6px;
 }
-.md-stepper button {
-  width: 38px;
-  height: 38px;
-  border: 1px solid var(--ink);
-  background: transparent;
-  font-size: 20px;
-  line-height: 1;
-}
-.md-stepper button:disabled {
-  opacity: 0.3;
-}
 .md-stepper b {
   min-width: 18px;
   text-align: center;
@@ -1922,39 +1671,6 @@ body {
   display: flex;
   flex-direction: column;
 }
-.md-choice {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 12px 6px 12px 34px;
-  border: 0;
-  border-bottom: 1px dotted var(--faded);
-  border-radius: 0;
-  background: transparent;
-  text-align: left;
-}
-.md-choice::before {
-  content: "";
-  position: absolute;
-  left: 6px;
-  top: 18px;
-  width: 14px;
-  height: 14px;
-  border: 1.5px solid var(--ink);
-  border-radius: 50%;
-}
-.md-choice-on::before {
-  background: var(--rubric);
-  border-color: var(--rubric);
-  box-shadow: inset 0 0 0 2.5px var(--cream);
-}
-.md-choice b {
-  font: 700 22px/1.15 var(--display);
-}
-.md-choice-on b {
-  color: var(--rubric);
-}
 .md-choice span {
   font-size: 15.5px;
 }
@@ -1962,53 +1678,7 @@ body {
   font-size: 14px;
   font-style: italic;
 }
-@media (hover: hover) {
-  .md-choice:hover:not(:disabled) b {
-    color: var(--rubric);
-  }
-}
-.md-choice:disabled {
-  opacity: 0.5;
-}
-.md-root .md-setup .md-primary.md-block {
-  display: inline-block;
-  width: auto;
-  margin: 28px 0 6px;
-  padding: 9px 34px 11px;
-  font-size: 24px;
-}
 /* the other buttons: a plate like the primary one, in a light wash of bark (never a bare text link) */
-.md-root .md-setup .md-btn:not(.md-primary) {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: auto;
-  min-height: 44px;
-  margin-top: 12px;
-  padding: 8px 22px 9px;
-  border: 0;
-  background: color-mix(in srgb, var(--bark) 16%, transparent);
-  color: var(--ink);
-  font: 700 18px var(--display);
-  text-decoration: none;
-  clip-path: var(--banner);
-}
-.md-root .md-setup .md-btn.md-block:not(.md-primary) {
-  display: flex;
-  width: 100%;
-}
-@media (hover: hover) {
-  .md-root .md-setup .md-btn:not(.md-primary):hover:not(:disabled) {
-    background: color-mix(in srgb, var(--bark) 28%, transparent);
-    color: var(--rubric);
-  }
-}
-.md-root .md-setup .md-btn:not(.md-primary):focus-visible {
-  outline: 3px solid var(--rubric);
-  outline-offset: 2px;
-  clip-path: none;
-}
 
 /* the coach's words and its picture: the picture beside the words where there is room, below them on a phone */
 .md-coach-body {
@@ -2176,32 +1846,10 @@ body {
   color: var(--rubric);
   font-size: 14.5px;
 }
-.md-seg {
-  display: flex;
-  border: 1px solid var(--ink);
-}
-.md-seg button {
-  flex: 1;
-  min-height: 42px;
-  border: 0;
-  border-right: 1px solid var(--ink);
-  background: transparent;
-  font: 700 17px var(--display);
-}
-.md-seg button:last-child {
-  border-right: 0;
-}
-.md-seg .md-seg-on {
-  background: var(--bark);
-  color: var(--cream) !important;
-}
 /* A choice that is shown but cannot change (the control rule of an online battle or the tutorial). */
 .md-seg-fixed button:disabled {
   cursor: default;
   color: inherit;
-}
-.md-seg-fixed button:disabled:not(.md-seg-on) {
-  opacity: 0.45;
 }
 .md-seg-sub {
   display: block;
@@ -2424,21 +2072,6 @@ body {
   display: grid;
   grid-template-columns: 1fr 1fr;
   margin-top: 14px;
-  border: 1px solid var(--ink);
-}
-.md-tab {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  padding: 10px 14px;
-  border: 0;
-  border-right: 1px solid var(--ink);
-  background: transparent;
-  text-align: left;
-}
-.md-tab:last-child {
-  border-right: 0;
 }
 .md-tab b {
   font: 700 22px/1.1 var(--display);
@@ -2447,21 +2080,6 @@ body {
   font-size: 13.5px;
   font-style: italic;
   color: var(--faded);
-}
-.md-tab-on {
-  background: var(--bark);
-  color: var(--cream) !important;
-}
-.md-tab-on span {
-  color: color-mix(in srgb, var(--cream) 80%, transparent);
-}
-.md-tab:disabled {
-  opacity: 0.55;
-}
-@media (hover: hover) {
-  .md-tab:hover:not(:disabled):not(.md-tab-on) b {
-    color: var(--rubric);
-  }
 }
 .md-tab-panel {
   padding: 6px 0 0;
@@ -2519,29 +2137,12 @@ body {
   outline: 3px solid var(--rubric);
   outline-offset: 1px;
 }
-.md-check {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-  margin-top: 12px;
-  font-size: 15px;
-}
-.md-check input {
-  margin-top: 4px;
-  accent-color: var(--bark);
-}
 .md-hp {
   position: absolute;
   left: -9999px;
   width: 1px;
   height: 1px;
   opacity: 0;
-}
-a.md-btn {
-  display: inline-flex;
-  align-items: center;
-  color: inherit;
-  text-decoration: none;
 }
 
 .md-center {
@@ -2572,20 +2173,6 @@ a.md-btn {
 }
 .md-chat > header {
   flex: none;
-}
-.md-link-btn {
-  padding: 4px 6px;
-  border: 0;
-  background: none;
-  color: var(--faded);
-  font: italic 15px var(--book);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-@media (hover: hover) {
-  .md-link-btn:hover {
-    color: var(--rubric);
-  }
 }
 .md-chat-list {
   flex: 1 1 auto;
@@ -2641,21 +2228,6 @@ a.md-btn {
   padding: 8px 0 2px;
   overflow-x: auto;
   scrollbar-width: none;
-}
-.md-chat-quick button {
-  flex: none;
-  padding: 4px 10px;
-  border: 1px solid var(--tan);
-  border-radius: 14px;
-  background: var(--paper);
-  color: var(--umber);
-  font: 14px var(--book);
-}
-@media (hover: hover) {
-  .md-chat-quick button:hover:not(:disabled) {
-    border-color: var(--rubric);
-    color: var(--rubric);
-  }
 }
 .md-chat-form {
   flex: none;
@@ -2785,35 +2357,6 @@ a.md-btn {
   flex-wrap: wrap;
   gap: 10px;
   margin: 14px 0 6px;
-}
-.md-root .md-setup .md-invite-acts .md-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: auto;
-  min-height: 46px;
-  margin: 0;
-  padding: 8px 24px 9px;
-  border: 0;
-  background: color-mix(in srgb, var(--bark) 16%, transparent);
-  color: var(--ink);
-  font: 20px var(--book);
-  text-decoration: none;
-  clip-path: var(--banner);
-}
-@media (hover: hover) {
-  .md-root .md-setup .md-invite-acts .md-btn:not(.md-primary):hover {
-    background: color-mix(in srgb, var(--bark) 26%, transparent);
-  }
-}
-.md-root .md-setup .md-invite-acts .md-primary {
-  background: var(--bark);
-  color: var(--cream);
-}
-@media (hover: hover) {
-  .md-root .md-setup .md-invite-acts .md-primary:hover {
-    background: var(--rubric);
-  }
 }
 
 /* ---------- into the app: paste an invite; carry a battle over to another device */
@@ -2979,7 +2522,6 @@ a.md-btn {
   font-size: 17px;
 }
 .md-seg-sm button {
-  min-height: 36px;
   min-width: 58px;
 }
 .md-volume {
@@ -3104,22 +2646,6 @@ a.md-btn {
   flex-wrap: wrap;
   gap: 6px;
   margin: 0 0 14px;
-}
-.md-toc button {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 9px 4px;
-  border: 1px solid #241a1066;
-  background: transparent;
-  color: var(--ink);
-  font: 14px var(--book);
-}
-@media (hover: hover) {
-  .md-toc button:hover {
-    border-color: var(--rubric);
-    color: var(--rubric);
-  }
 }
 .md-rules h3[id] {
   scroll-margin-top: 8px;
@@ -3581,12 +3107,6 @@ a.md-btn {
 .md-fine > summary,
 .md-battlefield > summary {
   cursor: pointer;
-}
-.md-fine > summary {
-  width: fit-content;
-  padding: 3px 0;
-  font-style: italic;
-  color: var(--faded);
 }
 .md-fine[open] > div {
   padding: 2px 0 2px 10px;
@@ -4081,10 +3601,6 @@ a.md-btn {
   gap: 8px;
   align-items: center;
 }
-.md-root .md-tut-go {
-  padding: 10px 28px 11px;
-  font-size: 20px;
-}
 @media (max-width: 420px) {
   .md-tut-icon {
     width: 36px;
@@ -4180,12 +3696,6 @@ a.md-btn {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   margin-top: 26px;
 }
-.md-camp-tabs .md-tab {
-  align-items: center;
-  justify-content: center;
-  min-height: 48px;
-  padding: 8px 6px;
-}
 .md-camp-tabs .md-tab b {
   display: inline-flex;
   align-items: center;
@@ -4246,7 +3756,6 @@ a.md-btn {
   width: 100%;
   height: 136px;
   border: 1px solid var(--ink);
-  outline: 3px solid transparent;
   background-color: var(--umber);
   background-image: radial-gradient(ellipse at 50% 45%, #ffffff0d 0%, transparent 55%, #1a120a4d 100%), var(--texture);
   pointer-events: none;
@@ -4270,10 +3779,6 @@ a.md-btn {
   font-size: 11px;
   background: var(--paper);
 }
-.md-field-tile-on .md-field-map {
-  outline-color: var(--rubric);
-  outline-offset: 1px;
-}
 .md-field-tile-on b {
   color: var(--rubric);
 }
@@ -4296,31 +3801,6 @@ a.md-btn {
   margin-top: 0 !important;
 }
 /* More options: the control rule, folded away */
-.md-more {
-  margin-top: 16px;
-  border-top: 1px dotted var(--faded);
-  border-bottom: 1px dotted var(--faded);
-}
-.md-more summary {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  font: 700 18px var(--display);
-  cursor: pointer;
-  list-style: none;
-}
-.md-more summary::-webkit-details-marker {
-  display: none;
-}
-.md-more summary::after {
-  content: "▾";
-  margin-left: 4px;
-}
-.md-more[open] summary::after {
-  content: "▴";
-}
 .md-more summary .md-muted {
   margin-left: auto;
   font: italic 15px var(--book);
@@ -4690,26 +4170,14 @@ a.md-btn {
 }
 .md-root .md-tutor-x {
   flex: none;
-  width: 44px;
-  height: 44px;
-  border: 0;
-  background: none;
   font-size: 17px;
 }
 .md-tutor header {
   margin-bottom: -4px;
 }
 .md-root .md-tutor-where {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
   margin-right: auto;
   white-space: nowrap;
-  padding: 0 4px;
-  border: 0;
-  background: none;
-  font-size: 14px;
 }
 .md-tutor-where b {
   color: var(--rubric);
@@ -4719,13 +4187,6 @@ a.md-btn {
   align-items: center;
   gap: 10px;
 }
-.md-root .md-tutor-nav .md-btn {
-  flex: none;
-  min-height: 44px;
-}
-.md-root .md-tutor-back {
-  padding: 7px 14px;
-}
 .md-tutor-do {
   font-size: 14px;
   font-style: italic;
@@ -4734,17 +4195,6 @@ a.md-btn {
 .md-tutor .md-tutor-extra {
   padding-top: 6px;
   border-top: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
-}
-.md-root .md-tutor-more {
-  min-height: 32px;
-  margin: -4px 0 4px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--rubric);
-  font-size: 13.5px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 /* What the tutorial does not point at rests: the round buttons fade a little, the map and the cards do not. */
 .md-guided-still .md-top > .md-icon,
@@ -4825,24 +4275,9 @@ a.md-btn {
   padding: 0;
   list-style: none;
 }
-.md-root .md-steplist button {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 44px;
-  padding: 4px 6px;
-  border: 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
-  background: none;
-  text-align: left;
-}
 .md-steplist button span {
   width: 20px;
   color: var(--rubric);
-}
-.md-root .md-steplist button:disabled {
-  opacity: 0.45;
 }
 .md-root .md-steplist [aria-current] {
   background: color-mix(in srgb, var(--rubric) 14%, transparent);
@@ -4865,9 +4300,6 @@ a.md-btn {
   --on-side: #f6edd2;
 }
 /* frames only where you can tap */
-:root .md-icon {
-  border-color: transparent;
-}
 :root .md-steps {
   gap: 12px;
 }
@@ -4891,14 +4323,10 @@ a.md-btn {
   border: 0;
   box-shadow: 0 10px 34px #1a120a8c;
 }
-:root .md-menu button,
 :root .md-panel > header,
 :root .md-pick,
 :root .md-info-acts dd {
   border-bottom-color: transparent;
-}
-:root .md-menu hr {
-  border-top-color: color-mix(in srgb, var(--ink) 30%, transparent);
 }
 :root .md-forces td {
   border-bottom: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
@@ -4907,8 +4335,6 @@ a.md-btn {
 :root .md-modal-foot {
   border-color: color-mix(in srgb, var(--ink) 25%, transparent);
 }
-:root .md-tools button,
-:root .md-zoom button,
 :root .md-banner,
 :root .md-inspect {
   border: 0;
@@ -4931,10 +4357,6 @@ a.md-btn {
 }
 :root .md-rules .md-key {
   padding-inline: 0;
-}
-:root .md-toc button {
-  border: 0;
-  background: color-mix(in srgb, var(--bark) 16%, transparent);
 }
 /* What's new: each kind of news has its own color */
 :root .md-news li {
@@ -4961,19 +4383,6 @@ a.md-btn {
 :root .md-settings section + section {
   border-top: 0;
 }
-:root .md-seg,
-:root .md-tabs {
-  border: 0;
-  background: color-mix(in srgb, var(--bark) 16%, transparent);
-}
-:root .md-seg button,
-:root .md-tab {
-  border-right: 0;
-}
-:root .md-choice {
-  border: 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
-}
 :root .md-map-preview,
 :root .md-field-map {
   border-color: transparent;
@@ -4994,31 +4403,6 @@ a.md-btn {
   gap: 8px;
   margin-top: 22px;
 }
-/* loose ends: whole buttons, one typeface for them */
-:root .md-root .md-opt,
-:root .md-root .md-primary,
-:root .md-root .md-setup .md-btn:not(.md-primary),
-:root .md-root .md-setup .md-invite-acts .md-btn {
-  clip-path: none;
-  border-radius: 4px;
-}
-:root .md-root .md-btn {
-  border-radius: 4px;
-  font-family: var(--display);
-  font-weight: 700;
-}
-:root .md-root .md-btn:not(.md-primary),
-:root .md-root .md-opt-hold,
-:root .md-root .md-opt-hold:hover {
-  border: 0;
-  background: color-mix(in srgb, var(--bark) 20%, transparent);
-}
-:root .md-root .md-opt-off,
-:root .md-root .md-opt-off:hover {
-  border: 0;
-  background: color-mix(in srgb, var(--bark) 9%, transparent);
-  color: var(--faded);
-}
 .md-bell {
   vertical-align: -3px;
   margin-right: 4px;
@@ -5028,9 +4412,6 @@ a.md-btn {
 :root[data-theme="dark"] .md-tools button,
 :root[data-theme="dark"] .md-zoom button {
   background: #2c3442;
-}
-:root[data-theme="dark"] .md-tools button[aria-pressed="true"] {
-  background: var(--bark);
 }
 :root .md-clock-run {
   border: 0;
@@ -5046,15 +4427,6 @@ a.md-btn {
   left: auto;
 }
 /* the control rule: one filled row like the other choices, that opens in place */
-:root .md-more {
-  margin: 22px 0;
-  border: 0;
-}
-:root .md-more summary {
-  min-height: 44px;
-  padding: 8px 14px;
-  background: color-mix(in srgb, var(--bark) 16%, transparent);
-}
 :root .md-more summary .md-muted {
   color: var(--ink);
   font: 400 16px var(--book);
@@ -5201,5 +4573,4 @@ a.md-btn {
 }
 .md-install .md-icon {
   flex: none;
-  width: 34px;
 }
