@@ -1,3 +1,4 @@
+import { Sign } from "../voorstel/Sign";
 import * as React from "react";
 import { armorOf, isGiant, CARDS, CampKey, HEX_EDGES, HexEdge, SIDES, SQUAD_COLORS, Scenario, Side, TERRAIN, Terrain, UnitId, actName, UNIT_IDS, campKey, campSites, cardDef, colOf, neighbors, ownCamps, rowOf, setupOf, setupWith } from "./engine/data";
 import { GameState, Unit, aimOf, strength } from "./engine/engine";
@@ -2233,10 +2234,10 @@ function FlatMap(props: MapScene) {
       </svg>
       <div className="md-zoom" data-tut="zoom">
         {props.toggle}
-        <button className="md-zoom-step" onClick={() => (stopGlide(), zoomAt(centre().x, centre().y, 1.4))} aria-label="Zoom in" title="Zoom in">+</button>
-        <button className="md-zoom-step" onClick={() => (stopGlide(), zoomAt(centre().x, centre().y, 1 / 1.4))} aria-label="Zoom out" title="Zoom out">−</button>
+        <button className="md-zoom-step" onClick={() => (stopGlide(), zoomAt(centre().x, centre().y, 1.4))} aria-label="Zoom in" title="Zoom in"><Sign of="plus" size={18} /></button>
+        <button className="md-zoom-step" onClick={() => (stopGlide(), zoomAt(centre().x, centre().y, 1 / 1.4))} aria-label="Zoom out" title="Zoom out"><Sign of="minus" size={18} /></button>
         <button onClick={() => (stopGlide(), setView(() => ({ x: 0, y: 0, k: 1 })))} aria-label="Show whole map" title="Show the whole map" disabled={whole}>
-          ⤢
+          <Sign of="whole" size={18} />
         </button>
       </div>
     </div>

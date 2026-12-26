@@ -1,0 +1,103 @@
+/* ---------- the pictures on the cards */
+.ca {
+  --l: #f7eed6;
+  --bg: var(--c);
+  --bg2: color-mix(in srgb, var(--c) 84%, #100c08);
+  --bg3: color-mix(in srgb, var(--c) 45%, #100c08);
+  --m: color-mix(in srgb, var(--c) 34%, #f7eed6);
+  --d: color-mix(in srgb, var(--c) 55%, #100c08);
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ca-command {
+  --bg: color-mix(in srgb, var(--c) 64%, #100c08);
+  --bg2: color-mix(in srgb, var(--c) 50%, #100c08);
+  --bg3: color-mix(in srgb, var(--c) 28%, #100c08);
+}
+.ca .bg { fill: var(--bg); }
+.ca .bg2 { fill: var(--bg2); }
+.ca .bg3 { fill: var(--bg3); }
+.ca .sun { fill: color-mix(in srgb, var(--bg) 82%, #f7eed6); }
+.ca .l { fill: var(--l); }
+.ca .m { fill: var(--m); }
+.ca .d { fill: var(--d); }
+.ca .eye { fill: #ffd84a; }
+.ca .old { color: var(--l); }
+.ca .bow,
+.ca .arm,
+.ca .beam,
+.ca .string,
+.ca .cut {
+  fill: none;
+  stroke: var(--l);
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ca .beam { stroke: var(--m); stroke-width: 6; stroke-linecap: butt; }
+.ca .string { stroke-width: 2.4; }
+.ca .cut { stroke: var(--d); stroke-width: 3; }
+/* woodcut: printed in two passes, the dark one a little off */
+.ca-houtsnede { --m: #f7eed6; --d: #1d1712; --bg2: color-mix(in srgb, var(--bg) 72%, #100c08); }
+.ca-houtsnede .ca-emblem :is(.l, .m) { stroke: #1d1712; stroke-width: 2.6; stroke-linejoin: round; }
+.ca-houtsnede .ca-emblem .m { fill: color-mix(in srgb, var(--c) 48%, #f7eed6); }
+.ca-houtsnede .ca-shadow :is(.l, .m, .d, .eye) { fill: #1d1712; }
+.ca-houtsnede .ca-shadow :is(.bow, .arm, .beam, .string, .cut) { stroke: #1d1712; }
+.ca-houtsnede .ca-shadow .old { color: #1d1712; }
+/* landscape: the emblem stands before the sun, so its shaded side is darker */
+.ca-landschap { --bg2: color-mix(in srgb, var(--bg) 78%, #100c08); --m: color-mix(in srgb, var(--c) 46%, #f7eed6); }
+.ca-landschap .ca-emblem :is(.l, .m) { stroke: var(--bg3); stroke-width: 3; paint-order: stroke; stroke-linejoin: round; }
+/* heraldic: gold for the shaded side */
+.ca-wapen { --m: #dcae45; }
+.ca-wapen .ca-emblem :is(.l, .m) { stroke: var(--d); stroke-width: 3.4; paint-order: stroke; stroke-linejoin: round; }
+.hn-card svg.ca {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+.hn-card .ca-wrap {
+  height: auto;
+  aspect-ratio: 1 / 1.02;
+  margin: 0;
+}
+.ca-wrap {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ca-wrap {
+  overflow: hidden;
+}
+.ca-wrap svg.ca {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  margin: 0;
+}
+.ca-wrap svg.ca-emb {
+  inset: 41px 6px 5px;
+  width: calc(100% - 12px);
+  height: calc(100% - 46px);
+  overflow: visible;
+}
+.ca-alone svg.ca-emb {
+  inset: 14%;
+  width: 72%;
+  height: 72%;
+}
+.ca-squad {
+  position: absolute;
+  top: 7px;
+  right: 6px;
+  width: 21px;
+  height: 21px;
+  border: 2px solid #f7eed6;
+  border-radius: 50%;
+  color: #10130f;
+  font: 800 12.5px/17px system-ui, sans-serif;
+  text-align: center;
+}

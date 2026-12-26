@@ -1,6 +1,9 @@
 // Chat between the two players of an online battle: a sheet over the map with
 // the conversation, a few quick phrases for phones, and a mute switch.
 
+import { Sign } from "../voorstel/Sign";
+import { useFresh } from "../voorstel/look";
+import { BellIcon } from "./Glyph";
 import * as React from "react";
 import { sideInk } from "./theme";
 import { SIDES, Side, other } from "./engine/data";
@@ -35,6 +38,7 @@ export function ChatPanel({
   notify?: { on: boolean; set: (on: boolean) => Promise<void> };
   onClose: () => void;
 }) {
+  const fresh = useFresh();
   const [text, setText] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -89,14 +93,14 @@ export function ChatPanel({
             title={notify.on ? "Notifications for this battle are on: tap to turn them off" : "Notifications for this battle are off: tap to turn them on"}
             onClick={() => void notify.set(!notify.on).catch((e) => setError(e instanceof Error ? e.message : String(e)))}
           >
-            {notify.on ? "🔔 On" : "🔕 Off"}
+            {fresh ? <><BellIcon off={!notify.on} />{notify.on ? "On" : "Off"}</> : notify.on ? "🔔 On" : "🔕 Off"}
           </button>
         )}
         <button className="md-link-btn" onClick={() => void onMute(!muted).catch((e) => setError(e instanceof Error ? e.message : String(e)))}>
           {muted ? "Unmute" : "Mute"}
         </button>
         <button className="md-icon" onClick={onClose} aria-label="Close chat" title="Close the chat">
-          ✕
+          <Sign of="close" />
         </button>
       </header>
       <ol className="md-chat-list" ref={listRef} aria-live="polite" aria-label="Messages">

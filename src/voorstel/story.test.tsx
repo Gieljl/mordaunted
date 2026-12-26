@@ -1,0 +1,88 @@
+// The log and the look back in one: every line of the battle opens the position it led to.
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import battles from "../game/fixtures/battles-before-reinforcements.json";
+import { MordauntedGame } from "../game/MordauntedGame";
+import { RELEASES } from "../game/news";
+import { SCENARIOS, Side } from "../game/engine/data";
+import { aiAction } from "../game/engine/ai";
+import { applyAction, newGame, type GameState } from "../game/engine/engine";
+import { battleLog, retell } from "./battleLog";
+
+test("every line of a long battle is told once, in order, with its own step", () => {
+  for (const sc of SCENARIOS) {
+    let s = newGame(sc.id, 11);
+    const steps: GameState[] = [];
+    let attacks = 0;
+    for (let n = 0; n < 500 && s.phase !== "over"; n++) {
+      const side: Side = s.phase === "bid" ? (s.bidReady[0] ? 1 : 0) : s.active;
+      s = applyAction(s, aiAction(s, side)!);
+      if (s.events.length) steps.push(s);
+      attacks += s.events.filter((e) => e.kind === "attack").length;
+    }
+    const lines = retell(steps, s);
+    expect(lines.filter((l) => l.text.includes("needing")).length).toBe(attacks);
+    // Every banner raised is told with the points it brought.
+    expect(battleLog(lines).flatMap((r) => r.rows).filter((r) => r.vp).length).toBe(steps.flatMap((x) => x.events).filter((e) => e.kind === "capture").length);
+    const at = lines.flatMap((l) => (l.step === undefined ? [] : [l.step]));
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+    // Each attack belongs to a position in which that attack has just happened.
+    for (const { rows } of battleLog(lines)) for (const r of rows) if (r.roll) expect(steps[r.step!].events.some((e) => e.kind === "attack" && e.side === r.side && `${e.rolls}` === `${r.roll!.dice}`)).toBe(true);
+  }
+});
+
+describe("the log on screen", () => {
+  let root: HTMLDivElement;
+  let app: Root;
+  const click = async (el: Element | null | undefined) => {
+    expect(el).toBeTruthy();
+    await act(async () => el!.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+    await act(async () => new Promise((r) => setTimeout(r, 60)));
+  };
+  beforeEach(async () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    window.matchMedia ??= ((query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+    globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
+    window.scrollTo = () => {};
+    Element.prototype.scrollIntoView ??= () => {};
+    localStorage.clear();
+    localStorage.setItem("mordaunted:v1", JSON.stringify(battles.osgiliath));
+    localStorage.setItem("mordaunted:tutorial-done", "1");
+    localStorage.setItem("mordaunted:news-seen", RELEASES[0].id);
+    root = document.createElement("div");
+    document.body.appendChild(root);
+    app = createRoot(root);
+    await act(async () => app.render(<MordauntedGame onExit={() => {}} />));
+    await click([...root.querySelectorAll("button")].find((b) => /Continue|Resume/.test(b.textContent ?? "")));
+  });
+  afterEach(async () => {
+    await act(async () => app.unmount());
+    root.remove();
+  });
+  const label = (name: string) => root.querySelector(`[aria-label="${name}"]`);
+  const button = (text: string) => [...root.querySelectorAll("button")].find((b) => b.textContent === text);
+  const prompt = () => root.querySelector(".md-prompt p")!.textContent;
+
+  it("shows a tapped order on the map in place of the list, steps on from it, and returns to the battle", async () => {
+    const before = prompt();
+    await click(root.querySelector(".md-log-btn"));
+    expect(prompt()).toBe(before);
+    await click(root.querySelectorAll(".st button.bl-row")[3]);
+    expect(prompt()).toBe("Looking back");
+    expect(root.querySelector(".st .bl")).toBeNull();
+    const at = () => root.querySelector(".st-bar .bl-row")!.textContent;
+    const first = at();
+    await click(label("Next order"));
+    expect(at()).not.toBe(first);
+    await click(label("Previous order"));
+    expect(at()).toBe(first);
+    // The order itself opens the list again, at that order.
+    await click(root.querySelector(".st-bar .bl-row"));
+    expect(root.querySelectorAll('.st [aria-current="step"]').length).toBe(1);
+    await click(label("Close log"));
+    expect(at()).toBe(first);
+    await click(button("Back to battle"));
+    expect(root.querySelector(".st")).toBeNull();
+    expect(prompt()).toBe(before);
+  });
+});

@@ -5,9 +5,12 @@ import { act } from "react";
 import battles from "./fixtures/battles-before-siege-engines.json";
 import { MordauntedGame } from "./MordauntedGame";
 import { RELEASES } from "./news";
+import { setFresh } from "../voorstel/look";
 import { applyAction, newGame, type Action, type GameState } from "./engine/engine";
 
 beforeAll(() => {
+  // Analyse as it is today; the log and Analyse in one: story.test.tsx.
+  setFresh(false);
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   window.matchMedia ??= ((query: string) => ({ matches: false, media: query, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false })) as typeof window.matchMedia;
   globalThis.ResizeObserver ??= class {

@@ -3,11 +3,13 @@
 // device, the list of this device's online battles, and the notification
 // switch. The battle itself is played on the normal game screen.
 
+import { Sign } from "../voorstel/Sign";
 import * as React from "react";
 import { sideInk } from "./theme";
 import { REINFORCEMENTS_NOTE } from "./ReinforcementsPicker";
 import { CONTROL_RULES, ControlRule, DEFAULT_CONTROL, SIDES, Side, getScenario, missionText } from "./engine/data";
-import { ChatIcon, ClockIcon, MordauntedLogo } from "./Glyph";
+import { useFresh } from "../voorstel/look";
+import { BellIcon, ChatIcon, ClockIcon, MordauntedLogo } from "./Glyph";
 import { OnOff } from "./Settings";
 import { setStatusShown, useStatusShown } from "./onlineStatus";
 import {
@@ -137,7 +139,7 @@ export function ReopenSeat({ entry, view }: { entry: OnlineEntry; view: MatchVie
               </button>
             )}
             <button className={canShare ? "md-btn" : "md-btn md-primary"} onClick={copy}>
-              {copied === "ok" ? "Link copied ✓" : "Copy link"}
+              {copied === "ok" ? <>Link copied <Sign of="check" /></> : "Copy link"}
             </button>
           </div>
           {copied === "manual" && <p className="md-muted md-note">Copying is not allowed here: the link above is selected, copy it with Ctrl+C or ⌘C.</p>}
@@ -270,6 +272,8 @@ export function WaitingRoom({ own, busy, onTake }: { own: OnlineEntry[]; busy: b
   );
 }
 
+const Bell = () => (useFresh() ? <BellIcon /> : <>🔔 </>);
+
 /** Clock and side choices for a new online battle (part of the setup screen). */
 export function OnlineOptions({
   clock,
@@ -324,14 +328,14 @@ export function PushSwitch({
   const [error, setError] = React.useState<string | null>(null);
   const support = pushSupport();
   if (view.push && support === "ok" && Notification.permission === "granted") {
-    return <p className="md-muted md-note">🔔 Notifications are on for this battle on this device.</p>;
+    return <p className="md-muted md-note"><Bell />Notifications are on for this battle on this device.</p>;
   }
   return (
     <div className="md-push">
       {support === "install" ? (
         <>
           <p className="md-note">
-            🔔 On iPhone and iPad, notifications only come to the Mordaunted app on your Home Screen. Add it with Share → <i>Add to Home Screen</i>
+            <Bell />On iPhone and iPad, notifications only come to the Mordaunted app on your Home Screen. Add it with Share → <i>Add to Home Screen</i>
             {onMove ? ", then carry this battle over to it." : " and play from there."}
           </p>
           {onMove && (
@@ -360,7 +364,7 @@ export function PushSwitch({
             }
           }}
         >
-          🔔 {busy ? "Turning on…" : "Notify me when it is my move"}
+          <Bell />{busy ? "Turning on…" : "Notify me when it is my move"}
         </button>
       )}
       {error && <p className="md-error">{error}</p>}
@@ -432,7 +436,7 @@ export function Lobby({
                 </button>
               )}
               <button className={canShare ? "md-btn" : "md-btn md-primary"} onClick={copy}>
-                {copied === "ok" ? "Link copied ✓" : "Copy link"}
+                {copied === "ok" ? <>Link copied <Sign of="check" /></> : "Copy link"}
               </button>
             </div>
             {copied === "manual" && <p className="md-muted md-note">Copying is not allowed here: the link above is selected, copy it with Ctrl+C or ⌘C.</p>}
@@ -447,7 +451,7 @@ export function Lobby({
           </div>
         )}
         <button className="md-btn md-block" onClick={onLeave}>
-          ← Back to your battles
+          <Sign of="back" /> Back to your battles
         </button>
         {view.moves !== undefined && (
           <button className="md-btn md-block" disabled={busy} onClick={onWithdraw}>
@@ -471,7 +475,7 @@ function AppHint({ url }: { url: string }) {
       </p>
       <div className="md-invite-acts">
         <button className="md-btn" onClick={copy}>
-          {copied === "ok" ? "Invite copied ✓" : "Copy the invite"}
+          {copied === "ok" ? <>Invite copied <Sign of="check" /></> : "Copy the invite"}
         </button>
       </div>
       {copied === "manual" && (
@@ -548,7 +552,7 @@ export function JoinScreen({
         )}
         {error && <p className="md-error">{error}</p>}
         <button className="md-btn md-block" onClick={onCancel}>
-          {preview ? "Not now" : "← To your battles"}
+          {preview ? "Not now" : <><Sign of="back" /> To your battles</>}
         </button>
       </div>
     </div>
@@ -656,7 +660,7 @@ export function SeatLink({ entry, waiting }: { entry: OnlineEntry; waiting?: boo
       <input ref={fieldRef} className="md-invite" readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label="Link to your seat in this battle" />
       <div className="md-row md-row-start">
         <button className="md-btn md-primary" onClick={copy}>
-          {copied === "ok" ? "Link copied ✓" : "Copy link"}
+          {copied === "ok" ? <>Link copied <Sign of="check" /></> : "Copy link"}
         </button>
       </div>
       {copied === "manual" && <p className="md-muted md-note">Copying is not allowed here: the link above is selected, copy it with Ctrl+C or ⌘C.</p>}
@@ -704,7 +708,7 @@ export function SeatScreen({
         )}
         {error && <p className="md-error">{error}</p>}
         <button className="md-btn md-block" onClick={onCancel}>
-          {view ? "Not now" : "← To your battles"}
+          {view ? "Not now" : <><Sign of="back" /> To your battles</>}
         </button>
       </div>
     </div>
@@ -777,7 +781,7 @@ export function OnlineList({
               </button>
               {(g.status === "over" || g.status === "waiting" || g.gone) && !here && (
                 <button className="md-icon" onClick={() => onForget(g)} aria-label={`Remove the battle on ${sc.name} from this list`} title="Remove from this list">
-                  ✕
+                  <Sign of="close" />
                 </button>
               )}
             </li>
@@ -905,7 +909,7 @@ function BackupLink() {
               </button>
             )}
             <button className={canShare ? "md-btn" : "md-btn md-primary"} onClick={copy}>
-              {copied === "ok" ? "Link copied ✓" : "Copy link"}
+              {copied === "ok" ? <>Link copied <Sign of="check" /></> : "Copy link"}
             </button>
           </div>
           {copied === "manual" && <p className="md-muted md-note">Copying is not allowed here: the link above is selected, copy it with Ctrl+C or ⌘C.</p>}

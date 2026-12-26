@@ -1,3 +1,4 @@
+import { Sign } from "../voorstel/Sign";
 import * as React from "react";
 import { CARD_TYPES, CardType, SIDES, Side, cardDef } from "./engine/data";
 import { Card } from "./engine/engine";
@@ -52,7 +53,7 @@ export function PileBar({ deck, cards, side, open, onOpen }: { deck: number; car
             <Glyph key={g.type} type={g.type} side={side} size={18} />
           ))}
         </span>
-        <em aria-hidden="true">{open ? "▾" : "▴"}</em>
+        <em aria-hidden="true"><Sign of={open ? "down" : "up"} /></em>
       </button>
     </div>
   );
@@ -85,7 +86,7 @@ export function PileView({ discard, played, deck, side, easy, onInfo, onClose }:
     <div className="md-panel md-cardpile-view">
       <header>
         <b className="md-sheet-title">Discard pile · {discard.length}</b>
-        <button className="md-icon" onClick={onClose} aria-label="Close discard pile" title="Close">✕</button>
+        <button className="md-icon" onClick={onClose} aria-label="Close discard pile" title="Close"><Sign of="close" /></button>
       </header>
       {easy && <p className="md-muted">When your draw pile ({deck} left) runs out, these cards are shuffled into a new one. Tap a card to see what it does.</p>}
       {discard.length ? <PileCards cards={discard} side={side} easy={easy} onInfo={onInfo} /> : <p className="md-muted">Nothing here yet.</p>}

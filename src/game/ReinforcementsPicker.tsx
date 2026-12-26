@@ -1,6 +1,7 @@
 // The choice to play with the Reinforcements: each side's giants and their
 // commander. Offered when a battle starts, and fixed from then on.
 
+import { useFresh } from "../voorstel/look";
 import { GiantMark } from "./Glyph";
 
 const KEY = "mordaunted:reinforcements";
@@ -29,6 +30,7 @@ export function storeReinforcements(on: boolean) {
 
 /** `always`: the chosen battlefield is only played with them, so there is nothing to choose. `onRules` opens the rulebook's chapter on them. */
 export function ReinforcementsPicker({ value, set, always, onRules }: { value: boolean; set: (on: boolean) => void; always: boolean; onRules: () => void }) {
+  const fresh = useFresh();
   const rules = (
     <button className="md-btn md-giant-rules" onClick={onRules}>
       <GiantMark size={20} /> Rules for giants
@@ -55,7 +57,7 @@ export function ReinforcementsPicker({ value, set, always, onRules }: { value: b
         ))}
       </div>
       {value && <p className="md-muted md-note">{REINFORCEMENTS_NOTE}</p>}
-      {rules}
+      {(value || !fresh) && rules}
     </>
   );
 }

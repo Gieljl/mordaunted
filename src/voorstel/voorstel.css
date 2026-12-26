@@ -1,0 +1,668 @@
+/* ---------- the bar of the proposal itself */
+.vs-stage {
+  position: fixed;
+  inset: 0 0 52px;
+  overflow: hidden;
+  /* the game's own fixed layers stay inside the stage */
+  transform: translate(0);
+}
+.vs-home {
+  overflow-y: auto;
+  background: var(--vellum);
+}
+.vs-bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 2000;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px;
+  background: #1f2429;
+  color: #fff;
+  font: 600 14px/1 system-ui, sans-serif;
+}
+.vs-bar button {
+  min-height: 44px;
+  padding: 0 9px;
+  border: 0;
+  background: none;
+  color: #c3cad1;
+  font: inherit;
+  cursor: pointer;
+}
+.vs-bar button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
+.vs-look {
+  display: flex;
+  flex: none;
+}
+.vs-look button[aria-pressed="true"] {
+  background: #fff;
+  color: #1f2429;
+}
+.vs-screens {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.vs-screens button[aria-current] {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+@media (max-width: 400px) {
+.vs-bar {
+    font-size: 13px;
+    gap: 4px;
+    padding: 0 4px;
+  }
+.vs-bar button {
+    padding: 0 7px;
+  }
+}
+
+/* ---------- 1. cards: the emblem fills the card, in the side's colour */
+:root[data-look="new"] {
+  --on-side: #f6edd2;
+}
+
+/* ---------- 3. frames only where you can tap */
+[data-look="new"] .md-icon,
+[data-look="new"] .hm-close {
+  border-color: transparent;
+}
+[data-look="new"] .md-steps {
+  gap: 12px;
+}
+[data-look="new"] .md-steps li {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 15px;
+}
+[data-look="new"] .md-steps .md-step-on,
+[data-look="new"] .md-steps .md-step-late {
+  background: none;
+  color: var(--rubric);
+}
+[data-look="new"] .md-menu,
+[data-look="new"] .md-panel,
+[data-look="new"] .md-modal,
+[data-look="new"] .md-chat-toast,
+[data-look="new"] .md-crash-card {
+  border: 0;
+  box-shadow: 0 10px 34px #1a120a8c;
+}
+[data-look="new"] .md-menu button,
+[data-look="new"] .md-panel > header,
+[data-look="new"] .md-pick,
+[data-look="new"] .md-info-acts dd {
+  border-bottom-color: transparent;
+}
+[data-look="new"] .md-menu hr {
+  border-top-color: color-mix(in srgb, var(--ink) 30%, transparent);
+}
+[data-look="new"] .md-forces td,
+[data-look="new"] .md-log li {
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+}
+[data-look="new"] .md-modal > header,
+[data-look="new"] .md-modal-foot {
+  border-color: color-mix(in srgb, var(--ink) 25%, transparent);
+}
+[data-look="new"] .md-tools button,
+[data-look="new"] .md-zoom button,
+[data-look="new"] .md-banner,
+[data-look="new"] .md-inspect {
+  border: 0;
+  border-radius: 4px;
+}
+[data-look="new"] .md-banner {
+  gap: 3px;
+  padding: 6px 12px 7px;
+}
+[data-look="new"] .md-banner-roll .md-dice {
+  border-left: 0;
+}
+[data-look="new"] .md-brief,
+[data-look="new"] .md-tut-card,
+[data-look="new"] .md-battlefield,
+[data-look="new"] .md-actcard,
+[data-look="new"] .md-rules .md-key {
+  border: 0;
+  box-shadow: none;
+}
+[data-look="new"] .md-rules .md-key {
+  padding-inline: 0;
+}
+[data-look="new"] .md-toc button {
+  border: 0;
+  background: color-mix(in srgb, var(--bark) 16%, transparent);
+}
+/* What's new: each kind of news has its own color */
+[data-look="new"] .md-news li {
+  grid-template-columns: 5.6em 1fr;
+}
+[data-look="new"] .md-news .md-news-tag.md-news-tag {
+  justify-self: stretch;
+  padding: 2px 6px 3px;
+  border: 0;
+  border-radius: 4px;
+  color: #fff8e6;
+  font: 700 15px/1.3 var(--display);
+  text-align: center;
+}
+[data-look="new"] .md-news-new { background: #3f6e27; }
+[data-look="new"] .md-news-improved { background: #2f5f96; }
+[data-look="new"] .md-news-changed { background: #7d4890; }
+[data-look="new"] .md-news-fixed { background: #94590f; }
+[data-look="new"] .md-beta {
+  border: 0;
+  background: var(--rubric);
+  color: var(--on-side);
+}
+[data-look="new"] .md-settings section + section {
+  border-top: 0;
+}
+[data-look="new"] .md-seg,
+[data-look="new"] .md-tabs {
+  border: 0;
+  background: color-mix(in srgb, var(--bark) 16%, transparent);
+}
+[data-look="new"] .md-seg button,
+[data-look="new"] .md-tab {
+  border-right: 0;
+}
+[data-look="new"] .md-choice {
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
+}
+[data-look="new"] .md-map-preview,
+[data-look="new"] .md-field-map {
+  border-color: transparent;
+}
+[data-look="new"] .md-camp-foot {
+  border-top: 0;
+}
+[data-look="new"] .md-news h3 small,
+[data-look="new"] .md-goal,
+[data-look="new"] .md-camp-empty,
+[data-look="new"] .md-tab span {
+  font-style: normal;
+}
+
+/* ---------- 4. less to read: a row per setting */
+[data-look="new"] .md-settings section {
+  padding-top: 0;
+}
+.vs-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 22px;
+}
+
+/* ---------- 5. loose ends: whole buttons, one typeface for them */
+[data-look="new"] .md-root .md-opt,
+[data-look="new"] .md-root .md-primary,
+[data-look="new"] .md-root .md-setup .md-btn:not(.md-primary),
+[data-look="new"] .md-root .md-setup .md-invite-acts .md-btn,
+[data-look="new"] .hm-btn {
+  clip-path: none;
+  border-radius: 4px;
+}
+[data-look="new"] .md-root .md-btn {
+  border-radius: 4px;
+  font-family: var(--display);
+  font-weight: 700;
+}
+[data-look="new"] .md-root .md-btn:not(.md-primary),
+[data-look="new"] .md-root .md-opt-hold,
+[data-look="new"] .md-root .md-opt-hold:hover {
+  border: 0;
+  background: color-mix(in srgb, var(--bark) 20%, transparent);
+}
+[data-look="new"] .md-root .md-opt-off,
+[data-look="new"] .md-root .md-opt-off:hover {
+  border: 0;
+  background: color-mix(in srgb, var(--bark) 9%, transparent);
+  color: var(--faded);
+}
+.md-bell {
+  vertical-align: -3px;
+  margin-right: 4px;
+}
+
+/* ---------- 2. the homepage: the board first */
+[data-look="new"] .hm {
+  max-width: 1120px;
+  padding: 0 24px 56px;
+}
+.hn {
+  font: 18px/1.55 var(--book);
+}
+/* the table: the same brown as round the map, up to the edges of the screen */
+.hn-table {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  grid-template-areas: "title board" "play board";
+  column-gap: 40px;
+  min-height: min(720px, calc(100vh - 52px));
+  padding: 32px max(32px, calc(50vw - 600px));
+  overflow: hidden;
+  background: #7a6345;
+  color: #f6edd2;
+}
+.hn-title {
+  grid-area: title;
+  align-self: end;
+}
+.hn-title h1 {
+  margin: 0 0 0 -3px;
+  font: 700 clamp(58px, 7.4vw, 104px)/0.95 var(--display);
+}
+.hn-title p {
+  margin: 8px 0 0;
+  font-size: 20px;
+  line-height: 1.3;
+}
+.hn-board {
+  grid-area: board;
+  align-self: center;
+  width: 112%;
+  height: auto;
+  margin: 0 -6%;
+  -webkit-mask: linear-gradient(90deg, #0000, #000 14%, #000 88%, #0000), linear-gradient(#0000, #000 5%, #000 93%, #0000);
+  -webkit-mask-composite: source-in;
+  mask: linear-gradient(90deg, #0000, #000 14%, #000 88%, #0000), linear-gradient(#0000, #000 5%, #000 93%, #0000);
+  mask-composite: intersect;
+}
+.hn-play {
+  grid-area: play;
+  max-width: 480px;
+  padding-top: 34px;
+}
+.hn-hand {
+  display: flex;
+  justify-content: center;
+}
+.hn-card {
+  position: relative;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: 9px;
+  overflow: hidden;
+  box-shadow: 0 5px 14px #1a120a99;
+  color: #f6edd2;
+  text-decoration: none;
+  transition: transform 0.16s ease-out;
+}
+.hn-card:nth-child(1) {
+  transform: translateY(9px) rotate(-5deg);
+}
+.hn-card:nth-child(2) {
+  z-index: 1;
+}
+.hn-card:nth-child(3) {
+  transform: translateY(9px) rotate(5deg);
+}
+.hn-card svg {
+  width: 62%;
+  margin: 15% auto 12%;
+}
+.hn-label {
+  flex: 1;
+  padding: 8px 8px 12px;
+  background: #f6edd2;
+  color: #241a10;
+  text-align: center;
+}
+.hn-label b {
+  display: block;
+  font: 700 23px/1.1 var(--display);
+}
+.hn-label span {
+  display: block;
+  margin-top: 3px;
+  font-size: 14.5px;
+  line-height: 1.25;
+}
+.hn-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  min-width: 26px;
+  border-radius: 13px;
+  background: #f6edd2;
+  color: #6e160d;
+  font: 700 16px/26px var(--book);
+  text-align: center;
+}
+.hn-continue {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 30px;
+  padding: 12px 18px 13px;
+  border-radius: 5px;
+  background: #33261a;
+  color: #f6edd2;
+  text-decoration: none;
+}
+.hn-continue b {
+  font: 700 22px/1.2 var(--display);
+}
+@media (hover: hover) {
+.hn-card:hover {
+    z-index: 2;
+    transform: translateY(-8px);
+  }
+.hn-continue:hover {
+    background: #6e160d;
+  }
+}
+.hn a:focus-visible {
+  outline: 3px solid #f6edd2;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+.hn-card {
+    transition: none;
+  }
+}
+.hn-install {
+  margin: 28px 0 0;
+}
+.hn-how {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px;
+  margin: 48px 0 8px;
+}
+.hm .hn-how h2 {
+  margin: 0 0 6px;
+  color: var(--ink);
+  font-size: 25px;
+}
+.hn-how p {
+  margin: 0;
+}
+[data-look="new"] .hm-about {
+  max-width: 42em;
+}
+@media (max-width: 760px) {
+.hn-table {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "title" "board" "play";
+    align-content: start;
+    min-height: 0;
+    padding: 18px 16px 22px;
+  }
+.hn-title {
+    text-align: center;
+  }
+.hn-title h1 {
+    margin: 0;
+    font-size: clamp(48px, 15.8vw, 84px);
+  }
+.hn-title p {
+    margin-top: 4px;
+    font-size: 16px;
+  }
+.hn-board {
+    width: calc(100% + 32px);
+    margin: 0 -16px;
+  }
+  /* the hand lies over the near edge of the board, as in front of you on the table */
+.hn-play {
+    z-index: 1;
+    width: 100%;
+    max-width: 440px;
+    margin: -46px auto 0;
+    padding: 0;
+  }
+.hn-label {
+    padding: 6px 5px 9px;
+  }
+.hn-label b {
+    font-size: 20px;
+  }
+.hn-label span {
+    font-size: 13px;
+  }
+.hn-continue {
+    margin-top: 24px;
+  }
+.hn-how {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    margin-top: 28px;
+  }
+}
+[data-theme="dark"] .hn-table {
+  background: #40331f;
+}
+[data-theme="dark"] .hn-board {
+  filter: brightness(0.62);
+}
+/* the homepage follows the dark theme of the game */
+:root[data-look="new"][data-theme="dark"] {
+  --vellum: #151a22;
+  --cream: #151a22;
+  --ink: #e8e0cc;
+  --faded: #9aa3b2;
+  --rubric: #e8806c;
+}
+[data-look="new"][data-theme="dark"] .hm-btn {
+  background: #cfb47a;
+}
+[data-look="new"][data-theme="dark"] .hm-btn-alt {
+  background: #2c3442;
+}
+
+/* the stage is lower than the window, by the bar of the proposal */
+.vs-stage .md-modal {
+  max-height: calc(100dvh - 52px - 28px);
+}
+[data-look="new"][data-theme="dark"] .md-banner,
+[data-look="new"][data-theme="dark"] .md-inspect,
+[data-look="new"][data-theme="dark"] .md-tools button,
+[data-look="new"][data-theme="dark"] .md-zoom button {
+  background: #2c3442;
+}
+[data-look="new"][data-theme="dark"] .md-tools button[aria-pressed="true"] {
+  background: var(--bark);
+}
+[data-look="new"] .md-clock-run {
+  border: 0;
+  background: none;
+}
+
+/* the camp's menu: what you rarely need, behind one button */
+.md-setup-tools {
+  position: relative;
+  z-index: 30;
+}
+.md-menu.md-camp-menu {
+  right: 0;
+  left: auto;
+}
+
+/* the control rule: one filled row like the other choices, that opens in place */
+[data-look="new"] .md-more {
+  margin: 22px 0;
+  border: 0;
+}
+[data-look="new"] .md-more summary {
+  min-height: 44px;
+  padding: 8px 14px;
+  background: color-mix(in srgb, var(--bark) 16%, transparent);
+}
+[data-look="new"] .md-more summary .md-muted {
+  color: var(--ink);
+  font: 400 16px var(--book);
+}
+[data-look="new"] .md-more h3 {
+  display: none;
+}
+[data-look="new"] .md-more[open] .md-seg {
+  margin-top: 8px;
+}
+[data-look="new"] .hm-btn-alt {
+  padding: 9px 18px 11px;
+  border: 0;
+  background: color-mix(in srgb, #5f4730 20%, transparent);
+  color: var(--ink);
+  font-size: 19px;
+}
+[data-look="new"][data-theme="dark"] .hm-btn-alt {
+  background: #2c3442;
+}
+
+/* ---------- the battle log: a round per heading, a unit per row, the result on the right */
+[data-look="new"] .md-panel:has(> .bl) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.md-panel > .bl {
+  min-height: 0;
+  margin: 0 -14px -14px;
+  padding: 0 14px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.bl section + section {
+  margin-top: 18px;
+}
+.md-root .bl h3 {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 -6px 4px;
+  padding: 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ink) 12%, var(--paper));
+  font-size: 17px;
+}
+.bl-vp {
+  font: 400 14px/1 "Brygada 1918", Georgia, serif;
+}
+.bl ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bl-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  font-size: 15px;
+  line-height: 1.25;
+}
+.bl-row + .bl-row {
+  border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.bl-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-self: flex-start;
+  width: 34px;
+  height: 34px;
+  border-radius: 4px;
+  color: #f7eed6;
+}
+.bl-text {
+  flex: 1;
+  min-width: 0;
+}
+.bl-icon + .bl-text > * {
+  display: block;
+}
+.bl-text small,
+.bl-roll small {
+  font-size: 13px;
+  opacity: .75;
+}
+.bl-roll {
+  flex: none;
+  text-align: right;
+}
+.bl-roll > * {
+  display: block;
+}
+.bl-roll > b {
+  font-weight: 500;
+}
+.bl-hit > b {
+  color: var(--rubric);
+  font-weight: 800;
+}
+.bl-score,
+.bl-roll > .bl-score {
+  display: inline-flex;
+  gap: 10px;
+  font-variant-numeric: lining-nums;
+}
+.bl-score span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+
+/* in the camp on a phone: the game can stand on the Home Screen */
+.md-install {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 36em;
+  margin: 14px 0 18px;
+  padding: 10px 4px 10px 10px;
+  border-radius: 6px;
+  background: var(--paper);
+}
+.md-install-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 11px;
+  background: #d6c295;
+  box-shadow: 0 1px 4px #1d171255;
+}
+.md-root .md-install p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  line-height: 1.2;
+}
+.md-install b {
+  display: block;
+  font: 700 19px/1.1 var(--display);
+}
+.md-install p span {
+  font-size: 14px;
+}
+.md-root .md-setup .md-install .md-primary {
+  flex: none;
+  margin: 0;
+  padding-inline: 16px;
+}
+.md-install .md-icon {
+  flex: none;
+  width: 34px;
+}

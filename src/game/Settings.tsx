@@ -2,6 +2,7 @@
 // on the battle screen. Both are reachable from the start screen and from a
 // battle; the guide also appears in the rulebook.
 
+import { Sign } from "../voorstel/Sign";
 import * as React from "react";
 import { ThemeChoice, setThemeChoice, useThemeChoice } from "./theme";
 import { PileStyle, setPileStyle, usePileStyle } from "./pileStyle";
@@ -12,6 +13,7 @@ import { SIDES } from "./engine/data";
 import { HISTORY_SHOWN } from "./news";
 import { AnalyseIcon, CampMark, ChatIcon, FactionMark, LogIcon } from "./Glyph";
 import { isStandalone } from "./device";
+import { Old, useFresh } from "../voorstel/look";
 import { playSfx, setSoundSettings, unlockAudio, useSoundSettings } from "./audio";
 
 /** Advanced: short labels, details on demand. Beginner: every action and rule spelled out. */
@@ -90,6 +92,7 @@ export function SettingsPanel({
   /** Online play on this device: name, notifications, links and backup. */
   online?: React.ReactNode;
 }) {
+  const fresh = useFresh();
   const s = useSoundSettings();
   const theme = useThemeChoice();
   const campLook = useCampStyle();
@@ -122,11 +125,11 @@ export function SettingsPanel({
             Advanced
           </button>
         </div>
-        <p className="md-muted md-note">
+        <Old><p className="md-muted md-note">
           {view === "beginner"
             ? "Beginner: cards list their actions, every action explains itself, and the map buttons carry their names."
             : "Advanced: short labels and more room for the map. The i button on a card explains it in full."}
-        </p>
+        </p></Old>
         {held && view === "beginner" && (
           <p className="md-muted md-note">On this small screen the tutorial uses the advanced view, to leave room for the map. Your choice returns when the tutorial ends.</p>
         )}
@@ -140,9 +143,9 @@ export function SettingsPanel({
             </button>
           ))}
         </div>
-        <p className="md-muted md-note">
+        <Old><p className="md-muted md-note">
           {theme === "device" ? "Light or dark, as your device is set." : theme === "dark" ? "Dark: easy on the eyes at night." : "Light: the parchment page."}
-        </p>
+        </p></Old>
       </section>
       <section>
         <h3>Battle map</h3>
@@ -153,7 +156,7 @@ export function SettingsPanel({
             </button>
           ))}
         </div>
-        <p className="md-muted md-note md-counter-note">
+        <Old><p className="md-muted md-note md-counter-note">
           <svg viewBox="-22 -22 90 46" width="82" height="42" aria-hidden="true">
             <TokenArt side={0} id="riflesA" cards={3} />
             <g transform="translate(46 0)">
@@ -161,12 +164,12 @@ export function SettingsPanel({
             </g>
           </svg>
           {map.raised ? "Wooden: every unit is a counter as thick as a poker chip." : "Flat: printed counters, as on paper."}
-        </p>
+        </p></Old>
         <div className="md-setting-row">
           <span>Animations</span>
           <OnOff label="Animations" on={map.attacks} set={(attacks) => setMapLook({ attacks })} />
         </div>
-        <p className="md-muted md-note">The 3D button on the map lays the battle out on a table that you can turn and tilt.</p>
+        <Old><p className="md-muted md-note">The 3D button on the map lays the battle out on a table that you can turn and tilt.</p></Old>
       </section>
       <section>
         <h3>Camp marks</h3>
@@ -180,14 +183,14 @@ export function SettingsPanel({
             </button>
           ))}
         </div>
-        <p className="md-muted md-note">
+        <Old><p className="md-muted md-note">
           {campLook === "solid"
             ? "Filled: the camp in its side's colour, easy to spot."
             : campLook === "letter"
               ? "Letter: the company's letter in its colour, without the tent."
               : "Light: a small parchment square with the tent and the company's letter."}{" "}
           Where reinforced units return to the board.
-        </p>
+        </p></Old>
       </section>
       <section>
         <h3>Draw and discard pile</h3>
@@ -198,14 +201,14 @@ export function SettingsPanel({
             </button>
           ))}
         </div>
-        <p className="md-muted md-note">
+        <Old><p className="md-muted md-note">
           {piles === "map"
             ? "Map: in its lower left corner, so the hand keeps the full width."
             : piles === "bar"
               ? "Bar: above the hand, with signs of what you discarded. The map gets a little lower."
               : "Hand: one above the other, left of your cards."}{" "}
           Tap the discard pile to look through it.
-        </p>
+        </p></Old>
       </section>
       <section>
         <h3>Sound</h3>
@@ -242,7 +245,7 @@ export function SettingsPanel({
             playSfx("tap");
           }}
         />
-        <p className="md-muted md-note">The music plays during a battle. Your phone's silent switch and volume buttons work as usual.</p>
+        <Old><p className="md-muted md-note">The music plays during a battle. Your phone's silent switch and volume buttons work as usual.</p></Old>
       </section>
       {rules}
       {onInstall && (
@@ -261,6 +264,12 @@ export function SettingsPanel({
         </section>
       )}
       {online}
+      {fresh ? (
+        <div className="vs-more">
+          {onGuide && <button className="md-btn" onClick={onGuide}>Button guide</button>}
+        </div>
+      ) : (
+        <>
       {onGuide && (
         <section>
           <h3>Buttons</h3>
@@ -288,6 +297,8 @@ export function SettingsPanel({
           </button>
         </section>
       )}
+        </>
+      )}
     </div>
   );
 }
@@ -308,9 +319,10 @@ function Row({ icon, name, children }: { icon: React.ReactNode; name: string; ch
 
 /** Every button and readout on the battle screen, top to bottom. */
 export function ButtonGuide() {
+  const fresh = useFresh();
   return (
     <ul className="md-guide">
-      <Row icon={<span className="md-guide-plate">☰</span>} name="Menu.">
+      <Row icon={<span className="md-guide-plate"><Sign of="menu" size={17} /></span>} name="Menu.">
         Rulebook, Settings, feedback; apart at the bottom, ending this battle (online: resigning) and the way out: back to camp, where your battles are and a new one begins.
       </Row>
       <Row
@@ -342,11 +354,11 @@ export function ButtonGuide() {
       <Row icon={<span className="md-guide-plate md-guide-red"><FactionMark side={0} size={17} /></span>} name="Forces.">
         Every unit's cards: in play, in your reserve and lost. Units that are off the board are marked. On a wide screen Forces, the log and the chat have a column of their own beside the map.
       </Row>
-      <Row icon={<span className="md-guide-plate"><AnalyseIcon size={17} /></span>} name="Analyse.">
+      {!fresh && <Row icon={<span className="md-guide-plate"><AnalyseIcon size={17} /></span>} name="Analyse.">
         Step back through every action of the battle; the live battle waits until you return.
-      </Row>
+      </Row>}
       <Row icon={<span className="md-guide-plate"><LogIcon size={17} /></span>} name="Log.">
-        Everything that happened, newest first.
+        {fresh ? "Everything that happened, round by round. Tap an order to see it again on the map; the live battle waits until you return." : "Everything that happened, newest first."}
       </Row>
       <Row icon={<span className="md-guide-plate"><ChatIcon size={17} /></span>} name="Chat.">
         Online only: talk to your opponent. A dot means a new message.
@@ -354,11 +366,11 @@ export function ButtonGuide() {
       <Row icon={<span className="md-guide-plate md-guide-pile">7</span>} name="Draw and discard pile.">
         How many cards each holds. Tap the discard pile to see its cards, and those you played this round. Settings has other places for the piles.
       </Row>
-      <Row icon={<span className="md-guide-plate">⚔</span>} name="Battles.">
+      <Row icon={<span className="md-guide-plate"><Sign of="swords" size={18} /></span>} name="Battles.">
         Online only: back to camp, to your other battles; the number says how many wait for your move.
       </Row>
-      <Row icon={<span className="md-guide-plate">+ −</span>} name="Zoom.">
-        With a mouse: zoom in and out; ⤢ shows the whole map again (on a touch screen only ⤢: pinch and drag the map). The mouse wheel zooms too.
+      <Row icon={<span className="md-guide-plate"><Sign of="plus" size={14} /> <Sign of="minus" size={14} /></span>} name="Zoom.">
+        With a mouse: zoom in and out; <Sign of="whole" size={14} /> shows the whole map again (on a touch screen only <Sign of="whole" size={14} />: pinch and drag the map). The mouse wheel zooms too.
       </Row>
       <Row icon={<span className="md-guide-plate">3D</span>} name="3D table.">
         Lays the battle out on a table, and 2D brings the flat map back. With a mouse: drag to slide the board, drag with the right button to turn and tilt it. On a touch screen one finger turns and tilts, two fingers slide and zoom. Not during the tutorial.

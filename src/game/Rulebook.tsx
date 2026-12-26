@@ -4,6 +4,7 @@
 // tiles, tokens and dice, so they look like the battle. The tutorial coach
 // borrows the dice pictures.
 
+import { Sign } from "../voorstel/Sign";
 import * as React from "react";
 import { sideInk } from "./theme";
 import {
@@ -1344,7 +1345,7 @@ const CHAPTERS: [string, string, React.ReactNode][] = [
   ["rb-end", "Winning", <PennantIcon size={14} />],
   ["rb-camp", "Camp", <Mark size={16}><CampMark side={0} /></Mark>],
   ["rb-giants", "Reinforcements", <ActIcon act="fell" size={16} />],
-  ["rb-buttons", "Buttons", <span aria-hidden="true">☰</span>],
+  ["rb-buttons", "Buttons", <Sign of="menu" size={16} />],
   ["rb-maps", "Battlefields", <HexIcon />],
 ];
 

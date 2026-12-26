@@ -2,6 +2,7 @@
 // marks are the same drawings as on the flat map: they are drawn out of sight
 // and printed on the pieces, so both maps always show the same.
 
+import { Sign } from "../voorstel/Sign";
 import * as React from "react";
 import { CAMP_STYLES, useCampStyle } from "./campStyle";
 import { SIDES, Side } from "./engine/data";
@@ -291,10 +292,10 @@ export function TableMap(props: MapScene & { onFail: () => void }) {
       </svg>
       <div className="md-zoom">
         {props.toggle}
-        <button className="md-zoom-step" onClick={() => table.current?.zoom(1.4)} aria-label="Zoom in" title="Zoom in">+</button>
-        <button className="md-zoom-step" onClick={() => table.current?.zoom(1 / 1.4)} aria-label="Zoom out" title="Zoom out">−</button>
+        <button className="md-zoom-step" onClick={() => table.current?.zoom(1.4)} aria-label="Zoom in" title="Zoom in"><Sign of="plus" size={18} /></button>
+        <button className="md-zoom-step" onClick={() => table.current?.zoom(1 / 1.4)} aria-label="Zoom out" title="Zoom out"><Sign of="minus" size={18} /></button>
         <button onClick={() => table.current?.reset()} aria-label="Show whole map" title="Show the whole map, from where you started" disabled={atStart}>
-          ⤢
+          <Sign of="whole" size={18} />
         </button>
       </div>
     </div>

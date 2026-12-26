@@ -1,3 +1,4 @@
+import { Sign } from "../voorstel/Sign";
 import React from "react";
 
 /** A battle as it is copied: its start, every order and when each was given. */
@@ -37,7 +38,7 @@ export function CopyRecord({ record }: { record: () => string }) {
   return (
     <div className="md-center md-note">
       <button className="md-link-btn" title="Copies this battle with the time of each order, to help tune the computer opponent" onClick={() => void copy()}>
-        {state === "ok" ? "Battle record copied ✓" : "Copy battle record"}
+        {state === "ok" ? <>Battle record copied <Sign of="check" /></> : "Copy battle record"}
       </button>
       {state && state !== "ok" && (
         <>
