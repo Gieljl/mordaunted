@@ -4160,7 +4160,14 @@ body {
 .md-tutor-nav {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
+}
+/* Back, the list of steps and Next fit side by side in the bubble, on the smallest phone too. */
+.md-root .md-tutor-nav > button {
+  flex: none;
+  gap: 4px;
+  padding-inline: 8px;
+  font-size: 15px;
 }
 .md-tutor-do {
   font-size: 14px;

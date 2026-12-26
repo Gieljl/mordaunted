@@ -319,7 +319,7 @@ export function ButtonGuide() {
         Tap a card to see what it can do: each action is a tile with its icon on brown. The number in the corner is its initiative. Details on a chosen card explains it in full.
       </Row>
       <Row icon={<span className="md-guide-plate">Esc</span>} name="Keyboard.">
-        Esc closes what lies on top, or goes back a step. 1 to 9 pick a card of your hand, Enter carries out the order or the bid, U takes back the last order. F opens Forces, L History, ? the rulebook. In History the left and right arrows go one order back or on.
+        Esc closes what lies on top, or goes back a step. 1 to 9 pick a card of your hand, Enter carries out the order or the bid, U takes back the last order. F opens Forces, L History (on a wide screen the log), ? the rulebook. In History the left and right arrows go one order back or on.
       </Row>
     </ul>
   );

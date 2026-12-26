@@ -1785,7 +1785,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     setWhy(null);
   };
   // Keys on a keyboard: 1 to 9 pick a card of the hand, Enter carries out the order (or the bid), F Forces,
-  // L History (on a wide screen too), U takes back the last order, ? the rulebook. They go through the same buttons as a tap, so they follow the same rules.
+  // L History (on a wide screen the log beside the map), U takes back the last order, ? the rulebook. They go through the same buttons as a tap, so they follow the same rules.
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -1810,7 +1810,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       } else if (e.key === "f" || e.key === "F") {
         done = click('.md-game .md-forces-btn') || click('.md-game .md-dock-tabs [role="tab"]:first-child');
       } else if (e.key === "l" || e.key === "L") {
-        done = click('.md-game .md-log-btn');
+        done = click('.md-game .md-dock-tabs [role="tab"]:nth-child(2)') || click('.md-game .md-log-btn');
       } else if (e.key === "?") {
         done = click('.md-game [data-tut="rulebook"]');
       } else if (e.key === "u" || e.key === "U") {
@@ -3446,7 +3446,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <button className="md-icon" onClick={() => setNetError(null)} aria-label="Dismiss" title="Dismiss"><Sign of="close" /></button>
           </div>
         )}
-        <div className={`md-tools${easy || (lookingBack) ? " md-tools-easy" : ""}`} data-tut="tools">
+        <div className={`md-tools${easy || (lookingBack) ? " md-tools-easy" : ""}`} data-tut={wide ? undefined : "tools"}>
           {!wide && <button className="md-forces-btn" onClick={() => setDrawer(true)} aria-label="Forces" title="Forces: every unit's cards, in play, in reserve and lost" data-tut="forces">
             <Sign of="helm" size={24} />
             <span>Forces</span>
@@ -3590,7 +3590,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       {wide ? (
         // A wide screen: a column of its own beside the map, with Forces, the log and (online) the chat as tabs.
         <aside className="md-dock" aria-label="Forces, log and chat">
-          <div className="md-dock-tabs" role="tablist">
+          <div className="md-dock-tabs" role="tablist" data-tut="tools">
             <button role="tab" aria-selected={!logOpen && !chatOpen} onClick={() => (setLogOpen(false), setChatOpen(false))}>
               Forces
             </button>
