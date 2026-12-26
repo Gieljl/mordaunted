@@ -933,8 +933,8 @@ body {
   display: flex;
   align-items: stretch;
   gap: 8px;
-  padding: 10px 8px calc(9px + env(safe-area-inset-bottom));
-  overflow-x: auto;
+  padding: 6px 8px 0;
+  overflow: auto hidden;
 }
 /* Analyse: the hand of that moment, to look at only (it still scrolls; the piles still open) */
 .md-hand-off .md-card {
@@ -947,84 +947,6 @@ body {
   color: var(--faded);
   font-style: italic;
 }
-.md-card {
-  position: relative;
-  flex: 1 0 76px;
-  max-width: 128px;
-  min-height: 84px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 2px;
-  padding: 28px 4px 7px;
-  border: 1px solid var(--ink);
-  border-top: 5px solid var(--side);
-  border-radius: 0;
-  background: var(--card);
-  box-shadow: 0 2px 6px #1a120a66;
-  transition: transform 0.12s, box-shadow 0.12s;
-}
-.md-root .md-card {
-  color: var(--ink);
-}
-.md-role-command {
-  background: var(--card-command);
-}
-.md-role-dead {
-  background: var(--card-dead);
-  border-style: dashed;
-  border-top-style: solid;
-}
-.md-card-sel {
-  transform: translateY(-6px);
-  box-shadow: 0 0 0 2px var(--rubric), 0 8px 16px #3b2a1466;
-}
-.md-card-dim {
-  opacity: 0.55;
-}
-.md-init {
-  position: absolute;
-  top: 4px;
-  left: 4px;
-  min-width: 26px;
-  height: 26px;
-  display: grid;
-  place-items: center;
-  background: var(--bark);
-  color: var(--cream);
-  font: 700 15px var(--book);
-}
-.md-card-glyph {
-  position: absolute;
-  top: 4px;
-  right: 5px;
-  color: var(--side);
-}
-.md-card-name {
-  font: 700 15px/1.1 var(--display);
-}
-.md-card-acts {
-  font-size: 10.5px;
-  line-height: 1.2;
-  color: var(--faded);
-  font-style: italic;
-}
-.md-hand-easy .md-card {
-  flex-basis: 86px;
-  max-width: 140px;
-  justify-content: flex-start;
-  padding-top: 42px;
-}
-.md-card-tag {
-  position: absolute;
-  inset: auto 0 0 0;
-  background: var(--bark);
-  color: var(--cream);
-  font-size: 11px;
-  font-style: italic;
-}
-
 /* ---------- sheets sliding up over the map (selected card, log, replay) */
 .md-slide {
   position: absolute;
@@ -1790,9 +1712,6 @@ body {
     gap: 6px;
     padding-inline: 6px;
   }
-  .md-card {
-    min-height: 78px;
-  }
   .md-panel {
     border-inline: 0;
     box-shadow: 0 -1px 0 var(--ink), 0 -10px 30px #3b2a1455;
@@ -2440,21 +2359,6 @@ body {
     transform: translate(-50%, -58%) scale(0.98);
   }
 }
-/* Each new card slides off the deck (left of the hand) to its place, one after the other. */
-.md-card-dealt {
-  animation: md-deal 0.48s cubic-bezier(0.2, 0.85, 0.3, 1.12) backwards;
-  animation-delay: calc(var(--deal-delay, 0s) + var(--deal, 0) * 100ms);
-}
-@keyframes md-deal {
-  from {
-    opacity: 0;
-    transform: translateX(calc(-115% * (var(--deal, 0) + 1))) translateY(26px) rotate(-12deg) scale(0.8);
-  }
-  45% {
-    opacity: 1;
-  }
-}
-
 /* ---------- top bar: rulebook and settings */
 .md-root .md-top-btn {
   display: inline-grid;
@@ -3862,7 +3766,7 @@ body {
   gap: 2px;
   padding: 3px 2px;
   border: 1px solid var(--ink);
-  border-radius: 0;
+  border-radius: 6px;
   /* the cards under the top one */
   box-shadow: 2px 2px 0 -0.5px var(--card), 2px 2px 0 0.5px var(--ink), 4px 4px 0 -0.5px var(--card), 4px 4px 0 0.5px var(--ink);
   line-height: 1;
@@ -3915,17 +3819,19 @@ body {
   flex: none;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   margin-right: 4px;
+  padding-bottom: max(6px, env(safe-area-inset-bottom) - 10px);
 }
 .md-piles-col::before {
   content: "";
   position: absolute;
-  inset: -10px -8px -9px -8px;
+  inset: -6px -8px 0;
   background-color: var(--vellum);
 }
 .md-piles-col .md-cardpile {
-  flex: 1 0 44px;
+  flex: 1 0 36px;
+  min-height: 0;
   flex-direction: row;
   flex-wrap: wrap;
   gap: 1px 2px;
@@ -4086,12 +3992,6 @@ body {
   font: 700 13px/1.1 var(--book);
 }
 
-/* on a phone: in the advanced view four cards fit beside the piles from 360 px */
-@media (max-width: 520px) {
-  .md-piles-hand:not(.md-piles-easy) .md-card {
-    flex-basis: 65px;
-  }
-}
 /* a card brought into view stops beside the piles, not under them */
 .md-piles-hand .md-hand {
   scroll-padding-left: 68px;

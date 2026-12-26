@@ -95,8 +95,8 @@ export function SettingsPanel({
   ];
   const piles = usePileStyle();
   const pilePlaces: [PileStyle, string][] = [
-    ["hand", "Hand"],
     ["map", "Map"],
+    ["hand", "Hand"],
     ["bar", "Bar"],
   ];
   const map = useMapLook();

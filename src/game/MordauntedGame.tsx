@@ -73,7 +73,8 @@ import { DEFAULT_LEVEL, Level, isLevel } from "./ai/index";
 import { playingTime, playingTimeText } from "./playTime";
 import { Seen, reportBattle, reportDue } from "./battleStats";
 import { CopyRecord, battleRecord } from "./BattleRecord";
-import { ActChip, ActIcon, CardIcon, DieIcon, FactionMark, GiantMark, Glyph, MordauntedLogo, PennantIcon, ClockIcon, HourglassIcon, UndoIcon } from "./Glyph";
+import { ActChip, CardIcon, DieIcon, FactionMark, GiantMark, Glyph, MordauntedLogo, PennantIcon, ClockIcon, HourglassIcon, UndoIcon } from "./Glyph";
+import { ActIcon, drawnAs } from "./ActIcon";
 import { DefenceSum, DieFaces } from "./Dice";
 import { reduceMotion } from "./AttackFx";
 import { ATTACK_END, DICE_ROLL } from "./attackAnim";
@@ -130,6 +131,9 @@ import { NEWS_TAG_NAME, Release, latestReleases, markNewsSeen, newsOnOpening } f
 import { retell } from "./logRows";
 import { setBackView, useBackView } from "./lookBack";
 import { TimelineSign } from "./logSigns";
+import { useHandGlide } from "./cardMotion";
+import { CardPicture, cardName } from "./CardPicture";
+import { OpenCard, RisenCard } from "./RisenCard";
 import { Sign } from "./Sign";
 import { Story } from "./Story";
 import { AddToHome } from "./AddToHome";
@@ -433,7 +437,7 @@ function Slide({ show, from, className, children }: { show: boolean; from: "bott
   );
 }
 
-function CardFace({ card, side, selected, tag, dim, easy, deal, onClick }: { card: Card; side: Side; selected?: boolean; tag?: string; dim?: boolean; easy?: boolean; deal?: number; onClick?: () => void }) {
+function CardFace({ card, side, selected, tag, dim, deal, onClick }: { card: Card; side: Side; selected?: boolean; tag?: string; dim?: boolean; deal?: number; onClick?: () => void }) {
   const def = cardDef(card.type, side);
   const style = { "--side": SIDES[side].color, ...(deal !== undefined ? { "--deal": deal } : {}) } as React.CSSProperties;
   return (
@@ -445,13 +449,13 @@ function CardFace({ card, side, selected, tag, dim, easy, deal, onClick }: { car
       aria-label={`${def.name}, initiative ${def.initiative}`}
       title={tag ? `${def.name}: ${tag.toLowerCase()}` : `${def.name} · initiative ${def.initiative}${def.actions.length ? ` · ${def.actions.map((a) => a.name).join(", ")}` : " · no actions"}`}
       data-card={card.type}
+      data-id={card.id}
     >
-      <span className="md-init">{def.initiative}</span>
-      <span className="md-card-glyph">
-        <Glyph type={card.type} side={side} size={30} />
+      <span className="md-card-top">
+        <CardPicture type={card.type} side={side} />
+        <span className="md-init">{def.initiative}</span>
       </span>
-      <span className="md-card-name">{def.name}</span>
-      {easy && <span className="md-card-acts">{def.actions.map((a) => a.name).join(" · ") || "No action"}</span>}
+      <span className="md-card-name">{cardName(def.name)}</span>
       {tag && <span className="md-card-tag">{tag}</span>}
     </button>
   );
@@ -479,7 +483,7 @@ function CardInfo({ type, side }: { type: CardType; side: Side }) {
         {def.actions.map((a) => (
           <React.Fragment key={a.id}>
             <dt>
-              <ActIcon act={a.id} size={18} />
+              <ActIcon act={a.id} name={drawnAs(type, a.name)} size={18} />
               {a.name} <ActChip spec={a} />
             </dt>
             <dd>{a.text}</dd>
@@ -695,7 +699,7 @@ function AttackRow({ ev, sc, again, bare }: { ev: Extract<GameEvent, { kind: "at
   return (
     <>
       {!bare && <span className="md-banner-act">
-        <ActIcon act={act} size={17} />
+        <ActIcon act={act} name={drawnAs(ev.unit, actName(ev.unit, act, ev.side))} size={17} />
         <span>
           <b style={{ color: sideInk(ev.side) }}>{SIDES[ev.side].name} {cardDef(ev.unit, ev.side).name}</b>: {actName(ev.unit, act, ev.side)} at{" "}
           {own && <b className="md-own-hit">its own </b>}
@@ -1281,6 +1285,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const [logOpen, setLogOpen] = React.useState(false);
   /** On a wide screen: which tab the column beside the map shows. */
   const wide = useMedia(WIDE);
+  const handBox = React.useRef<HTMLDivElement>(null);
+  useHandGlide(handBox);
   const [chatOpen, setChatOpen] = React.useState(false);
   /** The discard pile laid open over the map. */
   const [pileOpen, setPileOpen] = React.useState(false);
@@ -2767,6 +2773,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
 
   // ---- action panel for the selected card: name, actions as buttons, details on demand (ⓘ)
   let panel: React.ReactNode = null;
+  /** The chosen card with its actions, risen out of the hand. */
+  let openCard: React.ReactNode = null;
   if (driving && routedUnit) {
     // The Stalingrad rule: the routed unit first, before any other card.
     const name = `${retreat!.side === viewer ? "your own " : ""}${cardDef(routedUnit.id, routedUnit.side).name}`;
@@ -2981,7 +2989,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         <div className="md-confirm">
           <p>
             <b className="md-confirm-act">
-              <ActIcon act={pending.act} size={20} />
+              <ActIcon act={pending.act} name={pending.spec.name} size={20} />
               {pending.spec.name}
             </b>{" "}
             {detail}
@@ -3051,7 +3059,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
                 onClick={() => (o.key === "lead" ? startLead() : pickOption(o))}
               >
                 <span className="md-opt-name">
-                  <ActIcon act={o.act} size={18} />
+                  <ActIcon act={o.act} name={drawnAs(selCard.type, o.spec.name)} size={18} />
                   {o.spec.name}
                   <ActChip spec={o.spec} />
                 </span>
@@ -3064,30 +3072,28 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         </>
       );
     }
-    panel = (
-      <div className={pending || leading ? "md-panel md-panel-slim" : "md-panel"}>
-        <header>
-          <span className="md-chip md-chip-lg" style={{ background: SIDES[viewer].color }}>
-            <Glyph type={selCard.type} side={viewer} size={24} />
-          </span>
-          <div>
-            <b>{selDef.name}</b>
-            {easy && <span className="md-muted">initiative</span>}
-            <span className="md-initbox" title="Initiative">{selDef.initiative}</span>
-            {selUnit && (
-              <span className="md-muted md-panel-cards" title="Cards of this unit in your deck">
-                {strength(game, viewer, selCard.type)} {easy ? `card${strength(game, viewer, selCard.type) === 1 ? "" : "s"} · armour ${armorOf(selUnit.id, selUnit.side)}` : <CardIcon />}
-              </span>
-            )}
-          </div>
-          <button className="md-btn md-info-btn" onClick={() => setInfo({ type: selCard.type, side: viewer })} aria-label={`About ${selDef.name}`} title={`About ${selDef.name}: what each of its actions does`}>
-            Details
-          </button>
-          <button className="md-icon" onClick={() => { setSel(null); clearChoice(); }} aria-label="Deselect card" title="Put the card back in your hand"><Sign of="close" /></button>
-        </header>
+    const left = strength(game, viewer, selCard.type);
+    openCard = (
+      <OpenCard
+        type={selCard.type}
+        side={viewer}
+        slim={!!pending || leading}
+        stats={
+          selUnit && (
+            <span className="md-muted md-panel-cards" title="Cards of this unit in your deck">
+              {left} {easy ? `card${left === 1 ? "" : "s"} · armour ${armorOf(selUnit.id, selUnit.side)}` : <CardIcon />}
+            </span>
+          )
+        }
+        onAbout={() => setInfo({ type: selCard.type, side: viewer })}
+        onClose={() => {
+          setSel(null);
+          clearChoice();
+        }}
+      >
         {selUnit && <UnitState unit={selUnit} ownCard />}
         {body}
-      </div>
+      </OpenCard>
     );
   }
 
@@ -3555,20 +3561,20 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         <div className={`md-hand-area md-piles-${piles}${inReplay ? " md-hand-off" : ""}${easy ? " md-piles-easy" : ""}`}>
           {piles === "bar" && <PileBar deck={myTable.deck.length} cards={myTable.discard} side={viewer} open={pileOpen} onOpen={togglePile} />}
           <div
-            className={`md-hand${easy ? " md-hand-easy" : ""}`}
+            className="md-hand"
+            ref={handBox}
             aria-label="Your hand"
             data-tut="hand"
             style={{ "--deal-delay": `${cues.dealDelay}s` } as React.CSSProperties}
           >
             {piles === "hand" && <div className="md-piles-col">{deckPile}{discardPile}</div>}
-            {bidCard && <CardFace card={bidCard} side={viewer} dim tag="Your bid" easy={easy} />}
+            {bidCard && <CardFace card={bidCard} side={viewer} dim tag="Your bid" />}
             {myTable.hand.map((card) => (
               <CardFace
                 key={card.id}
                 card={card}
                 side={viewer}
                 selected={card.id === sel}
-                easy={easy}
                 deal={inReplay ? undefined : cues.dealt.get(card.id)}
                 dim={!tutAllows(card)}
                 onClick={() => {
@@ -3585,6 +3591,13 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             {!myTable.hand.length && !bidCard && <p className="md-muted md-hand-empty">No cards in hand.</p>}
           </div>
         </div>
+        <RisenCard show={!!openCard && !inReplay && !pileOpen && (wide || (!logOpen && !chatOpen))} id={sel} fate={(id) => {
+          const me = game.players[viewer];
+          if (game.bids[viewer]?.id === id || me.hand.some((c) => c.id === id)) return "hand";
+          return [...me.played, ...me.discard].some((c) => c.id === id) ? "pile" : "reserve";
+        }}>
+          {openCard}
+        </RisenCard>
       </footer>
 
       {wide ? (

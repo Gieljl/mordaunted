@@ -97,7 +97,7 @@ const rects = (selector: string) => [...document.querySelectorAll(selector)].map
 /** What the step points at, as far as it is in sight: a hex counts while its middle lies in the open part of the map. */
 function aimsAt(selector: string): { aims: Rect[]; away: boolean } {
   const map = rects(".md-map")[0];
-  const panels = rects(".md-main .md-panel");
+  const panels = rects(".md-main .md-panel, .md-risen");
   const inSight = (r: Rect) => {
     const [x, y] = [(r.l + r.r) / 2, (r.t + r.b) / 2];
     const inside = (b: Rect) => x > b.l && x < b.r && y > b.t && y < b.b;

@@ -413,13 +413,12 @@
   background: var(--bark);
   color: var(--cream);
 }
+/* what it takes or gives, under the name: on the plate it would cover the icon */
 .md-opt .md-actchip {
-  position: absolute;
-  top: 4px;
-  right: 4px;
+  margin-top: -4px;
   padding: 0 5px;
-  background: #fff;
-  color: #241a10;
+  background: color-mix(in srgb, var(--bark) 18%, transparent);
+  color: var(--ink);
   font-size: 12px;
 }
 /* Hold and Fall back ask nothing of the card */
