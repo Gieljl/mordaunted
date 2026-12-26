@@ -1,5 +1,6 @@
 import * as React from "react";
 import { CARD_TYPES, CardType, SIDES, Side, cardDef } from "./engine/data";
+import { CardBack, CardPicture } from "./CardPicture";
 import { Card } from "./engine/engine";
 import { FactionMark, Glyph } from "./Glyph";
 import { Sign } from "./Sign";
@@ -8,13 +9,15 @@ import { Sign } from "./Sign";
 const grouped = (cards: Card[]) =>
   CARD_TYPES.map((type) => ({ type, n: cards.filter((c) => c.type === type).length })).filter((g) => g.n > 0);
 
-/** The draw pile: only its number shows, never what is in it. */
+/** The draw pile, a stack of cards on their face: only its number shows, never what is in it. */
 export function DeckPile({ count, side }: { count: number; side: Side }) {
   return (
     <div className={`md-cardpile md-cardpile-deck${count ? "" : " md-cardpile-none"}`} data-pile="deck" role="img" aria-label={`Draw pile: ${count} card${count === 1 ? "" : "s"}`} title={`Draw pile: ${count} cards`}>
-      <FactionMark side={side} size={20} />
-      <b>{count}</b>
-      <span>Draw</span>
+      <i>{count > 0 && <CardBack side={side} />}</i>
+      <div>
+        <b>{count}</b>
+        <span>Draw</span>
+      </div>
     </div>
   );
 }
@@ -25,16 +28,17 @@ export function DiscardPile({ cards, side, open, onOpen }: { cards: Card[]; side
   return (
     <button
       className={`md-cardpile md-cardpile-discard${top ? "" : " md-cardpile-none"}`}
-      style={{ "--side": SIDES[side].color } as React.CSSProperties}
       data-pile="discard"
       aria-expanded={open}
       aria-label={`Discard pile: ${cards.length} card${cards.length === 1 ? "" : "s"}. ${open ? "Close" : "Look through it"}`}
       title="Discard pile: tap to look through it"
       onClick={onOpen}
     >
-      {top && <Glyph type={top.type} side={side} size={22} />}
-      <b>{cards.length}</b>
-      <span>Discard</span>
+      <i>{top && <CardPicture type={top.type} side={side} plain />}</i>
+      <div>
+        <b>{cards.length}</b>
+        <span>Discard</span>
+      </div>
     </button>
   );
 }

@@ -3754,25 +3754,58 @@ body {
 .md-hand-area {
   min-width: 0;
 }
+/* each a stack of playing cards, as those in the hand: the draw pile shows their backs, the discard pile its newest card */
 .md-cardpile {
+  --print: #f7eed6;
+  --press: #1d1712;
+  --back: #6b4c31;
   position: relative;
   flex: none;
-  width: 48px;
-  min-height: 44px;
+  width: 54px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 3px;
+  border: 1px solid var(--ink);
+  border-radius: 9px;
+  /* the cards under the top one */
+  box-shadow: 2px 2px 0 -0.5px var(--card), 2px 2px 0 0.5px var(--ink), 4px 4px 0 -0.5px var(--card), 4px 4px 0 0.5px var(--ink), 5px 6px 7px #1a120a66;
+  line-height: 1;
+}
+.md-root .md-cardpile {
+  background: var(--card);
+  color: var(--ink);
+}
+.md-cardpile i {
+  position: relative;
+  flex: none;
+  height: 46px;
+  overflow: hidden;
+  border-radius: 6px 6px 2px 2px;
+}
+/* a line round the back, as on a real card */
+.md-cardpile-deck i::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1px solid color-mix(in srgb, var(--print) 70%, transparent);
+  border-radius: 4px 4px 1px 1px;
+}
+.md-pic-mark {
+  filter: brightness(0) invert(0.93) sepia(0.25);
+}
+.md-cardpile div {
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  padding: 3px 2px;
-  border: 1px solid var(--ink);
-  border-radius: 6px;
-  /* the cards under the top one */
-  box-shadow: 2px 2px 0 -0.5px var(--card), 2px 2px 0 0.5px var(--ink), 4px 4px 0 -0.5px var(--card), 4px 4px 0 0.5px var(--ink);
-  line-height: 1;
+  gap: 1px;
+  min-height: 21px;
 }
 .md-cardpile b {
-  font: 700 16px/1 var(--book);
+  font: 700 17px/1 var(--book);
+  font-variant-numeric: lining-nums;
 }
 .md-cardpile span {
   display: none;
@@ -3780,26 +3813,6 @@ body {
 }
 .md-piles-easy .md-cardpile span {
   display: block;
-}
-.md-cardpile-deck {
-  background: var(--bark);
-  color: var(--cream);
-  outline: 1px solid var(--cream);
-  outline-offset: -4px;
-}
-.md-cardpile-deck svg {
-  filter: brightness(0) invert(0.9) sepia(0.25);
-}
-:root[data-theme="dark"] .md-cardpile-deck svg {
-  filter: brightness(0) opacity(0.75);
-}
-.md-root .md-cardpile-discard {
-  background: var(--card);
-  color: var(--ink);
-  border-top: 4px solid var(--side);
-}
-.md-cardpile-discard svg {
-  color: var(--side);
 }
 .md-root .md-cardpile[aria-expanded="true"] {
   outline: 2px solid var(--rubric);
@@ -3809,6 +3822,9 @@ body {
   box-shadow: none;
   border-style: dashed;
   opacity: 0.7;
+}
+.md-cardpile-none i::after {
+  display: none;
 }
 
 /* by the hand: one above the other, left of the hand; they stay while the hand scrolls under them */
@@ -3830,22 +3846,29 @@ body {
   background-color: var(--vellum);
 }
 .md-piles-col .md-cardpile {
-  flex: 1 0 36px;
-  min-height: 0;
+  flex: 1 0 34px;
   flex-direction: row;
-  flex-wrap: wrap;
-  gap: 1px 2px;
-  padding-inline: 1px;
-  width: 54px;
-  align-content: center;
+  width: 56px;
+  padding: 2px;
+  border-radius: 7px;
 }
-.md-piles-col .md-cardpile svg {
-  width: 23px;
-  height: 23px;
+.md-piles-col .md-cardpile i {
+  width: 27px;
+  height: auto;
+  border-radius: 4px 1px 1px 4px;
+}
+.md-piles-col .md-cardpile i::after {
+  inset: 2px;
+}
+.md-piles-col .md-cardpile div {
+  min-width: 0;
 }
 .md-piles-col .md-cardpile span {
-  flex-basis: 100%;
-  text-align: center;
+  font-size: 9px;
+  letter-spacing: -0.03em;
+}
+.md-piles-easy .md-piles-col .md-cardpile {
+  width: 66px;
 }
 
 /* on the map: its lower left corner */
@@ -3856,9 +3879,6 @@ body {
   z-index: 2;
   display: flex;
   gap: 10px;
-}
-.md-map-piles .md-cardpile {
-  height: 58px;
 }
 .md-main:has(> .md-slide-bottom.md-slide-open) .md-map-piles {
   visibility: hidden;
@@ -3892,6 +3912,7 @@ body {
   place-items: center;
   width: 19px;
   height: 24px;
+  border-radius: 3px;
   background: var(--bark);
 }
 .md-bar-deck svg {
