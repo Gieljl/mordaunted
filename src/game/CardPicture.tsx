@@ -1,6 +1,7 @@
 import { CARDS, CardType, cardDef, SIDES, SQUAD_COLORS, Side } from "./engine/data";
 import { EmblemPrint } from "./emblems";
-import { FactionMark, FactionShape } from "./Glyph";
+import { FactionMark, FactionShape, GlyphShape } from "./Glyph";
+import { useCardStyle } from "./cardStyle";
 
 /** A card's name as printed on it: without its company, whose letter is on the picture. */
 export const cardName = (name: string) => name.replace(/ [ABC]$/, "");
@@ -20,6 +21,7 @@ const RAYS = Array.from({ length: 28 }, (_, i) => {
  */
 export function CardPicture({ type, side, at = "beside" }: { type: CardType; side: Side; at?: "beside" | "below" | "plain" }) {
   const { squad, kind } = CARDS[type];
+  const style = useCardStyle();
   const dead = type === "static";
   return (
     <>
@@ -31,7 +33,12 @@ export function CardPicture({ type, side, at = "beside" }: { type: CardType; sid
       >
         <path className="md-pic-ground" d="M-900-900h3000v1800H-900z" />
         <path className="md-pic-rays" d={RAYS} />
-        <EmblemPrint type={type} side={side} />
+        {(style === "nu" || style === "toon") && <EmblemPrint type={type} side={side} />}
+        {(style === "vlak" || style === "inkt") && (
+          <g className="md-pic-flat" transform="scale(4.1667)">
+            <GlyphShape type={type} side={side} noTag />
+          </g>
+        )}
       </svg>
       {squad && <i className="md-co" style={{ background: SQUAD_COLORS[squad] }} aria-hidden="true">{squad}</i>}
     </>

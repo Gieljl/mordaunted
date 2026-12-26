@@ -418,7 +418,7 @@ export function Emblem({ type, side, letter, letterColor }: { type: CardType; si
 /** A scout's trail on the map: boot prints or a spearhead, in one tone. */
 export const TrailSign = ({ side }: { side: Side }) => (side === 0 ? <Rangers t={FLAT} /> : <WargRiders t={FLAT} />);
 
-const INK = "#1d1712";
+const INK = "var(--print-ink, #1d1712)";
 const PRINT = "#f7eed6";
 /** The dark print under a woodcut: every shape and line a little fatter. */
 const UNDER: Tones = (() => {

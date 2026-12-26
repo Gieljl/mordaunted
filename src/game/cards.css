@@ -471,3 +471,77 @@
     font-size: 11.5px;
   }
 }
+
+/* ---------- the proposals: how the pictures are printed */
+/* no black anywhere: lines round the initiative and the stamps go, the name has no shadow */
+:root:is([data-style="vlak"], [data-style="toon"], [data-style="inkt"]) :is(.md-card, .md-open, .md-small, .md-risen) .md-stamp,
+:root:is([data-style="vlak"], [data-style="toon"], [data-style="inkt"]) .md-stamp {
+  border: 0;
+}
+:root:is([data-style="vlak"], [data-style="toon"], [data-style="inkt"]) :is(.md-init, .md-open-init) {
+  border: 0;
+  border-radius: 0 0 8px 0;
+}
+:root:is([data-style="vlak"], [data-style="inkt"]) .md-root .md-open:not(.md-panel-slim) .md-open-top > div > b {
+  text-shadow: none;
+}
+:root[data-style="vlak"] .md-pic,
+:root[data-style="vlak"] .md-stamp {
+  color: #f7eed6;
+}
+:root[data-style="vlak"] .md-pic:not(:has(.md-pic-mark)) .md-pic-rays {
+  display: none;
+}
+/* tone on tone: all that was black is a deep shade of the ground itself, the rays only just there */
+:root[data-style="toon"] .md-pic {
+  --print-ink: color-mix(in srgb, var(--ground) 52%, #100c08);
+  --shade: color-mix(in srgb, var(--ground) 34%, #f7eed6);
+}
+:root[data-style="toon"] .md-pic-command {
+  --print-ink: color-mix(in srgb, var(--ground) 34%, #100c08);
+}
+:root[data-style="toon"] .md-pic-rays {
+  fill: color-mix(in srgb, var(--ground) 90%, #100c08);
+}
+:root[data-style="toon"] .md-pic-command .md-pic-rays {
+  fill: color-mix(in srgb, var(--ground) 57%, #100c08);
+}
+:root[data-style="toon"] .md-stamp {
+  --print-ink: color-mix(in srgb, var(--side, #5f4730) 52%, #100c08);
+  --shade: color-mix(in srgb, var(--side, #5f4730) 34%, #f7eed6);
+}
+:root[data-style="toon"] .md-stamp-any {
+  --print-ink: #3c3831;
+  --shade: #c9c2b4;
+}
+:root[data-style="toon"] .md-root .md-open:not(.md-panel-slim) .md-open-top > div > b {
+  text-shadow: 1.5px 1.5px 0 color-mix(in srgb, var(--side) 45%, #100c08);
+}
+/* ink on paper: the picture in the colour of the side on parchment */
+:root[data-style="inkt"] .md-pic:not(:has(.md-pic-mark)) {
+  color: color-mix(in srgb, var(--ground) 88%, #100c08);
+}
+:root[data-style="inkt"] .md-pic-command:not(:has(.md-pic-mark)) {
+  color: color-mix(in srgb, var(--ground) 60%, #100c08);
+}
+:root[data-style="inkt"] .md-pic:not(:has(.md-pic-mark)) .md-pic-ground {
+  fill: #eadbb3;
+}
+:root[data-style="inkt"] .md-pic:not(:has(.md-pic-mark)) .md-pic-rays {
+  display: none;
+}
+:root[data-style="inkt"] :is(.md-init, .md-open-init) {
+  background: var(--side, var(--press));
+  color: #f7eed6;
+}
+:root[data-style="inkt"] .md-stamp {
+  background: #eadbb3;
+  color: color-mix(in srgb, var(--side, #5f4730) 88%, #100c08);
+}
+:root[data-style="inkt"] .md-stamp-any {
+  background: #ddd2b8;
+  color: #6d675d;
+}
+:root[data-style="inkt"] .md-open:not(.md-panel-slim) .md-open-top {
+  color: color-mix(in srgb, var(--side) 60%, #100c08);
+}
