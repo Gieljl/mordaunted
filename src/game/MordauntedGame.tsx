@@ -3293,7 +3293,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   );
 
   return (
-    <div className={`md-root md-game${lookingBack && !wide && back.log ? " st-half" : ""}${wide ? " md-game-wide" : ""}${tutStep ? ` md-guided${tutStep.spot?.includes("tools") ? "" : " md-guided-still"}${nudge ? " md-nudge" : ""}` : ""}`}>
+    <div className={`md-root md-game${lookingBack ? " st-history" : ""}${lookingBack && !wide && back.log ? " st-half" : ""}${wide ? " md-game-wide" : ""}${tutStep ? ` md-guided${tutStep.spot?.includes("tools") ? "" : " md-guided-still"}${nudge ? " md-nudge" : ""}` : ""}`}>
       <header className="md-top">
         <button className="md-icon md-menu-btn" onClick={() => setMenu((m) => !m)} aria-label="Menu" aria-expanded={menu} title="Menu" data-tut="menu"><Sign of="menu" size={20} /></button>
         <div className="md-score" aria-label="Victory points" data-tut="score">
@@ -3364,7 +3364,13 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <li key={label} className={i === step ? "md-step-on" : undefined} aria-hidden="true">{i + 1} {label}</li>
           ))}
         </ol>
-        <p aria-live="polite">{prompt}</p>
+        {lookingBack ? (
+          <p aria-live="polite">
+            <Sign of="history" size={22} /> History <span>round {shown.round}<span className="st-of"> of {game.round}</span></span>
+          </p>
+        ) : (
+          <p aria-live="polite">{prompt}</p>
+        )}
         {lookingBack && (
           <button className="md-prompt-btn" onClick={exitReplay} title="Back to the live battle">
             Back to battle
@@ -3490,11 +3496,11 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               disabled={analyseBusy}
               // Still takes a tap: it then says why there is nothing to see.
               aria-disabled={nothingYet || undefined}
-              aria-label="Battle log"
-              title="Battle log: look back at every order"
+              aria-label="History"
+              title="History: look back at every order"
             >
-              <LogIcon />
-              <span>{analyseBusy ? "Loading" : "Log"}</span>
+              <Sign of="history" size={22} />
+              <span>{analyseBusy ? "Loading" : "History"}</span>
             </button>
           )}
           {net && (

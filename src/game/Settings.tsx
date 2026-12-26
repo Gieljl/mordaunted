@@ -9,7 +9,7 @@ import { CampStyle, setCampStyle, useCampStyle } from "./campStyle";
 import { setMapLook, useMapLook } from "./mapLook";
 import { Compass } from "./MapView";
 import { SIDES } from "./engine/data";
-import { CampMark, ChatIcon, FactionMark, LogIcon } from "./Glyph";
+import { CampMark, ChatIcon, FactionMark } from "./Glyph";
 import { isStandalone } from "./device";
 import { playSfx, setSoundSettings, unlockAudio, useSoundSettings } from "./audio";
 import { Sign } from "./Sign";
@@ -281,7 +281,7 @@ export function ButtonGuide() {
       <Row icon={<span className="md-guide-plate md-guide-red"><FactionMark side={0} size={17} /></span>} name="Forces.">
         Every unit's cards: in play, in your reserve and lost. Units that are off the board are marked. On a wide screen Forces, the log and the chat have a column of their own beside the map.
       </Row>
-      <Row icon={<span className="md-guide-plate"><LogIcon size={17} /></span>} name="Log.">
+      <Row icon={<span className="md-guide-plate"><Sign of="history" size={17} /></span>} name="History.">
         Look back at every order, one by one on the map. There you can turn on a timeline and the whole log; the live battle waits until you return.
       </Row>
       <Row icon={<span className="md-guide-plate"><ChatIcon size={17} /></span>} name="Chat.">

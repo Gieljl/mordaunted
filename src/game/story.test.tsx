@@ -67,7 +67,7 @@ describe("the log on screen", () => {
     const before = prompt();
     const at = () => root.querySelector(".st-bar .bl-row")!.textContent;
     await click(root.querySelector(".md-log-btn"));
-    expect(prompt()).toBe("Looking back");
+    expect(prompt()).toContain("History");
     expect(root.querySelector(".st-time, .st .bl")).toBeNull();
     const last = at();
     await click(label("Previous order"));

@@ -365,7 +365,7 @@ export const TUTORIAL: TutorialStep[] = [
   },
   {
     title: "The buttons",
-    text: `Forces shows every unit's cards, and Log looks back at every order of the battle. The book holds the rules; the menu has Settings and the way back to camp.`,
+    text: `Forces shows every unit's cards, and History looks back at every order of the battle. The book holds the rules; the menu has Settings and the way back to camp.`,
     spot: ["tools", "rulebook", "menu"],
   },
   {
