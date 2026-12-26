@@ -1,7 +1,7 @@
 /* Every button in the game, in one place. There are six kinds, and each has one look:
    - main button (.md-primary): a brown plate, one per screen or dialog; red when what it does cannot be undone (.md-danger)
    - button (.md-btn): a light plate; the small ones in a bar or a text are 36px high, the rest 44px
-   - icon button (.md-icon, .md-tools, .md-zoom): a square of 44px; on the map 36px, in brown, with a brown frame when it is on
+   - icon button (.md-icon, .md-tools, .md-zoom): a square of 44px; on the map 36px, in brown, with a brown frame and a red icon when it is on
    - choice (.md-seg, .md-tabs, .md-choices, ...): no plate; the chosen one is lighter with a red line under it
    - row (.md-menu, .md-online-list, .md-more, .md-fine): a line under it, and an arrow: right goes there, down folds open
    - action of a card (.md-opt): a tile with its icon on brown, so it never looks like a button
@@ -144,6 +144,13 @@
 :root[data-theme="dark"] .md-tools button[aria-pressed="true"] {
   background: var(--lift);
   box-shadow: inset 0 0 0 1.5px var(--bark), 0 1px 3px #1a120a59;
+}
+/* brighter than the red of the letters, which is hard to tell from the brown in so small an icon */
+.md-tools button[aria-pressed="true"] svg {
+  color: #b0382c;
+}
+:root[data-theme="dark"] .md-tools button[aria-pressed="true"] svg {
+  color: var(--rubric);
 }
 @media (hover: hover) {
   .md-root .md-icon:hover:not(:disabled),
