@@ -1,0 +1,109 @@
+/* The style sheet (StyleSheet.tsx): only where things stand. What they look like comes from the game itself. */
+.trial-sheet.md-root {
+  overflow-y: auto;
+  padding: var(--space-6) var(--space-5) var(--space-8);
+}
+.trial-sheet > * {
+  max-width: 700px;
+  margin-inline: auto;
+}
+.md-root.trial-sheet h1 {
+  margin-inline: auto;
+  font-size: var(--text-3xl);
+}
+.trial-sheet > section {
+  margin-top: var(--space-7);
+}
+.trial-sheet > section > * + * {
+  margin-top: var(--space-5);
+}
+.md-root.trial-sheet > section > h2 {
+  font-size: var(--text-2xl);
+}
+.trial-sheet figure {
+  margin: 0;
+}
+.trial-sheet figcaption {
+  margin-top: var(--space-2);
+  color: var(--faded);
+  font: var(--text-xs)/1.25 var(--book);
+}
+.trial-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-5) var(--space-6);
+}
+.trial-signs figure {
+  display: grid;
+  justify-items: center;
+  width: 56px;
+}
+/* The transform makes a popup fill this box instead of the screen. */
+.trial-frame {
+  position: relative;
+  transform: translateZ(0);
+  overflow: hidden;
+  border: 1px solid var(--ink);
+}
+.trial-table {
+  background-color: var(--umber);
+  background-image: var(--table-light);
+}
+/* on the map a message goes by itself */
+.md-root .trial-frame :is(.md-banner, .md-round-banner, .md-chat-toast) {
+  animation: none;
+}
+.trial-frame .md-slide > .md-panel {
+  max-height: none;
+}
+.trial-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.trial-hand {
+  overflow-x: auto;
+}
+.trial-back svg {
+  display: block;
+  width: 56px;
+}
+.md-root .trial-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-4);
+  max-width: none;
+  margin-top: var(--space-2);
+  line-height: 1.15;
+}
+.trial-text b {
+  font-family: var(--display);
+}
+.trial-text small {
+  color: var(--faded);
+  font-size: var(--text-xs);
+}
+.trial-space {
+  display: block;
+  height: 24px;
+  background: var(--bark);
+}
+.trial-plate {
+  display: block;
+  width: 72px;
+  height: 48px;
+  background: var(--paper);
+}
+.trial-colours {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: var(--space-4);
+}
+.trial-colours i {
+  display: block;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: var(--corner-plate);
+}

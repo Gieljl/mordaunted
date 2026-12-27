@@ -1,5 +1,6 @@
 import * as React from "react";
 import "../fonts.css";
+import "../style/tokens.css";
 import "./home.css";
 import { GlyphShape } from "../game/Glyph";
 import { CardType, SIDES, Side, getScenario } from "../game/engine/data";
@@ -107,7 +108,7 @@ export function Home() {
           <div className="hn-hand">
             <Way href={`${CAMP}?tab=skirmish`} color={SIDES[0].color} emblem={["riflesA", 0]} name="Skirmish" note="Against the computer" />
             <Way href={`${CAMP}?tab=online`} color={SIDES[1].color} emblem={["riflesA", 1]} name="Online" note="A friend, or anyone" badge={camp.waiting} />
-            <Way href={TUTORIAL} color="#4b4843" emblem={["pathA", 0]} name="Tutorial" note="Learn it in one battle" />
+            <Way href={TUTORIAL} color="var(--grey-dark)" emblem={["pathA", 0]} name="Tutorial" note="Learn it in one battle" />
           </div>
           {battle && (
             <a className="hn-continue" href={`${CAMP}?continue`}>
