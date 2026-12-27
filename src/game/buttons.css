@@ -187,7 +187,7 @@
   min-height: 44px;
   border: 0;
   border-bottom: 4px solid transparent;
-  border-radius: 0;
+  border-radius: var(--corner-sheet);
   background: none;
   color: var(--ink);
 }
@@ -229,7 +229,7 @@
   color: var(--ink);
 }
 .md-field-tile-on .md-field-map {
-  box-shadow: 0 5px 0 0 var(--rubric);
+  box-shadow: 0 5px 0 var(--rubric);
 }
 @media (hover: hover) {
   .md-root .md-seg button:hover:not(:disabled),

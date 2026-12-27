@@ -161,7 +161,7 @@
 /* Each new card comes up from under the edge, one after the other. */
 .md-card-dealt {
   animation: md-deal 0.48s cubic-bezier(0.2, 0.85, 0.3, 1.12) backwards; /* own time: a card that slides and settles */
-  animation-delay: calc(var(--deal-delay, 0s) + var(--deal, 0) * 100ms);
+  animation-delay: calc(var(--deal-delay, 0s) + var(--deal, 0) * 100ms); /* own time: one card after the other */
 }
 @keyframes md-deal {
   from {

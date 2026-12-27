@@ -208,7 +208,7 @@
 .md-own-hit {
   color: var(--rubric);
   font-weight: 800;
-  font-size: 0.85em;
+  font-size: var(--text-xs);
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }

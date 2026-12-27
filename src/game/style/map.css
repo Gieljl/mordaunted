@@ -185,7 +185,7 @@
   stroke-dasharray: 2 6;
   stroke-linecap: round;
   stroke-linejoin: round;
-  filter: drop-shadow(0 0 1.5px var(--print-ink));
+  filter: drop-shadow(0 0 1.5px var(--print-ink)); /* own size: drawn on the map, in its units */
 }
 .md-route-step circle {
   fill: var(--mark-move);

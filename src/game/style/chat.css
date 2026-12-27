@@ -75,7 +75,7 @@
   min-height: 42px;
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--ink);
-  border-radius: 0;
+  border-radius: var(--corner-sheet);
   background: var(--paper);
   color: var(--ink);
   font: inherit;

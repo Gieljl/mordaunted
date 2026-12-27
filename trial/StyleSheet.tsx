@@ -125,7 +125,7 @@ export function StyleSheet() {
           <One name="small button"><button className="md-link-btn">Copy the link</button></One>
           <One name="icon button"><button className="md-icon" aria-label="Close"><Sign of="close" /></button></One>
         </div>
-        <Frame name="on the map: icon buttons, one of them on, one not now" height={176} table>
+        <Frame name="on the map: icon buttons, one of them on, one not now" height={288} table>
           <div className="md-tools">
             <button aria-label="Forces"><Sign of="helm" size={24} /><span>Forces</span></button>
             <button aria-label="History" aria-pressed="true"><Sign of="history" size={24} /><span>History</span></button>
@@ -182,7 +182,7 @@ export function StyleSheet() {
             </div>
           </Modal>
         </Frame>
-        <Frame name="sheet, over the map" height={260} table>
+        <Frame name="sheet, over the map" height={300} table>
           <div className="md-slide md-slide-bottom md-slide-open md-sheet-tall">
             <div className="md-panel">
               <header className="trial-sheet-head">
@@ -202,7 +202,7 @@ export function StyleSheet() {
           <BattleToasts
             notes={[
               { key: 1, weight: 1, side: 0, icon: "move", line: <>Rangers to the woods</> },
-              { key: 2, weight: 2, side: 1, icon: "rally", head: "+2 cards", line: <>Orcs draws</>, cards: [{ type: "riflesA", side: 1 }] },
+              { key: 2, weight: 2, side: 1, icon: "rally", head: "+2 cards", line: <>Orc Warband draws</>, cards: [{ type: "riflesA", side: 1 }] },
               { key: 3, weight: 3, side: 0, icon: "capture", head: "Banner raised", line: <>Spearmen, worth 2 VP</> },
             ]}
           />
@@ -233,18 +233,22 @@ export function StyleSheet() {
           <One name="draw pile"><DeckPile count={7} side={0} whole /></One>
           <One name="discard pile"><DiscardPile cards={[card("riflesA", 1), card("pathA", 2), card("static", 3)]} side={0} open={false} whole onOpen={none} /></One>
         </div>
-        <OpenCard type="riflesA" side={0} slim={false} onAbout={none} onClose={none}>
-          <div className="md-opts">
-            {(["move", "shoot", "capture", "hold"] as const).map((act, i) => (
-              <button key={act} className={`md-opt${act === "hold" ? " md-opt-hold" : ""}${i === 2 ? " md-opt-off" : ""}`}>
-                <span className="md-opt-name">
-                  <ActStamp act={act} side={0} />
-                  <span>{["March", "Attack", "Not now", "Discard"][i]}</span>
-                </span>
-              </button>
-            ))}
+        <Frame name="the chosen card, with its actions" height={200} table>
+          <div className="md-risen md-risen-up">
+            <OpenCard type="adjutantA" side={0} slim={false} onAbout={none} onClose={none}>
+              <div className="md-opts">
+                {(["move", "shoot", "capture", "hold"] as const).map((act, i) => (
+                  <button key={act} className={`md-opt${act === "hold" ? " md-opt-hold" : ""}${i === 2 ? " md-opt-off" : ""}`}>
+                    <span className="md-opt-name">
+                      <ActStamp act={act} side={0} />
+                      <span>{["March", "Attack", "Not now", "Discard"][i]}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </OpenCard>
           </div>
-        </OpenCard>
+        </Frame>
       </Part>
 
       <Part title="Stamps" note="An action in the colour of its side, brown for both, grey for what any card can do.">

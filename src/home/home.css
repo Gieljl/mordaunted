@@ -128,7 +128,7 @@ button.hm-btn {
   grid-template-areas: "title board" "play board";
   column-gap: var(--space-7);
   min-height: min(720px, calc(100vh));
-  padding: var(--space-7) max(var(--space-7), calc(50vw - 600px));
+  padding: var(--space-7) max(var(--space-7), calc(50vw - 600px)); /* own size: the middle column is never wider than the board needs */
   overflow: hidden;
   background: var(--table);
   color: var(--print);
