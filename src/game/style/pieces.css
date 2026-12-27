@@ -69,6 +69,25 @@
   /* printed on the company's colour, which is the same in both themes */
   fill: var(--print-ink);
 }
+/* on the front of a counter that stands higher for it, and the light edge round a chosen one */
+.md-tok-front {
+  font: 700 11.5px var(--book); /* own size: drawn on the counter, in its units */
+  fill: var(--print);
+}
+.md-tok-front-grey {
+  fill: var(--print-ink);
+}
+.md-tok-chosen,
+.md-tok-chosen-edge {
+  fill: none;
+  stroke: var(--print);
+  stroke-width: 4.4;
+  stroke-linejoin: round;
+}
+.md-tok-chosen-edge {
+  stroke: var(--print-ink);
+  stroke-width: 5.8;
+}
 .md-tok-armor {
   font: 700 5.2px var(--book); /* own size: drawn on the map, in its units */
 }

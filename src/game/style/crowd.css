@@ -39,26 +39,15 @@
   font: 600 var(--text-xs) / 1.3 var(--book);
   white-space: nowrap;
 }
-.md-lift-attack span {
-  font-size: var(--text-m);
-  font-weight: 700;
+/* The target that is chosen is picked up: a little nearer, over the others. */
+.md-lift-unit[aria-pressed="true"] {
+  z-index: var(--layer-over);
 }
-.md-lift-unit[aria-pressed="true"] span {
-  background: var(--ink);
-  color: var(--paper);
+.md-lift-unit .md-fiche {
+  transition: transform var(--quick) ease;
 }
-/* The ring round the target that is chosen: solid, in the red of an attack, between two thin white lines. */
-.md-lift-ring,
-.md-lift-ring-edge {
-  fill: none;
-}
-.md-lift-attack .md-lift-ring {
-  stroke: var(--mark-attack);
-  stroke-width: 3;
-}
-.md-lift-ring-edge {
-  stroke: var(--mark);
-  stroke-width: 5.5;
+.md-lift-unit[aria-pressed="true"] .md-fiche {
+  transform: translateY(-3px) scale(1.12);
 }
 
 /* The hex itself: it grows out of its own place, unless the map is zoomed in that far already. --r: how large the hex

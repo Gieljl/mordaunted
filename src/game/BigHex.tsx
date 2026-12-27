@@ -4,7 +4,7 @@ import { Side, TERRAIN, UnitId } from "./engine/data";
 import { GameState, strength, unitOf } from "./engine/engine";
 import { AimMark, CampMark, NoGiantsMark, PathMark } from "./Glyph";
 import { COVER_Y, PENNANT_Y } from "./hexLayout";
-import { Board, MapScene, Pennant, TileShield, TokenArt, campMarks, coveredTop, hexCenter, hexPoints, isImmune, openHeight } from "./MapView";
+import { Board, FRONT, MapScene, Pennant, TileShield, TokenArt, campMarks, coveredTop, hexCenter, hexPoints, isImmune, openHeight } from "./MapView";
 
 /** The middle to a corner of a hex on the map, in its units, and of the tile that is drawn in it. */
 const [S, TILE] = [40, 38.8];
@@ -15,14 +15,13 @@ const EDGE = 4;
 /** On a map zoomed in the units grow along with their hex, up to this many times their size (as in crowd.css). */
 const GROWS = 1.5;
 
-/** One unit's counter on its own, `size` px across: the same drawing as on the map. `chosen` puts a ring round it. */
-function Fiche({ state, side, id, immune = false, chosen = false, size: px = FICHE }: { state: GameState; side: Side; id: UnitId; immune?: boolean; chosen?: boolean; size?: number }) {
+/** One unit's counter on its own, `size` px across: the same drawing as on the map. */
+function Fiche({ state, side, id, size = FICHE, ...art }: { state: GameState; side: Side; id: UnitId; immune?: boolean; front?: string; chosen?: boolean; size?: number }) {
   const u = unitOf(state, side, id);
-  const size = (px * 46) / 40;
+  const height = art.front === undefined ? 46 : 46 + FRONT;
   return (
-    <svg className="md-fiche" viewBox="-23 -21.5 46 46" width={size} height={size} aria-hidden="true">
-      <TokenArt side={side} id={id} cards={strength(state, side, id)} takingCover={u.takingCover} routed={!!u.routed} immune={immune} />
-      {chosen && ["md-lift-ring-edge", "md-lift-ring"].map((k) => <rect key={k} className={k} x="-22" y="-20" width="44" height="41" rx={side === 0 ? 22 : 7} />)}
+    <svg className="md-fiche" viewBox={`-23 -21.5 46 ${height}`} width={(size * 46) / 40} height={(size * height) / 40} aria-hidden="true">
+      <TokenArt side={side} id={id} cards={strength(state, side, id)} takingCover={u.takingCover} routed={!!u.routed} {...art} />
     </svg>
   );
 }
@@ -184,8 +183,9 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
                   aria-label={crowd.kind !== "attack" ? choice.name : `${choice.name}, ${choice.note}`}
                   onClick={() => !dragged() && crowd.onPick(u.side, u.id)}
                 >
-                  <Fiche state={state} side={u.side} id={u.id} chosen={crowd.chosen === u.id} immune={isImmune(u, immune)} />
-                  <span>{choice.note}</span>
+                  {/* The chance to hit it stands on the counter itself, a name under it. */}
+                  <Fiche state={state} side={u.side} id={u.id} chosen={crowd.chosen === u.id} immune={isImmune(u, immune)} front={crowd.kind === "attack" ? choice.note : undefined} />
+                  {crowd.kind !== "attack" && <span>{choice.note}</span>}
                 </button>
               );
             })}

@@ -960,6 +960,10 @@ export interface TokenProps {
   routed?: boolean;
   /** A giant that the attack being aimed cannot hurt: faded, its sign barred. */
   immune?: boolean;
+  /** Printed on its front, for which it stands higher: the chance to hit it. */
+  front?: string;
+  /** Picked: a light edge round the whole of it. */
+  chosen?: boolean;
 }
 
 /** The sides of a raised counter, lit from the left: light, plain and dark of its side's colour. */
@@ -971,14 +975,16 @@ const GREY_WOOD = ["#bdb7ab", "#a39d92", "#77726a"];
 /** How much of a raised counter's side shows, and how far its top face is foreshortened: together it takes the room of a flat one. */
 const RAISE = 4;
 const SLANT = 0.85;
+/** How much higher a counter stands with something on its front. */
+export const FRONT = 13;
 
 /**
  * A unit counter: cut from wood, about as thick as a poker chip, or flat where the player chose so.
  * Taking cover greys the whole of it out, rim and dots too; routed also puts a ROUTED band across it.
  */
 export function TokenArt(props: TokenProps) {
-  const { side, id, takingCover, routed } = props;
-  const { raised } = useMapLook();
+  const { side, id, takingCover, routed, front, chosen } = props;
+  const raised = useMapLook().raised || front !== undefined;
   const wood = `md-wood-${React.useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const title = <title>{`${SIDES[side].name} ${cardDef(id, side).name}${routed ? " (routed)" : ""}${takingCover ? " (taking cover)" : ""}`}</title>;
   // A plain shape below the counter is its shadow: much cheaper to draw than a filter.
@@ -994,9 +1000,14 @@ export function TokenArt(props: TokenProps) {
         {title}
       </>
     );
-  const [top, bottom] = [-RAISE / 2, RAISE / 2];
+  const [top, bottom] = [-RAISE / 2, RAISE / 2 + (front === undefined ? 0 : FRONT)];
   const [w, cut, low] = [TOKEN_H + RIM / 2, (TOKEN_H + RIM / 2 - 5) * SLANT, (TOKEN_H + RIM / 2) * SLANT];
   const r = TOKEN_R + RIM / 2;
+  // Round the whole of it, seen from here: the far edge of its face and the near edge of its foot.
+  const outline =
+    side === 0
+      ? `M${-r} ${top}A${r} ${r * SLANT} 0 0 1 ${r} ${top}V${bottom}A${r} ${r * SLANT} 0 0 1 ${-r} ${bottom}Z`
+      : `M${-w} ${top - cut}L${-w + 5} ${top - low}H${w - 5}L${w} ${top - cut}V${bottom + cut}L${w - 5} ${bottom + low}H${-w + 5}L${-w} ${bottom + cut}Z`;
   return (
     <>
       <defs>
@@ -1008,10 +1019,11 @@ export function TokenArt(props: TokenProps) {
       </defs>
       {/* The shadow: the counter's own shape, a little to the right and below. */}
       {side === 0 ? (
-        <ellipse cx="3" cy="6" rx="20.5" ry="15.5" fill="#1a1008" fillOpacity="0.32" />
+        <ellipse cx="3" cy={bottom + 4} rx="20.5" ry="15.5" fill="#1a1008" fillOpacity="0.32" />
       ) : (
         <path d={chamfer(w, 5)} transform={`translate(2.6 ${bottom + 2.6}) scale(1 ${SLANT})`} fill="#1a1008" fillOpacity="0.32" />
       )}
+      {chosen && ["md-tok-chosen-edge", "md-tok-chosen"].map((k) => <path key={k} className={k} d={outline} />)}
       <path
         d={side === 0 ? `M${-r} ${top}V${bottom}A${r} ${r * SLANT} 0 0 0 ${r} ${bottom}V${top}Z` : `M${-w} ${top}V${bottom + cut}L${-w + 5} ${bottom + low}H${w - 5}L${w} ${bottom + cut}V${top}Z`}
         fill={`url(#${wood})`}
@@ -1019,6 +1031,11 @@ export function TokenArt(props: TokenProps) {
       <g transform={`translate(0 ${top}) scale(1 ${SLANT})`}>
         <TokenFace {...props} />
       </g>
+      {front !== undefined && (
+        <text className={takingCover || routed ? "md-tok-front md-tok-front-grey" : "md-tok-front"} y={bottom + (side === 0 ? r : w) * SLANT - 4.6} textAnchor="middle">
+          {front}
+        </text>
+      )}
       {title}
     </>
   );
