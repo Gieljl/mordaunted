@@ -40,7 +40,7 @@ export const RELEASES: Release[] = [
       { tag: "new", text: "Your hand now looks like playing cards, with rounded corners, a picture and the initiative in the corner. They run on below the edge of the screen, which leaves more room for the map." },
       { tag: "new", text: "Tap a card, or swipe it up out of your hand, and it opens with its actions on the card itself. Tap the cross or swipe it down and it slides back. A played card swoops to the discard pile." },
       { tag: "new", text: "Each kind of action has a new icon, the same for both sides, printed as a stamp on the card. The rulebook, the tutorial and the look into your discard pile show the same cards and stamps." },
-      { tag: "improved", text: "The bar under the score now says in plain words whose turn it is, what to do and how much time is left, with a stamp in the colour of the side to act. It always keeps the same height, so the map stays where it is." },
+      { tag: "improved", text: "Under each score you now see what that side is doing: who is to act, what to do and how much time is left, with a stamp in its colour. The bar always keeps the same height, so the map stays where it is. The round stands between the scores, and the seal of the initiative beside the side that holds it." },
       { tag: "changed", text: "The draw and discard pile lie on the map, unless you chose another place for them in Settings." },
     ],
   },

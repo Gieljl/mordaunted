@@ -226,11 +226,12 @@ body {
   background-color: var(--vellum);
   background-image: var(--texture);
 }
+/* the round in the middle, a score on each side of it */
 .md-score {
   flex: 1;
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: center;
   gap: 12px;
   min-width: 0;
   white-space: nowrap;
@@ -240,6 +241,9 @@ body {
   align-items: center;
   gap: 6px;
   font: 700 19px/1 var(--book);
+}
+.md-score-side:first-child {
+  justify-content: flex-end;
 }
 .md-score-name {
   font-family: var(--display);
@@ -275,15 +279,22 @@ body {
   margin: 8px 0 !important;
 }
 .md-root .md-init-btn {
+  position: relative;
   display: inline-grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
+  width: 32px;
+  height: 32px;
   flex: none;
   border: 2px solid var(--paper);
   border-radius: 50%;
   color: #fff;
   box-shadow: 0 0 0 1.5px var(--ink), 0 2px 6px #3b2a1455;
+}
+/* a finger gets more room than the seal itself */
+.md-init-btn::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
 }
 .md-root .md-init-static {
   width: 36px;
@@ -1672,10 +1683,25 @@ body {
 /* ---------- narrow screens */
 @media (max-width: 520px) {
   .md-score {
-    gap: 12px;
+    gap: 8px;
   }
   .md-score-side {
+    position: relative;
+    gap: 4px;
     font-size: 20px;
+  }
+  /* under the score: beside it there is no room */
+  .md-root .md-pinned-tag {
+    position: absolute;
+    z-index: 1;
+    top: calc(50% + 11px);
+    right: 0;
+    padding: 0 6px 1px;
+    font-size: 10.5px;
+  }
+  .md-root .md-score-side:last-child .md-pinned-tag {
+    right: auto;
+    left: 0;
   }
   .md-score-name {
     display: none;

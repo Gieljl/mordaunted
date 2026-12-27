@@ -263,7 +263,7 @@ export function ButtonGuide() {
         }
         name="Victory points and goal."
       >
-        The value of the objectives each side controls, in its colour: {SIDES[0].name} left, {SIDES[1].name} right. Beside it the goal: reach it and you win at once. A side that wins by holding out shows an hourglass with the rounds it has left. Tap a score for a short explanation.
+        The value of the objectives each side controls, in its colour: {SIDES[0].name} left, {SIDES[1].name} right. Beside it the goal: reach it and you win at once. A side that wins by holding out shows an hourglass with the rounds it has left. Tap a score for a short explanation. Between the scores stands the round: 3/15 is round 3 of a battle that ends after round 15.
       </Row>
       <Row
         icon={
@@ -273,13 +273,13 @@ export function ButtonGuide() {
         }
         name="Initiative."
       >
-        In the colour of the side that holds it: that side goes first when the bids are equal. Tap it for a short explanation.
+        The seal beside the score of the side that holds it: that side goes first when the bids are equal. Tap it for a short explanation.
       </Row>
       <Row icon={<span className="md-guide-plate"><BookIcon size={17} /></span>} name="Rulebook.">
         All the rules. During a battle it opens with this battlefield: its goal, banners, rounds and control rule.
       </Row>
       <Row icon={<ActStamp act="orders" side={0} size={30} />} name="The status bar.">
-        Whose turn it is, what to do now, and online the time left for it. The stamp has the colour of the side to act, with an hourglass while you wait for the enemy. On the right the round, and online your opponent, with a green dot while they are online. Above the map, every move and every dice roll is shown as it happens.
+        Under each score what that side is doing. The side to act has its colour and a stamp with the picture of its order, and online the time left for it; an hourglass means it is up next, a check that it is done. In your own half it says what to do now. Online a green dot shows that your opponent is there. Above the map, every move and every dice roll is shown as it happens.
       </Row>
       <Row icon={<span className="md-guide-plate"><UndoIcon size={17} /></span>} name="Undo.">
         In the status bar: takes back your last order, as long as no dice rolled, no card was drawn and your turn is not over. Not during the tutorial.

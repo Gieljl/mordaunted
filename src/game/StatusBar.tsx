@@ -2,64 +2,96 @@ import * as React from "react";
 import { ActIcon, type ActIconKind } from "./ActIcon";
 import { SIDES, type Side } from "./engine/data";
 import { Sign } from "./Sign";
+import { sideInk } from "./theme";
 import "./statusBar.css";
 
-/** What the bar under the score tells: whose turn it is, what to do now, how long there is for it, and the round. */
-export interface Status {
-  /** The side to act; null once the battle is over. */
-  turn: Side | null;
-  /** It is up to the player on this screen. */
-  mine: boolean;
-  /** The order or the step, as the stamp shows it. */
-  icon: ActIconKind;
-  title: string;
-  detail: string;
-  /** Online: the time left for the side to act, and whether it is nearly out. */
-  time: { text: string; short: boolean } | null;
-  /** Online: the connection is gone, and title and detail tell about that. */
-  lost: boolean;
-  round: number;
-  /** The last round of a battle that ends after so many rounds. */
-  cap?: number;
-  /** Online: the opponent, and whether they have this battle on screen (null: not known). */
-  foe: { name: string; online: boolean | null } | null;
+/** The time a side has left online, and whether it is nearly out. */
+export interface TimeLeft {
+  text: string;
+  short: boolean;
 }
 
+/** One side of the round: what it is doing, or that it waits or is done. */
+export interface SideStatus {
+  name: string;
+  /** Online: whether the opponent has this battle on screen (null: not known, or no one to tell it about). */
+  online: boolean | null;
+  /** It is up to this side now. */
+  active: boolean;
+  /** The order or the step, as on the cards; a check when it is done. */
+  icon: ActIconKind | "done";
+  text: string;
+  time: TimeLeft | null;
+}
+
+/** What the bar under the score tells: both sides beside each other, or one thing about the whole battle. */
+export type Status =
+  | { kind: "sides"; sides: [SideStatus, SideStatus]; viewer: Side }
+  | { kind: "whole"; icon: ActIconKind | "lost"; /** Whose colour it has (null: no one's). */ side: Side | null; title: string; detail: string; time: TimeLeft | null };
+
+const Time = ({ time }: { time: TimeLeft | null }) =>
+  time && (
+    <span className={time.short ? "sb-time sb-short" : "sb-time"} role="timer" aria-live="off" aria-label={`${time.text} left`} title={`${time.text} left`}>
+      {time.text}
+    </span>
+  );
+const Picture = ({ icon }: { icon: ActIconKind | "done" | "lost" }) => (icon === "done" ? <Sign of="check" size={22} /> : icon === "lost" ? <Sign of="close" size={24} /> : <ActIcon act={icon} size={28} />);
+const inColour = (side: Side) => ({ "--side": SIDES[side].color, "--name": sideInk(side) }) as React.CSSProperties;
+
 /**
- * One line of fixed height, whatever it says, so that the map below it never moves. The stamp has the colour of the
- * side to act and the picture of the order, as on the cards; an hourglass while the other side is at it.
+ * Under the score of each side what that side is doing: the one to act has a tint of its colour, and the picture of
+ * its order on a stamp, as on the cards. Always one height, whatever it says, so that the map below it never moves.
+ * The buttons stand with the player's own side.
  */
-export function StatusBar({ status: s, children }: { status: Status; children?: React.ReactNode }) {
-  const last = s.cap !== undefined && s.round >= s.cap && s.turn !== null;
-  const plain = s.turn === null || s.lost;
-  return (
-    <div className={s.mine ? "md-prompt sb sb-mine" : "md-prompt sb"} data-tut="prompt">
-      <span className={plain ? "sb-stamp sb-stamp-plain" : "sb-stamp"} style={plain ? undefined : ({ "--side": SIDES[s.turn!].color } as React.CSSProperties)}>
-        {s.lost ? <Sign of="close" size={26} /> : <ActIcon act={s.icon} size={30} />}
-      </span>
-      <p aria-live="polite">
-        <b>{s.title}</b>
-        <span className="sb-line">
-          <span>{s.detail}</span>
-          {s.time && (
-            <span className={s.time.short ? "sb-time sb-short" : "sb-time"} role="timer" aria-live="off">
-              {s.time.text} left
-            </span>
-          )}
-        </span>
-      </p>
-      {children}
-      <div className="sb-side">
-        <span className="md-step-round" data-tut="round" title={s.cap !== undefined ? `Round ${s.round} of ${s.cap}: the battle ends after round ${s.cap}` : `Round ${s.round}`}>
-          {last ? "Last round" : <>Round {s.round}{s.cap !== undefined && <small> of {s.cap}</small>}</>}
-        </span>
-        {s.foe && (
-          <span className="sb-foe" title={s.foe.online === null ? undefined : s.foe.online ? `${s.foe.name} is online: they have this battle open` : `${s.foe.name} is offline: they do not have this battle open`}>
-            {s.foe.online !== null && <i className={s.foe.online ? "sb-dot sb-dot-on" : "sb-dot"} role="img" aria-label={s.foe.online ? "Online" : "Offline"} />}
-            <span>{s.foe.name}</span>
-          </span>
-        )}
+export function StatusBar({ status, children }: { status: Status; children?: React.ReactNode }) {
+  if (status.kind === "whole") {
+    return (
+      <div className="md-prompt sb" data-tut="prompt">
+        <div className="sb-whole" style={status.side === null ? undefined : inColour(status.side)}>
+          <span className="sb-stamp"><Picture icon={status.icon} /></span>
+          <p className="sb-words" aria-live="polite">
+            <span className="sb-who"><b>{status.title}</b> <Time time={status.time} /></span>
+            <span className="sb-what">{status.detail}</span>
+          </p>
+          {children}
+        </div>
       </div>
+    );
+  }
+  return (
+    <div className="md-prompt sb" data-tut="prompt">
+      {([0, 1] as Side[]).map((side) => {
+        const s = status.sides[side];
+        return (
+          <div key={side} className={s.active ? "sb-half sb-active" : "sb-half"} style={inColour(side)}>
+            <span className="sb-stamp"><Picture icon={s.icon} /></span>
+            <p className="sb-words" aria-live="polite">
+              <span className="sb-who">
+                {s.online !== null && (
+                  <i className={s.online ? "sb-dot sb-dot-on" : "sb-dot"} role="img" aria-label={s.online ? "Online" : "Offline"} title={s.online ? `${s.name} is online: they have this battle open` : `${s.name} is offline: they do not have this battle open`} />
+                )}
+                <b>{s.name}</b> <Time time={s.time} />
+              </span>
+              <span className="sb-what">{s.text}</span>
+            </p>
+            {side === status.viewer && children}
+          </div>
+        );
+      })}
     </div>
+  );
+}
+
+/** The round, between the scores. */
+export function RoundMark({ round, cap, over }: { round: number; /** The last round of a battle that ends after so many. */ cap?: number; over: boolean }) {
+  const last = cap !== undefined && round >= cap && !over;
+  return (
+    <span className="md-step-round" data-tut="round" title={cap !== undefined ? `Round ${round} of ${cap}: the battle ends after round ${cap}` : `Round ${round}`}>
+      <small>{last ? "Last round" : "Round"}</small>{" "}
+      <b>
+        {round}
+        {cap !== undefined && !last && <small>/{cap}</small>}
+      </b>
+    </span>
   );
 }

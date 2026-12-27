@@ -1,12 +1,56 @@
 /* the bar under the score: always one height, so that the map never moves when its words change */
 .md-root .sb {
-  flex-wrap: nowrap;
-  gap: 10px;
+  align-items: stretch;
+  gap: 0;
   height: 50px;
-  padding: 0 10px;
+  padding: 0;
   font-variant-numeric: lining-nums tabular-nums;
 }
-.md-root .sb p {
+.sb-half,
+.sb-whole {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 10px;
+}
+/* the right half mirrors the left, as the scores above it do */
+.sb-half + .sb-half {
+  flex-direction: row-reverse;
+  border-left: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
+  text-align: right;
+}
+.sb-active {
+  background: color-mix(in srgb, var(--side) 13%, var(--paper));
+  box-shadow: inset 0 -3px var(--side);
+}
+:root[data-theme="dark"] .sb-active {
+  background: color-mix(in srgb, var(--side) 34%, transparent);
+}
+/* the stamp, as on the cards; without a ground for the side that waits or is done */
+.sb-stamp {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  color: var(--ink-soft);
+}
+.sb-half:not(.sb-active) .sb-stamp {
+  opacity: 0.75;
+}
+.sb-active .sb-stamp,
+.sb-whole[style] .sb-stamp {
+  background: var(--side);
+  color: #f7eed6;
+}
+.sb-whole:not([style]) .sb-stamp {
+  background: var(--bark);
+  color: var(--cream);
+}
+.md-root .sb-words {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -14,91 +58,55 @@
   color: var(--ink);
   font: 400 14px/1.25 var(--book);
 }
-.md-root .sb p b,
-.md-root .sb p > span > span:first-child {
+.sb-half:not(.sb-active) .sb-what {
+  color: var(--ink-soft);
+}
+.sb-who {
+  display: flex;
+  align-items: center;
+}
+.sb-half + .sb-half .sb-who {
+  justify-content: flex-end;
+}
+.sb-who b,
+.sb-what {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.md-root .sb p b {
-  font: 700 19px/1.15 var(--display);
+.sb-who b {
+  color: var(--name, var(--ink));
+  font: 700 17.5px/1.2 var(--display);
 }
-.sb-line {
-  display: flex;
-  color: var(--ink-soft);
+.sb-whole .sb-who b {
+  color: var(--ink);
 }
 .md-root .sb .md-prompt-btn {
   margin: 0;
 }
-/* the stamp, as on the cards; brown when it is about no side */
-.sb-stamp {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 6px;
-  background: var(--side);
-  color: #f7eed6;
-}
-.sb-stamp-plain {
-  background: var(--bark);
-  color: var(--cream);
-}
 .sb-time {
   flex: none;
+  margin-left: 7px;
 }
-.sb-line > span:not(:empty) + .sb-time:not(.sb-short)::before {
-  content: "·";
-  margin: 0 0.3em;
+.sb-half + .sb-half .sb-time {
+  order: -1;
+  margin: 0 7px 0 0;
 }
 /* the time is nearly out: brown, for red is the colour of the Shadow */
 .sb-short {
-  margin-left: 6px;
-  padding: 0 6px 1px;
+  padding: 0 5px 1px;
   border-radius: 4px;
   background: var(--bark);
   color: var(--cream);
   font-weight: 700;
-}
-/* the round, and online the opponent */
-.sb-side {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  align-items: flex-end;
-  max-width: 38%;
-  padding-left: 10px;
-  border-left: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
-  color: var(--ink-soft);
-  font: 400 13px/1.25 var(--book);
-}
-.sb .md-step-round {
-  color: var(--ink);
-  font-weight: 700;
-  font-size: 15px;
-  white-space: nowrap;
-}
-.sb .md-step-round small {
-  font-weight: 400;
   font-size: 13px;
-}
-.sb-foe {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  max-width: 100%;
-}
-.sb-foe > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 /* filled while the opponent is online, an empty ring while they are not */
 .sb-dot {
   flex: none;
   width: 8px;
   height: 8px;
+  margin-right: 5px;
   border: 1.5px solid var(--faded);
   border-radius: 50%;
 }
@@ -106,19 +114,57 @@
   border-color: #3f8a4f;
   background: #3f8a4f;
 }
-@media (max-width: 350px) {
-  .md-root .sb {
-    gap: 7px;
-    padding: 0 7px;
+/* the round, between the scores */
+.md-step-round {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 44px;
+  color: var(--ink);
+  font: 400 13px/1 var(--book);
+  font-variant-numeric: lining-nums;
+}
+.md-step-round small {
+  font-size: 13px;
+  font-weight: 400;
+}
+.md-step-round b {
+  font: 700 24px/1 var(--book);
+}
+@media (max-width: 719px) {
+  /* Undo is only its arrow here, and the half it stands in a little wider */
+  .sb-half .md-undo-btn span {
+    display: none;
   }
-  .md-root .sb p {
+  .md-root .sb-half .md-undo-btn {
+    padding-inline: 9px;
+  }
+  .sb-half:has(.md-undo-btn) {
+    flex-grow: 1.4;
+  }
+}
+@media (max-width: 350px) {
+  /* room for a third button in the bar above: the colour alone tells whose score it is */
+  .md-score-btn > svg {
+    display: none;
+  }
+  .md-root .md-score .md-init-btn {
+    width: 28px;
+    height: 28px;
+  }
+  .sb-half,
+  .sb-whole {
+    gap: 6px;
+    padding: 0 6px;
+  }
+  .md-root .sb-words {
     font-size: 13px;
   }
-  .sb-stamp {
-    width: 34px;
-    height: 34px;
+  .sb-who b {
+    font-size: 16px;
   }
-  .sb-side {
-    padding-left: 7px;
+  .sb-stamp {
+    width: 32px;
+    height: 32px;
   }
 }
