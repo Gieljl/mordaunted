@@ -7,38 +7,13 @@ import { ThemeChoice, setThemeChoice, useThemeChoice } from "./theme";
 import { PileStyle, setPileStyle, usePileStyle } from "./pileStyle";
 import { CampStyle, setCampStyle, useCampStyle } from "./campStyle";
 import { setMapLook, useMapLook } from "./mapLook";
-import { Compass } from "./MapView";
 import { SIDES } from "./engine/data";
 import { ActStamp } from "./ActIcon";
-import { CampMark, FactionMark, UndoIcon } from "./Glyph";
+import { CampMark, FactionMark, MapMark } from "./Glyph";
 import { playSfx, setSoundSettings, unlockAudio, useSoundSettings } from "./audio";
 import { SmallCard } from "./CardPicture";
 import { DeckPile } from "./Piles";
-import { Sign } from "./Sign";
-import { TimelineSign } from "./logSigns";
-
-/** An open book: the rulebook. */
-export const BookIcon = ({ size = 20 }: { size?: number }) => (
-  <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M12 6.5C9.5 4.8 6.5 4.5 3 5v13c3.5-.5 6.5-.2 9 1.5 2.5-1.7 5.5-2 9-1.5V5c-3.5-.5-6.5-.2-9 1.5zm0 0v13" />
-  </svg>
-);
-
-/** A cog wheel: the settings. Eight even teeth around a hub. */
-export const GearIcon = ({ size = 20 }: { size?: number }) => (
-  <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
-    <path d="M10 4.77 10.46 1.82A10.3 10.3 0 0 1 13.54 1.82L14 4.77A7.5 7.5 0 0 1 15.7 5.47L18.11 3.71A10.3 10.3 0 0 1 20.29 5.89L18.53 8.3A7.5 7.5 0 0 1 19.23 10L22.18 10.46A10.3 10.3 0 0 1 22.18 13.54L19.23 14A7.5 7.5 0 0 1 18.53 15.7L20.29 18.11A10.3 10.3 0 0 1 18.11 20.29L15.7 18.53A7.5 7.5 0 0 1 14 19.23L13.54 22.18A10.3 10.3 0 0 1 10.46 22.18L10 19.23A7.5 7.5 0 0 1 8.3 18.53L5.89 20.29A10.3 10.3 0 0 1 3.71 18.11L5.47 15.7A7.5 7.5 0 0 1 4.77 14L1.82 13.54A10.3 10.3 0 0 1 1.82 10.46L4.77 10A7.5 7.5 0 0 1 5.47 8.3L3.71 5.89A10.3 10.3 0 0 1 5.89 3.71L8.3 5.47A7.5 7.5 0 0 1 10 4.77Z" />
-    <circle cx="12" cy="12" r="3.2" />
-  </svg>
-);
-
-/** A speaker, crossed out when muted. */
-const SpeakerIcon = ({ off }: { off?: boolean }) => (
-  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
-    {off ? <path d="M16 9.5l5 5m0-5l-5 5" /> : <path d="M15.5 9a4.5 4.5 0 010 6M18 6.5a8 8 0 010 11" />}
-  </svg>
-);
+import { Compass, Sign } from "./Sign";
 
 /** One of a few: the choice beside or under a setting's name. */
 export function Choice<T extends string | boolean>({ label, options, value, set, small }: { label: string; options: readonly (readonly [T, React.ReactNode])[]; value: T; set: (value: T) => void; small?: boolean }) {
@@ -76,7 +51,7 @@ export function Setting({ name, wide, note, children }: { name: string; wide?: b
 function Volume({ label, value, disabled, set }: { label: string; value: number; disabled: boolean; set: (v: number) => void }) {
   return (
     <label className="md-volume">
-      <SpeakerIcon off={disabled || value === 0} />
+      <Sign of={disabled || value === 0 ? "soundOff" : "sound"} />
       <span className="md-sr">{label}</span>
       <input type="range" min={0} max={100} step={5} value={Math.round(value * 100)} disabled={disabled} onChange={(e) => set(Number(e.target.value) / 100)} />
     </label>
@@ -100,9 +75,9 @@ const CAMPS = (
     [
       style,
       <span className="md-camp-choice">
-        <svg viewBox="-8 -8 16 16" width="20" height="20" aria-hidden="true">
+        <MapMark reach={8}>
           <CampMark side={0} camp="A" style={style} />
-        </svg>
+        </MapMark>
         {name}
       </span>,
     ] as const,
@@ -245,7 +220,7 @@ function Row({ icon, name, children }: { icon: React.ReactNode; name: string; ch
 export function ButtonGuide() {
   return (
     <ul className="md-guide">
-      <Row icon={<span className="md-guide-plate"><Sign of="menu" size={17} /></span>} name="Menu.">
+      <Row icon={<span className="md-guide-plate"><Sign of="menu" /></span>} name="Menu.">
         Settings, ending the battle and the way to camp; a number counts other battles waiting for you.
       </Row>
       <Row
@@ -268,41 +243,41 @@ export function ButtonGuide() {
       >
         The side with this seal goes first when the bids are equal.
       </Row>
-      <Row icon={<span className="md-guide-plate"><BookIcon size={17} /></span>} name="Rulebook.">
+      <Row icon={<span className="md-guide-plate"><Sign of="book" /></span>} name="Rulebook.">
         All the rules, opened at this battlefield.
       </Row>
       <Row icon={<ActStamp act="orders" side={0} size={30} />} name="The status bar.">
         What each side does, and online its time; tap the outcome for the end screen.
       </Row>
-      <Row icon={<span className="md-guide-plate"><UndoIcon size={17} /></span>} name="Undo.">
+      <Row icon={<span className="md-guide-plate"><Sign of="undo" /></span>} name="Undo.">
         Takes back your last order, until dice roll, a card is drawn or your turn ends.
       </Row>
-      <Row icon={<span className="md-guide-plate"><Sign of="helm" size={24} /></span>} name="Forces.">
+      <Row icon={<span className="md-guide-plate"><Sign of="helm" /></span>} name="Forces.">
         Every unit's cards: in play, in reserve and lost.
       </Row>
-      <Row icon={<span className="md-guide-plate"><Sign of="history" size={17} /></span>} name="History.">
+      <Row icon={<span className="md-guide-plate"><Sign of="history" /></span>} name="History.">
         Goes through every order on the map, one by one.
       </Row>
-      <Row icon={<span className="md-guide-plate"><TimelineSign /></span>} name="Timeline.">
+      <Row icon={<span className="md-guide-plate"><Sign of="timeline" /></span>} name="Timeline.">
         The whole battle in History: tap a place to go there.
       </Row>
-      <Row icon={<span className="md-guide-plate"><Sign of="log" size={24} /></span>} name="Log.">
+      <Row icon={<span className="md-guide-plate"><Sign of="log" /></span>} name="Log.">
         Every order in words: tap one to see it.
       </Row>
-      <Row icon={<span className="md-guide-plate"><Sign of="chat" size={17} /></span>} name="Chat.">
+      <Row icon={<span className="md-guide-plate"><Sign of="chat" /></span>} name="Chat.">
         Online, with your opponent: a dot means a new message.
       </Row>
       <Row icon={<span className="md-guide-pile"><DeckPile count={7} side={0} whole /></span>} name="Draw and discard pile.">
         The cards in each: tap the discard pile to see them.
       </Row>
-      <Row icon={<span className="md-guide-plate"><Sign of="plus" size={14} /> <Sign of="minus" size={14} /></span>} name="Zoom.">
-        In, out or the <Sign of="whole" size={14} /> whole map; on a touch screen you pinch.
+      <Row icon={<span className="md-guide-plate"><Sign of="plus" size={16} /> <Sign of="minus" size={16} /></span>} name="Zoom.">
+        In, out or the <Sign of="whole" size={16} /> whole map; on a touch screen you pinch.
       </Row>
-      <Row icon={<span className="md-guide-plate"><Sign of="table" size={24} /></span>} name="3D table.">
+      <Row icon={<span className="md-guide-plate"><Sign of="table" /></span>} name="3D table.">
         Turn it with one finger or the right mouse button.
       </Row>
-      <Row icon={<span className="md-guide-plate"><Compass turned={false} /></span>} name="Compass.">
-        Turns the map round; its dark half points north.
+      <Row icon={<span className="md-guide-plate"><Compass size={20} /></span>} name="Compass.">
+        Turns the map round; its arrow points north.
       </Row>
       <Row icon={<span className="md-guide-plate md-guide-hex" />} name="A hex.">
         Tap it for its terrain, objective and units.

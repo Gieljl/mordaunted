@@ -8,7 +8,7 @@
 //   yarn shots --before                         also the version this branch started from, side by side,
 //                                               and which pictures are the same, pixel for pixel
 //   yarn shots --before <commit>                or another version
-//   yarn shots --at camp,settings --with proof=box --titles 'Now,The proof'
+//   yarn shots --at camp,orders --with side=1 --titles 'The Alliance,The Shadow'
 //                                               the same screens with this added to the address: one picture for each
 //                                               moment, every screen and theme of it side by side
 //

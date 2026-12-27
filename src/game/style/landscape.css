@@ -238,13 +238,6 @@
   .md-game .md-tools {
     right: calc(8px + var(--right));
   }
-  .md-game .md-tools:not(.md-tools-named) button {
-    width: 36px;
-    height: 36px;
-  }
-  .md-game .md-tools:not(.md-tools-named) button span {
-    display: none;
-  }
   .md-game .md-zoom {
     right: calc(8px + var(--right));
   }
@@ -257,11 +250,11 @@
   }
   .md-game .md-banner {
     left: calc(8px + var(--beside));
-    right: calc(52px + var(--right));
+    right: calc(var(--beside-tools) + var(--right));
   }
   .md-root.md-game .md-chat-toast {
-    left: calc(50% - 22px - var(--right) / 2);
-    max-width: calc(100% - 60px - var(--right));
+    left: calc(50% + 4px - (var(--beside-tools) + var(--right)) / 2);
+    max-width: calc(100% - 8px - var(--beside-tools) - var(--right));
   }
   /* what slides over it: as high as it needs, with a strip of the map above it, and clear of the notch too */
   .md-game .md-sheet {

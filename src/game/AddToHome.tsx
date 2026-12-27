@@ -120,8 +120,9 @@ const INK = "var(--print-ink)";
 const GREY = "var(--print-plate)";
 const BARK = "var(--print-bark)";
 
-const Label = ({ x, y, children, size = 10, bold, anchor, fill = INK }: { x: number; y: number; children: string; size?: number; bold?: boolean; anchor?: "middle" | "end"; fill?: string }) => (
-  <text x={x} y={y} fontSize={size} fontWeight={bold ? 700 : 400} textAnchor={anchor} fill={fill} fontFamily="system-ui, sans-serif">
+/** The words on the phone, in the letters of the game: `title` is the game's name on its own page. */
+const Label = ({ x, y, children, size = 11, bold, title, anchor, fill = INK }: { x: number; y: number; children: string; size?: number; bold?: boolean; title?: boolean; anchor?: "middle" | "end"; fill?: string }) => (
+  <text x={x} y={y} fontSize={size} fontWeight={title ? 700 : bold ? 600 : 400} textAnchor={anchor} fill={fill} style={{ fontFamily: `var(--${title ? "display" : "book"})` }}>
     {children}
   </text>
 );
@@ -172,7 +173,7 @@ function Picture({ phone, step, index }: { phone: Phone; step: Step; index: numb
           <g transform="translate(76 0)">
             <MordauntedLogo size={48} />
           </g>
-          <Label x={100} y={66} size={17} bold anchor="middle">
+          <Label x={100} y={67} size={22} title anchor="middle">
             Mordaunted
           </Label>
           <Bar x={40} y={80} w={120} />
@@ -214,7 +215,7 @@ function Picture({ phone, step, index }: { phone: Phone; step: Step; index: numb
             <g>
               <rect x="64" y="142" width="124" height="112" rx="14" fill={PAPER} stroke={GREY} />
               <ShareIcon x={76} y={153} />
-              <Label x={98} y={164} size={11} bold>
+              <Label x={98} y={164} size={12} bold>
                 Share
               </Label>
               <Bar x={98} y={185} w={70} />
@@ -227,7 +228,7 @@ function Picture({ phone, step, index }: { phone: Phone; step: Step; index: numb
               <Bar x={54} y={46} w={56} />
               <Bar x={54} y={70} w={80} />
               <Bar x={54} y={94} w={64} />
-              <Label x={54} y={131} size={9.5} bold>
+              <Label x={54} y={131} size={10} bold>
                 Install and create shortcut
               </Label>
               <Bar x={54} y={152} w={72} />
@@ -241,7 +242,7 @@ function Picture({ phone, step, index }: { phone: Phone; step: Step; index: numb
           <g className={`${on("sheet")} ah-rise`}>
             <rect x="6" y="90" width="188" height="230" rx="16" fill={PAPER} stroke={GREY} />
             <Icon x={18} y={102} size={28} />
-            <Label x={54} y={120} size={11} bold>
+            <Label x={54} y={120} size={12} bold>
               Mordaunted
             </Label>
             {[0, 1, 2, 3].map((i) => (
@@ -252,7 +253,7 @@ function Picture({ phone, step, index }: { phone: Phone; step: Step; index: numb
             <rect x="14" y="235" width="172" height="28" rx="8" fill={VELLUM} />
             <rect x="22" y="243" width="12" height="12" rx="3" fill="none" stroke={INK} strokeWidth="1.2" />
             <path d="M28 246v6m-3-3h6" stroke={INK} strokeWidth="1.2" strokeLinecap="round" />
-            <Label x={42} y={253} size={11} bold>
+            <Label x={42} y={253} size={12} bold>
               Add to Home Screen
             </Label>
             <Bar x={22} y={274} w={66} />
@@ -272,7 +273,7 @@ function Picture({ phone, step, index }: { phone: Phone; step: Step; index: numb
                 Add
               </Label>
               <Icon x={20} y={148} size={36} />
-              <Label x={66} y={170} size={12}>
+              <Label x={66} y={170} size={13}>
                 Mordaunted
               </Label>
               <rect x="14" y="202" width="172" height="32" rx="8" fill={VELLUM} />
@@ -286,11 +287,11 @@ function Picture({ phone, step, index }: { phone: Phone; step: Step; index: numb
             <g>
               <rect x="6" y="6" width="188" height="288" fill={INK} opacity="0.35" />
               <rect x="20" y="100" width="160" height="112" rx="14" fill={PAPER} />
-              <Label x={34} y={122} size={12} bold>
+              <Label x={34} y={122} size={13} bold>
                 Install app
               </Label>
               <Icon x={34} y={134} size={32} />
-              <Label x={76} y={154} size={12}>
+              <Label x={76} y={154} size={13}>
                 Mordaunted
               </Label>
               <Label x={92} y={198} anchor="middle">
@@ -311,7 +312,7 @@ function Picture({ phone, step, index }: { phone: Phone; step: Step; index: numb
             i === 3 ? null : <rect key={i} x={30 + (i % 3) * 52} y={50 + Math.floor(i / 3) * 56} width="36" height="36" rx="8" fill={PAPER} opacity="0.5" />,
           )}
           <Icon x={30} y={106} size={36} />
-          <Label x={48} y={153} size={8} anchor="middle" fill={PAPER}>
+          <Label x={48} y={153} size={9} anchor="middle" fill={PAPER}>
             Mordaunted
           </Label>
           {step.scene === "app" && (

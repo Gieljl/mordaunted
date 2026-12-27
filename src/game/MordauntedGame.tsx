@@ -55,7 +55,7 @@ import { aiAction } from "./engine/ai";
 import { think } from "./ai/think";
 import { playingTime } from "./playTime";
 import { Seen, reportBattle, reportDue } from "./battleStats";
-import { ActChip, CardIcon, DieIcon, FactionMark, GiantMark, HourglassIcon, UndoIcon } from "./Glyph";
+import { ActChip, CardIcon, DieIcon, FactionMark, GiantMark, } from "./Glyph";
 import { ActIcon, ActStamp } from "./ActIcon";
 import { DefenceSum } from "./Dice";
 import { ATTACK_END } from "./attackAnim";
@@ -105,12 +105,11 @@ import { FeedbackForm, deviceDetails } from "./Feedback";
 import { drawing } from "./errorReport";
 import { ChatPanel, chatName } from "./Chat";
 import { BackupLink, BackupScreen, BattleLinks, JoinBox, JoinScreen, Lobby, OnlineSettings, SeatScreen } from "./OnlineScreens";
-import { BookIcon, ButtonGuide, SettingsPanel } from "./Settings";
+import { ButtonGuide, SettingsPanel } from "./Settings";
 import { Rules } from "./Rulebook";
 import { Release, latestReleases, markNewsSeen, newsOnOpening } from "./news";
 import { battleLog, retell, stopsOf } from "./logRows";
 import { setBackView, useBackView } from "./lookBack";
-import { TimelineSign } from "./logSigns";
 import { useCardSwipe, useHandGlide } from "./cardMotion";
 import { OpenCard, RisenCard } from "./RisenCard";
 import { Sign } from "./Sign";
@@ -1917,7 +1916,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           <small className="md-goal">/{goal}</small>
         ) : roundsLeft !== null ? (
           <small className="md-goal">
-            <HourglassIcon size={13} />
+            <Sign of="hourglass" size={16} />
             {roundsLeft}
           </small>
         ) : null}
@@ -2095,7 +2094,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           title="Menu"
           data-tut="menu"
         >
-          <Sign of="menu" size={20} />
+          <Sign of="menu" />
           {othersWaiting > 0 && <span className="md-badge">{othersWaiting}</span>}
         </button>
         <div className="md-score" aria-label="Victory points" data-tut="score">
@@ -2112,14 +2111,14 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           </span>
         </div>
         <button className="md-icon md-top-btn" onClick={() => { setMenu(false); setDialog("rules"); }} aria-label="Rulebook" title="Rulebook" data-tut="rulebook">
-          <BookIcon size={20} />
+          <Sign of="book" size={24} />
         </button>
       </header>
 
       {lookingBack ? (
         <div className="md-prompt st-looking" data-tut="prompt">
           <p aria-live="polite">
-            <Sign of="history" size={22} />{" "}
+            <Sign of="history" />{" "}
             {missedAt ? (
               <>
                 While you were away <span>{missedAt} of {missedStops.length}</span>
@@ -2135,7 +2134,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <button className="md-prompt-btn st-to-battle" onClick={exitReplay} title="To the battle as it is now">To battle</button>
           ) : (
             <button className="md-prompt-btn st-leave" onClick={exitReplay} aria-label="Back to battle" title="Back to the live battle">
-              <Sign of="close" size={20} />
+              <Sign of="close" />
             </button>
           )}
         </div>
@@ -2143,7 +2142,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         <StatusBar status={status} onOpen={over && overSeen ? () => (closeSheets(), setOverSeen(false)) : undefined}>
           {canUndo && (
             <button className="md-prompt-btn md-undo-btn" onClick={undoLast} aria-label="Undo" title="Take back your last order">
-              <UndoIcon /> <span>Undo</span>
+              <Sign of="undo" /> <span>Undo</span>
             </button>
           )}
           {canRematch && overSeen && (
@@ -2185,19 +2184,19 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         {cues.banner && <RoundToast key={cues.banner.n} {...cues.banner} side={viewer} />}
         {!wide && messages}
         {inspect !== null && <HexNote hex={inspect} sc={sc} state={shown} onInfo={(type, side) => setInfo({ type, side })} onClose={() => setInspect(null)} />}
-        <div className={`md-tools${lookingBack ? " md-tools-named" : ""}`} data-tut={wide ? undefined : "tools"}>
+        <div className="md-tools" data-tut={wide ? undefined : "tools"}>
           {!wide && <button className="md-forces-btn" onClick={() => toggleSheet("forces")} aria-pressed={sheet === "forces"} aria-label="Forces" title="Forces: every unit's cards, in play, in reserve and lost" data-tut="forces">
-            <Sign of="helm" size={24} />
+            <Sign of="helm" />
             <span>Forces</span>
           </button>}
           {lookingBack && !wide && (
             <>
               <button aria-pressed={back.time} onClick={() => setBackView({ time: !back.time })} aria-label="Timeline" title="Timeline">
-                <TimelineSign />
+                <Sign of="timeline" />
                 <span>Timeline</span>
               </button>
               <button aria-pressed={back.log} onClick={() => setBackView({ log: !back.log })} aria-label="Log" title="Log">
-                <Sign of="log" size={24} />
+                <Sign of="log" />
                 <span>Log</span>
               </button>
             </>
@@ -2212,7 +2211,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               aria-label={playing ? "Pause" : "Play"}
               title={playing ? "Stop at this order" : "Play what happened while you were away"}
             >
-              <Sign of={playing ? "pause" : "play"} size={24} />
+              <Sign of={playing ? "pause" : "play"} />
               <span>{playing ? "Pause" : "Play"}</span>
             </button>
           )}
@@ -2232,7 +2231,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               aria-label="History"
               title="History: look back at every order"
             >
-              <Sign of="history" size={24} />
+              <Sign of="history" />
               <span>{analyseBusy ? "Loading" : "History"}</span>
             </button>
           )}
@@ -2244,7 +2243,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               aria-label={chatUnread ? "Chat: new message" : "Chat"}
               title="Chat with your opponent"
             >
-              <Sign of="chat" size={24} />
+              <Sign of="chat" />
               <span>Chat</span>
               {chatUnread && <i className="md-dot" aria-hidden="true" />}
             </button>

@@ -50,7 +50,7 @@
 }
 .md-cardpile b {
   font: 700 var(--text-m)/1 var(--book);
-  font-variant-numeric: lining-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .md-cardpile > div > span {
   display: none;
@@ -258,7 +258,7 @@
   margin: var(--space-4) 0 var(--space-2);
   padding-top: var(--space-3);
   border-top: 1px solid var(--line);
-  font: 700 var(--text-l) var(--display);
+  font: 600 var(--text-m)/1.2 var(--book);
 }
 .md-cardpile-cards {
   display: grid;

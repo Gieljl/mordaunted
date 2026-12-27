@@ -8,7 +8,6 @@ import { InstallHint } from "./InstallHint";
 import { Modal } from "./Modal";
 import { ArmyPicker, ClockPicker, NameField, OnlineList, WaitingRoom } from "./OnlineScreens";
 import { ReinforcementsPicker, storedReinforcements } from "./ReinforcementsPicker";
-import { BookIcon, GearIcon } from "./Settings";
 import { Sign } from "./Sign";
 import { StartBar } from "./StartBar";
 import { Level } from "./ai/index";
@@ -63,18 +62,6 @@ function ControlOption({ control, children }: { control: ControlRule; children: 
 
 /** The three tabs of the camp. */
 export type CampTab = "battles" | "skirmish" | "online";
-
-/** A signpost: the guided first battle. */
-function TutorialIcon() {
-  return (
-    <svg className="md-tut-icon" viewBox="0 0 40 40" width="46" height="46" aria-hidden="true">
-      <path d="M19 5h2.4v31H19z" fill="currentColor" />
-      <path d="M6.5 8H29l5 4.5-5 4.5H6.5z" fill="currentColor" />
-      <path d="M33.5 20.5H12l-4.6 4.2 4.6 4.3h21.5z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-      <path d="M12 36.5h16" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-    </svg>
-  );
-}
 
 /**
  * The camp: where every battle starts and every battle leads back to. Three tabs: the battles in progress
@@ -203,13 +190,13 @@ export function Setup({
             </h1>
             <div className="md-setup-tools">
               <button className="md-icon md-top-btn" onClick={onRules} aria-label="Rulebook" title="Rulebook">
-                <BookIcon size={20} />
+                <Sign of="book" size={24} />
               </button>
               <button className="md-icon md-top-btn" onClick={onSettings} aria-label="Settings" title="Settings: look, sound and online">
-                <GearIcon size={20} />
+                <Sign of="gear" size={24} />
               </button>
               <button className="md-icon md-top-btn" onClick={() => setMenu((m) => !m)} aria-label="Menu" aria-expanded={menu} title="Menu">
-                <Sign of="menu" size={20} />
+                <Sign of="menu" />
               </button>
             </div>
             <div className="md-tabs md-camp-tabs" role="tablist" aria-label="Camp">
@@ -240,7 +227,7 @@ export function Setup({
 
           {tutorialCard && (
             <section className="md-tut-card" aria-labelledby="md-tut">
-              <TutorialIcon />
+              <ActStamp act="signpost" size={48} />
               <div>
                 <h2 id="md-tut">{tutorialOn ? "Your tutorial" : "New to Mordaunted?"}</h2>
                 <p>

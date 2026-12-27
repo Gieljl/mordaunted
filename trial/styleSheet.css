@@ -37,7 +37,12 @@
 .trial-signs figure {
   display: grid;
   justify-items: center;
-  width: 56px;
+  width: 72px;
+}
+.trial-signs figure > span:not(.md-stamp) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 /* The transform makes a popup fill this box instead of the screen. */
 .trial-frame {

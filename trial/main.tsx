@@ -9,7 +9,6 @@
 //   map    the battlefield's id          side   0 the Alliance, 1 the Shadow
 //   round  how far the battle is         bar    a bar on top to go to another moment
 //   tap    what to tap once it is open: a CSS selector, more than once for one after the other
-//   proof  the proof of the style "Uit de doos" over the game, with its own bar (proof/choices.ts)
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 import { aiAction } from "../src/game/engine/ai";
@@ -17,8 +16,6 @@ import { type Side, other } from "../src/game/engine/data";
 import { type Action, applyAction, newGame } from "../src/game/engine/engine";
 import { RELEASES } from "../src/game/news";
 import { useThemeChoice } from "../src/game/theme";
-import { Proof } from "./proof/Proof";
-import { SCREENS, wear } from "./proof/choices";
 import * as server from "./server";
 import "./trial.css";
 
@@ -39,10 +36,7 @@ export type Moment = keyof typeof MOMENTS;
 
 const q = new URLSearchParams(location.search.length > 1 ? location.search : ((import.meta.env.VITE_TRIAL as string | undefined) ?? ""));
 const asked = q.get("at");
-const proof = q.get("proof");
-// Beside the moments the screens of the proof have a name too: battle (with a card open), settings, forces, history.
-const screen = SCREENS.find((s) => s.id === asked);
-const first: Moment = screen?.at ?? (asked && asked in MOMENTS ? (asked as Moment) : "orders");
+const first: Moment = asked && asked in MOMENTS ? (asked as Moment) : "orders";
 const side: Side = q.get("side") === "1" ? 1 : 0;
 /** The battlefield; at the end of a battle one that both sides win now and then. */
 const mapAt = (at: Moment) => q.get("map") ?? (at === "end" || at === "lost" || at === "rematch" ? "crossroads" : "osgiliath");
@@ -174,7 +168,6 @@ function tapAll(selectors: string[]): () => void {
 async function start() {
   server.install();
   prepare(first);
-  if (proof !== null) wear(proof);
   // Only now: the game reads its storage and the server's address as it loads.
   const [{ MordauntedGame }, { ErrorBoundary }] = await Promise.all([import("../src/game/MordauntedGame"), import("../src/game/ErrorBoundary")]);
   // After the game, whose styles it shows.
@@ -207,7 +200,7 @@ async function start() {
 
   function Trial() {
     useThemeChoice();
-    const [{ at, taps, n }, setAt] = React.useState({ at: first, taps: screen?.taps ?? q.getAll("tap"), n: 0 });
+    const [{ at, taps, n }, setAt] = React.useState({ at: first, taps: q.getAll("tap"), n: 0 });
     const go = (to: Moment, taps: string[] = []) => {
       prepare(to);
       setAt({ at: to, taps, n: n + 1 });
@@ -215,7 +208,6 @@ async function start() {
       if (to === "wait" || to === "foe") server.letFoeMove(12_000);
     };
     const game = at === "style" ? <StyleSheet /> : <Game key={n} at={at} taps={taps} onExit={() => go(at)} />;
-    if (proof !== null && q.has("bar")) return <Proof wearing={proof} screen={screen?.id} go={go}>{game}</Proof>;
     if (!q.has("bar")) return game;
     return (
       <>

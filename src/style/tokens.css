@@ -13,7 +13,7 @@
 
 /* ================ sizes and shapes ================ */
 :root {
-  --display: "Almendra", "Palatino Linotype", Georgia, serif;
+  --display: "Brygada digits", "Almendra", "Palatino Linotype", Georgia, serif;
   --book: "Brygada 1918", "Palatino Linotype", Georgia, serif;
 
   /* letters: seven sizes, and the titles of the homepage and of the camp, which grow with the screen */

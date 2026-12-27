@@ -1,10 +1,9 @@
 import React from "react";
 import { SIDES, Side } from "./engine/data";
-import { FactionMark, Glyph } from "./Glyph";
+import { BannerSign, FactionMark, Glyph, HitSign } from "./Glyph";
 import { sideInk } from "./theme";
-import { Bit, Line, Row, battleLog, stopsOf } from "./logRows";
+import { Bit, Line, Row, battleLog, isKey, stopsOf } from "./logRows";
 import { Sign } from "./Sign";
-import { BannerSign, HitSign, isKey } from "./logSigns";
 import { useBackView } from "./lookBack";
 import "./story.css";
 
@@ -300,7 +299,7 @@ export function Story({ lines, steps, at, bar, docked, onGo, missed = null, dice
   const shown = all.flatMap(({ row }) => (row.step !== undefined && row.step === at ? [row] : []));
   const arrow = (to: number | null | undefined, of: "prev" | "next", name: string) => (
     <button className="md-icon" disabled={to === undefined} onClick={() => onGo(to!)} aria-label={name} title={name}>
-      <Sign of={of} size={20} />
+      <Sign of={of} />
     </button>
   );
 

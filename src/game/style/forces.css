@@ -22,7 +22,7 @@
 .md-forces th {
   padding: var(--space-2) var(--space-2) var(--space-2) 0;
   border-bottom: 2px solid var(--ink);
-  font: 700 var(--text-s) var(--display);
+  font: 600 var(--text-s) var(--book);
   text-align: center;
 }
 .md-forces th:first-child,

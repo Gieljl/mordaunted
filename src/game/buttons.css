@@ -1,11 +1,12 @@
 /* Every button in the game, in one place. There are six kinds, and each has one look:
    - main button (.md-primary): a brown plate, one per screen or dialog; red when what it does cannot be undone (.md-danger)
    - button (.md-btn): a light plate; the small ones in a bar or a text are 36px high (28px for what folds open a text of the tutorial), the rest 44px
-   - icon button (.md-icon, .md-tools, .md-zoom): a square of 44px; on the map 36px, in brown, with a filled brown frame and a sign in ink when it is on
+   - icon button (.md-icon, .md-tools, .md-zoom): a square of 44px with a sign of 20px, or 24px in the bar at the top; on the map 36px, in brown, with a filled brown frame and a sign in ink when it is on, and for a part of the battle (.md-tools) wider, with its name under the sign
    - choice (.md-seg, .md-unit-pick, .md-dock-tabs, ...): no plate but a dashed line under it, as what can be chosen on the map; the chosen one is lighter, with a full brown line
      Tabs (.md-tabs) go to another page, so they look like the tabs of one: the open one is part of the page under it
    - row (.md-menu, .md-online-list, .md-more, .md-fine, .be-row): a line under it, and an arrow: right goes there, down folds open
    - action of a card (.md-opt): a stamp in the colour of the side (cards.css), so it never looks like a button
+   Only the main button and an action have the letters of a title; the rest is in those of the text, a step heavier.
    What you cannot use now is faded the same way everywhere. */
 
 /* ---------- main button and button */
@@ -20,12 +21,13 @@
   border-radius: var(--corner-plate);
   background: var(--plate-btn);
   color: var(--ink);
-  font: 700 var(--text-l)/1.15 var(--display);
+  font: 600 var(--text-m)/1.2 var(--book);
   text-decoration: none;
 }
 .md-root .md-primary {
   background: var(--bark);
   color: var(--cream);
+  font: 700 var(--text-l)/1.15 var(--display)
 }
 .md-root .md-danger {
   color: var(--danger-ink);
@@ -48,6 +50,9 @@
 .md-root .md-setup .md-primary.md-block {
   min-height: 52px;
   font-size: var(--text-xl);
+}
+.md-root .md-start-btn:not(.md-primary) {
+  font-size: var(--text-l);
 }
 .md-root .md-setup .md-primary.md-block {
   margin: var(--space-6) 0 var(--space-3);
@@ -81,7 +86,7 @@
   border-radius: var(--corner-plate);
   background: var(--plate-btn);
   color: var(--ink);
-  font: 700 var(--text-m)/1.15 var(--display);
+  font: 600 var(--text-s)/1.2 var(--book);
 }
 .md-root .md-chat-quick button {
   flex: none;
@@ -95,7 +100,6 @@
   min-height: 28px;
   margin: var(--space-2) 0 var(--space-4);
   padding: var(--space-1) var(--space-3);
-  font-size: var(--text-s);
 }
 /* a finger may land a little beside it */
 .md-root .md-tutor-more::after {
@@ -128,7 +132,6 @@
   border: 0;
   border-radius: var(--corner-plate);
   background: var(--plate-btn);
-  font: 400 var(--text-l)/1 Arial, sans-serif;
 }
 .md-root .md-stepper button {
   width: 44px;
@@ -192,7 +195,7 @@
 .md-root .md-seg button,
 .md-root .md-dock-tabs button {
   flex: 1;
-  font: 700 var(--text-l) var(--display);
+  font: 600 var(--text-m)/1.2 var(--book);
 }
 .md-root .md-unit-pick button {
   padding: var(--space-2) var(--space-3);
@@ -282,7 +285,7 @@
   border: 0;
   border-bottom: 1px solid var(--line);
   background: none;
-  font: 700 var(--text-l)/1.2 var(--display);
+  font: 600 var(--text-m)/1.2 var(--book);
   text-align: left;
 }
 .md-root .md-menu button:last-child {
@@ -303,7 +306,7 @@
   text-align: left;
 }
 .md-choice b {
-  font: 700 var(--text-xl)/1.15 var(--display);
+  font: 600 var(--text-l)/1.2 var(--book);
 }
 .md-more {
   margin: var(--space-6) 0;
@@ -320,7 +323,7 @@
   padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--line);
   color: var(--ink);
-  font: 700 var(--text-l)/1.2 var(--display);
+  font: 600 var(--text-m)/1.2 var(--book);
   cursor: pointer;
   list-style: none;
 }
@@ -331,7 +334,6 @@
 .md-fine > summary {
   min-height: 44px;
   padding-block: var(--space-2);
-  font-size: var(--text-m);
 }
 .md-more summary::-webkit-details-marker,
 .md-fine > summary::-webkit-details-marker {
