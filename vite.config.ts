@@ -62,5 +62,7 @@ export default defineConfig({
     // Setting up jsdom for every file took a third of the test run.
     environment: "node",
     include: ["src/**/*.test.{ts,tsx}", "server/src/**/*.test.ts"],
+    // The tests need no styles, except the one that reads them as text (style.test.ts): without this it reads nothing.
+    css: { include: [/\?raw/] },
   },
 });

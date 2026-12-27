@@ -3,7 +3,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  column-gap: 20px;
+  column-gap: var(--space-5);
 }
 .md-coach-body > p {
   flex: 1 1 300px;
@@ -12,8 +12,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 16px;
-  margin: 0 0 8px;
+  gap: var(--space-3) var(--space-5);
+  margin: 0 0 var(--space-3);
 }
 .md-coach-body > .md-lesson {
   flex: 0 1 auto;
@@ -21,14 +21,14 @@
 .md-fig-item {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  font-size: 13.5px;
+  gap: var(--space-3);
+  font-size: var(--text-s);
   font-style: italic;
 }
 .md-fig-lines {
   display: grid;
-  gap: 8px;
-  font-size: 13.5px;
+  gap: var(--space-3);
+  font-size: var(--text-s);
   font-style: italic;
 }
 .md-coach-token {
@@ -37,7 +37,7 @@
   height: auto;
 }
 .md-coach-token .md-fig-label {
-  font-size: 12.5px;
+  font-size: 12.5px; /* own size: part of a drawing, in its units */
 }
 /* icons in the coach's words: small versions of the shapes on the map and in the action panel */
 .md-ico {
@@ -51,35 +51,35 @@
   width: 18px;
   height: 21px;
   margin: 0;
-  padding-bottom: 3px;
-  font-size: 11.5px;
+  padding-bottom: var(--space-2);
+  font-size: var(--text-xs);
 }
 .md-ico .md-hexbox {
   width: 18px;
   height: 20px;
-  font-size: 11.5px;
+  font-size: var(--text-xs);
 }
 .md-ico .md-needbox {
   width: 28px;
   height: 22px;
-  font-size: 11.5px;
+  font-size: var(--text-xs);
 }
 .md-ico .md-initbox {
   min-width: 19px;
   height: 19px;
-  padding: 0 3px;
-  font-size: 12.5px;
+  padding: 0 var(--space-2);
+  font-size: var(--text-xs);
 }
 .md-ico .md-die {
   width: 20px;
   height: 23px;
-  padding-bottom: 2px;
-  font-size: 11px;
+  padding-bottom: var(--space-1);
+  font-size: var(--text-xs);
   animation: none;
 }
 .md-ico .md-actchip {
-  padding: 1px 5px;
-  font-size: 12px;
+  padding: 1px var(--space-2);
+  font-size: var(--text-xs);
   background: var(--tan);
 }
 .md-ico-glyph {
@@ -91,16 +91,16 @@
   width: 20px;
   height: 20px;
   border: 1.5px solid var(--paper);
-  border-radius: 50%;
-  color: #fff;
+  border-radius: var(--corner-round);
+  color: var(--print);
 }
 .md-whiteshield path {
-  fill: #f6efd9;
-  stroke: #2b1f12;
+  fill: var(--print);
+  stroke: var(--print-ink);
   stroke-width: 1.1;
   stroke-linejoin: round;
 }
 .md-whiteshield text {
-  font: 700 11.5px var(--book);
-  fill: #2b1f12;
+  font: 700 11.5px var(--book); /* own size: part of a drawing, in its units */
+  fill: var(--print-ink);
 }
