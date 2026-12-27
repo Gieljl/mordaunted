@@ -9,6 +9,7 @@
 //   map    the battlefield's id          side   0 the Alliance, 1 the Shadow
 //   round  how far the battle is         bar    a bar on top to go to another moment
 //   tap    what to tap once it is open: a CSS selector, more than once for one after the other
+//   marks  a proposal for the edges of the hexes to choose: fine, corners or flat (marks.css); with bar a switch for it
 //   proof  the proof of the style "Uit de doos" over the game, with its own bar (proof/choices.ts)
 import * as React from "react";
 import { createRoot } from "react-dom/client";
@@ -21,6 +22,7 @@ import { Proof } from "./proof/Proof";
 import { SCREENS, wear } from "./proof/choices";
 import * as server from "./server";
 import "./trial.css";
+import "./marks.css";
 
 const MOMENTS = {
   bid: "Your bid",
@@ -37,6 +39,7 @@ const MOMENTS = {
 };
 export type Moment = keyof typeof MOMENTS;
 
+const MARKS = { now: "Edges: as now", fine: "Edges: thin dashes", corners: "Edges: corners", flat: "Edges: flat colour" };
 const q = new URLSearchParams(location.search.length > 1 ? location.search : ((import.meta.env.VITE_TRIAL as string | undefined) ?? ""));
 const asked = q.get("at");
 const proof = q.get("proof");
@@ -175,6 +178,7 @@ async function start() {
   server.install();
   prepare(first);
   if (proof !== null) wear(proof);
+  document.documentElement.dataset.marks = q.get("marks") ?? "now";
   // Only now: the game reads its storage and the server's address as it loads.
   const [{ MordauntedGame }, { ErrorBoundary }] = await Promise.all([import("../src/game/MordauntedGame"), import("../src/game/ErrorBoundary")]);
   // After the game, whose styles it shows.
@@ -228,6 +232,15 @@ async function start() {
               </option>
             ))}
           </select>
+          {q.has("marks") && (
+            <select aria-label="Edges" defaultValue={q.get("marks")!} onChange={(e) => (document.documentElement.dataset.marks = e.target.value)}>
+              {Object.entries(MARKS).map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
         <div className="trial-game">{game}</div>
       </>

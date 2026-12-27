@@ -1,0 +1,44 @@
+/* Proposals for the edges of hexes to choose and chosen ones. The rings are drawn by Highlights (MapView.tsx). */
+/* Darker inks, so that a thin line shows on every ground without white beside it. */
+[data-marks]:not([data-marks="now"]) {
+  --mark-pick: #54300f;
+  --mark-move: #06423a;
+  --mark-attack: #741409;
+}
+[data-marks]:not([data-marks="now"]) .md-hl-done-edge {
+  display: none;
+}
+[data-marks]:not([data-marks="now"]) :is(.md-hl-done, .md-hl-pick, .md-hl-move, .md-hl-attack) {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+[data-marks]:not([data-marks="now"]) .md-hl-done {
+  stroke-width: 3.5 !important;
+  transform: scale(1.06);
+}
+/* Thin dashes, a lighter tint. */
+[data-marks="fine"] :is(.md-hl-pick, .md-hl-move, .md-hl-attack) {
+  stroke-width: 2.25 !important;
+  stroke-dasharray: 5 4;
+  transform: scale(1.03);
+}
+[data-marks="fine"] .md-hl-tint {
+  fill-opacity: 0.2;
+}
+/* Only the six corners; chosen closes the line. The sides are as long as the ring is wide from its middle. */
+[data-marks="corners"] :is(.md-hl-pick, .md-hl-move, .md-hl-attack) {
+  stroke-width: 3 !important;
+  stroke-dasharray: 14 22;
+  stroke-dashoffset: 7;
+  transform: scale(1.03);
+}
+[data-marks="corners"] .md-hl-tint {
+  fill-opacity: 0.2;
+}
+/* No line: the colour lies on the hex. Chosen gets the line. */
+[data-marks="flat"] :is(.md-hl-pick, .md-hl-move, .md-hl-attack) {
+  display: none;
+}
+[data-marks="flat"] .md-hl-tint {
+  fill-opacity: 0.45;
+}
