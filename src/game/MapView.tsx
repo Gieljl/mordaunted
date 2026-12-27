@@ -1105,7 +1105,8 @@ export interface MapProps {
   /** Bring the focus hex into view when it changes and lies out of sight or under a panel (on the player's own turn). */
   followFocus?: boolean;
   inspectHex: number | null;
-  onHexTap: (hex: number) => void;
+  /** A tap on a hex; null: beside them, on the table. */
+  onHexTap: (hex: number | null) => void;
   /** The tutorial: whenever this changes, the map shows the whole battlefield again. */
   wholeAt?: number;
   /** A picture of the battlefield (the picker, the rulebook): no buttons on it. */
@@ -2043,7 +2044,7 @@ function FlatMap(props: MapScene) {
   const onClick = (e: React.MouseEvent) => {
     if (dragged.current || caught.current) return;
     const tile = (e.target as Element).closest?.("[data-hex]");
-    if (tile) tapRef.current(Number(tile.getAttribute("data-hex")));
+    tapRef.current(tile ? Number(tile.getAttribute("data-hex")) : null);
   };
 
   /**

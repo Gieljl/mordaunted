@@ -8,7 +8,8 @@
 @import "./style/map.css"; /* the map: tiles, tokens, what can be chosen, its buttons, the 3D table, dice, the note on a hex */
 @import "./style/pieces.css"; /* the print on tiles, tokens and drawn cards; the homepage reads it too */
 @import "./style/hand.css"; /* the hand (the cards themselves: cards.css) */
-@import "./style/sheets.css"; /* what slides up over the map: the chosen card and its actions; card info */
+@import "./style/sheets.css"; /* what slides up over the map; the chosen card and its actions; card info */
+@import "./style/panels.css"; /* the popup and the sheet: their shape and their head; the homepage reads it too */
 @import "./style/forces.css"; /* Forces */
 @import "./style/popups.css"; /* the menu and every dialog, the list to pick reinforcements from */
 @import "./style/setup.css"; /* Camp: the page */

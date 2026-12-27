@@ -256,21 +256,36 @@
     left: calc(50% - 22px - var(--right) / 2);
     max-width: calc(100% - 60px - var(--right));
   }
-  /* what slides over it keeps clear of the notch too */
-  .md-game .md-main > .md-slide > .md-panel {
+  /* what slides over it: as high as it needs, with a strip of the map above it, and clear of the notch too */
+  .md-game .md-sheet {
+    max-height: none;
+  }
+  .md-game .md-main > .md-slide > .md-panel-slim {
     padding-right: calc(var(--space-4) + var(--right));
+  }
+  .md-game .md-main > .md-slide > .md-sheet > header {
+    padding-right: calc(var(--space-3) + var(--right));
+  }
+  .md-game .md-main > .md-slide > .md-sheet > .md-sheet-body {
+    padding-right: calc(var(--space-5) + var(--right));
   }
   .md-game .md-main > .st-with-strip,
   .md-game .md-main > .st-bar {
     padding-right: var(--right);
   }
-  .md-game .md-side {
-    width: calc(370px + var(--left));
-    padding-left: calc(var(--space-5) + var(--left));
+  /* Forces is long and the screen is low: it comes from the left, out from under the hand, as high as the map */
+  .md-game .md-forces-sheet {
+    top: 0;
+    right: auto;
+    width: min(370px, 100%);
+    max-height: none;
+    transform: translateX(-105%);
   }
-  .md-game .md-side > header {
-    margin-left: calc(var(--space-5) * -1 - var(--left));
-    padding-left: calc(var(--space-5) + var(--left));
+  .md-game .md-forces-sheet.md-slide-open {
+    transform: none;
+  }
+  .md-game .md-forces-sheet > .md-sheet {
+    flex: 1;
   }
 
   /* ---------- History: the log takes the place of the hand, so that the map keeps its height */

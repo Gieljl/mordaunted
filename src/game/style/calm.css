@@ -5,22 +5,12 @@
   border: 0;
   box-shadow: var(--lifted);
 }
-:root .md-panel > header,
 :root .md-pick,
 :root .md-info-acts dd {
   border-bottom-color: transparent;
 }
 :root .md-forces td {
   border-bottom: 1px solid var(--line-soft);
-}
-:root .md-modal > header,
-:root .md-side > header,
-:root .md-modal-foot {
-  border-color: var(--line);
-}
-:root .md-inspect {
-  border: 0;
-  border-radius: var(--corner-plate);
 }
 :root .md-brief,
 :root .md-tut-card,

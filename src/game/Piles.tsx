@@ -3,6 +3,7 @@ import { CARD_TYPES, CardType, SIDES, Side, cardDef } from "./engine/data";
 import { CardBack, CardPicture, SmallCard } from "./CardPicture";
 import { Card } from "./engine/engine";
 import { FactionMark, Glyph } from "./Glyph";
+import { Sheet } from "./Sheet";
 import { Sign } from "./Sign";
 
 /** The same cards, counted per type, in the order of the forces table. */
@@ -82,11 +83,7 @@ function PileCards({ cards, side, onInfo }: { cards: Card[]; side: Side; onInfo:
 /** What lies in the discard pile, and what joins it when the round ends. */
 export function PileView({ discard, played, side, onInfo, onClose }: { discard: Card[]; played: Card[]; side: Side; onInfo: (t: CardType) => void; onClose: () => void }) {
   return (
-    <div className="md-panel md-cardpile-view">
-      <header>
-        <b className="md-sheet-title">Discard pile · {discard.length}</b>
-        <button className="md-icon" onClick={onClose} aria-label="Close discard pile" title="Close"><Sign of="close" /></button>
-      </header>
+    <Sheet className="md-cardpile-view" title={`Discard pile · ${discard.length}`} onClose={onClose}>
       {discard.length ? <PileCards cards={discard} side={side} onInfo={onInfo} /> : <p className="md-muted">Nothing here yet.</p>}
       {played.length > 0 && (
         <>
@@ -94,6 +91,6 @@ export function PileView({ discard, played, side, onInfo, onClose }: { discard: 
           <PileCards cards={played} side={side} onInfo={onInfo} />
         </>
       )}
-    </div>
+    </Sheet>
   );
 }

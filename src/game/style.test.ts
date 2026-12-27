@@ -88,7 +88,7 @@ describe("the style comes from src/style/tokens.css", () => {
     const line = (v: string) => /^(inset )?-?\d+(px)? -?\d+(px)?( 0( -?[\d.]+px)?)? (--|color-mix)/.test(v);
     /** The shadows of a value, each name without its var(). */
     const layers = (value: string) => value.replace(/var\((--[\w-]+)\)/g, "$1").split(/,\s*(?![^(]*\))/);
-    expect(wrong(/^box-shadow$/, ({ value }) => value !== "none" && !layers(value).every((v) => /^--(lies|lifted|table-edge|gold-light)$/.test(v) || line(v)))).toEqual([]);
+    expect(wrong(/^box-shadow$/, ({ value }) => value !== "none" && !layers(value).every((v) => /^--(lies|lifted|gold-light)$/.test(v) || line(v)))).toEqual([]);
     expect(wrong(/^(text-shadow|filter)$/, ({ value, own }) => own !== "size" && /\dpx/.test(value))).toEqual([]);
   });
 

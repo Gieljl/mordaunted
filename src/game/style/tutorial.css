@@ -140,6 +140,7 @@
 /* a battlefield that is new and still being balanced */
 .md-beta {
   display: inline-block;
+  border-radius: var(--corner-plate);
   padding: 0 var(--space-3);
   margin-right: var(--space-2);
   font-size: var(--text-xs);

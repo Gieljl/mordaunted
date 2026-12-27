@@ -4,7 +4,6 @@
   min-width: 0;
   border-top: 1px solid var(--ink);
   background-color: var(--vellum);
-  background-image: var(--texture);
 }
 .md-hand {
   display: flex;

@@ -48,14 +48,14 @@ function InstallGuide() {
       </button>
       {open && (
         // A click on the dialog itself, not on what is in it, is a click beside it.
-        <dialog ref={ref} className="hm-dialog" aria-labelledby="hm-install" onClose={() => setOpen(false)} onClick={(e) => e.target === e.currentTarget && ref.current?.close()}>
-          <div className="hm-dialog-in">
-            <header>
-              <h2 id="hm-install">Add to Home Screen</h2>
-              <button className="hm-close" onClick={() => ref.current?.close()} aria-label="Close" title="Close">
-                <Sign of="close" />
-              </button>
-            </header>
+        <dialog ref={ref} className="hm-dialog md-modal md-modal-wide" aria-labelledby="hm-install" onClose={() => setOpen(false)} onClick={(e) => e.target === e.currentTarget && ref.current?.close()}>
+          <header>
+            <h2 id="hm-install">Add to Home Screen</h2>
+            <button className="hm-close" onClick={() => ref.current?.close()} aria-label="Close" title="Close">
+              <Sign of="close" />
+            </button>
+          </header>
+          <div className="md-modal-body">
             <AddToHome />
           </div>
         </dialog>

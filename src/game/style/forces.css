@@ -1,51 +1,6 @@
-/* ---------- Forces: a muster roll sliding in from the left */
-.md-side {
-  position: absolute;
-  inset: 0 auto 0 0;
-  z-index: var(--layer-side); /* over the top bar: its title and close button stay in reach */
-  width: min(370px, 92vw);
-  overflow-y: auto;
-  padding: var(--space-4) var(--space-5) var(--space-5);
-  background-color: var(--pop);
-  background-image: var(--texture);
-  transform: translateX(-100%);
-  visibility: hidden;
-  transition: transform var(--slide) ease, visibility 0s linear var(--slide);
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior: contain;
-}
-.md-side-open {
-  transform: none;
-  visibility: visible;
-  box-shadow: var(--lifted);
-  transition: transform var(--slide) ease;
-}
-.md-side > header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin: 0 calc(var(--space-5) * -1);
-  padding: 0 var(--space-5) var(--space-4);
-  border-bottom: 1px solid var(--ink);
-}
-.md-side h2 {
-  font-size: var(--text-2xl);
-}
-.md-scrim {
-  position: absolute;
-  inset: 0;
-  z-index: var(--layer-scrim);
-  background: var(--pop-dim);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--slide);
-}
-.md-scrim-on {
-  opacity: 1;
-  pointer-events: auto;
-}
-.md-forces section {
-  margin-top: var(--space-5);
+/* ---------- Forces: a muster roll, in a sheet over the map or in the column beside it */
+.md-forces section + section {
+  margin-top: var(--space-6);
 }
 .md-forces h3 {
   font-size: var(--text-xl);
@@ -98,6 +53,7 @@
 .md-off-tag {
   margin-left: var(--space-2);
   padding: 0 var(--space-2);
+  border-radius: var(--corner-plate);
   background: var(--bark);
   color: var(--cream);
   font-size: var(--text-xs);
