@@ -5,7 +5,6 @@ import { GameEvent, GameState, isHit } from "../game/engine/engine";
 import { DICE_ROLL } from "../game/attackAnim";
 import { type ActIconKind, ActStamp } from "../game/ActIcon";
 import { CardBack, SmallCard } from "../game/CardPicture";
-import { Sign } from "../game/Sign";
 import { sideInk } from "../game/theme";
 import type { Look } from "./look";
 import "./toasts.css";
@@ -246,7 +245,7 @@ export const RoundToast = ({ round, first, reshuffled, side }: { round: number; 
     <small>{reshuffled ? "4 new cards, from a new deck" : "4 new cards"}</small>
   </div>
 );
-export const NoHistoryToast = () => <><span className="md-stamp tt-sign" aria-hidden="true"><Sign of="history" /></span><span className="tt-chat"><b>No history yet</b><span>Opens after the first bids</span></span></>;
+export const NoHistoryToast = () => <><ActStamp act="history" /><span className="tt-chat"><b>No history yet</b><span>Opens after the first bids</span></span></>;
 export const ChatToast = ({ side, name, text }: { side: Side; name: string; text: string }) => (
   <>
     <ActStamp act="chat" side={side} />

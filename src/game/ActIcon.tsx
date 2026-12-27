@@ -6,7 +6,7 @@ import { type ActionId, SIDES, type Side } from "./engine/data";
  * side, the shaded side and the cuts, through which the ground shows. An action has the picture of its own name:
  * footprints for Range Ahead, paws for Prowl.
  */
-export type ActIconKind = ActionId | "bid" | "orders" | "wait" | "gone" | "routed" | "cover" | "chat" | "nolink";
+export type ActIconKind = ActionId | "bid" | "orders" | "wait" | "gone" | "routed" | "cover" | "chat" | "nolink" | "history";
 type Op = [kind: "l" | "m" | "h" | "x" | "k" | "xk", d: string, w?: number, tf?: string];
 const L = (d: string, tf?: string): Op => ["l", d, 0, tf]; // the lit side
 const M = (d: string, tf?: string): Op => ["m", d, 0, tf]; // the shaded side
@@ -74,11 +74,13 @@ const KIND: Record<ActIconKind, Op[]> = {
   orders: cardUp,
   wait: hourglass,
   // Voor de toasts: wat ervan kwam. Van het bord (een gebroken schild), op de vlucht (een geknakte banier), in dekking.
-  gone: [L("M4 6q9 3 17 0l-4 10 6 7-7 9 4 13C10 40 4 33 4 23z", "rotate(-7 14 26)"), M("M27 5q9 3 17 0v18c0 10-6 17-15 22l-4-12 7-9-7-8z", "rotate(7 34 26)")],
-  routed: [L("M7 24h4.500v22H7z"), ...at([L("M7 1h4.500v23H7z"), L("M11.500 3h27l-6 5 5 4-7 3 4 6h-23z"), M("M11.500 3h9v18h-9z")], "rotate(38 9 24)")],
-  cover: [L("M5 5q19 7 38 0v18c0 13-9 19-19 24C14 42 5 36 5 23z"), M("M24 8.500q9 0 19-3.500v18c0 13-9 19-19 24z"), XK("M24 10v35M7 21h34", 2.400)],
-  chat: [L("M8 6h32a5 5 0 0 1 5 5v18a5 5 0 0 1-5 5H26L14 45V34H8a5 5 0 0 1-5-5V11a5 5 0 0 1 5-5z"), M("M24 6h16a5 5 0 0 1 5 5v18a5 5 0 0 1-5 5H24z"), XK("M11 16h26M11 24h18", 3)],
-  nolink: [K("M4 19a29 29 0 0 1 40 0M12 28a18 18 0 0 1 24 0", 5), L(o(24, 38, 4.500)), XK("M6 45L42 5", 9), K("M6 45L42 5", 4)],
+  gone: [L("M22 4.200C18 6 14 7 9 7v15c0 11 6 18 14 22.500l-3-11 5-8-6-7.500z", "translate(-2 0) rotate(-6 16 26)"), M("M25 4.200c5 1.800 9 2.800 14 2.800v15c0 11-6 18-14 22.500l-2-11 5-8-6-7.500z", "translate(2.500 0) rotate(7 32 26)")],
+  routed: [L("M13 25.500l3.200-2V46H13z"), ...at([L("M12.500 2h3v23l-3-1.500z"), L("M15.500 4h25l-6 6.500 6 6.500h-25z"), M("M27 4h13.500l-6 6.500 6 6.500H27z")], "translate(1 0) rotate(33 14 24)")],
+  cover: [L("M24 3c5 3 10 4 15 4v15c0 11-6 18-15 23C15 40 9 33 9 22V7c5 0 10-1 15-4z"), M("M24 3c5 3 10 4 15 4v15c0 11-6 18-15 23z"), XK("M9 19.500h30", 1.800)],
+  chat: [L("M5 8h38v25H23l-9 9v-9H5z"), M("M24 8h19v25H24z"), XK("M11 16.500h26M11 24h17", 2)],
+  nolink: [L("M24 41L3 18.500a31 31 0 0 1 42 0z"), M("M24 10.500a31 31 0 0 1 21 8L24 41z"), XK("M8.500 24.500a22 22 0 0 1 31 0M15.500 32a12 12 0 0 1 17 0", 3), XK("M8 45L41 4", 6), L("M7.500 43.500L40 3l1.800 1.500L9.300 45z")],
+  // De History-knop: hetzelfde klokje, gesneden in plaats van getrokken.
+  history: [L(o(26, 25, 18)), M("M26 7a18 18 0 0 1 0 36z"), X(o(26, 25, 15.200)), X("M26 25L4 23.500V6h10z"), L("M4.500 14l2.500 10.500L16 18.500z"), L("M24.700 13h2.600v11.300l8 5-1.300 2.200-9.300-5.700z")],
   hold: [...at(card, "rotate(-14 24 24) translate(-1 -1) scale(.84)"), H("M31 22h8v12h7L35 47 24 34h7z")],
   fallback: [L("M2 17L18 3v9h10c12 0 18 7 18 16S40 45 28 45H14v-9h14c6 0 9-3 9-8s-3-7-9-7H18v10z"), M("M37 28c0-5-3-7-9-7h-4l8-8c9 1 14 7 14 15 0 9-6 17-18 17h-6l6-9h4c6 0 9-3 9-8z")],
   aim: aimRing,
