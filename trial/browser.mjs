@@ -1,0 +1,78 @@
+// Opens the game in a real browser: for the screenshots (scripts/shots.mjs) and
+// for the test in the browser (browser.test.ts). It uses the Chrome of this
+// machine (CHROME_PATH names another); nothing is downloaded for it.
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { chromium } from "playwright-core";
+import { createServer } from "vite";
+
+const REPO = path.resolve(import.meta.dirname, "..");
+
+/** The screens the game must fit, in CSS pixels: phones upright and on their side, and a computer. */
+export const SCREENS = {
+  phone: { width: 390, height: 760, touch: true },
+  small: { width: 320, height: 568, touch: true },
+  landscape: { width: 780, height: 360, touch: true },
+  desktop: { width: 1280, height: 800, touch: false },
+};
+
+/**
+ * Serves the site and the trial version of the checkout in `repo`.
+ * @returns {Promise<{ url: string, close: () => Promise<void> }>} the address the pages are under ("…/mordaunted/")
+ */
+export async function serve(repo = REPO) {
+  const server = await createServer({ configFile: path.join(repo, "trial/vite.config.ts"), logLevel: "error", server: { port: 5190, hmr: false, watch: null } });
+  await server.listen();
+  return { url: server.resolvedUrls.local[0], close: () => server.close() };
+}
+
+/** Starts Chrome, through this machine's proxy when it has one (for the fonts). */
+export function launch() {
+  const proxy = process.env.HTTPS_PROXY;
+  return chromium.launch({
+    ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: "chrome" }),
+    ...(proxy ? { proxy: { server: proxy, bypass: "localhost,127.0.0.1" } } : {}),
+  });
+}
+
+/** The newest release note: a player who has seen it gets no What's new over the game. */
+const NEWS = /\bid: "([^"]+)"/.exec(readFileSync(path.join(REPO, "src/game/news.ts"), "utf8"))[1];
+
+/**
+ * A page as a player has it who knows the game: the tutorial done, the news seen.
+ * @param {import("playwright-core").Browser} browser
+ * @param {object} [options]
+ * @param {keyof typeof SCREENS} [options.screen]
+ * @param {"light" | "dark"} [options.theme]
+ * @param {number} [options.scale] device pixels per CSS pixel
+ * @param {Record<string, string>} [options.storage] more to put in localStorage, such as a battle in "mordaunted:v1"
+ * @param {boolean} [options.offline] keep the page to this machine: no fonts, no server
+ */
+export async function openPage(browser, { screen = "phone", theme = "light", scale = 1, storage = {}, offline = false } = {}) {
+  const { width, height, touch } = SCREENS[screen];
+  const context = await browser.newContext({
+    viewport: { width, height },
+    deviceScaleFactor: scale,
+    hasTouch: touch,
+    isMobile: touch,
+    // The proxy signs with a certificate of its own, which Chrome does not know.
+    ignoreHTTPSErrors: !!process.env.HTTPS_PROXY,
+  });
+  if (offline) await context.route((url) => url.hostname !== "localhost", (route) => route.abort());
+  await context.addInitScript(
+    (kept) => {
+      // Once per page: what the game saves later must stay.
+      if (sessionStorage.getItem("trial-ready")) return;
+      sessionStorage.setItem("trial-ready", "1");
+      for (const [key, value] of Object.entries(kept)) localStorage.setItem(key, value);
+    },
+    { "mordaunted:tutorial-done": "1", "mordaunted:news-seen": NEWS, "mordaunted:theme": theme, ...storage },
+  );
+  return context.newPage();
+}
+
+/** Opens the trial version at `query` ("at=orders&map=wold") and waits until it is there. */
+export async function openTrial(page, url, query) {
+  await page.goto(`${url}trial/?${query}`);
+  await page.waitForSelector(/\bat=camp\b/.test(query) ? ".md-tab" : ".md-game .md-hex", { timeout: 30_000 });
+}

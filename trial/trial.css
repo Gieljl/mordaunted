@@ -1,0 +1,33 @@
+/* The bar of the trial version, above the game (trial/main.tsx). */
+.trial-bar.md-root {
+  position: fixed;
+  z-index: 1400;
+  inset: 0 0 auto;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 700 16px var(--display);
+}
+.trial-bar select {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 320px;
+  height: 40px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 700 16px var(--display);
+}
+/* The transform makes the game's fixed layer fill this box instead of the screen. */
+.trial-game {
+  position: fixed;
+  inset: 48px 0 0;
+  transform: translateZ(0);
+  overflow: hidden;
+}

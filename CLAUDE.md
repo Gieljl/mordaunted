@@ -42,10 +42,50 @@ did not have: check every change for this before it ships.
   round, or a field only some battles have. Then the next version is tested
   against it. Keep `play.ts` to the engine's oldest calls: it also runs on
   versions from before it existed.
-- **Check by hand a change to the battle screen itself.** The tests open the
-  battle screen and let the computer bid, but give no orders on it. Start a
-  battle on the version before it (a git worktree on another port), open that
-  battle's save in the new version, and play on.
+- **A change to the battle screen itself:** run `yarn test:browser` too. It
+  opens the fixtures' battles in Chrome and gives orders in them, which the
+  other tests do not. CI runs it on every pull request. Then look at the
+  change yourself (below).
+
+## How the game looks
+
+What the owner has decided. Do not go back on it without asking.
+
+- **No emoji, and no characters that a phone may draw as one.** Signs on
+  buttons are drawn: `Sign.tsx`, `ActIcon.tsx`, `Glyph.tsx`. `style.test.ts`
+  checks it.
+- **Every button is one of the six kinds** at the top of `buttons.css`. Going
+  somewhere is a button too, never a link in the text.
+- **A new or changed button is explained in three places:** `ButtonGuide` in
+  `Settings.tsx` (the rulebook shows it too), and the steps "The buttons" and
+  "You are ready" in `tutorial.ts`.
+- **Every popup is a `Modal`** (`MordauntedGame.tsx`) in the colours `--pop`,
+  `--pop-shadow` and `--pop-dim`. The homepage and `newVersion.css` have copies
+  of those colours.
+- **An explanation is a plain sentence on a line of its own**, such as
+  `.md-confirm-note`: not in a chip, and no longer than it must be.
+- **Red is the Shadow, blue the Alliance.** Besides that, red is only for what
+  cannot be undone (`.md-danger`), not for a warning such as a clock running out.
+- **On the map a dashed edge can be chosen, a solid one is chosen**
+  (`.md-hl-*`).
+- **A new icon is like the ones beside it.** Those of the actions are slim
+  shapes with a shaded right half and no outline, those on the map's buttons
+  lines of one weight. Compare them at the size they are used.
+- **The map gets the room.** Nothing new takes height from it on a phone.
+- It has to fit a phone of 320 px wide, a phone on its side and a computer, in
+  the light and the dark theme.
+
+## Trying out a change
+
+- `yarn trial` serves the trial version: the real game, opened at any moment of
+  a battle, also online against a computer without a server
+  (`/mordaunted/trial/?at=orders`; `trial/main.tsx` lists the moments).
+- `yarn shots` takes screenshots of it on phones and a computer, `yarn shots
+  --before` with the version before beside them. The owner likes to see every
+  change on screen that way.
+- The skill `trial-version` tells how to give the owner something to try on a
+  phone, the skill `new-battlefield` how to add a battlefield from a scenario.
+- Do not write a new test page or screenshot script: extend these.
 
 ## Release notes
 

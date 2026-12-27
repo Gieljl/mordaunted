@@ -63,6 +63,10 @@ jobs:
       - name: Build
         run: yarn build
 
+      # In the runner's own Chrome, on phones and a computer.
+      - name: Play in a browser
+        run: yarn test:browser
+
   build:
     name: Build
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'

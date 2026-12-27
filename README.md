@@ -32,9 +32,9 @@ Play it at **https://gieljl.github.io/mordaunted/**.
 **Hosting and CI**
 - The site is on GitHub Pages, at the custom domain mordaunted.yasat.nl.
 - GitHub Actions:
-  - every pull request runs typecheck, tests, `yarn test:saves` and build;
+  - every pull request runs typecheck, tests, `yarn test:saves`, build and `yarn test:browser`;
   - every push to main runs tests, `yarn test:saves` and build, then deploys to Pages;
-  - a separate workflow deploys the server, only when something in `server/` changes.
+  - a separate workflow deploys the server, only when something in `server/` or the rules engine changes.
 - yarn, Node 22.12 or later.
 
 **Tests**
@@ -44,7 +44,8 @@ Play it at **https://gieljl.github.io/mordaunted/**.
 - Tests run in Node; a test file that needs a browser (the DOM, localStorage) starts with `// @vitest-environment jsdom` and gets jsdom.
 - Battles in progress outlive updates (see `CLAUDE.md`):
   - `savedBattles.test.ts` and `oldBattle.test.tsx` open every battle an older version saved (`src/game/fixtures/`): in the engine, by the computer, on the server and in the whole game on screen;
-  - `yarn test:saves` has the version before a change play battles in a git worktree, and opens them with this one. CI runs it on every pull request and before every deploy.
+  - `yarn test:saves` has the version before a change play battles in a git worktree, and opens them with this one. It also stops at a fixture that was changed or removed. CI runs it on every pull request and before every deploy.
+- `yarn test:browser` (`trial/browser.test.ts`) plays in Chrome, with playwright-core: every moment of a battle on phones and a computer, orders given on each, and battles of older versions played on. It uses the Chrome on the machine (`CHROME_PATH` names another).
 - The arena (`src/game/ai/arena.test.ts`, skipped unless `ARENA` is set) has the computer play itself many times, to measure a battlefield's balance.
 
 ## Project
@@ -58,6 +59,8 @@ Play it at **https://gieljl.github.io/mordaunted/**.
 | `src/game/news.ts` | What's new: release notes, shown once to returning players after an update |
 | `public/sw.js`, `public/manifest.webmanifest` | Service worker that shows notifications; web app manifest (Add to Home Screen) |
 | `server/` | Online server: a Cloudflare Worker with one Durable Object per match |
+| `trial/` | The trial version (not on the site): the real game opened at any moment of a battle, for trying out changes, screenshots and the test in the browser |
+| `.claude/skills/` | Instructions for Claude Code: a trial version for the owner, a new battlefield from a scenario |
 | `stats/index.html`, `src/stats/` | The statistics page (`/stats/`), open only with the statistics token |
 | `src/game/battleStats.ts`, `server/src/stats.ts` | Statistics: offline battles reported by the app, online ones recorded by the server, and the summary |
 
@@ -66,8 +69,19 @@ yarn install
 yarn dev        # local server
 yarn test       # unit tests (vitest)
 yarn test:saves # battles saved by the version before this change open in this one
+yarn test:browser # the game played in Chrome
+yarn trial      # the trial version: /mordaunted/trial/?at=orders
+yarn shots      # screenshots of it (yarn shots --help)
 yarn build      # typecheck and build into dist/
 ```
+
+## Trial version
+
+`trial/` opens the real game at a chosen moment of a battle, to try out a change without playing up to it. It is not part of the site.
+
+- `yarn trial` serves it: `/mordaunted/trial/?at=orders&map=osgiliath`. `at` is one of `bid`, `wait`, `orders`, `foe` (online, against a computer, on a server inside the page), `computer`, `tutorial` and `camp`; `side`, `round` and `bar` are explained in `trial/main.tsx`.
+- `yarn trial:build` builds it into `dist-trial/`, to put anywhere. What it opens with comes from `VITE_TRIAL`: `VITE_TRIAL="at=orders&map=wold" yarn trial:build`.
+- `yarn shots` takes screenshots of it on phones and a computer, `yarn shots --before` with the version before your change beside them (in `shots/`).
 
 ## Online play (1 versus 1)
 
