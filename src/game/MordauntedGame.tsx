@@ -2136,7 +2136,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           previous={inReplay ? (replaySteps[replayIndex - 1] ?? null) : undefined}
         />
         {cues.banner && <RoundToast key={cues.banner.n} {...cues.banner} side={viewer} />}
-        {notes.length > 0 && !barAway && !lookingBack && !ended && <BattleToasts key={bannerKey} notes={notes} again={inReplay} />}
+        {notes.length > 0 && !barAway && !lookingBack && !(over && !settling) && <BattleToasts key={bannerKey} notes={notes} again={inReplay} />}
         {inspect !== null && <HexNote hex={inspect} sc={sc} state={shown} onInfo={(type, side) => setInfo({ type, side })} onClose={() => setInspect(null)} />}
         {net && netError && (
           <div className="md-net-error" role="alert">

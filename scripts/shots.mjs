@@ -101,8 +101,10 @@ try {
     const commit = commitBefore(values.before || undefined);
     console.log(`Before: ${git("log", "-1", "--format=%h %cs %s", commit)}`);
     checkOut(commit, tree);
-    // A version from before the trial version is shown with this one's.
-    if (!existsSync(join(tree, "trial"))) cpSync(join(ROOT, "trial"), join(tree, "trial"), { recursive: true });
+    // A version whose trial version is not there yet, or does not have these moments, is shown with this one's.
+    const main = join(tree, "trial/main.tsx");
+    const moments = existsSync(main) ? readFileSync(main, "utf8") : "";
+    if (!list(values.at).every((at) => new RegExp(`^  ${at}: "`, "m").test(moments))) cpSync(join(ROOT, "trial"), join(tree, "trial"), { recursive: true });
     sites.push(await serve(tree));
     const before = await take(sites[1], "-before");
     for (const [i, { name, file }] of now.entries()) await sideBySide(before[i].file, file, join(out, `${name}-before-after.png`));
