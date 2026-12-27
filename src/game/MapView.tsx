@@ -1409,16 +1409,11 @@ export const Highlights = React.memo(function Highlights({
   const open = (hex: number, kind: "pick" | "move" | "attack") => (
     <React.Fragment key={`${kind}${hex}`}>
       {ring(hex, S - 2, `md-hl-tint md-hl-tint-${kind}`, "tint")}
-      {ring(hex, S - 4, `md-hl md-hl-${kind}`, "line")}
+      {ring(hex, S - 3, `md-hl md-hl-${kind}`, "line")}
     </React.Fragment>
   );
-  /** A chosen hex: the same colour in one thick line, with a thin white one on both sides of it. */
-  const done = (hex: number, kind: "move" | "attack") => (
-    <React.Fragment key={`done${hex}`}>
-      {ring(hex, S - 5.75, "md-hl md-hl-done-edge", "edge")}
-      {ring(hex, S - 5.75, `md-hl md-hl-done md-hl-done-${kind}`, "line")}
-    </React.Fragment>
-  );
+  /** A chosen hex: the same colour in one solid line. */
+  const done = (hex: number, kind: "move" | "attack") => ring(hex, S - 3.75, `md-hl md-hl-done md-hl-done-${kind}`, `done${hex}`);
   const kind = targetKind === "attack" ? "attack" : "move";
   const chosen = [...(route ?? []).slice(1, -1), ...(chosenHex !== null ? [chosenHex] : [])];
   return (
@@ -1452,9 +1447,9 @@ export const Route = React.memo(function Route({ sc, route, part }: { sc: Scenar
         const x = from.x + (p.x - from.x) * 0.62;
         const y = from.y + (p.y - from.y) * 0.62;
         return (
-          <g key={i} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`} className="md-route-step">
-            <circle r="7.5" />
-            <text textAnchor="middle" dy="3.4">{i + 1}</text>
+          <g key={i} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}>
+            <circle r="7.5" className="md-route-disc" />
+            <text className="md-route-number" textAnchor="middle" dy="3.4">{i + 1}</text>
           </g>
         );
       })}

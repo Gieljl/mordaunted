@@ -108,7 +108,7 @@
   fill: var(--print-ink);
   opacity: 0.4;
 }
-/* A light edge of cardboard; on a hex to choose from the line of a chosen hex on the map. */
+/* A light edge of cardboard, between two thin lines of ink. */
 .md-lift-rim,
 .md-lift-rim-edge {
   fill: none;
@@ -121,12 +121,6 @@
 .md-lift-rim {
   stroke: var(--print);
   stroke-width: 5;
-}
-.md-lift-lead .md-lift-rim-edge {
-  stroke: var(--mark);
-}
-.md-lift-lead .md-lift-rim {
-  stroke: var(--mark-pick);
 }
 .md-lift-other {
   justify-content: center;
