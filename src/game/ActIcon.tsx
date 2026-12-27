@@ -58,6 +58,39 @@ const cardUp: Op[] = [
   M("M33 3l8.500 10.500h-6V31H33z"),
 ];
 const R45 = "rotate(45 24 24)";
+/** The mark of each side (FactionShape in Glyph.tsx), cut out of its banner. */
+const MARK = [
+  "M12 1l1.6 6.1 4.9-4-2.4 5.9 6.3.2-5.4 3.1 4.3 4.6-6.1-1.3.3 6.4L12 17.6 8.5 22l.3-6.4-6.1 1.3L7 12.3 1.6 9.2l6.3-.2-2.4-5.9 4.900 4z",
+  "M1.500 12C5 6.500 8.500 4.500 12 4.500S19 6.500 22.500 12C19 17.500 15.500 19.500 12 19.500S5 17.500 1.500 12zM12 6.500c-1.300 1.400-1.800 3.400-1.800 5.500s.500 4.100 1.800 5.500c1.300-1.400 1.800-3.400 1.800-5.500s-.500-4.100-1.800-5.500z",
+];
+const mark = (side: Side) => X(MARK[side], "translate(24 23.500) scale(.86) translate(-12 -12)");
+/** The banner of a side at the end of a battle: raised on its pole, or fallen, the pole snapped and the cloth torn. */
+const raised = (side: Side): Op[] => [
+  L("M22.300 8h3.400v40h-3.400z"),
+  M("M24 8h1.700v40H24z"),
+  L("M24-1l3.800 5.500L24 10l-3.800-5.500z"),
+  M("M24-1l3.800 5.500L24 10z"),
+  L("M7 9h34v3.200H7z"),
+  L("M9.500 14h29v28L24 34.500 9.500 42z"),
+  M("M24 14h14.500v28L24 34.500z"),
+  mark(side),
+];
+const fallen = (side: Side): Op[] => [
+  L("M7.500 48V32.500l1.700 2 2-4.500V48z"),
+  M("M9.300 48V34.500l1.900-4.500V48z"),
+  ...at(
+    [
+      L("M22.300 8h3.400v35l-1.700-2.500-1.700 4z"),
+      L("M24-1l3.800 5.500L24 10l-3.800-5.500z"),
+      M("M24-1l3.800 5.500L24 10z"),
+      L("M7 9h34v3.200H7z"),
+      L("M9.500 14h29v19l-4-3.500-2.500 8-4.500-5.500L24 38.500l-3.500-7-4 4.500-3-6.500-4 3z"),
+      M("M24 14h14.500v19l-4-3.500-2.500 8-4.500-5.500L24 38.500z"),
+      mark(side),
+    ],
+    "translate(-1 7.500) rotate(36 18 34) scale(.84)",
+  ),
+];
 
 /** Prints for a moment that would otherwise be only a sentence, with enough in them to look at on a stamp of 96 px. */
 const PRINTS: Record<Print, Op[]> = {
@@ -160,6 +193,16 @@ export function ActIcon({ act, size = 20 }: { act: ActIconKind; size?: number })
     <svg viewBox="-1 -1 50 50" width={size} height={size} aria-hidden="true" style={{ flex: "none" }}>
       <Layers ops={KIND[act]} />
     </svg>
+  );
+}
+/** The end of a battle: the banner of a side, on a stamp of its colour. */
+export function BannerStamp({ side, down }: { side: Side; down: boolean }) {
+  return (
+    <span className="md-stamp" style={{ "--side": SIDES[side].color } as React.CSSProperties} aria-hidden="true">
+      <svg viewBox="-1 -1 50 50">
+        <Layers ops={down ? fallen(side) : raised(side)} />
+      </svg>
+    </span>
   );
 }
 /** What any card can do, whatever is on it. */

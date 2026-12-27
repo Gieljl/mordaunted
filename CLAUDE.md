@@ -98,6 +98,9 @@ What the owner has decided. Do not go back on it without asking.
   (`ActIcon.tsx`) of 96 px, or 48 px beside its sentence.
 - **Every popup is a `Modal`** (`Modal.tsx`) in the colours `--pop` and
   `--pop-dim`, with the shadow `--lifted`.
+- **The end of a battle is no popup** (`BattleEnd.tsx`): it takes the place of
+  the hand, so that the whole battlefield stays in view with the last order on
+  it. What decided the battle is one sentence (`lastMove.ts`).
 - **An explanation is a plain sentence on a line of its own**, such as
   `.md-confirm-note`: not in a chip, and no longer than it must be.
 - **In the camp and in Settings an explanation is one sentence of at most 25
