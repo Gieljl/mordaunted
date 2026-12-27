@@ -81,7 +81,7 @@ import { ATTACK_END, DICE_ROLL } from "./attackAnim";
 import { MapView } from "./MapView";
 import { startsAbove } from "./facing";
 import { TUTORIAL, TUTORIAL_VERSION, TutorialProgress, cardTypeOf, furthest, goToStep, newTutorialGame } from "./tutorial";
-import { type Status, StatusBar } from "./StatusBar";
+import { RoundMark, type SideStatus, type Status, StatusBar, type TimeLeft } from "./StatusBar";
 import { StepList, TutorialGuide } from "./TutorialGuide";
 import { useTutorialLock } from "./useTutorialLock";
 import { Spotlight } from "./Spotlight";
@@ -2691,57 +2691,50 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   /** A Dash stopped after its first hex can still go one hex further. */
   const dashGoesOn = dash && chosenHex !== null && via === undefined && pendingTargets.some((h) => waypoints(game, actor!, h).includes(chosenHex));
 
-  // ---- the status bar: whose turn it is and what to do now, one clear instruction per moment
+  // ---- the status bar: what each side is doing now, one clear instruction per moment
+  const running = net?.view.status === "playing" ? net.view : null;
+  const lost = !!running && (link === "offline" || link === "taken");
+  /** Online: the time a side has left for its move. */
+  const timeOf = (side: Side): TimeLeft | null => {
+    const deadline = running && !lost ? running.deadlines[side] : null;
+    return deadline === null ? null : { text: timeLeft(deadline, now), short: deadline - now < (running!.clock === "realtime" ? 60_000 : 3_600_000) };
+  };
   const statusNow = ((): Status => {
-    const them = net?.view.names?.[foe] ?? `The ${SIDES[foe].name}`;
-    const say = (icon: Status["icon"], title: string, detail = "") => ({ icon, title, detail });
-    const yours = game.phase === "bid" ? !game.bidReady[viewer] : game.phase === "play" && game.active === viewer;
-    const turn = game.phase === "over" ? null : yours ? viewer : foe;
-    const running = net?.view.status === "playing" ? net.view : null;
-    const lost = !!running && (link === "offline" || link === "taken");
-    const deadline = running && !lost && turn !== null ? running.deadlines[turn] : null;
-    const short = deadline !== null && deadline - now < (running!.clock === "realtime" ? 60_000 : 3_600_000);
-    // What the enemy did meanwhile is played: the bar is about them, and the time is told only when it presses.
-    const watching = catching && inReplay;
-    const words = (): ReturnType<typeof say> => {
-      if (lost) return say("wait", "No connection", link === "taken" ? "Open on another device" : "Trying again");
-      if (watching) return say("wait", "While you were away", "What the enemy did");
-      if (game.phase === "over") return say("capture", `${SIDES[game.winner!].name} wins`, `After round ${game.round}`);
-      if (game.phase === "bid") {
-        if (!yours) return say("wait", `${them}'s bid`, "Your bid is in");
-        return say("bid", "Your bid", selCard ? "Bid this card?" : easy ? "Pick a card for initiative" : net && game.bidReady[foe] ? `${them} has bid` : "Pick a card");
-      }
-      if (retreat && !yours) return say("wait", `${them} drives you back`, cardDef(retreat.unit, retreat.side).name);
-      if (!yours) {
-        const left = game.players[foe].hand.length;
-        return say("wait", `${them}'s orders`, `${left} card${left === 1 ? "" : "s"} to go`);
-      }
-      if (driving) return say("fallback", "Drive back", chosenHex === null ? "Tap a hex, or leave them" : "Confirm");
-      if (leading && !pending) return say("guide", leadSpec!.name, "Tap a unit");
-      if (pending) {
-        const next =
-          chosenHex === null ? (dash ? "Tap the first hex" : isAttack || isAim || isBlast ? "Tap a target" : "Tap a hex")
-          : !canConfirm ? "Tap the second hex"
-          : dashGoesOn ? "Second hex, or confirm"
-          : "Confirm";
-        return say(pending.act, pending.spec.name, next);
-      }
-      return say("orders", "Your orders", selCard ? "Choose an action" : hand.length > 1 ? "Play a card" : "Play your last card");
+    if (lost) return { kind: "whole", icon: "lost", side: null, title: "No connection", detail: link === "taken" ? "Open on another device" : "Trying again", time: null };
+    if (catching && inReplay) return { kind: "whole", icon: "wait", side: foe, title: "While you were away", detail: "What the enemy did", time: timeOf(viewer)?.short ? timeOf(viewer) : null };
+    if (game.phase === "over") return { kind: "whole", icon: "capture", side: game.winner!, title: `${SIDES[game.winner!].name} wins`, detail: `After round ${game.round}`, time: null };
+    const bids = game.phase === "bid";
+    const yours = bids ? !game.bidReady[viewer] : game.active === viewer;
+    /** What the player on this screen has to do. */
+    const mine = (): Pick<SideStatus, "icon" | "text"> => {
+      if (bids) return { icon: "bid", text: selCard ? "Bid this card?" : "Bid a card" };
+      if (driving) return { icon: "fallback", text: chosenHex === null ? "Drive back?" : "Confirm" };
+      if (leading && !pending) return { icon: "guide", text: "Tap a unit" };
+      if (!pending) return { icon: "orders", text: selCard ? "Pick an action" : hand.length > 1 ? "Play a card" : "Your last card" };
+      if (chosenHex === null) return { icon: pending.act, text: dash ? "Tap a first hex" : isAttack || isAim || isBlast ? "Tap a target" : "Tap a hex" };
+      return { icon: pending.act, text: !canConfirm ? "Tap a next hex" : dashGoesOn ? "Confirm or go on" : "Confirm" };
     };
-    return {
-      ...words(),
-      turn: watching ? foe : turn,
-      mine: yours && !inReplay && !lost,
-      lost,
-      time: deadline === null || (watching && !short) ? null : { text: timeLeft(deadline, now), short },
-      round: shown.round,
-      cap: sc.roundCap,
-      foe: net ? { name: foeName, online: foeOnline } : null,
+    const theirs = (): Pick<SideStatus, "icon" | "text"> => {
+      const left = game.players[foe].hand.length;
+      return bids ? { icon: "bid", text: "Choosing a bid" } : retreat ? { icon: "fallback", text: "Drives you back" } : { icon: "orders", text: `${left} card${left === 1 ? "" : "s"} to go` };
     };
+    const half = (side: Side): SideStatus => {
+      const active = bids ? !game.bidReady[side] : game.active === side;
+      const idle: Pick<SideStatus, "icon" | "text"> = bids ? { icon: "done", text: "Bid is in" } : game.players[side].hand.length ? { icon: "wait", text: "Up next" } : { icon: "done", text: "Done" };
+      return {
+        name: side === viewer ? "You" : foeName,
+        online: side === foe && net ? foeOnline : null,
+        active,
+        ...(!active ? idle : side === viewer ? mine() : theirs()),
+        // Theirs only while you wait for it.
+        time: active && (side === viewer || !yours) ? timeOf(side) : null,
+      };
+    };
+    return { kind: "sides", sides: [half(0), half(1)], viewer };
   })();
   // An order on its way to the server is there in a moment: until then the bar stays as it was.
   const battleId = net?.entry.id ?? "";
-  const status = net && netBusy && !statusNow.lost && lastStatus.current?.of === battleId ? lastStatus.current.status : statusNow;
+  const status = net && netBusy && !lost && lastStatus.current?.of === battleId ? lastStatus.current.status : statusNow;
   lastStatus.current = { of: battleId, status };
 
   // ---- event banner: one row per thing that just happened
@@ -3154,7 +3147,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       `${SIDES[side].name}: ${vp} victory point${vp === 1 ? "" : "s"}` +
       (goal !== null ? ` of ${goal}` : roundsLeft !== null ? `, holds out ${roundsLeft} more round${roundsLeft === 1 ? "" : "s"}` : "") +
       ". About victory points";
-    const mark = <FactionMark side={side} size={16} />;
+    // The holder of the initiative has its seal here, with the same mark.
+    const mark = holder === side ? null : <FactionMark side={side} size={16} />;
     const name = <span className="md-score-name">{SIDES[side].name}</span>;
     const count = (
       <span className="md-score-count">
@@ -3185,6 +3179,12 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       </button>
     );
   };
+  /** The seal of the initiative, beside the score of the side that holds it. */
+  const seal = (
+    <button className="md-init-btn" data-tut="init" style={{ background: SIDES[holder].color }} onClick={() => setDialog("init")} aria-label={`Initiative: ${SIDES[holder].name}. About initiative`} title={`${SIDES[holder].name} holds the initiative`}>
+      <FactionMark side={holder} size={18} />
+    </button>
+  );
   const chatPanel = net ? (
     <ChatPanel
                 view={net.view}
@@ -3290,22 +3290,15 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         <button className="md-icon md-menu-btn" onClick={() => setMenu((m) => !m)} aria-label="Menu" aria-expanded={menu} title="Menu" data-tut="menu"><Sign of="menu" size={20} /></button>
         <div className="md-score" aria-label="Victory points" data-tut="score">
           <span className="md-score-side">
+            {holder === 0 && seal}
             {scoreBtn(0)}
             {pinnedTag(0)}
           </span>
-          <button
-            className="md-init-btn"
-            data-tut="init"
-            style={{ background: SIDES[holder].color }}
-            onClick={() => setDialog("init")}
-            aria-label={`Initiative: ${SIDES[holder].name}. About initiative`}
-            title={`${SIDES[holder].name} holds the initiative`}
-          >
-            <FactionMark side={holder} size={22} />
-          </button>
+          <RoundMark round={shown.round} cap={sc.roundCap} over={shown.phase === "over"} />
           <span className="md-score-side">
             {pinnedTag(1)}
             {scoreBtn(1)}
+            {holder === 1 && seal}
           </span>
         </div>
         <button className="md-icon md-top-btn" onClick={() => { setMenu(false); setDialog("rules"); }} aria-label="Rulebook" title="Rulebook" data-tut="rulebook">
@@ -3328,7 +3321,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           <p aria-live="polite">
             <Sign of="history" size={22} /> History <span>round {shown.round} of {game.round}</span>
           </p>
-          {status.turn === viewer && status.time?.short && <span className="sb-short">{status.time.text} left</span>}
+          {timeOf(viewer)?.short && <span className="sb-short">{timeOf(viewer)!.text} left</span>}
           <button className="md-prompt-btn st-leave" onClick={exitReplay} aria-label="Back to battle" title="Back to the live battle">
             <Sign of="close" size={20} />
           </button>
