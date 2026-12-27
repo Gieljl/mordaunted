@@ -1,9 +1,8 @@
-// Five prints for the moments that now have only a sentence, and two signs that were still missing, all in the hand of
+// Five prints for the moments that now have only a sentence, and the signs on the buttons, all in the hand of
 // the stamps (src/game/ActIcon.tsx): a box of 48, slim shapes, the right half in the shade, no outline. The layers and
 // their names are those of that file, which exports none of them. A print that is chosen moves there.
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ActIcon, type ActIconKind } from "../../src/game/ActIcon";
 
 type Op = [kind: "l" | "m" | "h" | "x" | "k" | "xk", d: string, w?: number, tf?: string];
 const L = (d: string, tf?: string): Op => ["l", d, 0, tf]; // the lit side
@@ -71,8 +70,53 @@ const book: Op[] = [
   XK("M24 9v35", 2),
   XK("M8 15c4-.500 7.500 0 11 1.800M8 22c4-.500 7.500 0 11 1.800M8 29c4-.500 7.500 0 11 1.800M40 15c-4-.500-7.500 0-11 1.800M40 22c-4-.500-7.500 0-11 1.800M40 29c-4-.500-7.500 0-11 1.800", 1.900),
 ];
-const teeth = Array.from({ length: 8 }, (_, i) => `rotate(${i * 45} 24 24)`);
-const gear: Op[] = [L(o(24, 24, 15)), ...teeth.map((tf) => L("M20 11l1.300-9h5.400L28 11z", tf)), M("M24 2h2.700L28 9.500l4.600 1.900 6-4.500 3.500 3.500-4.500 6 1.900 4.600 7.500 1.300v3.400l-7.500 1.300-1.900 4.600 4.500 6-3.500 3.500-6-4.500-4.600 1.900-1.300 7.500H24z"), X(o(24, 24, 6.500))];
+/** A cog of eight teeth in one line, so that the shade ends where the cog does; or only its right half. */
+function cog(half: boolean): string {
+  const at = (angle: number, r: number) => `${(24 + r * Math.sin((angle * Math.PI) / 180)).toFixed(2)} ${(24 - r * Math.cos((angle * Math.PI) / 180)).toFixed(2)}`;
+  const tooth = (a: number) => [`${at(a - 14, 15.500)}`, `L${at(a - 7.500, 22)}`, `L${at(a + 7.500, 22)}`, `L${at(a + 14, 15.500)}`];
+  const next = "A15.500 15.500 0 0 1 ";
+  const between = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => tooth((from + i) * 45).join("")).join(next);
+  if (!half) return `M${between(0, 7)}${next}${at(-14, 15.500)}z`;
+  return `M24 2.200${tooth(0).slice(2).join("")}${next}${between(1, 3)}${next}${tooth(180).slice(0, 2).join("")}L24 45.800z`;
+}
+const gear: Op[] = [L(cog(false)), M(cog(true)), X(o(24, 24, 6.500))];
+// The helmet of the units (src/game/ActIcon.tsx).
+const helm: Op[] = [L("M24 4c11 0 16 8 16 18v18l-10 5V31l5-7H13l5 7v14L8 40V22C8 12 13 4 24 4z"), M("M24 4c11 0 16 8 16 18v18l-10 5V31l5-7H24z"), XK("M24 3v17", 2.200)];
+// The clock of the History stamp, heavier: it is drawn as small as the signs beside it.
+const clock: Op[] = [
+  L(o(26, 25, 20)),
+  M("M26 5a20 20 0 0 1 0 40z"),
+  X(o(26, 25, 14)),
+  X("M26 25L0 24V2h13z"),
+  L("M1.500 11l4 15.500L20 17z"),
+  L("M23.800 14h4.400v10l6.600 4.200-2.400 3.700-8.600-5.500z"),
+];
+const chat: Op[] = [L("M4 6h40v28H23l-10 10V34H4z"), M("M24 6h20v28H24z"), XK("M11 16h26M11 25h17", 3)];
+// A scroll with the orders on it.
+const log: Op[] = [
+  L("M8 3h32a4 4 0 0 1 0 8H8a4 4 0 0 1 0-8zM8 37h32a4 4 0 0 1 0 8H8a4 4 0 0 1 0-8zM10 13h28v22H10z"),
+  M("M24 3h16a4 4 0 0 1 0 8H24zM24 37h16a4 4 0 0 1 0 8H24zM24 13h14v22H24z"),
+  XK("M15.500 19.500h17M19.500 28h9", 3),
+];
+const timeline: Op[] = [L("M4 21h40a3 3 0 0 1 0 6H4a3 3 0 0 1 0-6z"), M("M24 21h20a3 3 0 0 1 0 6H24z"), H(o(28, 24, 10), undefined, 5), M("M28 14a10 10 0 0 1 0 20z")];
+// One arrow, to the north of the map: at 20 pixels the two halves of a needle looked the same.
+const compass = (turn: string): Op[] => [L(o(24, 24, 21)), M("M24 3a21 21 0 0 1 0 42z"), X("M24 8l10.500 28L24 30l-10.500 6z", turn)];
+
+/**
+ * The signs for the parts of the game: the four of the choice (the rulebook, Settings, History and the chat), and those
+ * that stand beside them on the map, which would else be lines in a column of prints. Closing, going back, zooming and
+ * the menu stay lines: they work the screen and are not in the box.
+ */
+export const SIGNS = [
+  { id: "book", ops: book, name: "Regelboek" },
+  { id: "gear", ops: gear, name: "Settings" },
+  { id: "clock", ops: clock, name: "History" },
+  { id: "chat", ops: chat, name: "Chat" },
+  { id: "helm", ops: helm, name: "Forces" },
+  { id: "timeline", ops: timeline, name: "Timeline" },
+  { id: "log", ops: log, name: "Log" },
+  { id: "compass", ops: compass(""), name: "Kompas" },
+] as const;
 
 /** Draws the layers in order, as ActIcon.tsx does. A cut takes away what lies under it, so that it shows any ground. */
 function Layers({ ops }: { ops: readonly Op[] }) {
@@ -114,14 +158,10 @@ export function Print({ ops, size }: { ops: readonly Op[]; size: number }) {
   );
 }
 
-/** The four signs as pictures for proof.css, which puts them in place of the lines: the stylesheet cannot draw them itself. */
+/** The signs as pictures for proof.css, which puts them in place of the lines: the stylesheet cannot draw them itself. */
 export function signVariables(): Record<string, string> {
-  const act = (kind: ActIconKind) => <ActIcon act={kind} size={48} />;
-  const signs = { book: <Print ops={book} size={48} />, gear: <Print ops={gear} size={48} />, clock: act("history"), chat: act("chat") };
+  const turned = { id: "compass-turned", ops: compass("rotate(180 24 24)") };
   return Object.fromEntries(
-    Object.entries(signs).map(([name, node]) => {
-      const svg = renderToStaticMarkup(node).replace(/^<svg (?!xmlns)/, '<svg xmlns="http://www.w3.org/2000/svg" ');
-      return [`--sign-${name}`, `url("data:image/svg+xml,${encodeURIComponent(svg)}")`];
-    }),
+    [...SIGNS, turned].map(({ id, ops }) => [`--sign-${id}`, `url("data:image/svg+xml,${encodeURIComponent(renderToStaticMarkup(<Print ops={ops} size={48} />))}")`]),
   );
 }

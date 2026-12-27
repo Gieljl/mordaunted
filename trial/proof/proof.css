@@ -309,23 +309,35 @@
   }
 }
 
-/* ================ signs: the book, the cog, the clock and the bubble as woodcuts (drawn in prints.tsx) ================ */
+/* ================ signs: the parts of the game as woodcuts (drawn in prints.tsx) ================ */
 :root[data-proof][data-proof~="signs"] .md-root {
-  .md-top-btn[aria-label="Rulebook"] { --sign: var(--sign-book); }
-  .md-top-btn[aria-label="Settings"] { --sign: var(--sign-gear); }
-  .md-log-btn { --sign: var(--sign-clock); }
-  .md-chat-btn { --sign: var(--sign-chat); }
-  :is(.md-top-btn[aria-label="Rulebook"], .md-top-btn[aria-label="Settings"], .md-log-btn, .md-chat-btn) {
-    > svg {
+  /* A sign is known by how its line begins, so that it changes wherever the game draws it: on a button, in the bar of
+     History and in the explanation of the buttons. */
+  svg:has(> path[d^="M12 6.5C9.5"]) { --sign: var(--sign-book); }
+  svg:has(> path[d^="M10 4.77 10.46"]) { --sign: var(--sign-gear); }
+  svg:has(> path[d^="M4 12a8 8"]) { --sign: var(--sign-clock); }
+  svg:has(> path[d^="M6 4.500h12"]) { --sign: var(--sign-chat); }
+  svg:has(> path[d^="M5 10.5a7"]) { --sign: var(--sign-helm); }
+  svg:has(> path[d^="M7 20.500h10"]) { --sign: var(--sign-log); }
+  svg:has(> path[d="M2.5 12h19"] + circle) { --sign: var(--sign-timeline); }
+  svg:has(> .md-compass-needle) { --sign: var(--sign-compass); }
+  svg:has(> .md-compass-needle[style*="180"]) { --sign: var(--sign-compass-turned); }
+  svg:has(> :is(path:is([d^="M12 6.5C9.5"], [d^="M10 4.77 10.46"], [d^="M4 12a8 8"], [d^="M6 4.500h12"], [d^="M5 10.5a7"], [d^="M7 20.500h10"], [d="M2.5 12h19"]), .md-compass-needle)) {
+    background: currentColor;
+    mask: var(--sign) center / contain no-repeat;
+    > * {
       display: none;
     }
-    &::before {
-      content: "";
-      width: 26px;
-      height: 26px;
-      background: currentColor;
-      mask: var(--sign) center / contain no-repeat;
-    }
+  }
+  /* solid shapes with a cut in them need a little more room than lines */
+  .md-top-btn svg:not(:has(> path[d^="M4 6.5h16"])) {
+    width: 25px;
+    height: 25px;
+  }
+  .md-tools button svg,
+  .md-map-turn svg {
+    width: 22px;
+    height: 22px;
   }
 }
 

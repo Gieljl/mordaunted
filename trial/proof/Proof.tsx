@@ -6,7 +6,7 @@ import { SIDES, type Side } from "../../src/game/engine/data";
 import { isDark, setThemeChoice, useThemeChoice } from "../../src/game/theme";
 import type { Moment } from "../main";
 import { CHOICES, type Choice, SCREENS, put, read } from "./choices";
-import { PRINTS, Print } from "./prints";
+import { PRINTS, Print, SIGNS } from "./prints";
 
 const PRINTS_SCREEN = "prints";
 
@@ -36,7 +36,7 @@ export function Proof({ wearing, screen, go, children }: { wearing: string; scre
                 {s.name}
               </option>
             ))}
-            <option value={PRINTS_SCREEN}>Vijf prenten</option>
+            <option value={PRINTS_SCREEN}>Prenten en tekens</option>
           </select>
           <div className="proof-seg" role="group" aria-label="Stijl">
             <button aria-pressed={now} onClick={() => setNow(true)}>
@@ -102,7 +102,7 @@ export function Proof({ wearing, screen, go, children }: { wearing: string; scre
 
 const STAMPS: [act: ActIconKind, side?: Side][] = [["move", 0], ["shoot", 1], ["capture", 0], ["suppress", 1], ["camp"]];
 
-/** The five prints at the two sizes they are used in, beside the stamps the game has. */
+/** The five prints at the two sizes they are used in and the signs on the buttons, beside the stamps the game has. */
 function Prints() {
   const ground = (side?: number) => ({ "--side": side === undefined ? "#5f4730" : SIDES[side as Side].color }) as React.CSSProperties;
   return (
@@ -117,6 +117,19 @@ function Prints() {
             <figcaption>
               <b>{p.name}</b>
               {p.when}
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+      <h2>Tekens op de knoppen</h2>
+      <div className="proof-row">
+        {SIGNS.map((s) => (
+          <figure key={s.id}>
+            <span className="md-stamp proof-big" style={ground()}>
+              <Print ops={s.ops} size={79} />
+            </span>
+            <figcaption>
+              <b>{s.name}</b>
             </figcaption>
           </figure>
         ))}

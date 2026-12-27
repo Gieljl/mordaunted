@@ -16,7 +16,7 @@ export const CHOICES = [
   { id: "flat", name: "Vlak karton", advised: true, screen: "camp", says: "Geen ruis en geen vignet. Alles heeft een van vier vormen: recht, 4 pixels, 9 pixels of rond." },
   { id: "letters", name: "Almendra voor namen", advised: true, screen: "camp", says: "Almendra voor titels, namen en de hoofdknop. Tabs, keuzes, rijen en gewone knoppen, nu ook Almendra, gaan naar Brygada. De cijfers van de score blijven Brygada: de 1 van Almendra leest als een I." },
   { id: "sheet", name: "Forces van onder", advised: true, screen: "forces", says: "Op de telefoon schuift Forces van onder in beeld, net als de chat en de aflegstapel. Nu komt het van links; op een liggende telefoon blijft dat zo." },
-  { id: "signs", name: "Eigen tekens", advised: false, screen: "battle", says: "Regelboek, Settings, History en chat als houtsnede. Mijn advies is: later. De lijntekens koos je op 26 december." },
+  { id: "signs", name: "Eigen tekens", advised: true, screen: "battle", says: "Regelboek, Settings, History en chat als houtsnede, met ernaast ook Forces, Timeline, Log en het kompas: anders staan er twee soorten door elkaar. Sluiten, terug, zoomen en het menu blijven lijnen." },
 ] as const;
 export type Choice = (typeof CHOICES)[number]["id"];
 
