@@ -236,7 +236,7 @@ export function WaitingRoom({ own, busy, onTake }: { own: OnlineEntry[]; busy: b
     <section className="md-waiting" aria-labelledby="md-waiting">
       <h3 id="md-waiting">Waiting room</h3>
       {failed && !games ? (
-        <p className="md-muted md-note">The waiting room cannot be reached right now.</p>
+        <p className="md-muted md-note">The waiting room cannot be reached right now. Trying again every 10 seconds.</p>
       ) : !games ? (
         <p className="md-muted md-note">Looking who is there…</p>
       ) : !games.length ? (

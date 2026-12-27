@@ -2049,6 +2049,7 @@ function FlatMap(props: MapScene) {
    * Glide the map so that hexes lie in the open part of the box (above the panels slid up over it):
    * "fit" moves only as far as needed; "show" leaves hexes that are in sight where they are, and
    * brings the others in half a hex clear of the edge, so that the rest of the map moves as little as it can.
+   * Along an axis where the whole map is in the open it never moves: that would only push the far side out of sight.
    * Waits two frames, so that a panel opening at the same moment is measured. Returns a cancel.
    */
   const slideTo = (hexes: number[], how: "fit" | "show") => {
@@ -2075,8 +2076,9 @@ function FlatMap(props: MapScene) {
           hi - lo > to - from ? (from + to) / 2 - (lo + hi) / 2 : lo < from ? from - lo : hi > to ? to - hi : 0;
         if (how === "show" && left >= PAD_OPEN && right <= w - PAD_OPEN && top >= PAD_OPEN && bottom <= open - PAD_OPEN) return;
         const m = how === "show" ? (bottom - top) / 2 : 0;
-        const dx = shift(left - m, right + m, PAD_OPEN, w - PAD_OPEN);
-        const dy = shift(top - m, bottom + m, PAD_OPEN, open - PAD_OPEN);
+        const [first, last] = [at(0, 0), at(W, H)];
+        const dx = first.x >= -1 && last.x <= w + 1 ? 0 : shift(left - m, right + m, PAD_OPEN, w - PAD_OPEN);
+        const dy = first.y >= -1 && last.y <= open + 1 ? 0 : shift(top - m, bottom + m, PAD_OPEN, open - PAD_OPEN);
         if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
         stopGlide();
         const from = { ...v };

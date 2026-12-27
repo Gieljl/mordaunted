@@ -82,7 +82,7 @@ describe("Analyse", () => {
     }
     const shows = (state: GameState) => {
       const me = state.players[0];
-      expect(root.querySelector(".md-forces")!.textContent).toContain(`deck ${me.deck.length} · discard ${me.discard.length} · played ${me.played.length}`);
+      expect(root.querySelector(".md-forces")!.textContent).toContain(`Deck ${me.deck.length}, discard ${me.discard.length}.`);
       expect(root.querySelector('[data-pile="deck"] b')!.textContent).toBe(String(me.deck.length));
       expect(root.querySelector('[data-pile="discard"] b')!.textContent).toBe(String(me.discard.length));
       expect([...root.querySelectorAll<HTMLElement>(".md-hand .md-card[aria-pressed]")].map((c) => c.dataset.card)).toEqual(me.hand.map((c) => c.type));
