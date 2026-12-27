@@ -197,14 +197,6 @@
 .md-main:has(> .md-slide-bottom.md-slide-open) .md-map-piles {
   visibility: hidden;
 }
-/* in Analyse: above the bar with the steps, away while the pile itself is open */
-.md-main:has(> .md-slide-bottom.md-slide-open) .md-map-piles-replay {
-  visibility: visible;
-  bottom: 122px;
-}
-.md-main:has(> .md-cardpile-sheet.md-slide-open) .md-map-piles-replay {
-  visibility: hidden;
-}
 
 /* in a bar above the hand */
 .md-cardpile-bar {
@@ -265,12 +257,12 @@
 .md-cardpile-view h4 {
   margin: var(--space-4) 0 var(--space-2);
   padding-top: var(--space-3);
-  border-top: 1px dotted var(--faded);
+  border-top: 1px solid var(--line);
   font: 700 var(--text-l) var(--display);
 }
 .md-cardpile-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
   gap: var(--space-3);
 }
 .md-root .md-minicard {
@@ -292,7 +284,7 @@
   right: -5px;
   top: -7px;
   padding: var(--space-1) var(--space-2);
-  border-radius: var(--corner-card);
+  border-radius: var(--corner-round);
   background: var(--bark);
   color: var(--cream);
   font: 700 var(--text-xs)/1.1 var(--book);
@@ -301,25 +293,6 @@
 /* a card brought into view stops beside the piles, not under them */
 .md-piles-hand .md-hand {
   scroll-padding-left: 68px;
-}
-
-/* a phone on its side: the open pile takes the whole map, in lower cards and without the explanation */
-@media (orientation: landscape) and (max-height: 520px) {
-  .md-cardpile-sheet {
-    max-height: 100%;
-  }
-  .md-cardpile-view {
-    max-width: none;
-    padding: var(--space-2) var(--space-3) var(--space-3);
-  }
-  .md-cardpile-view > header {
-    margin-bottom: var(--space-3);
-    padding-bottom: var(--space-1);
-  }
-  .md-cardpile-view p,
-  .md-cardpile-view small {
-    display: none;
-  }
 }
 
 /* a small phone in the tutorial: a step about hexes shows them without the piles over them */

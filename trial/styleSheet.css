@@ -57,11 +57,6 @@
 .trial-frame .md-slide > .md-panel {
   max-height: none;
 }
-.trial-sheet-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
 .trial-hand {
   overflow-x: auto;
 }

@@ -1,4 +1,4 @@
-/* ---------- popups: the menu and every dialog are the same sheet over a dimmed page */
+/* ---------- popups: the menu and every dialog lie over a dimmed page (the panel itself: panels.css) */
 .md-backdrop {
   position: absolute;
   inset: 0;
@@ -11,41 +11,6 @@
 }
 .md-handover {
   background-color: var(--desk);
-  background-image: var(--texture);
-}
-.md-modal {
-  width: min(430px, 100%);
-  max-height: calc(100vh - 28px);
-  max-height: calc(100dvh - 28px);
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  background-color: var(--pop);
-  background-image: var(--texture);
-  box-shadow: var(--lifted);
-}
-.md-modal-wide {
-  width: min(600px, 100%);
-}
-.md-modal > header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
-  border-bottom: 1px solid var(--ink);
-}
-.md-modal h2 {
-  font-size: var(--text-2xl);
-}
-.md-modal-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  padding: var(--space-5);
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior: contain;
-  touch-action: pan-y;
 }
 /* A dialog's buttons, kept at its foot while its body scrolls (the body's padding is 16px). */
 .md-modal-foot {
@@ -54,12 +19,8 @@
   z-index: var(--layer-over);
   margin: var(--space-4) calc(var(--space-5) * -1) calc(var(--space-5) * -1);
   padding: var(--space-4) var(--space-5);
-  border-top: 1px solid var(--ink);
+  border-top: 1px solid var(--line);
   background-color: var(--pop);
-  background-image: var(--texture);
-}
-.md-modal-body > p + p {
-  margin-top: var(--space-3);
 }
 .md-handover .md-modal-body h2 {
   margin-bottom: var(--space-3);

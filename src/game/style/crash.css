@@ -6,7 +6,6 @@
   padding: var(--space-5);
   overflow-y: auto;
   background-color: var(--vellum);
-  background-image: var(--texture);
 }
 .md-crash-card {
   width: min(460px, 100%);
