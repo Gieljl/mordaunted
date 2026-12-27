@@ -48,12 +48,22 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
-    id: "2026-12-27d",
+    id: "2026-12-27e",
     title: "Play with the phone on its side",
     date: "27 December 2026",
     items: [
       { tag: "improved", text: "With the phone on its side the map has the whole height of the screen: its hexes are twice as wide. The scores and your hand stand beside it, and a card you choose opens there too, not over the map." },
       { tag: "improved", text: "In History the log also stands beside the map with the phone on its side." },
+    ],
+  },
+  {
+    id: "2026-12-27d",
+    title: "The rules in four pictures",
+    date: "27 December 2026",
+    items: [
+      { tag: "improved", text: "The homepage and the rulebook show the rules in one strip of real cards, hexes and units: bid, give orders, lose cards, raise banners." },
+      { tag: "improved", text: "On a computer the homepage has a larger board and larger cards." },
+      { tag: "fixed", text: "In the dark theme you can read the letter of its company on every unit and camp." },
     ],
   },
   {

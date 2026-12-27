@@ -95,6 +95,10 @@ What the owner has decided. Do not go back on it without asking.
 - **A new icon is like the ones beside it.** Those of the actions are slim
   shapes with a shaded right half and no outline, those on the map's buttons
   lines of one weight. Compare them at the size they are used.
+- **The rules are shown with the pieces of the game**: its cards, hexes and
+  units, not an icon with a heading and a sentence. The homepage and "The rules
+  in brief" are the same strip (`InBrief.tsx`). The print on those pieces is in
+  `style/pieces.css`, which the homepage reads too.
 - **The map gets the room.** Nothing new takes height from it on a phone. On a
   phone on its side the bars, the hand and the chosen card stand in one column
   left of the map (`style/landscape.css`), and the map keeps the whole height.

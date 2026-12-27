@@ -40,49 +40,6 @@
 .md-hex polygon {
   stroke: none;
 }
-/* The ground of the tiles: the greens and browns of the land, clearly apart from the parchment of the page and the menus. */
-.md-t-plains {
-  fill: var(--land-plains);
-}
-.md-t-woods {
-  fill: var(--land-woods);
-}
-.md-t-ridge {
-  fill: var(--land-ridge);
-}
-.md-t-ruins {
-  fill: var(--land-ruins);
-}
-.md-t-summit {
-  fill: var(--land-ridge);
-}
-.md-t-fort {
-  fill: var(--land-ridge);
-}
-.md-t-water,
-.md-t-bridge {
-  fill: var(--land-plains);
-}
-.md-t-forest {
-  fill: var(--land-forest);
-}
-.md-t-village,
-.md-t-hall,
-.md-t-town {
-  fill: var(--land-village);
-}
-.md-t-orchard {
-  fill: var(--land-orchard);
-}
-.md-t-farm {
-  fill: var(--land-farm);
-}
-.md-t-grain {
-  fill: var(--land-grain);
-}
-.md-t-hedges {
-  fill: var(--land-hedges);
-}
 /* A road: a worn sandy track over the ground, under the houses and trees, soft at its edges. */
 .md-road,
 .md-road-edge {
@@ -99,21 +56,6 @@
   stroke: var(--road);
   stroke-opacity: 0.85;
   stroke-width: 3.4;
-}
-.md-art {
-  /* stroke-opacity, not opacity: a group opacity costs an extra drawing pass per tile */
-  stroke-opacity: 0.8;
-  pointer-events: none;
-}
-.md-cover {
-  font: 700 7.5px var(--book); /* own size: drawn on the map, in its units */
-  fill: var(--print-ink);
-  fill-opacity: 0.8;
-  pointer-events: none;
-}
-.md-obj {
-  font: 700 9px var(--book); /* own size: drawn on the map, in its units */
-  pointer-events: none;
 }
 /* The word on the band across a routed unit's token. */
 .md-tok-band {
@@ -199,31 +141,11 @@
 .md-token {
   transition: transform 0.45s ease; /* own time: a unit on its way (SLIDE_MS in table3d.ts) */
 }
-.md-tok-letter {
-  font: 800 5.85px system-ui, sans-serif; /* own size: drawn on the map, in its units */
-  fill: var(--ink);
-}
 .md-tok-letter.md-camp-letter {
   font-size: 5.6px; /* own size: drawn on the map, in its units */
 }
 .md-tok-letter.md-camp-letter.md-camp-big {
   font-size: 9.5px; /* own size: drawn on the map, in its units */
-}
-/* The card a unit loses, flying off the map. */
-.md-lost-name {
-  font: 700 4.4px var(--display); /* own size: drawn on the map, in its units */
-  fill: var(--print-ink);
-}
-.md-lost-init {
-  font: 700 6.2px var(--book); /* own size: drawn on the map, in its units */
-  fill: var(--press);
-}
-.md-lost-squad {
-  font: 800 4.4px system-ui, sans-serif; /* own size: drawn on the map, in its units */
-  fill: var(--print-ink);
-}
-.md-tok-armor {
-  font: 700 5.2px var(--book); /* own size: drawn on the map, in its units */
 }
 
 /* map tools: Forces, Analyse, Log and Chat in one column on the right, zoom below */

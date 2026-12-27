@@ -6,6 +6,7 @@
 @import "./style/base.css"; /* the page, plain text, a row of buttons (the colours and sizes: src/style/tokens.css) */
 @import "./style/layout.css"; /* the battle screen: its columns, the score, the bar under it */
 @import "./style/map.css"; /* the map: tiles, tokens, what can be chosen, its buttons, the 3D table, dice, the note on a hex */
+@import "./style/pieces.css"; /* the print on tiles, tokens and drawn cards; the homepage reads it too */
 @import "./style/hand.css"; /* the hand (the cards themselves: cards.css) */
 @import "./style/sheets.css"; /* what slides up over the map: the chosen card and its actions; card info */
 @import "./style/forces.css"; /* Forces */
@@ -32,4 +33,5 @@
 @import "./style/calm.css"; /* the calmer look: goes over what stands above */
 @import "./style/log.css"; /* the battle log */
 @import "./style/installHint.css"; /* Camp on a phone: the game can stand on the Home Screen */
+@import "./style/strip.css"; /* the game in one strip: the rules in brief; the homepage reads it too */
 @import "./style/landscape.css"; /* a phone on its side: the bars and the hand beside the map */

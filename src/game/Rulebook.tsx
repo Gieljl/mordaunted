@@ -52,6 +52,7 @@ import { ActChip, AimMark, CampMark, CardIcon, DieIcon, FactionMark, FactionShap
 import { ActIcon, ActIconKind, ActStamp } from "./ActIcon";
 import { PrintedCard, SmallCard } from "./CardPicture";
 import { HexTile, MapView, TokenArt } from "./MapView";
+import { InBrief } from "./InBrief";
 import { ButtonGuide } from "./Settings";
 import { Sign } from "./Sign";
 
@@ -1378,23 +1379,7 @@ export function Rules({ control, battle, chapter }: { control?: ControlRule; cha
       {battle && <ThisBattlefield sc={battle.sc} round={battle.round} control={control} reinforcements={battle.reinforcements} />}
       <section className="md-brief" aria-labelledby="rb-brief">
         <h3 id="rb-brief">The rules in brief</h3>
-        <ol className="md-trio">
-          <li>
-            <ActStamp act="bid" size={44} />
-            <b>Bid</b>
-            <span>Draw 4 cards, secretly bid 1. The higher initiative goes first.</span>
-          </li>
-          <li>
-            <ActStamp act="move" size={44} />
-            <b>Orders</b>
-            <span>Play your other cards one by one: march, attack, reinforce.</span>
-          </li>
-          <li>
-            <ActStamp act="capture" size={44} />
-            <b>Win</b>
-            <span>Capture objectives with infantry. Reach the goal in points and you win at once.</span>
-          </li>
-        </ol>
+        <InBrief />
       </section>
       <nav className="md-toc" aria-label="Chapters">
         {CHAPTERS.map(([id, name, icon]) => (
