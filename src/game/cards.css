@@ -424,6 +424,11 @@
   width: 100%;
   height: 52px;
 }
+/* up to three of them: no wider than a stamp is elsewhere, in the middle of the card */
+:root .md-open .md-opts:not(.md-opts-long):not(:has(> :nth-child(4))) {
+  grid-template-columns: repeat(auto-fit, 88px);
+  justify-content: center;
+}
 /* with what each action does: rows, the picture on the left */
 :root .md-root .md-open .md-opts-long .md-opt {
   min-height: 62px;

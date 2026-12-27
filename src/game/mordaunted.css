@@ -1083,18 +1083,6 @@ body {
 .md-confirm .md-row {
   margin-top: 8px;
 }
-.md-bid-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 2px;
-  font-size: 19px;
-}
-.md-bid-btn .md-initbox {
-  background: var(--cream);
-  color: var(--ink);
-}
 .md-dread-cost {
   display: inline-flex;
   align-items: center;

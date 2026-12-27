@@ -2964,15 +2964,21 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       );
     } else if (game.phase === "bid") {
       const bid = myTurn ? (
-        <button className="md-btn md-primary md-block md-bid-btn" data-tut="bid" title="Give up this card as your bid: the higher initiative goes first" onClick={() => tutAllows(selCard) && dispatch({ t: "bid", side: viewer, cardId: selCard.id })}>
-          {easy ? "Bid this card · initiative" : "Bid"} <span className="md-initbox">{selDef.initiative}</span>
-        </button>
+        <div className={easy ? "md-opts md-opts-long" : "md-opts"}>
+          <button className="md-opt" data-tut="bid" title="Give up this card as your bid: the higher initiative goes first" onClick={() => tutAllows(selCard) && dispatch({ t: "bid", side: viewer, cardId: selCard.id })}>
+            <span className="md-opt-name">
+              <ActStamp act="bid" side={viewer} />
+              <span>Bid</span>
+            </span>
+            {easy && <span className="md-opt-text">Give up this card for its initiative of {selDef.initiative}. It is discarded without using its actions.</span>}
+          </button>
+        </div>
       ) : null;
       body = easy ? (
         <>
           {bid}
           <p className="md-explain">
-            A bid card is discarded without using its actions. The cards you keep are your orders this round. The higher initiative goes first; on a tie,{" "}
+            The cards you keep are your orders this round. The higher initiative goes first; on a tie,{" "}
             {game.initiative === viewer ? "you keep" : `the ${SIDES[game.initiative].name} keeps`} the initiative and {game.initiative === viewer ? "go" : "goes"} first.
           </p>
           <CardInfo type={selCard.type} side={viewer} />
