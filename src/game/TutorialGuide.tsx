@@ -226,7 +226,7 @@ export function TutorialGuide(p: GuideProps) {
         <Words p={p} more={more} />
         {p.step.more && (
           <button className="md-tutor-more" onClick={() => setMore((m) => !m)} aria-expanded={more}>
-            {more ? "Less" : "Good to know"}
+            {more ? "Less" : "Good to know"} <Sign of={more ? "up" : "down"} size={11} />
           </button>
         )}
       </div>
