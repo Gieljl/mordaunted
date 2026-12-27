@@ -19,7 +19,6 @@
   overflow-y: auto;
   border-top: 1px solid var(--ink);
   background-color: var(--pop);
-  background-image: var(--texture);
 }
 /* the banner of the winner goes up, or your own comes down */
 .be > .md-stamp {

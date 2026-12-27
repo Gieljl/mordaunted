@@ -1368,8 +1368,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const rematchAsked = canRematch && !!net!.view.rematch && !net!.view.rematch.mine;
   const rematchText = rematchAsked ? "Accept the rematch" : canRematch && net!.view.rematch ? "To the rematch" : "Rematch";
   const over = game.phase === "over";
-  /** The end screen is there, in the place of the hand, once the last attack has played out; it makes way for History, and on a phone for the chat and the discard pile. */
-  const ended = over && !overSeen && !settling && !catching && !inReplay && (wide || (!chatOpen && !pileOpen));
+  /** The end screen is there, in the place of the hand, once the last attack has played out; it makes way for History, and on a phone for a sheet. */
+  const ended = over && !overSeen && !settling && !catching && !inReplay && (wide || !sheet);
   /** The opponent: their name online, else their army. */
   const foeName = net?.view.names?.[foe] ?? SIDES[foe].name;
   const hand = me.hand;
@@ -2112,7 +2112,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           )}
         </div>
       ) : (
-        <StatusBar status={status} onOpen={over && overSeen ? () => (setChatOpen(false), setPileOpen(false), setOverSeen(false)) : undefined}>
+        <StatusBar status={status} onOpen={over && overSeen ? () => (closeSheets(), setOverSeen(false)) : undefined}>
           {canUndo && (
             <button className="md-prompt-btn md-undo-btn" onClick={undoLast} aria-label="Undo" title="Take back your last order">
               <UndoIcon /> <span>Undo</span>
@@ -2433,7 +2433,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           hasOthers={hasOthers}
           foeName={foeName}
           rematch={canRematch ? { asked: rematchAsked, text: rematchText, busy: netBusy, onRematch: () => void rematch() } : null}
-          covered={drawer || inspect !== null}
+          covered={!!sheet || inspect !== null}
           onCamp={backToCamp}
           onNew={() => { setSaved(null); localStorage.removeItem(STORAGE_KEY); backToCamp("skirmish"); }}
           onPlayAgain={playAgain}
