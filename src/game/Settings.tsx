@@ -289,7 +289,7 @@ export function ButtonGuide() {
         Every unit's cards: in play, in your reserve and lost. Units that are off the board are marked. On a wide screen Forces, the log and the chat have a column of their own beside the map.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="history" size={17} /></span>} name="History.">
-        Look back at every order on the map: the arrows go through the battle one by one, and the cross in the brown bar brings you back to it. On a wide screen the Log tab beside the map does the same.
+        Look back at every order on the map: the arrows go through the battle one by one, and the cross in the brown bar brings you back to it. On a wide screen the Log tab beside the map does the same. Back in an online battle, it opens by itself at what your opponent did while you were away: Pause stops it, To battle brings you to your move.
       </Row>
       <Row icon={<span className="md-guide-plate"><TimelineSign /></span>} name="Timeline.">
         In History: the whole battle on one line, with the round numbers, a target at every hit and a flag at every banner. Drag the frame, or tap a place, to go to that order.

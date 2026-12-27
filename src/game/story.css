@@ -70,6 +70,27 @@
 .st-looking .st-leave::after {
   inset: -8px;
 }
+.md-root .st-looking .st-to-battle {
+  flex: none;
+  min-height: 28px;
+  height: 28px;
+  padding: 0 10px;
+  background: var(--cream);
+  color: var(--bark);
+}
+.st-looking .st-to-battle::after {
+  inset: -8px;
+}
+/* in the log: from here on it happened while the player was away */
+.md-root .st .st-new {
+  margin: 0;
+  padding: 10px 6px 4px;
+  color: var(--rubric);
+  font: 700 16px/1.2 var(--display);
+}
+.st-tick-old {
+  opacity: 0.45;
+}
 /* online the time keeps still here, until yours is nearly out */
 .st-looking .sb-short {
   font: 700 14px/1.2 var(--book);
@@ -407,4 +428,18 @@
   margin: 0;
   padding: 0 8px 8px;
   border-top: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
+}
+/* the smallest phones: room for "To battle", and for one more button on the map */
+@media (max-width: 350px) {
+  .st-looking:has(.st-to-battle) p > .md-sign {
+    display: none;
+  }
+}
+@media (max-width: 350px) and (max-height: 600px) {
+  .st-history .md-tools {
+    gap: 4px;
+  }
+  .st-history .md-tools button {
+    height: 34px;
+  }
 }

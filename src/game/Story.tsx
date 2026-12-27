@@ -2,7 +2,7 @@ import React from "react";
 import { SIDES, Side } from "./engine/data";
 import { FactionMark, Glyph } from "./Glyph";
 import { sideInk } from "./theme";
-import { Bit, Line, Row, battleLog } from "./logRows";
+import { Bit, Line, Row, battleLog, stopsOf } from "./logRows";
 import { Sign } from "./Sign";
 import { BannerSign, HitSign, isKey } from "./logSigns";
 import { useBackView } from "./lookBack";
@@ -120,7 +120,7 @@ const EDGE = 28;
  * The whole battle on one line: a brown bar with the rounds, and under it a tick per order, the Alliance above
  * and the Shadow below, with a sign at each hit and each banner raised. The frame around the order on the map can be dragged.
  */
-function Strip({ rows, steps, at, onGo }: { rows: { row: Row; round: number }[]; steps: number; at: number | null; onGo: (step: number | null) => void }) {
+function Strip({ rows, steps, at, onGo, missed }: { rows: { row: Row; round: number }[]; steps: number; at: number | null; onGo: (step: number | null) => void; missed: number | null }) {
   const view = React.useRef<HTMLDivElement>(null);
   const [width, setWidth] = React.useState(300);
   React.useLayoutEffect(() => {
@@ -219,7 +219,7 @@ function Strip({ rows, steps, at, onGo }: { rows: { row: Row; round: number }[];
           })}
           {at !== null && <i className="st-here" style={{ left: x(at + 0.5) }} {...dragging} />}
           {ticks.map(([n, { side, key }]) => (
-            <span key={n} className={`st-tick st-tick-${side}`} style={{ left: x(n + 0.5), color: sideInk(side) }}>
+            <span key={n} className={`st-tick st-tick-${side}${missed !== null && n < missed ? " st-tick-old" : ""}`} style={{ left: x(n + 0.5), color: sideInk(side) }}>
               {key === 2 ? <BannerSign size={13} /> : key === 1 ? <HitSign size={12} /> : <i />}
             </span>
           ))}
@@ -257,18 +257,16 @@ interface Props {
   /** In a column of its own beside the map: room for the dice and the timeline. */
   docked: boolean;
   onGo: (step: number | null) => void;
+  /** Back after being away: the first step that is new to the player. */
+  missed?: number | null;
   /** The dice of the n-th attack of the position on the map. */
   dice: (n: number) => React.ReactNode;
 }
 
-export function Story({ lines, steps, at, bar, docked, onGo, dice }: Props) {
+export function Story({ lines, steps, at, bar, docked, onGo, missed = null, dice }: Props) {
   const rounds = React.useMemo(() => battleLog(lines), [lines]);
   const all = React.useMemo(() => rounds.flatMap(({ round, rows }) => rows.map((row) => ({ row, round }))), [rounds]);
-  const stops = React.useMemo(() => {
-    const seen = all.flatMap(({ row }) => (row.step === undefined ? [] : [row.step]));
-    // Online the lines do not know their positions: then every position is a stop.
-    return seen.length ? [...new Set(seen)] : Array.from({ length: steps }, (_, i) => i);
-  }, [all, steps]);
+  const stops = React.useMemo(() => stopsOf(rounds, steps), [rounds, steps]);
   const before = at === null ? stops[stops.length - 1] : [...stops].reverse().find((s) => s < at);
   const after = at === null ? undefined : (stops.find((s) => s > at) ?? null);
 
@@ -306,8 +304,10 @@ export function Story({ lines, steps, at, bar, docked, onGo, dice }: Props) {
     </button>
   );
 
-  const time = <Strip rows={all} steps={steps} at={at} onGo={onGo} />;
+  const time = <Strip rows={all} steps={steps} at={at} onGo={onGo} missed={missed} />;
 
+  /** The first line that is new to the player: above it stands so. */
+  const firstNew = missed === null ? undefined : all.find(({ row }) => row.step !== undefined && row.step >= missed)?.row;
   const row = (r: Row, key: React.Key) => {
     const on = at !== null && r.step === at;
     const nth = shown.filter((x) => x.roll).indexOf(r);
@@ -315,6 +315,7 @@ export function Story({ lines, steps, at, bar, docked, onGo, dice }: Props) {
     const cls = `bl-row${r.who ? "" : " bl-plain"}${on ? " st-on" : ""}`;
     return (
       <li key={key}>
+        {r === firstNew && <p className="st-new">While you were away</p>}
         {r.step === undefined ? (
           <div className={cls}>{body}</div>
         ) : (

@@ -134,6 +134,12 @@ export function battleLog(log: Line[]): RoundLog[] {
   return rounds;
 }
 
+/** The steps the log tells of, in order: where History stops. A server from before the lines had steps: every step. */
+export function stopsOf(rounds: RoundLog[], steps: number): number[] {
+  const told = rounds.flatMap(({ rows }) => rows.flatMap((row) => (row.step === undefined ? [] : [row.step])));
+  return told.length ? [...new Set(told)] : Array.from({ length: steps }, (_, i) => i);
+}
+
 /**
  * The whole battle, line by line, each with the step it belongs to: also the lines the log itself has let go.
  * `start` is the position before the first step (online: null, the steps then bring only their own lines).
