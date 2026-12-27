@@ -22,6 +22,7 @@
   opacity: 0.8;
 }
 .md-invite,
+.md-setting-field,
 .md-name input {
   display: block;
   width: 100%;
@@ -36,10 +37,12 @@
   margin-top: 14px;
   font: 14px/1.3 ui-monospace, monospace;
 }
+.md-setting-field,
 .md-name input {
   font: inherit;
 }
 .md-invite:focus-visible,
+.md-setting-field:focus-visible,
 .md-name input:focus-visible {
   outline: 3px solid var(--rubric);
   outline-offset: 1px;

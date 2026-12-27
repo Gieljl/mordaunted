@@ -418,7 +418,7 @@ export function AddToHome() {
       </div>
       <p className="ah-note">
         {phone === "ios"
-          ? "The app keeps its own battles, apart from those in Safari. To take your online battles along, make a link in Safari under Settings → Back up your battles, and open it in the app with Open a link."
+          ? "The app keeps its own battles, apart from those in Safari. To take your online battles along, make a link in Safari with Back up your battles (in Camp, under Battles), and open it in the app with Open a link."
           : "Installed with Chrome, the app has the battles you began in Chrome too."}
       </p>
     </div>

@@ -8,22 +8,62 @@
   margin: 0 0 8px;
   font: 700 21px var(--display);
 }
-.md-setting-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 10px;
-  font-size: 17px;
+/* its tabs stay in sight while a small screen scrolls what is under them */
+.md-set-tabs {
+  position: sticky;
+  top: -14px;
+  z-index: 1;
+  grid-template-columns: none;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  margin-top: 0;
+  background-color: var(--pop);
+  background-image: var(--texture);
 }
-.md-seg-sm button {
-  min-width: 58px;
+.md-set-tabs b {
+  font-size: 18px;
+}
+.md-set-panels {
+  display: grid;
+}
+.md-set-panels > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.md-set-off {
+  visibility: hidden;
+}
+@media (max-height: 600px) {
+  .md-set-off {
+    display: none;
+  }
+}
+/* a row: its name on the left, the choice on the right; a choice out of three under the name */
+.md-setting {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 144px;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 16px;
+}
+.md-setting:has(> .md-setting-field) {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.md-setting-name {
+  font: 600 17px/1.2 var(--book);
+}
+.md-setting-wide > *,
+.md-setting > :is(.md-note, .md-volume) {
+  grid-column: 1 / -1;
+}
+.md-settings .md-setting > .md-note {
+  margin-top: 0 !important;
 }
 .md-volume {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 8px 0 4px;
+  min-height: 32px;
   color: var(--bark);
 }
 .md-volume input {

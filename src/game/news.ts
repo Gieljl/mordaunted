@@ -48,6 +48,15 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-27c",
+    title: "Shorter settings",
+    date: "27 December 2026",
+    items: [
+      { tag: "improved", text: "Settings has a tab for each kind: Look, Sound and Online, and during a battle its control rule under Battle. What a setting or a choice in the camp does is said in one sentence." },
+      { tag: "changed", text: "Back up your battles is in the camp now, under Battles. Open a link is there too, and Add to Home Screen is in the menu." },
+    ],
+  },
+  {
     id: "2026-12-27b",
     title: "Play without a connection",
     date: "27 December 2026",

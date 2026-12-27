@@ -1,5 +1,5 @@
-// Settings (player view, music, sound effects) and the guide to every button
-// on the battle screen. Both are reachable from the start screen and from a
+// Settings (look, sound, online play) and the guide to every button on the
+// battle screen. Both are reachable from the start screen and from a
 // battle; the guide also appears in the rulebook.
 
 import * as React from "react";
@@ -11,7 +11,6 @@ import { Compass } from "./MapView";
 import { SIDES } from "./engine/data";
 import { ActStamp } from "./ActIcon";
 import { CampMark, FactionMark, UndoIcon } from "./Glyph";
-import { isStandalone } from "./device";
 import { playSfx, setSoundSettings, unlockAudio, useSoundSettings } from "./audio";
 import { SmallCard } from "./CardPicture";
 import { DeckPile } from "./Piles";
@@ -41,15 +40,35 @@ const SpeakerIcon = ({ off }: { off?: boolean }) => (
   </svg>
 );
 
-export function OnOff({ label, on, set }: { label: string; on: boolean; set: (on: boolean) => void }) {
+/** One of a few: the choice beside or under a setting's name. */
+export function Choice<T extends string | boolean>({ label, options, value, set, small }: { label: string; options: readonly (readonly [T, React.ReactNode])[]; value: T; set: (value: T) => void; small?: boolean }) {
   return (
-    <div className="md-seg md-seg-sm" role="group" aria-label={label}>
-      <button aria-pressed={on} className={on ? "md-seg-on" : undefined} onClick={() => set(true)}>
-        On
-      </button>
-      <button aria-pressed={!on} className={!on ? "md-seg-on" : undefined} onClick={() => set(false)}>
-        Off
-      </button>
+    <div className={small ? "md-seg md-seg-sm" : "md-seg"} role="group" aria-label={label}>
+      {options.map(([v, name]) => (
+        <button key={String(v)} aria-pressed={value === v} className={value === v ? "md-seg-on" : undefined} onClick={() => set(v)}>
+          {name}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const ON_OFF = [[true, "On"], [false, "Off"]] as const;
+
+export function OnOff({ label, on, set }: { label: string; on: boolean; set: (on: boolean) => void }) {
+  return <Choice small label={label} options={ON_OFF} value={on} set={set} />;
+}
+
+/**
+ * A row of the settings: its name on the left and the choice on the right. A choice out of three is `wide`: under the
+ * name, over the full width. The note explains it in one sentence, and only where the name does not say enough.
+ */
+export function Setting({ name, wide, note, children }: { name: string; wide?: boolean; note?: React.ReactNode; children?: React.ReactNode }) {
+  return (
+    <div className={wide ? "md-setting md-setting-wide" : "md-setting"}>
+      <span className="md-setting-name">{name}</span>
+      {children}
+      {note && <p className="md-muted md-note">{note}</p>}
     </div>
   );
 }
@@ -64,116 +83,89 @@ function Volume({ label, value, disabled, set }: { label: string; value: number;
   );
 }
 
-/** The settings: appearance, music and sound effects. */
-export function SettingsPanel({
-  onGuide,
-  onInstall,
-  rules,
-  online,
-}: {
-  onGuide?: () => void;
-  /** How to put the game on the Home Screen. */
-  onInstall?: () => void;
-  /** The control rule of the battle in progress: shown, and changed where the battle allows. */
-  rules?: React.ReactNode;
-  /** Online play on this device: name, notifications, links and backup. */
-  online?: React.ReactNode;
-}) {
-  const s = useSoundSettings();
-  const theme = useThemeChoice();
-  const campLook = useCampStyle();
-  const camps: [CampStyle, string][] = [
+const THEMES: [ThemeChoice, string][] = [
+  ["light", "Light"],
+  ["dark", "Dark"],
+  ["device", "Device"],
+];
+const COUNTERS = [[true, "Wooden"], [false, "Flat"]] as const;
+const CAMPS = (
+  [
     ["light", "Light"],
     ["solid", "Filled"],
     ["letter", "Letter"],
-  ];
-  const piles = usePileStyle();
-  const pilePlaces: [PileStyle, string][] = [
-    ["map", "Map"],
-    ["hand", "Hand"],
-    ["bar", "Bar"],
-  ];
+  ] as [CampStyle, string][]
+).map(
+  ([style, name]) =>
+    [
+      style,
+      <span className="md-camp-choice">
+        <svg viewBox="-8 -8 16 16" width="20" height="20" aria-hidden="true">
+          <CampMark side={0} camp="A" style={style} />
+        </svg>
+        {name}
+      </span>,
+    ] as const,
+);
+const PILES: [PileStyle, string][] = [
+  ["map", "Map"],
+  ["hand", "Hand"],
+  ["bar", "Bar"],
+];
+
+/** Settings → Look: how the game and the battle look. */
+function LookSettings() {
+  const theme = useThemeChoice();
   const map = useMapLook();
-  const themes: [ThemeChoice, string][] = [
-    ["light", "Light"],
-    ["dark", "Dark"],
-    ["device", "Device"],
-  ];
+  const camps = useCampStyle();
+  const piles = usePileStyle();
   return (
-    <div className="md-settings">
-      <section>
-        <h3>Appearance</h3>
-        <div className="md-seg" role="group" aria-label="Appearance">
-          {themes.map(([t, label]) => (
-            <button key={t} aria-pressed={theme === t} className={theme === t ? "md-seg-on" : undefined} onClick={() => setThemeChoice(t)}>
-              {label}
-            </button>
-          ))}
-        </div>
-      </section>
-      <section>
-        <h3>Battle map</h3>
-        <div className="md-seg" role="group" aria-label="Unit counters">
-          {([[true, "Wooden"], [false, "Flat"]] as const).map(([raised, label]) => (
-            <button key={label} aria-pressed={map.raised === raised} className={map.raised === raised ? "md-seg-on" : undefined} onClick={() => setMapLook({ raised })}>
-              {label}
-            </button>
-          ))}
-        </div>
-        <div className="md-setting-row">
-          <span>Animations</span>
-          <OnOff label="Animations" on={map.attacks} set={(attacks) => setMapLook({ attacks })} />
-        </div>
-      </section>
-      <section>
-        <h3>Camp marks</h3>
-        <div className="md-seg" role="group" aria-label="Camp marks">
-          {camps.map(([c, label]) => (
-            <button key={c} aria-pressed={campLook === c} className={campLook === c ? "md-seg-on md-camp-choice" : "md-camp-choice"} onClick={() => setCampStyle(c)}>
-              <svg viewBox="-8 -8 16 16" width="20" height="20" aria-hidden="true">
-                <CampMark side={0} camp="A" style={c} />
-              </svg>
-              {label}
-            </button>
-          ))}
-        </div>
-      </section>
-      <section>
-        <h3>Draw and discard pile</h3>
-        <div className="md-seg" role="group" aria-label="Draw and discard pile">
-          {pilePlaces.map(([p, label]) => (
-            <button key={p} aria-pressed={piles === p} className={piles === p ? "md-seg-on" : undefined} onClick={() => setPileStyle(p)}>
-              {label}
-            </button>
-          ))}
-        </div>
-      </section>
-      <section>
-        <h3>Sound</h3>
-        <div className="md-setting-row">
-          <span>Battle music</span>
-          <OnOff
-            label="Battle music"
-            on={s.music}
-            set={(music) => {
-              unlockAudio();
-              setSoundSettings({ music });
-            }}
-          />
-        </div>
+    <>
+      <Setting name="Appearance" wide>
+        <Choice label="Appearance" options={THEMES} value={theme} set={setThemeChoice} />
+      </Setting>
+      <Setting name="Battle map">
+        <Choice small label="Unit counters" options={COUNTERS} value={map.raised} set={(raised) => setMapLook({ raised })} />
+      </Setting>
+      <Setting name="Animations">
+        <OnOff label="Animations" on={map.attacks} set={(attacks) => setMapLook({ attacks })} />
+      </Setting>
+      <Setting name="Camp marks" wide>
+        <Choice label="Camp marks" options={CAMPS} value={camps} set={setCampStyle} />
+      </Setting>
+      <Setting name="Draw and discard pile" wide>
+        <Choice label="Draw and discard pile" options={PILES} value={piles} set={setPileStyle} />
+      </Setting>
+    </>
+  );
+}
+
+/** Settings → Sound: music and sound effects, each with its volume. */
+function SoundSettingsTab() {
+  const s = useSoundSettings();
+  return (
+    <>
+      <Setting name="Battle music">
+        <OnOff
+          label="Battle music"
+          on={s.music}
+          set={(music) => {
+            unlockAudio();
+            setSoundSettings({ music });
+          }}
+        />
         <Volume label="Music volume" value={s.musicVolume} disabled={!s.music} set={(musicVolume) => setSoundSettings({ musicVolume })} />
-        <div className="md-setting-row">
-          <span>Sound effects</span>
-          <OnOff
-            label="Sound effects"
-            on={s.sfx}
-            set={(sfx) => {
-              unlockAudio();
-              setSoundSettings({ sfx });
-              if (sfx) playSfx("deal");
-            }}
-          />
-        </div>
+      </Setting>
+      <Setting name="Sound effects">
+        <OnOff
+          label="Sound effects"
+          on={s.sfx}
+          set={(sfx) => {
+            unlockAudio();
+            setSoundSettings({ sfx });
+            if (sfx) playSfx("deal");
+          }}
+        />
         <Volume
           label="Effects volume"
           value={s.sfxVolume}
@@ -183,24 +175,47 @@ export function SettingsPanel({
             playSfx("tap");
           }}
         />
-      </section>
-      {rules}
-      {onInstall && (
-        <section>
-          <h3>Home Screen app</h3>
-          {isStandalone() ? (
-            <p className="md-muted">You are playing in the app: full screen, without the browser's bars.</p>
-          ) : (
-            <>
-              <p className="md-muted">Put Mordaunted on your phone's Home Screen: it opens full screen and can notify you when it is your move.</p>
-              <button className="md-btn" onClick={onInstall}>
-                Add to Home Screen
-              </button>
-            </>
-          )}
-        </section>
-      )}
-      {online}
+      </Setting>
+    </>
+  );
+}
+
+/** The settings, a tab for each kind. */
+export function SettingsPanel({
+  onGuide,
+  rules,
+  online,
+}: {
+  onGuide?: () => void;
+  /** During a battle, its control rule: shown, and changed where the battle allows. It gets a tab of its own. */
+  rules?: React.ReactNode;
+  /** Online play on this device: name, notifications and online status. */
+  online?: React.ReactNode;
+}) {
+  const tabs = [
+    { id: "look", name: "Look", panel: <LookSettings /> },
+    { id: "sound", name: "Sound", panel: <SoundSettingsTab /> },
+    ...(online ? [{ id: "online", name: "Online", panel: online }] : []),
+    ...(rules ? [{ id: "battle", name: "Battle", panel: <Setting name="Control rule" wide>{rules}</Setting> }] : []),
+  ];
+  const [tab, setTab] = React.useState("look");
+  return (
+    <div className="md-settings">
+      <div className="md-tabs md-set-tabs" role="tablist" aria-label="Settings">
+        {tabs.map((t) => (
+          <button key={t.id} role="tab" id={`md-set-${t.id}`} aria-selected={tab === t.id} aria-controls={`md-set-panel-${t.id}`} className={tab === t.id ? "md-tab md-tab-on" : "md-tab"} onClick={() => setTab(t.id)}>
+            <b>{t.name}</b>
+          </button>
+        ))}
+      </div>
+      {/* All of them in one place, the others unseen: the popup keeps its height from tab to tab (on a low screen it does not: settings.css). */}
+      <div className="md-set-panels">
+        {tabs.map((t) => (
+          <div key={t.id} role="tabpanel" id={`md-set-panel-${t.id}`} aria-labelledby={`md-set-${t.id}`} className={tab === t.id ? undefined : "md-set-off"}>
+            {t.panel}
+          </div>
+        ))}
+      </div>
       {onGuide && (
         <div className="md-more-acts">
           <button className="md-btn" onClick={onGuide}>
