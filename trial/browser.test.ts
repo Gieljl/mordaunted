@@ -137,9 +137,8 @@ describe.concurrent("every moment of a battle opens", () => {
           await openTrial(page, site.url, `at=${at}`);
           // Cards that are being dealt come from outside the screen.
           await expect.poll(() => outOfView(page), { timeout: 5000 }).toEqual([]);
-          // The guide of the tutorial lies over the battle. On a phone on its side the buttons on the map still
-          // overlap: PR 69 puts that right.
-          if (at !== "tutorial" && screen !== "landscape") expect(await overlapping(page)).toEqual([]);
+          // The guide of the tutorial lies over the battle.
+          if (at !== "tutorial") expect(await overlapping(page)).toEqual([]);
         }));
 });
 

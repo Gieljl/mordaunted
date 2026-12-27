@@ -12,9 +12,11 @@ permissions:
   pages: write
   id-token: write
 
+# One deploy at a time, and each pull request apart from them: a group keeps only one run waiting, so in a shared one the
+# tests of a pull request took the place of a deploy of main that waited, and that deploy never ran.
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number) || 'pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
