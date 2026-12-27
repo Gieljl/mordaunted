@@ -1,3 +1,8 @@
+import banner from "./newsPictures/banner.webp";
+import hand from "./newsPictures/hand.webp";
+import open from "./newsPictures/open.webp";
+import status from "./newsPictures/status.webp";
+
 /**
  * What's new: the important news of each release, newest first. A player who
  * opens the game after an update sees, once, the releases they have not seen
@@ -15,6 +20,16 @@ export interface Release {
   /** The date as shown. */
   date: string;
   items: NewsItem[];
+  /** A major update: said above its title, with a line on what it is about and screenshots before the items. */
+  major?: { intro: string; pictures: NewsPicture[] };
+}
+
+/** A screenshot of the change (750 x 400, in newsPictures/), with what it shows. */
+export interface NewsPicture {
+  src: string;
+  alt: string;
+  title: string;
+  text: string;
 }
 
 /**
@@ -33,18 +48,43 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
-    id: "2026-12-26d",
-    title: "Real playing cards",
-    date: "26 December 2026",
+    id: "2026-12-27",
+    title: "A new battle screen",
+    date: "27 December 2026",
+    major: {
+      intro: "The whole battle screen is new: real playing cards, new icons and a clear view of whose move it is. The rules stay the same, and battles in progress go on.",
+      pictures: [
+        {
+          src: hand,
+          alt: "A hand of four playing cards below the map, with the draw and discard pile on the map",
+          title: "Real playing cards",
+          text: "Your hand has a picture on every card and its initiative in the corner. The draw and discard pile lie on the map, unless you chose another place in Settings.",
+        },
+        {
+          src: open,
+          alt: "An open Rangers card with its actions as stamps",
+          title: "The actions are on the card",
+          text: "Tap a card, or swipe it up, and it opens. Every action is a stamp with a new icon, the same for both sides. Swipe it down to put it back.",
+        },
+        {
+          src: status,
+          alt: "The bar under the scores: You, play a card; Shadow, done",
+          title: "See whose move it is",
+          text: "Under each score stands what that side is doing, with the round in the middle. Online you also see the time left for a move. The map no longer shifts.",
+        },
+        {
+          src: banner,
+          alt: "A blue message over the map: Banner raised, Spearmen A, worth 2 VP",
+          title: "Messages at a glance",
+          text: "What was done, what came of it and the dice. When a banner goes up or a unit is routed or leaves the board, the message takes the colour of that side.",
+        },
+      ],
+    },
     items: [
-      { tag: "new", text: "Your hand now looks like playing cards, with rounded corners, a picture and the initiative in the corner. They run on below the edge of the screen, which leaves more room for the map." },
-      { tag: "new", text: "Tap a card, or swipe it up out of your hand, and it opens with its actions on the card itself. Tap the cross or swipe it down and it slides back. A played card swoops to the discard pile." },
-      { tag: "new", text: "Each kind of action has a new icon, the same for both sides, printed as a stamp on the card. The rulebook, the tutorial and the look into your discard pile show the same cards and stamps." },
-      { tag: "improved", text: "Under each score you now see what that side is doing: who is to act, what to do and how much time is left, with a stamp in its colour. The bar always keeps the same height, so the map stays where it is. The round stands between the scores, and the seal of the initiative beside the side that holds it." },
-      { tag: "improved", text: "The messages over the map are shorter: a stamp with the icon of the action, what came of it in large, and the dice. When a banner goes up or a unit is routed or leaves the board, the whole message takes the colour of that side." },
       { tag: "changed", text: "Your other online battles are in the menu now, in place of a button of their own. A number on the menu button says how many wait for you: your move, or a new chat message." },
-      { tag: "changed", text: "The draw and discard pile lie on the map, unless you chose another place for them in Settings." },
+      { tag: "improved", text: "The rulebook, the tutorial, Details and the look into your discard pile show the same cards and stamps." },
       { tag: "improved", text: "The rulebook and the tutorial say more exactly how Dread gets into your deck and what a unit in cover can still do." },
+      { tag: "improved", text: "Popups are lighter, and in the log of History a brown frame marks the order that is on the map." },
     ],
   },
   {

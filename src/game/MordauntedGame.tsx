@@ -2153,9 +2153,25 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         <Modal title="What's new" onClose={() => setDialog(null)}>
           {news.map((r) => (
             <section key={r.id} className="md-news">
+              {r.major && <p className="md-news-major">Major update</p>}
               <h3>
                 {r.title} <small>{r.date}</small>
               </h3>
+              {r.major && (
+                <>
+                  <p>{r.major.intro}</p>
+                  {r.major.pictures.map((p) => (
+                    <figure key={p.src}>
+                      <img src={p.src} alt={p.alt} width={750} height={400} loading="lazy" />
+                      <figcaption>
+                        <b>{p.title}</b>
+                        {p.text}
+                      </figcaption>
+                    </figure>
+                  ))}
+                  <h4>And also</h4>
+                </>
+              )}
               <ul>
                 {r.items.map((item, i) => (
                   <li key={i}>
