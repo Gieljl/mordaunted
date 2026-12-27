@@ -1,0 +1,35 @@
+.px-page.md-root { overflow: hidden auto; -webkit-overflow-scrolling: touch; font-size: 16px; line-height: 1.5; }
+.px-in { max-width: 1080px; margin: 0 auto; padding: 24px 16px 60px; }
+.px-page .px-in h1 { font: 700 40px/1.05 var(--display); }
+.px-page .px-in h2 { margin: 36px 0 10px; font: 700 26px/1.1 var(--display); }
+.px-page .px-in h3 { margin: 0 0 8px; font: 700 18px/1.2 var(--display); }
+.px-page .px-in p { margin: 6px 0; max-width: 65ch; }
+.px-compare { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr)); gap: 24px; }
+.px-seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.px-page .px-seg button { min-height: 44px; padding: 6px 14px; border: 0; border-bottom: 4px solid transparent; background: none; color: var(--ink); font: 700 17px var(--display); }
+.px-page .px-seg button[aria-pressed="true"] { border-bottom-color: var(--rubric); background: var(--paper); color: var(--rubric); }
+.px-page #speel { margin: 8px 0 4px; }
+.px-head { display: none; }
+.px-pair { padding: 12px 0; display: grid; gap: 8px; border-top: 1px solid color-mix(in srgb, var(--ink) 18%, transparent); }
+.px-a, .px-b, .px-compare section { min-width: 0; }
+/* even breed als de plek tussen de knoppen op een telefoon */
+.px-page .px-now { position: static; margin: 0; max-width: 282px; animation: none; }
+.px-page .px-still { position: static; transform: none; animation: none; margin: 0; max-width: 300px; width: fit-content; }
+.px-notes { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; max-width: 306px; }
+.px-page .tt-round { width: fit-content; }
+.px-stack { display: flex; flex-direction: column; align-items: center; gap: 5px; width: fit-content; }
+.px-at { position: relative; width: fit-content; }
+.px-at::after { content: ""; position: absolute; left: 50%; bottom: -7px; margin-left: -7px; border: 7px solid transparent; border-top-color: var(--paper); border-bottom: 0; }
+.px-none { color: var(--faded); }
+@media (min-width: 760px) {
+  .px-pair, .px-head { display: grid; grid-template-columns: 220px minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 24px; }
+  .px-head { margin-top: 18px; }
+}
+@media (max-width: 759px) { .px-a::before { content: "Nu"; display: block; font-size: 14px; color: var(--faded); } .px-b::before { content: "Voorstel"; display: block; font-size: 14px; color: var(--faded); } }
+.px-bar.md-root { position: fixed; z-index: 50; inset: 0 0 auto; height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 8px; background: var(--bark); }
+.px-bar button, .px-bar select { height: 36px; padding: 0 12px; border: 0; border-radius: 4px; background: var(--paper); color: var(--ink); font: 700 16px var(--display); }
+.px-bar select { flex: 1; max-width: 280px; }
+/* het spel vult het scherm onder de balk: transform houdt ook de vaste onderdelen erbinnen */
+.px-game { position: fixed; inset: 44px 0 0; transform: translateZ(0); overflow: hidden; }
+.px-why { margin: 0; padding-left: 20px; }
+.px-why li { margin: 0 0 8px; }

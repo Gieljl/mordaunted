@@ -1,0 +1,60 @@
+/* Een toast is een strook speelkaart: licht karton, een stempel, de uitslag groot en wie en waar klein. */
+.tx{--c:#5f4730;display:flex;align-items:center;gap:10px;box-sizing:border-box;width:fit-content;max-width:100%;padding:5px 12px 5px 5px;border-radius:9px;background:#f7eed6;color:var(--ink);box-shadow:0 0 0 1px #1d171233,0 4px 12px #1a120a59;font:14.5px/1.25 var(--book);text-align:left}
+:root[data-theme="dark"] .tx{background:#2c3442;box-shadow:0 0 0 1px #0006,0 4px 12px #0008}
+.md-root .tx p{margin:0;max-width:none;color:var(--ink-soft)}
+.tx b{color:var(--s,var(--ink));font-weight:700}
+.tx .md-stamp{width:44px;height:44px;animation:tx-stamp .22s ease-out}
+.tx-body{min-width:0;flex:1}
+.tx-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 14px;min-height:24px}
+.tx .tx-head{color:var(--ink);font:700 20px/1.15 var(--display)}
+/* een misser is net zo'n toast, maar stil: het stempel is bleek, als in de statusbalk */
+.tx-dull .md-stamp{background:color-mix(in srgb,var(--side,var(--c)) 18%,transparent);color:var(--side,var(--c))}
+:root[data-theme="dark"] .tx-dull .md-stamp{background:color-mix(in srgb,var(--side,var(--c)) 45%,transparent);color:var(--ink)}
+.tx .tx-top .tx-head:is(.tx-dull *){color:var(--faded)}
+/* bijzaken: een regel */
+.tx-w1{gap:8px;padding:4px 11px 4px 4px;border-radius:7px}
+.tx-w1 .md-stamp{width:26px;height:26px;border-radius:5px}
+/* een keerpunt: de hele strook in de kleur van de kant, als de kop van een open kaart */
+.tx-w3{background:var(--c)!important;color:#f7eed6;animation:tx-pop .3s cubic-bezier(.3,1.5,.6,1)}
+.tx-w3 .md-stamp{background:#f7eed6;color:var(--c)}
+.md-root .tx-w3 :is(p,b,.tx-head,small){color:#f7eed6}
+.tx-w3 .md-die-hit{background:#f7eed6;color:#241a10}
+.tx-w3 .md-die:not(.md-die-hit){background:#f7eed640;color:#f7eed6}
+.tx b.tx-own{color:var(--rubric)}
+.tx-name{white-space:nowrap}
+.tx-dice,.tx-dice>span{display:inline-flex;flex:none;align-items:center;gap:1px}
+.tx-dice small{margin-right:5px;color:var(--faded);font:700 14px var(--book)}
+.tx .md-die{width:23px;height:26px;padding-bottom:2px;font-size:13px}
+.tx-cards{display:flex;flex:none;gap:4px;margin:-1px -7px -1px 2px}
+.tx-cards>span{display:flex}
+.tx-dim{opacity:.5}
+@keyframes tx-pop{from{transform:scale(.88);opacity:.4}}
+@keyframes tx-stamp{from{transform:scale(1.35);opacity:0}}
+.md-root .md-banner.tx-over{left:62px;right:62px;display:flex;align-items:center;gap:5px;padding:0;background:none;box-shadow:none;border:0;max-width:none}
+.md-root .md-banner.tx-over>div{display:flex;flex-wrap:nowrap;justify-content:flex-start;gap:10px}
+.md-root .md-banner.tx-over>.tx-w1{gap:8px}
+@media(max-width:700px){.md-root .md-banner.tx-over{left:8px;right:52px}}
+/* nieuwe ronde: vier dichte kaarten en de ronde */
+.tt-round{display:flex;flex-direction:column;align-items:center;padding:14px 26px 13px;border-radius:12px;background:#f7eed6;color:#241a10;box-shadow:0 0 0 1px #1d171233,0 8px 26px #1a120a80}
+:root[data-theme="dark"] .tt-round{background:#2c3442;color:var(--ink)}
+.tt-fan{display:flex;height:50px;margin-bottom:8px}
+.tt-fan i{position:relative;width:34px;height:46px;margin:0 -4px;border:2.500px solid #f7eed6;border-radius:5px;overflow:hidden;box-shadow:0 0 0 1px #1d171266,0 2px 4px #1a120a59;transform:rotate(calc(var(--i)*7deg)) translateY(calc(var(--i)*var(--i)*2px));transform-origin:50% 110%}
+.md-root .tt-round>b{padding:0;background:none;color:inherit;box-shadow:none;clip-path:none;font:700 32px/1.05 var(--display);letter-spacing:0}
+.tt-round small{font:15px/1.3 var(--book);opacity:.8}
+/* chat, geen verbinding, History nog leeg: dezelfde strook */
+.md-root .md-chat-toast.tt-flat{display:flex;align-items:center;gap:10px;padding:5px 12px 5px 5px;border:0;border-radius:9px;background:#f7eed6;box-shadow:0 0 0 1px #1d171233,0 4px 12px #1a120a59}
+:root[data-theme="dark"] .md-root .md-chat-toast.tt-flat{background:#2c3442}
+.md-chat-toast.tt-flat{width:max-content}
+.tt-chat{min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.tt-chat>b{font:700 17px/1.15 var(--display)}
+.tt-chat>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.md-root .md-net-error.tt-net{padding:5px 6px 5px 5px;border:0;border-radius:9px;background:#f7eed6;color:var(--ink);box-shadow:0 0 0 1px #1d171233,0 4px 12px #1a120a59}
+:root[data-theme="dark"] .md-root .md-net-error.tt-net{background:#2c3442}
+@media (prefers-reduced-motion:reduce){.tx,.tx .md-stamp{animation:none}}
+.tx-head,.tt-round b{font-variant-numeric:lining-nums}
+.tx .md-small{aspect-ratio:5/6}.tx .md-small-name{display:none}
+.tx .md-small .md-init{width:42cqw;height:42cqw;font-size:38cqw}
+.md-root .md-round-banner .tt-fan{max-width:none;padding:0;background:none;clip-path:none}
+:root[data-theme="dark"] .md-root .md-banner.tx-over{background:none}
+.md-root .tt-round>b{white-space:nowrap}
+@media(max-width:359px){.tx{font-size:13.5px}.tx:not(.tx-w1)>.md-stamp{width:36px;height:36px}.md-root .md-banner.tx-over>div{gap:7px;padding-right:8px}.tx .tx-head{font-size:17px}.tx-top{column-gap:6px}.tx .md-die{width:20px;height:23px}.tx-cards{gap:2px}}

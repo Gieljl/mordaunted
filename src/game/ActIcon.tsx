@@ -6,7 +6,7 @@ import { type ActionId, SIDES, type Side } from "./engine/data";
  * side, the shaded side and the cuts, through which the ground shows. An action has the picture of its own name:
  * footprints for Range Ahead, paws for Prowl.
  */
-export type ActIconKind = ActionId | "bid";
+export type ActIconKind = ActionId | "bid" | "wait" | "orders" | "gone" | "routed" | "cover" | "chat" | "nolink";
 type Op = [kind: "l" | "m" | "h" | "x" | "k" | "xk", d: string, w?: number, tf?: string];
 const L = (d: string, tf?: string): Op => ["l", d, 0, tf]; // the lit side
 const M = (d: string, tf?: string): Op => ["m", d, 0, tf]; // the shaded side
@@ -45,6 +45,15 @@ const KIND: Record<ActIconKind, Op[]> = {
   guide: pointing,
   push: [K("M40 17A18 18 0 1 0 42 26", 4.500), L("M44 5v16H29z"), ...at(blade, "translate(12 11) scale(.5) ")],
   bid: [...at(card, "translate(3 0)"), X("M14 8h12v14H14z"), L("M18.500 19v-8l-2 1v-2l4-1.500h1V19z"), M("M14 28h20v11H14z")],
+  // Voor de statusbalk: wachten op de ander, en een kaart spelen.
+  wait: [L("M9 2h30v7H9zM9 39h30v7H9z"), L("M13 9h22c0 8-7 11-8 15 1 4 8 7 8 15H13c0-8 7-11 8-15-1-4-8-7-8-15z"), M("M24 9h11c0 8-7 11-8 15 1 4 8 7 8 15H24z"), X("M17 12h14c-1 4-5 6-7 10-2-4-6-6-7-10z")],
+  orders: [...at(card, "rotate(-14 24 24) translate(-2 3) scale(.84)"), H("M29 1l13 14h-8v14H24V15h-8z", "translate(4 2)")],
+  // Voor de toasts: wat ervan kwam. Van het bord (een gebroken schild), op de vlucht (een geknakte banier), in dekking.
+  gone: [L("M4 6q9 3 17 0l-4 10 6 7-7 9 4 13C10 40 4 33 4 23z", "rotate(-7 14 26)"), M("M27 5q9 3 17 0v18c0 10-6 17-15 22l-4-12 7-9-7-8z", "rotate(7 34 26)")],
+  routed: [L("M7 24h4.500v22H7z"), ...at([L("M7 1h4.500v23H7z"), L("M11.500 3h27l-6 5 5 4-7 3 4 6h-23z"), M("M11.500 3h9v18h-9z")], "rotate(38 9 24)")],
+  cover: [L("M5 5q19 7 38 0v18c0 13-9 19-19 24C14 42 5 36 5 23z"), M("M24 8.500q9 0 19-3.500v18c0 13-9 19-19 24z"), XK("M24 10v35M7 21h34", 2.400)],
+  chat: [L("M8 6h32a5 5 0 0 1 5 5v18a5 5 0 0 1-5 5H26L14 45V34H8a5 5 0 0 1-5-5V11a5 5 0 0 1 5-5z"), M("M24 6h16a5 5 0 0 1 5 5v18a5 5 0 0 1-5 5H24z"), XK("M11 16h26M11 24h18", 3)],
+  nolink: [K("M4 19a29 29 0 0 1 40 0M12 28a18 18 0 0 1 24 0", 5), L(o(24, 38, 4.500)), XK("M6 45L42 5", 9), K("M6 45L42 5", 4)],
   hold: [...at(card, "rotate(-14 24 24) translate(-1 -1) scale(.84)"), H("M31 22h8v12h7L35 47 24 34h7z")],
   fallback: [L("M2 17L18 3v9h10c12 0 18 7 18 16S40 45 28 45H14v-9h14c6 0 9-3 9-8s-3-7-9-7H18v10z"), M("M37 28c0-5-3-7-9-7h-4l8-8c9 1 14 7 14 15 0 9-6 17-18 17h-6l6-9h4c6 0 9-3 9-8z")],
   aim: aimRing,
