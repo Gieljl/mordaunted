@@ -6,23 +6,14 @@ import "./buttons.css";
 import { DeckPile, DiscardPile, PileBar, PileView } from "./Piles";
 import { usePileStyle } from "./pileStyle";
 import {
-  CARDS,
-  armorOf,
   giantRule,
-  CARD_TYPES,
   actName,
   cardDef,
   lookName,
   CardType,
   coverLabel,
-  coverOf,
-  isHill,
-  missionText,
   goalOf,
-  goalsText,
-  Scenario,
   SCENARIOS,
-  MAP_GROUPS,
   SIDES,
   Side,
   TERRAIN,
@@ -33,10 +24,6 @@ import {
   kindOf,
   other,
   ControlRule,
-  RECOVER,
-  HOLD,
-  FALL_BACK,
-  CONTROL_RULES,
 } from "./engine/data";
 import {
   Action,
@@ -48,53 +35,43 @@ import {
   actingUnit,
   aimOf,
   applyAction,
-  canTakeBack,
   attackOdds,
   blastTargets,
   cardOptions,
   controlRule,
   withControlRule,
-  isHit,
   isPinned,
   newGame,
   newPaths,
-  reinforceable,
   routeOf,
   scoutCost,
   strength,
-  takeBack,
   unitsAt,
   unitOf,
-  upgradeState,
   waypoints,
 } from "./engine/engine";
 import { aiAction } from "./engine/ai";
 import { think } from "./ai/think";
-import { DEFAULT_LEVEL, Level, isLevel } from "./ai/index";
-import { playingTime, playingTimeText } from "./playTime";
+import { playingTime } from "./playTime";
 import { Seen, reportBattle, reportDue } from "./battleStats";
-import { CopyRecord, battleRecord } from "./BattleRecord";
-import { ActChip, CardIcon, DieIcon, FactionMark, GiantMark, Glyph, MordauntedLogo, PennantIcon, HourglassIcon, UndoIcon } from "./Glyph";
+import { ActChip, CardIcon, DieIcon, FactionMark, GiantMark, HourglassIcon, UndoIcon } from "./Glyph";
 import { ActIcon, ActStamp } from "./ActIcon";
 import { DefenceSum } from "./Dice";
-import { reduceMotion } from "./AttackFx";
 import { ATTACK_END } from "./attackAnim";
 import { MapView } from "./MapView";
 import { startsAbove } from "./facing";
-import { TUTORIAL, TUTORIAL_VERSION, TutorialProgress, cardTypeOf, furthest, goToStep, newTutorialGame } from "./tutorial";
+import { TUTORIAL, cardTypeOf, furthest, goToStep } from "./tutorial";
 import { RoundMark, type SideStatus, type Status, StatusBar, type TimeLeft } from "./StatusBar";
 import { StepList, TutorialGuide } from "./TutorialGuide";
 import { useTutorialLock } from "./useTutorialLock";
 import { Spotlight } from "./Spotlight";
 import {
-  Clock,
   ChatMessage,
   LinkCode,
   LinkStatus,
   MatchView,
   OnlineEntry,
   OnlineError,
-  OpenBattle,
   api,
   clearUrl,
   connect,
@@ -116,7 +93,6 @@ import {
   reusePush,
   saveGame,
   setPlayerName,
-  sharedToApp,
   sortGames,
   timeLeft,
   badgeCount,
@@ -124,129 +100,53 @@ import {
   unreadChat,
   watchGames,
 } from "./online";
-import { FeedbackForm } from "./Feedback";
-import { drawing, reportError } from "./errorReport";
+import { FeedbackForm, deviceDetails } from "./Feedback";
+import { drawing } from "./errorReport";
 import { ChatPanel, chatName } from "./Chat";
-import { ArmyPicker, WaitingRoom, BackupScreen, BattleLinks, JoinBox, JoinScreen, Lobby, OnlineList, OnlineOptions, OnlineSettings, SeatScreen } from "./OnlineScreens";
-import { BookIcon, ButtonGuide, GearIcon, SettingsPanel } from "./Settings";
+import { BackupScreen, BattleLinks, JoinBox, JoinScreen, Lobby, OnlineSettings, SeatScreen } from "./OnlineScreens";
+import { BookIcon, ButtonGuide, SettingsPanel } from "./Settings";
 import { Rules } from "./Rulebook";
-import { NEWS_TAG_NAME, Release, latestReleases, markNewsSeen, newsOnOpening } from "./news";
+import { Release, latestReleases, markNewsSeen, newsOnOpening } from "./news";
 import { battleLog, retell, stopsOf } from "./logRows";
 import { setBackView, useBackView } from "./lookBack";
 import { TimelineSign } from "./logSigns";
 import { useCardSwipe, useHandGlide } from "./cardMotion";
-import { CardPicture, cardName, SmallCard } from "./CardPicture";
 import { OpenCard, RisenCard } from "./RisenCard";
 import { Sign } from "./Sign";
 import { Story } from "./Story";
 import { AddToHome } from "./AddToHome";
-import { InstallHint } from "./InstallHint";
-import { BattleToasts, ChatToast, NoHistoryToast, RoundToast, toastNotes, useRoll } from "./Toasts";
-import { isStandalone } from "./device";
+import { BattleToasts, ChatToast, NoHistoryToast, RoundToast, toastNotes } from "./Toasts";
 import { resumeAt } from "./versionCheck";
 import { About } from "./About";
 import { useAudioUnlock, useBattleMusic, useEndSound, useEventSounds, useRoundCues } from "./battleSound";
-import { ReinforcementsPicker, storeReinforcements, storedReinforcements } from "./ReinforcementsPicker";
-import { ControlRulePicker, storeControl, storedControl } from "./ControlRulePicker";
+import { storeReinforcements } from "./ReinforcementsPicker";
+import { ControlRulePicker, storeControl } from "./ControlRulePicker";
+import { AttackRoll } from "./AttackRoll";
+import { BattleEnd } from "./BattleEnd";
+import { useBattleKeys } from "./battleKeys";
+import { BattleMenu } from "./BattleMenu";
+import { CardFace } from "./CardFace";
+import { CardInfo } from "./CardInfo";
+import { Forces } from "./ForcesTable";
+import { Handover } from "./Handover";
+import { HexNote } from "./HexNote";
+import { Modal, useEscape } from "./Modal";
+import { NewsDialog } from "./NewsDialog";
+import { OPENED_FOR_TUTORIAL, OPENED_ON_TAB, OPENED_TO_CONTINUE, SHARED_NO_LINK, TUTORIAL_DONE_KEY, inTutorial, loadTutorialDone, newTutorialSave, opening } from "./opening";
+import { ARMY_KEY, LEVEL_KEY, levelOf } from "./opponent";
+import { ReinforceDialog } from "./ReinforceDialog";
+import { STORAGE_KEY, Saved, commit, withoutLast } from "./saved";
+import { ScoreInfo } from "./ScoreInfo";
+import { type CampTab, Setup, type StartChoice } from "./Setup";
+import { Slide } from "./Slide";
+import { InitiativeInfo, PinnedInfo } from "./TopBarInfo";
+import { UnitState } from "./UnitState";
+import { useSettling } from "./useSettling";
 
-export type Mode = "ai" | "hotseat" | "online";
-
-/** What starting a battle asks for; clock and side only matter online, the level only against the computer. */
-interface StartChoice {
-  scenario: string;
-  mode: Mode;
-  clock: Clock;
-  side: Side | "random";
-  level: Level;
-  /** Online: any opponent may take the battle, from the waiting room. */
-  open?: boolean;
-  /** The control rule the battle is played by. */
-  control: ControlRule;
-  /** Play with the Reinforcements, the giants. */
-  reinforcements: boolean;
-}
-
-/** A battle on this device, as kept in localStorage (STORAGE_KEY). The next version opens it again: see CLAUDE.md. */
-export interface Saved {
-  mode: Mode;
-  /** Position before the first action; with `actions` it rebuilds any earlier position. */
-  start: GameState;
-  actions: Action[];
-  game: GameState;
-  tutorial?: TutorialProgress;
-  /** When the battle began and when each action was given (ms): the playing time, kept on this device only. */
-  startedAt?: number;
-  times?: number[];
-  /** The computer opponent that played. */
-  ai?: string;
-  /** Against the computer: the side the player leads (missing: the Alliance, as in every battle from before there was a choice). */
-  me?: Side;
-  /** How many of the latest orders can still be taken back (see canTakeBack). */
-  undo?: number;
-  /** Changes of control rule during the battle: the rule from the action with index `at` on (for analysis). */
-  rules?: { at: number; control: ControlRule }[];
-}
-
-const commit = (prev: Saved, action: Action): Saved => {
-  const game = applyAction(prev.game, action);
-  return {
-    ...prev,
-    game,
-    undo: canTakeBack(prev.game, game) ? (prev.undo ?? 0) + 1 : 0,
-    actions: [...prev.actions, action],
-    // Times are kept only while they match the actions one to one (not for battles saved before they were kept).
-    times: prev.times && prev.times.length === prev.actions.length ? [...prev.times, Date.now()] : prev.times,
-  };
-};
-
-/** The battle without its last order (the same battle when that cannot be). */
-function withoutLast(prev: Saved): Saved {
-  const game = takeBack(prev.start, prev.actions, prev.game, prev.rules);
-  if (!game) return { ...prev, undo: 0 };
-  const actions = prev.actions.slice(0, -1);
-  return {
-    ...prev,
-    game,
-    actions,
-    undo: Math.max(0, (prev.undo ?? 0) - 1),
-    times: prev.times?.slice(0, actions.length),
-    rules: prev.rules?.map((r) => ({ ...r, at: Math.min(r.at, actions.length) })),
-  };
-}
-
-/** The side led against the computer the last time, offered again. */
-const ARMY_KEY = "mordaunted:army";
-const storedArmy = (): Side | "random" => {
-  try {
-    const raw = localStorage.getItem(ARMY_KEY);
-    return raw === "1" ? 1 : raw === "random" ? "random" : 0;
-  } catch {
-    return 0;
-  }
-};
-
-/** The levels of the computer opponent, easiest first, as the player picks them. */
-const LEVEL_ORDER: Level[] = ["recruit", "veteran", "commander"];
-const LEVEL_INFO: Record<Level, { name: string; note: string }> = {
-  recruit: { name: "Recruit", note: "It looks only a short way ahead, often picks a lesser order and grows rash as the battle goes on: for your first battles." },
-  veteran: { name: "Veteran", note: "A fair fight: it knows the goal and plays well, but not without mistakes." },
-  commander: { name: "Commander", note: "Full strength: it plans each turn to the end and always gives the best order it sees." },
-};
-/** The level a battle against the computer is played at: the one it was started at (older battles: the default). */
-const levelOf = (saved: { ai?: string } | null | undefined): Level => (isLevel(saved?.ai) ? saved.ai : DEFAULT_LEVEL);
-
-const LEVEL_KEY = "mordaunted:level";
-/** The level last picked on this device, for the next battle. */
-function storedLevel(): Level {
-  try {
-    const level = localStorage.getItem(LEVEL_KEY);
-    return isLevel(level) ? level : DEFAULT_LEVEL;
-  } catch {
-    return DEFAULT_LEVEL;
-  }
-}
-
-const STORAGE_KEY = "mordaunted:v1";
+// What other files and the tests use from here.
+export { useEscape } from "./Modal";
+export type { CampTab } from "./Setup";
+export type { Mode, Saved } from "./saved";
 
 /** A wide screen (a desktop or a big tablet held sideways): Forces and the log get a column of their own beside the map. */
 const WIDE = "(min-width: 1100px) and (min-height: 600px)";
@@ -277,931 +177,15 @@ const startId = (start: object) => {
 };
 const NO_EVENTS: GameState["events"] = [];
 
-function loadSaved(): Saved | null {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const saved = JSON.parse(raw) as Saved;
-    if (!saved.start || !Array.isArray(saved.actions) || !Array.isArray(saved.game?.events) || !Array.isArray(saved.game?.paths)) return null;
-    // A tutorial begun under another script: its steps no longer fit the battle, which goes on as a plain one.
-    if (saved.tutorial && saved.tutorial.v !== TUTORIAL_VERSION) delete saved.tutorial;
-    // A battle begun under an older version: bring it up to this one (units added since, new counts).
-    saved.game = upgradeState(saved.game);
-    saved.start = upgradeState(saved.start);
-    return saved;
-  } catch (e) {
-    // The player finds the camp without a battle to continue: we want to know.
-    reportError(e, "page");
-    return null;
-  }
-}
-
-/** Set once the player has gone through the whole tutorial on this device. */
-const TUTORIAL_DONE_KEY = "mordaunted:tutorial-done";
-const loadTutorialDone = () => {
-  try {
-    return localStorage.getItem(TUTORIAL_DONE_KEY) === "1";
-  } catch {
-    return false;
-  }
-};
-
-/** Opened as …/play/?tutorial, the homepage's tutorial link: go straight into the tutorial. */
-const OPENED_FOR_TUTORIAL = typeof location !== "undefined" && new URLSearchParams(location.search).has("tutorial");
-/** Opened as …/play/?continue, the homepage's "Continue your battle": straight into the battle in progress. */
-const OPENED_TO_CONTINUE = typeof location !== "undefined" && new URLSearchParams(location.search).has("continue");
-/** Opened as …/play/?tab=skirmish or ?tab=online, the homepage's start cards: the camp on that tab. */
-const OPENED_ON_TAB = ((): "skirmish" | "online" | null => {
-  const tab = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("tab");
-  return tab === "skirmish" || tab === "online" ? tab : null;
-})();
-/** Text shared to the app (Android's share sheet) that holds no invite: say so on the online tab. */
-const SHARED_NO_LINK = typeof location !== "undefined" && onlineAvailable && sharedToApp() && !linkFromUrl();
-
-/** A fresh tutorial battle. */
-function newTutorialSave(): Saved {
-  const start = newTutorialGame();
-  return { mode: "ai", start, actions: [], game: start, tutorial: { step: 0, mark: 0, v: TUTORIAL_VERSION }, startedAt: Date.now(), times: [], ai: "classic" };
-}
-
-/** A tutorial with steps still to go. */
 /** How long the coach waits, once the enemy's turn is over, before it goes on: its last order stays in view that long. */
 const TUTORIAL_LINGER = 2500;
 /** The pause before each order of the enemy in the tutorial: time to read the one before it. */
 const TUTORIAL_PACE = 2800;
 /** How long four cards take to fly into the hand once they start: one after the other, 0.1 s apart, 0.48 s each. */
 const DEALT = 0.8;
-const inTutorial = (s: Saved | null) => !!s?.tutorial && s.tutorial.step < TUTORIAL.length && s.game.phase !== "over";
-
-/**
- * What the game opens with. From the tutorial link: an unfinished tutorial
- * goes on, a battle in progress is not thrown away without asking, and
- * otherwise a new tutorial starts at once. Without it: the start screen.
- */
-function opening(): { saved: Saved | null; inSetup: boolean; askTutorial: boolean } {
-  const saved = loadSaved();
-  if (OPENED_TO_CONTINUE && saved && saved.game.phase !== "over") return { saved, inSetup: false, askTutorial: false };
-  if (!OPENED_FOR_TUTORIAL) return { saved, inSetup: true, askTutorial: false };
-  if (inTutorial(saved)) return { saved, inSetup: false, askTutorial: false };
-  if (saved && saved.game.phase !== "over") return { saved, inSetup: true, askTutorial: true };
-  return { saved: newTutorialSave(), inSetup: false, askTutorial: false };
-}
 
 /** A chance in whole percent; never 100% (nor 0%): a roll is never certain. */
 const pct = (x: number) => `${Math.min(99, Math.max(1, Math.round(x * 100)))}%`;
-
-// ------------------------------------------------------------ small parts
-
-/**
- * Escape closes what lies on top: the newest dialog first (the menu too), then a panel or a choice on the map.
- * Each layer that Escape can close registers here while it is on screen; the last one registered answers.
- */
-const escapeStack: React.MutableRefObject<(() => boolean) | undefined>[] = [];
-if (typeof window !== "undefined")
-  window.addEventListener("keydown", (e) => {
-    if (e.key !== "Escape" || e.defaultPrevented) return;
-    for (let i = escapeStack.length - 1; i >= 0; i--) {
-      if (escapeStack[i].current?.()) {
-        e.preventDefault();
-        return;
-      }
-    }
-  });
-/** Let Escape call close (which says whether it closed anything) while this component is on screen. */
-export function useEscape(close: (() => boolean) | undefined) {
-  const ref = React.useRef(close);
-  ref.current = close;
-  React.useEffect(() => {
-    escapeStack.push(ref);
-    return () => {
-      const i = escapeStack.indexOf(ref);
-      if (i >= 0) escapeStack.splice(i, 1);
-    };
-  }, []);
-}
-
-function Modal({ title, onClose, children, wide }: { title: string; onClose?: () => void; children: React.ReactNode; wide?: boolean }) {
-  useEscape(onClose && (() => (onClose(), true)));
-  return (
-    <div className="md-backdrop" onClick={onClose}>
-      <div className={wide ? "md-modal md-modal-wide" : "md-modal"} role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
-        <header>
-          <h2>{title}</h2>
-          {onClose && (
-            <button className="md-icon" onClick={onClose} aria-label="Close" title="Close">
-              <Sign of="close" />
-            </button>
-          )}
-        </header>
-        <div className="md-modal-body">{children}</div>
-      </div>
-    </div>
-  );
-}
-
-/**
- * A panel that slides in over the map (from the bottom or the left) and slides
- * back out when closed. While it slides out it keeps showing its last content.
- */
-function Slide({ show, from, className, children }: { show: boolean; from: "bottom" | "left"; className?: string; children?: React.ReactNode }) {
-  const last = React.useRef<React.ReactNode>(children);
-  if (show) last.current = children;
-  const [mounted, setMounted] = React.useState(show);
-  const [open, setOpen] = React.useState(false);
-  React.useEffect(() => {
-    if (show) {
-      setMounted(true);
-      let inner = 0;
-      const outer = requestAnimationFrame(() => {
-        inner = requestAnimationFrame(() => setOpen(true));
-      });
-      return () => {
-        cancelAnimationFrame(outer);
-        cancelAnimationFrame(inner);
-      };
-    }
-    setOpen(false);
-    const t = window.setTimeout(() => setMounted(false), 280);
-    return () => window.clearTimeout(t);
-  }, [show]);
-  if (!mounted && !show) return null;
-  return (
-    <div className={`md-slide md-slide-${from}${open && show ? " md-slide-open" : ""}${className ? ` ${className}` : ""}`} aria-hidden={!show}>
-      {show ? children : last.current}
-    </div>
-  );
-}
-
-function CardFace({ card, side, selected, tag, dim, deal, onClick }: { card: Card; side: Side; selected?: boolean; tag?: string; dim?: boolean; deal?: number; onClick?: () => void }) {
-  const def = cardDef(card.type, side);
-  const style = { "--side": SIDES[side].color, ...(deal !== undefined ? { "--deal": deal } : {}) } as React.CSSProperties;
-  return (
-    <button
-      className={`md-card md-role-${def.role}${selected ? " md-card-sel" : ""}${dim ? " md-card-dim" : ""}${deal !== undefined ? " md-card-dealt" : ""}`}
-      style={style}
-      onClick={onClick}
-      aria-pressed={selected}
-      aria-label={`${def.name}, initiative ${def.initiative}`}
-      title={tag ? `${def.name}: ${tag.toLowerCase()}` : `${def.name} · initiative ${def.initiative}${def.actions.length ? ` · ${def.actions.map((a) => a.name).join(", ")}` : " · no actions"}`}
-      data-card={card.type}
-      data-id={card.id}
-    >
-      <span className="md-card-top">
-        <CardPicture type={card.type} side={side} />
-        <span className="md-init">{def.initiative}</span>
-      </span>
-      <span className="md-card-name">{cardName(def.name)}</span>
-      {tag && <span className="md-card-tag">{tag}</span>}
-    </button>
-  );
-}
-
-function CardInfo({ type, side }: { type: CardType; side: Side }) {
-  const def = cardDef(type, side);
-  return (
-    <div className="md-info">
-      <div className="md-info-card">
-        <SmallCard type={type} side={side} width={92} />
-        <div>
-          <p className="md-info-stats">
-            <span>
-              <i className="md-initbox">{def.initiative}</i> initiative
-            </span>
-            {def.role === "unit" && (
-              <span>
-                <i className="md-shieldbox">{armorOf(type as UnitId, side)}</i> armour
-              </span>
-            )}
-          </p>
-          <p className="md-muted">{def.blurb}</p>
-        </div>
-      </div>
-      {isGiant(type) && (
-        <p className="md-giant-rule">
-          <GiantMark size={20} /> {giantRule(side)}
-        </p>
-      )}
-      <dl className="md-info-acts">
-        {def.actions.map((a) => (
-          <React.Fragment key={a.id}>
-            <dt>
-              <ActStamp act={a.id} side={side} size={34} />
-              {a.name} <ActChip spec={a} />
-            </dt>
-            <dd>{a.text}</dd>
-          </React.Fragment>
-        ))}
-        {/* what any card can do instead; Dread can only be discarded */}
-        {[HOLD, ...(def.role === "dead" ? [] : [FALL_BACK])].map((a) => (
-          <React.Fragment key={a.id}>
-            <dt>
-              <ActStamp act={a.id} side={side} size={34} />
-              {a.name}
-            </dt>
-            <dd>{a.id === "hold" ? `${a.text} It comes back when your discard pile becomes your new deck.` : a.text}</dd>
-          </React.Fragment>
-        ))}
-      </dl>
-      <p className="md-muted md-info-foot">As a bid, only the initiative number counts.</p>
-    </div>
-  );
-}
-
-/** What a side's score means: the banners it holds, its goal and how it wins. */
-function ScoreInfo({ sc, state, side, viewer }: { sc: Scenario; state: GameState; side: Side; viewer: Side | null }) {
-  const vp = state.players[side].vp;
-  const goal = goalOf(sc, side);
-  const banners = Object.entries(state.flags)
-    .filter(([, owner]) => owner === side)
-    .map(([hex]) => sc.objectives[Number(hex)] ?? 0)
-    .sort((a, b) => b - a);
-  const who = side === viewer ? "You" : `The ${SIDES[side].name}`;
-  const left = sc.roundCap !== undefined ? Math.max(0, sc.roundCap - state.round + 1) : null;
-  return (
-    <div>
-      <p className="md-init-who">
-        <FactionMark side={side} size={22} />
-        <b style={{ color: sideInk(side) }}>
-          {who} {side === viewer ? "control" : "controls"} {vp} victory point{vp === 1 ? "" : "s"}
-          {goal !== null ? ` of ${goal}` : ""}.
-        </b>
-      </p>
-      {banners.length > 0 && (
-        <p className="md-score-banners" aria-label={`Banners held: ${banners.join(", ")}`}>
-          {banners.map((v, i) => (
-            <PennantIcon key={i} value={v} owner={side} size={22} />
-          ))}
-        </p>
-      )}
-      <ul className="md-bullets">
-        <li>Victory points are the objectives a side holds now: each banner counts its number. A banner stays with a side until the enemy's infantry takes it.</li>
-        {goal !== null ? (
-          <li>
-            Reach {goal} and {side === viewer ? "you win" : "it wins"} at once, even in the middle of a round.{" "}
-            {vp < goal ? `${goal - vp} more to go.` : ""}
-          </li>
-        ) : left !== null ? (
-          <li>
-            {side === viewer ? "You have" : "It has"} no goal in points: {side === viewer ? "you win" : "it wins"} by holding out to the end of round {sc.roundCap}
-            {state.phase !== "over" ? ` (${left} round${left === 1 ? "" : "s"} to go, this one included)` : ""}, or by pinning the enemy.
-          </li>
-        ) : (
-          <li>{side === viewer ? "You have" : "It has"} no goal in points: {side === viewer ? "you win" : "it wins"} only by pinning the enemy.</li>
-        )}
-        {sc.targets && <li>On {sc.name}: {goalsText(sc)}</li>}
-        {sc.roundCap !== undefined && goal !== null && (
-          <li>
-            The battle ends after round {sc.roundCap}
-            {sc.capWinner !== undefined ? `: then the ${SIDES[sc.capWinner].name} wins` : ""}.
-          </li>
-        )}
-      </ul>
-    </div>
-  );
-}
-
-/** Every unit's cards. Drawn again only when the battle moves on, not on every tap. */
-const Forces = React.memo(
-  ForcesTable,
-  (a, b) => a.game === b.game && a.viewer === b.viewer && a.when === b.when,
-);
-
-/** `when`: in Analyse, the moment these forces are from. */
-function ForcesTable({ game, viewer, when, onInfo }: { game: GameState; viewer: Side; when?: string; onInfo: (t: CardType, side: Side) => void }) {
-  const sc = getScenario(game.scenarioId);
-  return (
-    <div className="md-forces">
-      {when && <p className="md-forces-when" role="status">{when}</p>}
-      {[viewer, other(viewer)].map((side) => {
-        const p = game.players[side];
-        const mine = side === viewer;
-        return (
-          <section key={side}>
-            <h3 style={{ color: sideInk(side) }}>
-              {SIDES[side].name} {mine ? "(you)" : "(enemy)"}
-            </h3>
-            <p className="md-muted">
-              {mine ? `Deck ${p.deck.length}, discard ${p.discard.length}.` : `${p.hand.length} card${p.hand.length === 1 ? "" : "s"} in hand.`}
-              {goalOf(sc, side) === null && (sc.roundCap !== undefined ? ` Holds out for ${sc.roundCap} rounds.` : " Wins by pinning.")}
-            </p>
-            <table>
-              <thead>
-                <tr>
-                  <th>Card</th>
-                  <th title="Cards in deck, hand and discard">In play</th>
-                  <th title="Reinforcements still available; for Dread, the supply">Reserve</th>
-                  <th>Lost</th>
-                </tr>
-              </thead>
-              <tbody>
-                {CARD_TYPES.map((type) => {
-                  const inPlay = strength(game, side, type);
-                  // A card this army has never had (such as the siege engine in a battle begun before it came): no row.
-                  if (!inPlay && !p.reserve[type] && !p.lost[type]) return null;
-                  const off = CARDS[type].role === "unit" && unitOf(game, side, type as UnitId).hex < 0;
-                  const routed = CARDS[type].role === "unit" && !!unitOf(game, side, type as UnitId).routed;
-                  return (
-                    <tr key={type} className={off ? "md-off" : undefined} onClick={() => onInfo(type, side)}>
-                      <td>
-                        <span className="md-chip" style={{ background: SIDES[side].color }}>
-                          <Glyph type={type} side={side} size={18} />
-                        </span>
-                        {cardDef(type, side).name}
-                      </td>
-                      <td>
-                        {inPlay}
-                        {off && <span className="md-off-tag" title="Off the board: play one of its cards, or reinforce it, to return at the camp">off</span>}
-                        {routed && <span className="md-off-tag" title="Routed: play one of its cards, or reinforce it, to rally it where it stands">routed</span>}
-                      </td>
-                      <td className={p.reserve[type] > 0 ? "md-reserve" : undefined}>
-                        {p.reserve[type]}
-                      </td>
-                      <td>{p.lost[type]}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </section>
-        );
-      })}
-    </div>
-  );
-}
-
-/**
- * One attack, drawn as in the rulebook: the defence (armour + cover + distance =
- * the number each die needs), then the d10s tumble for a moment and show which hit.
- */
-/**
- * In words, why a unit is greyed out and what brings it back: under a tapped hex, and (`ownCard`) under the selected
- * card of that unit. A unit taking cover may still discard its card or fall back: it just cannot act.
- */
-function UnitState({ unit, ownCard }: { unit: Unit; ownCard?: boolean }) {
-  if (unit.routed)
-    return (
-      <span className="md-unit-state">
-        <b>Routed</b>:{" "}
-        {ownCard
-          ? "inactive. Playing this card for an action rallies it where it stands."
-          : "inactive until it rallies. It keeps no enemy off an objective and cannot be guided. Playing one of its cards for an action, or reinforcing it, rallies it where it stands."}
-      </span>
-    );
-  if (unit.takingCover)
-    return (
-      <span className="md-unit-state">
-        <b>Taking cover</b>: it cannot act until one of its cards is spent to {RECOVER.name}.
-      </span>
-    );
-  return null;
-}
-
-/** Whether an attack that came on screen just now still plays out on the map. */
-function useSettling(game: GameState | null): boolean {
-  const attack = game?.events.find((e) => e.kind === "attack")?.n ?? 0;
-  const seen = React.useRef({ game, attack });
-  const [settled, setSettled] = React.useState(attack);
-  if (seen.current.attack !== attack) {
-    // Not in a battle that was only just opened: its last attack is not played out.
-    const fresh = !!game && seen.current.game?.scenarioId === game.scenarioId && game.events[0]?.n === seen.current.game.eventCount + 1 && !reduceMotion();
-    seen.current = { game, attack: fresh ? attack : settled };
-  }
-  seen.current.game = game;
-  const waits = seen.current.attack;
-  React.useEffect(() => {
-    if (waits === settled) return;
-    const t = window.setTimeout(() => setSettled(waits), ATTACK_END * 1000);
-    return () => window.clearTimeout(t);
-  }, [waits, settled]);
-  return waits !== settled;
-}
-
-/** What an attack needed, its dice and what came of it, in History. They roll once, but `again` every time it comes on screen (along with the map). */
-function AttackRoll({ ev, sc, again }: { ev: Extract<GameEvent, { kind: "attack" }>; sc: Scenario; again?: boolean }) {
-  const { rolling, faces } = useRoll(ev, again);
-  const label = { miss: "Miss", hit: "Hit: card removed", eliminated: "Hit: unit off the board", routed: "Hit: unit routed", cover: "Hit: takes cover" }[ev.result];
-  const ground = sc.terrain[ev.to];
-  // Whose unit the roll is for: a Blast hits everything on its hex, the attacker's own units too.
-  const targetSide = ev.targetSide ?? other(ev.side);
-  const armour = armorOf(ev.target, targetSide);
-  const cover = ground ? coverOf(sc, ev.to, ev.from) : 0;
-  const hillToHill = isHill(ground) && isHill(sc.terrain[ev.from]);
-  // A Blast: no distance in the defence.
-  const dist = ev.blast ? 0 : distance(sc, ev.from, ev.to);
-  // The parts as the engine added them up; should a battle from an older version differ, only the total is shown.
-  const parts = !!ground && armour + cover + dist === ev.need;
-  return (
-    <>
-      <span className="md-banner-roll">
-        {parts ? (
-          <DefenceSum mini ranged={!ev.blast} armour={armour} cover={cover} dist={dist} terrain={hillToHill ? "hill to hill" : TERRAIN[ground!].name.toLowerCase()} />
-        ) : (
-          <span className="md-needbox" title={`${ev.need} or more needed, or a 0`}>
-            {ev.need}+
-          </span>
-        )}
-        <span className="md-dice" aria-label={rolling ? "Rolling" : `Rolled ${ev.rolls.join(", ")}`}>
-          {faces.map((r, i) => (
-            <i key={i} className={rolling ? "md-die md-die-rolling" : isHit(r, ev.need) ? "md-die md-die-hit" : "md-die"}>{r}</i>
-          ))}
-        </span>
-      </span>
-      <b className={rolling ? "md-muted" : ev.result === "miss" ? "md-miss" : "md-hit"}>{rolling ? "Rolling…" : label}</b>
-    </>
-  );
-}
-
-function ReinforceDialog({
-  game,
-  side,
-  title,
-  max,
-  pool,
-  preset,
-  onConfirm,
-  onClose,
-}: {
-  game: GameState;
-  side: Side;
-  title: string;
-  max: number;
-  pool?: CardType[];
-  /** The tutorial's picks: offered as they are, when they can all be had. */
-  preset?: CardType[];
-  onConfirm: (picks: CardType[]) => void;
-  onClose: () => void;
-}) {
-  const p = game.players[side];
-  const open = reinforceable(game, side, pool);
-  const fixed =
-    preset && preset.length <= max && preset.every((t) => open.includes(t) && preset.filter((x) => x === t).length <= p.reserve[t]) ? preset : null;
-  const [picks, setPicks] = React.useState<CardType[]>(fixed ?? []);
-  const types = fixed ? [...new Set(fixed)] : open;
-  const count = (t: CardType) => picks.filter((x) => x === t).length;
-  return (
-    <Modal title={`${title}: pick ${max === 1 ? "1 card" : `up to ${max} cards`}`} onClose={onClose} wide>
-      {fixed && <p className="md-why">Tutorial: the coach has picked these cards for you. Press Add.</p>}
-      <p className="md-muted">
-        Picked cards go to your discard pile and join your deck at the next reshuffle. More cards of a unit means it acts more often and survives more hits. A unit that is off the board returns at your camp (the tent mark).
-      </p>
-      <div className="md-pick-list">
-        {types.map((type) => {
-          const def = cardDef(type, side);
-          const n = count(type);
-          return (
-            <div key={type} className={n ? "md-pick md-pick-on" : "md-pick"}>
-              <SmallCard type={type} side={side} width={54} />
-              <div className="md-pick-text">
-                <b>{def.name}</b>
-                <span>{def.actions.map((a) => a.name).join(" · ")}</span>
-                <span className="md-muted">
-                  In play {strength(game, side, type)} · reserve {p.reserve[type] - n}
-                </span>
-                {CARDS[type].role === "unit" && unitOf(game, side, type as UnitId).hex < 0 && (
-                  <span className="md-return">
-                    Off the board: returns at your camp
-                  </span>
-                )}
-                {CARDS[type].role === "unit" && !!unitOf(game, side, type as UnitId).routed && (
-                  <span className="md-return">
-                    Routed: rallies where it stands
-                  </span>
-                )}
-              </div>
-              <div className="md-stepper">
-                <button onClick={() => setPicks((ps) => { const i = ps.indexOf(type); return ps.filter((_, j) => j !== i); })} disabled={!n || !!fixed} aria-label={`Remove ${def.name}`} title={`One ${def.name} card less`}>
-                  <Sign of="minus" />
-                </button>
-                <b>{n}</b>
-                <button onClick={() => setPicks((ps) => [...ps, type])} disabled={!!fixed || picks.length >= max || n >= p.reserve[type]} aria-label={`Add ${def.name}`} title={`One ${def.name} card more`}>
-                  <Sign of="plus" />
-                </button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      {/* Kept in view at the foot of the dialog: on a short phone the list runs below the screen. */}
-      <div className="md-row md-modal-foot">
-        <button className="md-btn" onClick={onClose}>
-          Back
-        </button>
-        <button className="md-btn md-primary" disabled={!picks.length} onClick={() => onConfirm(picks)}>
-          {max === 1 ? "Add card" : !picks.length ? "Add cards" : `Add ${picks.length} card${picks.length === 1 ? "" : "s"}`}
-        </button>
-      </div>
-    </Modal>
-  );
-}
-
-/** What the "in progress" card says about the battle saved on this device. */
-interface SavedSummary {
-  mode: Mode;
-  /** Against the computer: its level. */
-  level: Level;
-  /** The side the player leads (null: both, pass and play). */
-  me: Side | null;
-  tutorial: boolean;
-  scenarioId: string;
-  round: number;
-  vp: [number, number];
-}
-
-/** A small map of a battlefield as it looks at the start, for its tile in the picker. */
-const FieldTile = React.memo(function FieldTile({ id, on, onPick }: { id: string; on: boolean; onPick: (id: string) => void }) {
-  const sc = getScenario(id);
-  const preview = React.useMemo(() => newGame(id, 1), [id]);
-  return (
-    <button role="radio" aria-checked={on} className={on ? "md-field-tile md-field-tile-on" : "md-field-tile"} onClick={() => onPick(id)}>
-      <span className="md-field-map" aria-hidden="true">
-        <MapView state={preview} scenario={sc} targets={[]} targetKind={null} chosenHex={null} focusHex={null} inspectHex={null} onHexTap={() => undefined} still />
-      </span>
-      <b>{sc.name}</b>
-      {sc.status === "beta" && <span className="md-beta">Beta</span>}
-    </button>
-  );
-});
-
-/** All battlefields in a row of small maps, the tested ones first; on a wide screen the chosen one large beside the form. */
-const FIELD_ORDER = MAP_GROUPS.flatMap((g) => SCENARIOS.filter((s) => s.status === g.status).map((s) => s.id));
-
-/** A battlefield picker: a row of small maps, the goal of the chosen one, and on a wide screen its map large. */
-function BattlefieldPicker({ scenario, setScenario }: { scenario: string; setScenario: (id: string) => void }) {
-  const sc = getScenario(scenario);
-  const preview = React.useMemo(() => newGame(scenario, 1), [scenario]);
-  const id = React.useId();
-  const row = React.useRef<HTMLDivElement>(null);
-  // The chosen battlefield stays in view in the row (also when the camp opens on one further along).
-  React.useEffect(() => {
-    const tile = row.current?.querySelector<HTMLElement>(".md-field-tile-on");
-    if (tile && row.current) row.current.scrollLeft = tile.offsetLeft - row.current.offsetLeft - 8;
-  }, []);
-  return (
-    <div className="md-field">
-      <h3 id={id}>Battlefield</h3>
-      <div className="md-fields" role="radiogroup" aria-labelledby={id} ref={row}>
-        {FIELD_ORDER.map((f) => (
-          <FieldTile key={f} id={f} on={f === scenario} onPick={setScenario} />
-        ))}
-      </div>
-      <div className="md-field-big">
-        <div className="md-map-preview" aria-hidden="true">
-          <MapView state={preview} scenario={sc} targets={[]} targetKind={null} chosenHex={null} focusHex={null} inspectHex={null} onHexTap={() => undefined} still />
-        </div>
-        <p className="md-field-note">
-          <b>{sc.name}.</b> {sc.blurb}
-        </p>
-      </div>
-      <p className="md-field-note md-field-goal">
-        {sc.status === "beta" && (
-          <>
-            <span className="md-beta">Beta</span> {MAP_GROUPS.find((g) => g.status === "beta")!.note}{" "}
-          </>
-        )}
-        <span className="md-muted">{missionText(sc)}</span>
-      </p>
-    </div>
-  );
-}
-
-/** The control rule, folded away: the default suits most battles. */
-function ControlOption({ control, children }: { control: ControlRule; children: React.ReactNode }) {
-  return (
-    <details className="md-more">
-      <summary>
-        <span>Control rule</span>
-        <span className="md-muted">{CONTROL_RULES[control].name}</span>
-      </summary>
-      {children}
-    </details>
-  );
-}
-
-/** The three tabs of the camp. */
-export type CampTab = "battles" | "skirmish" | "online";
-
-/** A signpost: the guided first battle. */
-function TutorialIcon() {
-  return (
-    <svg className="md-tut-icon" viewBox="0 0 40 40" width="46" height="46" aria-hidden="true">
-      <path d="M19 5h2.4v31H19z" fill="currentColor" />
-      <path d="M6.5 8H29l5 4.5-5 4.5H6.5z" fill="currentColor" />
-      <path d="M33.5 20.5H12l-4.6 4.2 4.6 4.3h21.5z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-      <path d="M12 36.5h16" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-/**
- * The camp: where every battle starts and every battle leads back to. Three tabs: the battles in progress
- * (offline and online), a new skirmish, and online play. The homepage is only the introduction.
- */
-function Setup({
-  onStart,
-  onTutorial,
-  tutorialDone,
-  onRules,
-  onGiantRules,
-  onSettings,
-  onInstall,
-  onNews,
-  onAbout,
-  onExit,
-  current,
-  onResume,
-  online,
-  onOpenOnline,
-  onForgetOnline,
-  onOpenLink,
-  onTake,
-  busy,
-  error,
-  name,
-  setName,
-  now,
-  initialTab,
-}: {
-  onStart: (choice: StartChoice) => void;
-  /** Start the tutorial from the first step. */
-  onTutorial: () => void;
-  /** The player went through the whole tutorial on this device. */
-  tutorialDone: boolean;
-  onRules: () => void;
-  /** The rulebook, opened at its chapter on the giants. */
-  onGiantRules: () => void;
-  onSettings: () => void;
-  /** How to put the game on the Home Screen. */
-  onInstall: () => void;
-  /** The latest releases, to read again. */
-  onNews: () => void;
-  /** Where the game comes from, and whose it is not. */
-  onAbout: () => void;
-  /** To the homepage. */
-  onExit: () => void;
-  /** The unfinished skirmish (or tutorial) saved on this device, if any. */
-  current: SavedSummary | null;
-  onResume: () => void;
-  online: OnlineEntry[];
-  onOpenOnline: (e: OnlineEntry) => void;
-  onForgetOnline: (e: OnlineEntry) => void;
-  /** Paste an invite, seat or backup link. */
-  onOpenLink: () => void;
-  /** Take a battle from the waiting room. */
-  onTake: (g: OpenBattle) => void;
-  busy: boolean;
-  error: string | null;
-  name: string;
-  setName: (n: string) => void;
-  now: number;
-  /** The tab the camp opens on; by default the battles in progress if there are any, else a new skirmish. */
-  initialTab: CampTab | null;
-}) {
-  const [scenario, setScenario] = React.useState(() => (SCENARIOS.find((s) => s.status === "tested") ?? SCENARIOS[0]).id);
-  const [opponent, setOpponent] = React.useState<"ai" | "hotseat">("ai");
-  const [level, setLevel] = React.useState<Level>(storedLevel);
-  const [army, setArmy] = React.useState<Side | "random">(storedArmy);
-  /** Online: a friend gets a link, or anyone takes the battle from the waiting room. */
-  const [open, setOpen] = React.useState(false);
-  const [clock, setClock] = React.useState<Clock>("realtime");
-  const [side, setSide] = React.useState<Side | "random">("random");
-  const [control, setControl] = React.useState<ControlRule>(storedControl);
-  const [reinforcements, setReinforcements] = React.useState(storedReinforcements);
-  const [feedback, setFeedback] = React.useState(false);
-  const [menu, setMenu] = React.useState(false);
-  const waiting = badgeCount(badgeGames(online));
-  // An unfinished tutorial has its own place at the top; the list holds the other battles.
-  const tutorialOn = !!current?.tutorial;
-  const skirmish = current && !current.tutorial ? current : null;
-  const inProgress = !!skirmish || online.length > 0;
-  const currentSc = skirmish ? getScenario(skirmish.scenarioId) : null;
-  const [tab, setTab] = React.useState<CampTab>(() => {
-    const t = initialTab ?? (inProgress ? "battles" : "skirmish");
-    return t === "online" && !onlineAvailable ? "skirmish" : t;
-  });
-  const tabs: { id: CampTab; name: string; disabled?: boolean }[] = [
-    { id: "battles", name: "Battles" },
-    { id: "skirmish", name: "Skirmish" },
-    { id: "online", name: "Online", disabled: !onlineAvailable },
-  ];
-  return (
-    <div className="md-setup md-camp">
-      <div className="md-setup-card">
-        <div className="md-setup-tools">
-          <button className="md-icon md-top-btn" onClick={onRules} aria-label="Rulebook" title="Rulebook">
-            <BookIcon size={20} />
-          </button>
-          <button className="md-icon md-top-btn" onClick={onSettings} aria-label="Settings" title="Settings: view, music and sound">
-            <GearIcon size={20} />
-          </button>
-          <button className="md-icon md-top-btn" onClick={() => setMenu((m) => !m)} aria-label="Menu" aria-expanded={menu} title="Menu">
-            <Sign of="menu" size={20} />
-          </button>
-        </div>
-        <h1>
-          <MordauntedLogo size={44} /> Camp
-        </h1>
-
-        {(tutorialOn || (!tutorialDone && !inProgress)) && (
-          <section className="md-tut-card" aria-labelledby="md-tut">
-            <TutorialIcon />
-            <div>
-              <h2 id="md-tut">{tutorialOn ? "Your tutorial" : "New to Mordaunted?"}</h2>
-              <p>
-                {tutorialOn
-                  ? "Pick up the guided battle where you left it, or start it again."
-                  : "Learn the game in a short battle against the computer. A coach explains each step and points at what to tap."}
-              </p>
-              <div className="md-tut-acts">
-                {tutorialOn ? (
-                  <>
-                    <button className="md-btn md-primary md-tut-go" onClick={onResume}>
-                      Continue the tutorial
-                    </button>
-                    <button className="md-btn" onClick={onTutorial}>
-                      Start again
-                    </button>
-                  </>
-                ) : (
-                  <button className="md-btn md-primary md-tut-go" onClick={onTutorial}>
-                    Start the tutorial
-                  </button>
-                )}
-              </div>
-            </div>
-          </section>
-        )}
-
-        {!tutorialOn && (tutorialDone || inProgress) && <InstallHint onShow={onInstall} />}
-        <div className="md-tabs md-camp-tabs" role="tablist" aria-label="Camp">
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              role="tab"
-              id={`md-camp-${t.id}`}
-              aria-selected={tab === t.id}
-              aria-controls="md-camp-panel"
-              className={tab === t.id ? "md-tab md-tab-on" : "md-tab"}
-              onClick={() => setTab(t.id)}
-              disabled={t.disabled}
-              title={t.disabled ? "Online play needs the Mordaunted server, which is not set up for this site." : undefined}
-            >
-              <b>
-                {t.name}
-                {t.id === "battles" && waiting > 0 && (
-                  <span className="md-badge" aria-label={`${waiting} waiting for you`}>
-                    {waiting}
-                  </span>
-                )}
-              </b>
-            </button>
-          ))}
-        </div>
-
-        <div className="md-tab-panel" role="tabpanel" id="md-camp-panel" aria-labelledby={`md-camp-${tab}`}>
-          {tab === "battles" && (
-            <>
-              {skirmish && currentSc && (
-                <ul className="md-online-list">
-                  <li>
-                    <button className="md-choice md-choice-on" onClick={onResume}>
-                      <b>{skirmish.mode === "hotseat" ? "Skirmish · pass and play" : `Skirmish vs computer · ${LEVEL_INFO[skirmish.level].name}`}</b>
-                      <span>
-                        {currentSc.name} · {skirmish.me !== null && `you lead the ${SIDES[skirmish.me].name} · `}round {skirmish.round} ·{" "}
-                        <span className="md-vp" style={{ color: sideInk(0) }}>{SIDES[0].name} {skirmish.vp[0]}</span> : <span className="md-vp" style={{ color: sideInk(1) }}>{skirmish.vp[1]} {SIDES[1].name}</span>
-                      </span>
-                      <span className="md-list-move">Continue</span>
-                    </button>
-                  </li>
-                </ul>
-              )}
-              <OnlineList games={online} now={now} title="" onOpen={onOpenOnline} onForget={onForgetOnline} />
-              {!inProgress && <p className="md-muted md-camp-empty">No battles in progress. Start one under Skirmish or Online.</p>}
-              <div className="md-camp-acts">
-                {!inProgress && (
-                  <button className="md-btn md-primary" onClick={() => setTab("skirmish")}>
-                    New skirmish
-                  </button>
-                )}
-                {onlineAvailable && (
-                  <>
-                    <button className="md-btn" onClick={() => setTab("online")}>
-                      New online battle
-                    </button>
-                    <button className="md-btn" onClick={onOpenLink}>
-                      Open a link
-                    </button>
-                  </>
-                )}
-              </div>
-            </>
-          )}
-          {tab === "skirmish" && (
-            <div className="md-camp-form">
-              <div className="md-camp-opts">
-                <h3>Opponent</h3>
-                <div className="md-seg" role="group" aria-label="Opponent">
-                  <button aria-pressed={opponent === "ai"} className={opponent === "ai" ? "md-seg-on" : undefined} onClick={() => setOpponent("ai")}>
-                    Computer
-                  </button>
-                  <button aria-pressed={opponent === "hotseat"} className={opponent === "hotseat" ? "md-seg-on" : undefined} onClick={() => setOpponent("hotseat")}>
-                    Pass and play
-                  </button>
-                </div>
-                {opponent === "ai" && (
-                  <>
-                    <h3>Your army</h3>
-                    <ArmyPicker side={army} setSide={setArmy} />
-                    <h3>Difficulty</h3>
-                    <div className="md-seg" role="group" aria-label="Difficulty">
-                      {LEVEL_ORDER.map((l) => (
-                        <button key={l} aria-pressed={level === l} className={level === l ? "md-seg-on" : undefined} onClick={() => setLevel(l)}>
-                          {LEVEL_INFO[l].name}
-                        </button>
-                      ))}
-                    </div>
-                    <p className="md-muted md-note">{LEVEL_INFO[level].note}</p>
-                  </>
-                )}
-                <BattlefieldPicker scenario={scenario} setScenario={setScenario} />
-                <ReinforcementsPicker value={reinforcements} set={setReinforcements} always={!!getScenario(scenario).giants} onRules={onGiantRules} />
-                <ControlOption control={control}>
-                  <h3>Control rule</h3>
-                  <ControlRulePicker value={control} set={setControl} note="You can change it during the battle, in Settings." />
-                </ControlOption>
-                <button className="md-btn md-primary md-block" onClick={() => onStart({ scenario, mode: opponent, clock, side: army, level, control, reinforcements })}>
-                  Start skirmish
-                </button>
-                {current && <p className="md-muted md-note">This replaces your {current.tutorial ? "tutorial" : "skirmish"} in progress.</p>}
-                {error && <p className="md-error">{error}</p>}
-              </div>
-            </div>
-          )}
-          {tab === "online" && (
-            <div className="md-camp-form">
-              <div className="md-camp-opts">
-                <WaitingRoom own={online} busy={busy} onTake={onTake} />
-                <button className="md-btn md-block" onClick={onOpenLink}>
-                  Open a link
-                </button>
-                <h3>New online battle</h3>
-                <div className="md-seg" role="group" aria-label="Your opponent">
-                  <button aria-pressed={!open} className={open ? undefined : "md-seg-on"} onClick={() => setOpen(false)}>
-                    A friend
-                  </button>
-                  <button aria-pressed={open} className={open ? "md-seg-on" : undefined} onClick={() => setOpen(true)}>
-                    Anyone
-                  </button>
-                </div>
-                <p className="md-muted md-note">
-                  {open
-                    ? "Your battle goes on the board of the waiting room, with your name. The first player to take it is your opponent."
-                    : "You get a link to send to your opponent. Only whoever has the link can join."}
-                </p>
-                <OnlineOptions clock={clock} setClock={setClock} side={side} setSide={setSide} name={name} setName={setName} />
-                <BattlefieldPicker scenario={scenario} setScenario={setScenario} />
-                <ReinforcementsPicker value={reinforcements} set={setReinforcements} always={!!getScenario(scenario).giants} onRules={onGiantRules} />
-                <ControlOption control={control}>
-                  <h3>Control rule</h3>
-                  <ControlRulePicker value={control} set={setControl} note="It holds for the whole battle: your opponent sees it before joining." />
-                </ControlOption>
-                {error && <p className="md-error">{error}</p>}
-                <button className="md-btn md-primary md-block" disabled={busy} onClick={() => onStart({ scenario, mode: "online", clock, side, level, control, reinforcements, open })}>
-                  {busy ? "Creating…" : open ? "To the waiting room" : "Create invite"}
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-
-      </div>
-      {menu && (
-        <Modal title="Menu" onClose={() => setMenu(false)}>
-          <div className="md-menu" onClick={() => setMenu(false)}>
-            {!tutorialOn && (tutorialDone || inProgress) && <button onClick={onTutorial}>{tutorialDone ? "Play the tutorial again" : "Play the tutorial"}</button>}
-            <button onClick={() => setFeedback(true)}>Send feedback</button>
-            {!isStandalone() && <button onClick={onInstall}>Add to Home Screen</button>}
-            <button onClick={onNews}>What's new</button>
-            <button onClick={onAbout}>About Mordaunted</button>
-            <button onClick={onExit}>Homepage</button>
-          </div>
-        </Modal>
-      )}
-      {feedback && (
-        <Modal title="Send feedback" onClose={() => setFeedback(false)}>
-          <FeedbackForm details={{ Screen: "Camp", ...deviceDetails() }} onClose={() => setFeedback(false)} />
-        </Modal>
-      )}
-    </div>
-  );
-}
-
-/** What every feedback report says about the device, besides the game. */
-function deviceDetails(): Record<string, string> {
-  return {
-    Viewport: `${window.innerWidth}×${window.innerHeight}`,
-    Browser: navigator.userAgent,
-  };
-}
 
 // ------------------------------------------------------------ main screen
 
@@ -1779,43 +763,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       ...(ai !== undefined ? { ai } : {}),
       ...(me !== undefined ? { me } : {}),
     });
-  // Keys on a keyboard: 1 to 9 pick a card of the hand, Enter carries out the order (or the bid), F Forces,
-  // L History (on a wide screen the log beside the map), U takes back the last order, ? the rulebook. They go through the same buttons as a tap, so they follow the same rules.
-  React.useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
-      const t = e.target as HTMLElement | null;
-      if (t?.closest?.("input, textarea, select, [contenteditable]")) return;
-      if (document.querySelector(".md-backdrop")) return;
-      const click = (selector: string) => {
-        const el = document.querySelector<HTMLButtonElement>(selector);
-        if (!el || el.disabled) return false;
-        el.click();
-        return true;
-      };
-      let done = false;
-      if (/^[1-9]$/.test(e.key)) {
-        const cards = [...document.querySelectorAll<HTMLButtonElement>(".md-game .md-hand .md-card[aria-pressed]")];
-        const card = cards[Number(e.key) - 1];
-        if (card) (card.click(), (done = true));
-      } else if (e.key === "Enter") {
-        // A focused button answers Enter itself.
-        if (t?.closest?.("button")) return;
-        done = click('.md-game [data-tut="confirm"]') || click('.md-game [data-tut="bid"]');
-      } else if (e.key === "f" || e.key === "F") {
-        done = click('.md-game .md-forces-btn') || click('.md-game .md-dock-tabs [role="tab"]:first-child');
-      } else if (e.key === "l" || e.key === "L") {
-        done = click('.md-game .md-dock-tabs [role="tab"]:nth-child(2)') || click('.md-game .md-log-btn');
-      } else if (e.key === "?") {
-        done = click('.md-game [data-tut="rulebook"]');
-      } else if (e.key === "u" || e.key === "U") {
-        done = click(".md-game .md-undo-btn");
-      }
-      if (done) e.preventDefault();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  useBattleKeys();
   // Escape, once no dialog (the menu is one too) is open: a panel, the log or chat, the choice on the map, then the chosen card.
   useEscape(() => {
     if (drawer) setDrawer(false);
@@ -2165,49 +1113,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           <ButtonGuide />
         </Modal>
       )}
-      {dialog === "news" && (
-        <Modal title="What's new" onClose={() => setDialog(null)}>
-          {news.map((r) => (
-            <section key={r.id} className="md-news">
-              {r.major && <p className="md-news-major">Major update</p>}
-              <h3>
-                {r.title} <small>{r.date}</small>
-              </h3>
-              {r.major && (
-                <>
-                  <p>{r.major.intro}</p>
-                  {r.major.pictures.map((p) => (
-                    <figure key={p.src}>
-                      <img src={p.src} alt={p.alt} width={750} height={400} loading="lazy" />
-                      <figcaption>
-                        <b>{p.title}</b>
-                        {p.text}
-                      </figcaption>
-                    </figure>
-                  ))}
-                  <h4>And also</h4>
-                </>
-              )}
-              <ul>
-                {r.items.map((item, i) => (
-                  <li key={i}>
-                    <span className={`md-news-tag md-news-${item.tag}`}>{NEWS_TAG_NAME[item.tag]}</span>
-                    <span>{item.text}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-          <div className="md-row">
-            <button className="md-btn" onClick={() => setDialog("rules")}>
-              Open the rulebook
-            </button>
-            <button className="md-btn md-primary" onClick={() => setDialog(null)}>
-              Got it
-            </button>
-          </div>
-        </Modal>
-      )}
+      {dialog === "news" && <NewsDialog news={news} onRules={() => setDialog("rules")} onClose={() => setDialog(null)} />}
       {dialog === "about" && (
         <Modal title="About Mordaunted" onClose={() => setDialog(null)}>
           <About />
@@ -2685,54 +1591,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   // ---- the messages: what just happened
   const notes = toastNotes(shown.events, { sc, viewer, again: inReplay, you: mode === "ai" && !inReplay });
   const bannerKey = `${inReplay ? "analyse" : "live"}-${shown.events[0]?.n ?? 0}`;
-
-  // ---- inspect box
-  let inspectBox: React.ReactNode = null;
-  if (inspect !== null) {
-    const terrain = TERRAIN[sc.terrain[inspect]!];
-    const here = unitsAt(shown, inspect);
-    const value = sc.objectives[inspect];
-    const owner = shown.flags[inspect];
-    // Said here where the ground itself does not say it already.
-    const closed = sc.noGiants.includes(inspect);
-    inspectBox = (
-      <div className="md-inspect">
-        <button className="md-icon" onClick={() => setInspect(null)} aria-label="Close" title="Close"><Sign of="close" /></button>
-        <b>{terrain.name}</b>
-        {terrain.cover > 0 && <span className="md-muted"> · cover {coverLabel(terrain)}</span>}
-        {closed && <span className="md-muted"> · no giants</span>}
-        {value !== undefined && (
-          <div><PennantIcon value={value} owner={owner} size={16} /> {value} VP · {owner === undefined ? <span className="md-muted">unclaimed</span> : <b style={{ color: sideInk(owner) }}>{SIDES[owner].name}</b>}</div>
-        )}
-        {([0, 1] as Side[])
-          .filter((side) => aimOf(shown, side) === inspect)
-          .map((side) => (
-            <div key={`aim-${side}`}>
-              <ActIcon act="aim" size={15} /> <b style={{ color: sideInk(side) }}>{SIDES[side].name}</b> target marker
-            </div>
-          ))}
-        {here.map((unit) => (
-          <button key={unit.side + unit.id} className="md-inspect-unit" onClick={() => setInfo({ type: unit.id, side: unit.side })}>
-            <span className="md-chip" style={{ background: SIDES[unit.side].color }}>
-              <Glyph type={unit.id} side={unit.side} size={18} />
-            </span>
-            <b style={{ color: sideInk(unit.side) }}>{cardDef(unit.id, unit.side).name}</b>
-            <span className="md-muted">
-              {" "}
-              {strength(shown, unit.side, unit.id)} <CardIcon />
-            </span>
-            <UnitState unit={unit} />
-          </button>
-        ))}
-        {/* What can hurt a giant: once for each side with giants here, not under every one of them. */}
-        {[...new Set(here.filter((u) => isGiant(u.id)).map((u) => u.side))].map((side) => (
-          <p key={`giants-${side}`} className="md-giant-rule md-inspect-rule">
-            <GiantMark /> {giantRule(side)}
-          </p>
-        ))}
-      </div>
-    );
-  }
 
   // ---- action panel for the selected card: name, actions as buttons, details on demand (ⓘ)
   let panel: React.ReactNode = null;
@@ -3275,7 +2133,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         />
         {cues.banner && <RoundToast key={cues.banner.n} {...cues.banner} side={viewer} />}
         {notes.length > 0 && !barAway && !lookingBack && <BattleToasts key={bannerKey} notes={notes} again={inReplay} />}
-        {inspectBox}
+        {inspect !== null && <HexNote hex={inspect} sc={sc} state={shown} onInfo={(type, side) => setInfo({ type, side })} onClose={() => setInspect(null)} />}
         {net && netError && (
           <div className="md-net-error" role="alert">
             <ActStamp act="nolink" />
@@ -3480,29 +2338,16 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         />
       )}
       {menu && (
-        <Modal title="Menu" onClose={() => setMenu(false)}>
-          <div className="md-menu" onClick={() => setMenu(false)}>
-            {hasOthers && (
-              <button onClick={() => backToCamp()}>
-                Other battles
-                {othersWaiting > 0 && <span className="md-badge" aria-label={`${othersWaiting} waiting for you`}>{othersWaiting}</span>}
-              </button>
-            )}
-            <button onClick={() => setDialog("rules")}>Rulebook</button>
-            {net && <button onClick={() => setDialog("links")}>Links for this battle</button>}
-            <button onClick={() => setDialog("settings")}>Settings</button>
-            <button onClick={() => setDialog("feedback")}>Send feedback</button>
-            {!isStandalone() && <button onClick={() => setDialog("install")}>Add to Home Screen</button>}
-            <button onClick={openNews}>What's new</button>
-            <button onClick={() => setDialog("about")}>About Mordaunted</button>
-            {net ? (
-              net.view.status === "playing" && <button className="md-menu-danger" onClick={() => setDialog("resign")}>Resign</button>
-            ) : (
-              <button className="md-menu-danger" onClick={() => setDialog("new")}>{saved?.tutorial ? "End the tutorial battle" : "End this battle"}</button>
-            )}
-            <button className="md-menu-back" onClick={() => backToCamp()}><Sign of="back" /> Back to camp</button>
-          </div>
-        </Modal>
+        <BattleMenu
+          net={net?.view ?? null}
+          tutorial={!!saved?.tutorial}
+          hasOthers={hasOthers}
+          othersWaiting={othersWaiting}
+          onDialog={setDialog}
+          onNews={openNews}
+          onCamp={() => backToCamp()}
+          onClose={() => setMenu(false)}
+        />
       )}
       {info && (
         <Modal title={`${SIDES[info.side].name} ${cardDef(info.type, info.side).name}`} onClose={() => setInfo(null)}>
@@ -3514,47 +2359,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           <ScoreInfo sc={sc} state={shown} side={dialog.score} viewer={mode === "ai" || net ? viewer : null} />
         </Modal>
       )}
-      {dialog !== null && typeof dialog === "object" && "pinned" in dialog && (
-        <Modal title="Pinned" onClose={() => setDialog(null)}>
-          <p>
-            <b style={{ color: sideInk(dialog.pinned) }}>{SIDES[dialog.pinned].name}</b> has no {lookName("rifles", dialog.pinned)} on the board.
-          </p>
-          <ul className="md-bullets">
-            {sc.pinWins ? (
-              <li>On this battlefield a pinned side loses at once.</li>
-            ) : (
-              <li>A pinned side plays on: it loses nothing yet.</li>
-            )}
-            <li>Reinforce brings infantry back at the camp, and so does playing a card it still has.</li>
-            <li>Both sides pinned: most victory points win; on a tie, the initiative.</li>
-          </ul>
-        </Modal>
-      )}
-      {dialog === "init" && (
-        <Modal title="Initiative" onClose={() => setDialog(null)}>
-          <p className="md-init-who">
-            <span className="md-init-btn md-init-static" style={{ background: SIDES[holder].color }}>
-              <FactionMark side={holder} size={22} />
-            </span>
-            <b style={{ color: sideInk(holder) }}>{holder === viewer && mode === "ai" ? "You hold" : `${SIDES[holder].name} holds`} the initiative.</b>
-          </p>
-          <ul className="md-bullets">
-            <li>Each round both sides bid one card: the highest initiative number gives orders first.</li>
-            <li>On a tie, the holder goes first.</li>
-            <li>A bid card is discarded; its actions are not used.</li>
-            <li>
-              On {sc.name}{" "}
-              {sc.initiative !== undefined ? (
-                <>
-                  the <b style={{ color: sideInk(sc.initiative) }}>{SIDES[sc.initiative].name}</b> holds it at the start of the battle.
-                </>
-              ) : (
-                <>chance decides who holds it at the start of the battle.</>
-              )}
-            </li>
-          </ul>
-        </Modal>
-      )}
+      {dialog !== null && typeof dialog === "object" && "pinned" in dialog && <PinnedInfo sc={sc} side={dialog.pinned} onClose={() => setDialog(null)} />}
+      {dialog === "init" && <InitiativeInfo sc={sc} holder={holder} you={holder === viewer && mode === "ai"} onClose={() => setDialog(null)} />}
       {dialog === "feedback" && (
         <Modal title="Send feedback" onClose={() => setDialog(null)}>
           <FeedbackForm
@@ -3604,62 +2410,23 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           <BattleLinks entry={net.entry} view={net.view} />
         </Modal>
       )}
-      {needHandover && (
-        <div className="md-backdrop md-handover">
-          <div className="md-modal">
-            <div className="md-modal-body">
-              <h2 style={{ color: sideInk(viewer) }}>{SIDES[viewer].name}'s turn</h2>
-              <p>Pass the device to the player of the {SIDES[viewer].full}. {game.phase === "bid" ? "Time to bid for initiative." : "Time to give orders."}</p>
-              <button className="md-btn md-primary md-block" onClick={() => { setHandover(viewer); setSel(null); clearChoice(); }}>
-                I lead the {SIDES[viewer].name}: show my hand
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {needHandover && <Handover game={game} side={viewer} onReady={() => { setHandover(viewer); setSel(null); clearChoice(); }} />}
       {game.phase === "over" && !overSeen && !settling && !catching && (
-        <Modal title={mode === "ai" || net ? (game.winner === viewer ? "Victory" : "Defeat") : `${SIDES[game.winner!].name} wins`} onClose={() => setOverSeen(true)}>
-          <p>
-            Final control: <b style={{ color: sideInk(0) }}>{SIDES[0].name} {game.players[0].vp}</b> : <b style={{ color: sideInk(1) }}>{game.players[1].vp} {SIDES[1].name}</b> after {game.round} rounds
-            {playMs !== null ? ` and ${playingTimeText(playMs)}` : ""}.
-          </p>
-          <p className="md-muted">{game.log[game.log.length - 1]?.text}</p>
-          <div className="md-row">
-            {net ? (
-              <>
-                <button className={canRematch ? "md-btn" : "md-btn md-primary"} onClick={() => backToCamp()}>
-                  Back to camp
-                </button>
-                {canRematch && (
-                  <button className="md-btn md-primary" disabled={netBusy} onClick={() => void rematch()}>
-                    {rematchText}
-                  </button>
-                )}
-              </>
-            ) : (
-              <>
-                <button className="md-btn" onClick={() => backToCamp(hasOthers ? "battles" : "skirmish")}>
-                  Back to camp
-                </button>
-                {saved?.tutorial ? (
-                  <button className="md-btn md-primary" onClick={() => { setSaved(null); localStorage.removeItem(STORAGE_KEY); backToCamp("skirmish"); }}>
-                    New battle
-                  </button>
-                ) : (
-                  <button className="md-btn md-primary" onClick={() => playAgain(saved!)}>
-                    Play again
-                  </button>
-                )}
-              </>
-            )}
-          </div>
-          {canRematch && (
-            <p className="md-muted md-note">
-              {rematchAsked ? `${foeName} wants a rematch. ` : ""}In a rematch you swap sides: you lead the {SIDES[foe].name}.
-            </p>
-          )}
-          {!net && saved && !saved.tutorial && <CopyRecord record={() => battleRecord(saved)} />}
-        </Modal>
+        <BattleEnd
+          game={game}
+          mode={mode}
+          viewer={viewer}
+          online={!!net}
+          saved={saved}
+          playMs={playMs}
+          hasOthers={hasOthers}
+          foeName={foeName}
+          rematch={canRematch ? { asked: rematchAsked, text: rematchText, busy: netBusy, onRematch: () => void rematch() } : null}
+          onCamp={backToCamp}
+          onNew={() => { setSaved(null); localStorage.removeItem(STORAGE_KEY); backToCamp("skirmish"); }}
+          onPlayAgain={playAgain}
+          onClose={() => setOverSeen(true)}
+        />
       )}
     </div>
   );

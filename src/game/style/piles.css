@@ -1,0 +1,355 @@
+/* ---------- the draw and the discard pile */
+.md-hand-area {
+  min-width: 0;
+}
+/* each a stack of playing cards, as those in the hand: the draw pile shows their backs, the discard pile its newest card */
+.md-cardpile {
+  --print: #f7eed6;
+  --press: #1d1712;
+  position: relative;
+  flex: none;
+  width: 54px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 3px;
+  border: 1px solid var(--ink);
+  border-radius: 9px;
+  /* the cards under the top one */
+  box-shadow: 2px 2px 0 -0.5px var(--card), 2px 2px 0 0.5px var(--ink), 4px 4px 0 -0.5px var(--card), 4px 4px 0 0.5px var(--ink), 5px 6px 7px #1a120a66;
+  line-height: 1;
+}
+.md-root .md-cardpile {
+  background: var(--card);
+  color: var(--ink);
+}
+.md-cardpile > i {
+  position: relative;
+  flex: none;
+  height: 46px;
+  overflow: hidden;
+  border-radius: 6px 6px 2px 2px;
+}
+/* a line round the back, as on a real card */
+.md-cardpile-deck > i::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1px solid color-mix(in srgb, var(--print) 70%, transparent);
+  border-radius: 4px 4px 1px 1px;
+}
+.md-pic-mark {
+  filter: brightness(0) invert(0.93) sepia(0.25);
+}
+.md-cardpile div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-height: 21px;
+}
+.md-cardpile b {
+  font: 700 17px/1 var(--book);
+  font-variant-numeric: lining-nums;
+}
+.md-cardpile > div > span {
+  display: none;
+  font: 600 11px/1 var(--book);
+}
+.md-root .md-cardpile[aria-expanded="true"] {
+  outline: 2px solid var(--rubric);
+  outline-offset: 0;
+}
+.md-cardpile-none {
+  box-shadow: none;
+  border-style: dashed;
+  opacity: 0.7;
+}
+.md-cardpile-none > i::after {
+  display: none;
+}
+
+/* on the map: whole cards. The draw pile closed, in the colour of its side; the discard pile open and laid down loosely */
+.md-root .md-cardpile-whole {
+  z-index: 0;
+  width: 46px;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: none;
+  box-shadow: none;
+}
+.md-cardpile-whole > i {
+  height: 64px;
+  overflow: visible;
+  border-radius: 7px;
+}
+.md-cardpile-whole.md-cardpile-deck:not(.md-cardpile-none) > i {
+  box-sizing: border-box;
+  border: 2.5px solid var(--card);
+  overflow: hidden;
+}
+.md-cardpile-whole.md-cardpile-deck:not(.md-cardpile-none) {
+  border-radius: 7px;
+}
+.md-cardpile-whole.md-cardpile-deck:not(.md-cardpile-none)::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 64px;
+  border-radius: 7px;
+  box-shadow: 0 0 0 1px #1d171266, 2px 2px 0 -0.5px var(--card), 2px 2px 0 0.5px #1d171299, 4px 4px 0 -0.5px var(--card), 4px 4px 0 0.5px #1d171299, 5px 6px 7px #1a120a66;
+}
+.md-cardpile-whole .md-small {
+  --w: 46px;
+  padding: 2.5px;
+  position: absolute;
+  inset: 0 auto auto 0;
+}
+.md-cardpile-whole .md-small:nth-last-child(2) {
+  transform: rotate(7deg);
+}
+.md-cardpile-whole .md-small:nth-last-child(3) {
+  transform: rotate(-6deg);
+}
+.md-cardpile-whole.md-cardpile-none > i {
+  box-sizing: border-box;
+  border: 1.5px dashed var(--cream);
+}
+.md-cardpile-whole div {
+  display: contents;
+}
+/* how many: on a parchment tab that sticks out behind the pile, so nobody takes it for an initiative */
+.md-cardpile-whole > div > b {
+  position: absolute;
+  z-index: -1;
+  top: -19px;
+  left: 8px;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 30px;
+  height: 26px;
+  padding-bottom: 6px;
+  border: 1px solid #8a6d45;
+  border-radius: 6px 6px 0 0;
+  background: #e6d6ad;
+  color: #241a10;
+  font-size: 15px;
+}
+.md-cardpile-whole.md-cardpile-none > div > b {
+  height: 20px;
+  padding-bottom: 0;
+}
+/* its initiative counts for nothing here */
+.md-cardpile-whole .md-init {
+  display: none;
+}
+.md-cardpile-whole .md-small .md-pic {
+  transform: translateY(-9%) scale(1.22);
+}
+.md-cardpile-whole > div > span {
+  margin: 5px -6px 0;
+  color: #f7eed6;
+  font-size: 12px;
+  text-align: center;
+}
+
+/* by the hand: one above the other, left of the hand; they stay while the hand scrolls under them */
+.md-piles-col {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-right: 4px;
+  padding-bottom: max(6px, env(safe-area-inset-bottom) - 10px);
+}
+.md-piles-col::before {
+  content: "";
+  position: absolute;
+  inset: -6px -8px 0;
+  background-color: var(--vellum);
+}
+.md-piles-col .md-cardpile {
+  flex: 1 0 34px;
+  flex-direction: row;
+  width: 56px;
+  padding: 2px;
+  border-radius: 7px;
+}
+.md-piles-col .md-cardpile > i {
+  width: 27px;
+  height: auto;
+  border-radius: 4px 1px 1px 4px;
+}
+.md-piles-col .md-cardpile > i::after {
+  inset: 2px;
+}
+.md-piles-col .md-cardpile div {
+  min-width: 0;
+}
+.md-piles-col .md-cardpile > div > span {
+  font-size: 9px;
+  letter-spacing: -0.03em;
+}
+
+/* on the map: its lower left corner */
+.md-map-piles {
+  position: absolute;
+  left: 8px;
+  bottom: 12px;
+  z-index: 2;
+  display: flex;
+  gap: 18px;
+}
+.md-main:has(> .md-slide-bottom.md-slide-open) .md-map-piles {
+  visibility: hidden;
+}
+/* in Analyse: above the bar with the steps, away while the pile itself is open */
+.md-main:has(> .md-slide-bottom.md-slide-open) .md-map-piles-replay {
+  visibility: visible;
+  bottom: 122px;
+}
+.md-main:has(> .md-cardpile-sheet.md-slide-open) .md-map-piles-replay {
+  visibility: hidden;
+}
+
+/* in a bar above the hand */
+.md-cardpile-bar {
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid var(--ink);
+  background: var(--desk);
+  font-size: 14.5px;
+}
+.md-bar-deck {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 12px 0 8px;
+  border-right: 1px solid var(--ink);
+}
+.md-bar-deck i {
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 24px;
+  border-radius: 3px;
+  background: var(--side, var(--bark));
+}
+.md-bar-deck svg {
+  filter: brightness(0) invert(0.9) sepia(0.25);
+}
+.md-root .md-cardpile-bar button {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+}
+.md-bar-signs {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 5px;
+  height: 20px;
+  margin-left: 5px;
+  overflow: hidden;
+  flex-wrap: wrap;
+}
+.md-cardpile-bar em {
+  font-style: normal;
+}
+
+/* the pile laid open */
+.md-cardpile-view p {
+  margin: 0 0 10px;
+  font-size: 14.5px;
+}
+.md-cardpile-view h4 {
+  margin: 14px 0 6px;
+  padding-top: 10px;
+  border-top: 1px dotted var(--faded);
+  font: 700 17px var(--display);
+}
+.md-cardpile-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
+  gap: 8px;
+}
+.md-root .md-minicard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.md-minicard .md-small {
+  --w: 100%;
+}
+.md-minicard-n {
+  position: absolute;
+  right: -5px;
+  top: -7px;
+  padding: 3px 6px;
+  border-radius: 9px;
+  background: var(--rubric);
+  color: var(--paper);
+  font: 700 13px/1.1 var(--book);
+}
+
+/* a card brought into view stops beside the piles, not under them */
+.md-piles-hand .md-hand {
+  scroll-padding-left: 68px;
+}
+
+/* a phone on its side: the open pile takes the whole map, in lower cards and without the explanation */
+@media (orientation: landscape) and (max-height: 520px) {
+  .md-cardpile-sheet {
+    max-height: 100%;
+  }
+  .md-cardpile-view {
+    max-width: none;
+    padding: 4px 10px 8px;
+  }
+  .md-cardpile-view > header {
+    margin-bottom: 10px;
+    padding-bottom: 2px;
+  }
+  .md-cardpile-view p,
+  .md-cardpile-view small {
+    display: none;
+  }
+}
+
+/* a small phone in the tutorial: a step about hexes shows them without the piles over them */
+@media (max-width: 340px) {
+  .md-map-piles-away {
+    visibility: hidden;
+  }
+}
+
+/* a pile in the button guide, as it lies on the map */
+.md-guide-pile {
+  display: inline-block;
+  width: 34px;
+  height: 56px;
+  padding-top: 12px;
+}
+.md-guide-pile > div {
+  transform: scale(0.65);
+  transform-origin: 0 0;
+}

@@ -1,0 +1,303 @@
+/* ---------- sheets sliding up over the map (selected card, log, replay) */
+.md-slide {
+  position: absolute;
+  z-index: 20;
+  transition: transform 0.26s ease;
+}
+.md-slide-bottom {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  transform: translateY(105%);
+  /* Never taller than the battlefield (on a small screen, with the tutorial open, it is short): the panel scrolls instead. */
+  max-height: calc(100% - 60px);
+  display: flex;
+  flex-direction: column;
+}
+.md-slide-bottom > .md-panel {
+  flex: 0 1 auto;
+  min-height: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+.md-slide-open {
+  transform: none;
+}
+.md-slide[aria-hidden="true"] {
+  pointer-events: none;
+}
+.md-panel {
+  max-height: min(46vh, 340px);
+  max-width: 660px;
+  margin: 0 auto;
+  overflow-y: auto;
+  padding: 10px 14px 14px;
+  border: 1px solid var(--ink);
+  border-bottom: 0;
+  background-color: var(--paper);
+  background-image: var(--texture);
+  box-shadow: 0 0 0 3px var(--paper), 0 0 0 4px var(--ink), 0 -10px 30px #3b2a1455;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+.md-sheet-tall .md-panel {
+  max-height: min(62vh, 520px);
+}
+.md-sheet-title {
+  flex: 1;
+  font: 700 22px var(--display);
+  color: var(--rubric);
+}
+.md-panel > header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px dotted var(--faded);
+}
+.md-panel > header > div {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.md-panel > header > div > b {
+  font: 700 22px var(--display);
+}
+.md-panel-slim > header {
+  display: none;
+}
+.md-panel-cards {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 14px;
+  font-style: italic;
+}
+.md-chip {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-right: 7px;
+  border: 1.5px solid var(--ink);
+  color: #fff;
+  vertical-align: middle;
+  flex: none;
+}
+.md-initbox {
+  display: inline-grid;
+  place-items: center;
+  min-width: 25px;
+  height: 25px;
+  padding: 0 4px;
+  background: var(--bark);
+  color: var(--cream);
+  font: 700 15px var(--book);
+}
+.md-shieldbox {
+  display: inline-grid;
+  place-items: center;
+  width: 23px;
+  height: 26px;
+  margin-left: 10px;
+  padding-bottom: 3px;
+  background: var(--bark);
+  color: var(--cream);
+  font: 700 14px var(--book);
+  clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%);
+}
+
+/* The giants' sign: on their tokens and cards, and on the attack that hurts them. */
+.md-giant-disc {
+  fill: #4a2c14;
+}
+.md-giant-mark {
+  flex: none;
+  vertical-align: -3px;
+}
+.md-giant-rule {
+  color: var(--ink);
+  font-size: 14.5px;
+}
+.md-root .md-inspect-rule {
+  margin-top: 8px;
+}
+/* actions: cut-corner plates, a number chip where it matters */
+.md-actchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  font: 800 13px/1.3 var(--book);
+}
+.md-why {
+  margin-top: 8px !important;
+  font-size: 14px;
+  font-style: italic;
+  color: var(--rubric);
+}
+.md-confirm p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  font-size: 15.5px;
+}
+.md-confirm-act {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--rubric);
+  font: 700 21px var(--display);
+}
+.md-odds {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.md-odds-roll {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.md-confirm .md-row {
+  margin-top: 8px;
+}
+/* what the order brings with it, in a sentence of its own under it */
+.md-confirm-note {
+  flex-basis: 100%;
+  color: var(--faded);
+}
+/* a siege engine's Blast: one attack per unit on its hex, the enemy's first, then your own */
+.md-blast-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+  width: 100%;
+}
+.md-blast-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 3px 6px;
+  border-left: 3px solid transparent;
+}
+.md-blast-row .md-sum {
+  margin: 0;
+}
+.md-blast-own {
+  border-left-color: var(--rubric);
+  background: rgba(176, 56, 44, 0.08);
+}
+.md-blast-n {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid var(--ink);
+  font-size: 11px;
+  font-weight: 800;
+}
+/* your own unit under your own Blast */
+.md-own-hit {
+  color: var(--rubric);
+  font-weight: 800;
+  font-size: 0.85em;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.md-unit-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+  width: 100%;
+}
+.md-waiting {
+  margin-bottom: 20px;
+}
+.md-waiting .md-online-list {
+  margin-bottom: 6px;
+}
+.md-root .md-forces-when {
+  margin: 0 0 8px;
+  font-style: italic;
+}
+
+/* card info and short explanations */
+.md-info-stats i {
+  font-style: normal;
+}
+.md-info-stats {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px !important;
+  font-style: italic;
+}
+.md-info-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.md-info-card > div {
+  min-width: 0;
+}
+.md-info-card .md-info-stats {
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.md-info-stats > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.md-info-acts {
+  margin: 12px 0 4px;
+}
+.md-info-acts dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font: 700 19px var(--display);
+  color: var(--rubric);
+}
+.md-info-acts dd {
+  margin: 2px 0 0;
+  padding-left: 42px;
+  padding-bottom: 8px;
+  border-bottom: 1px dotted var(--faded);
+}
+.md-info-foot {
+  margin-top: 12px !important;
+  font-size: 14px;
+  font-style: italic;
+}
+.md-info ul,
+.md-rules ul,
+.md-rules ol,
+.md-bullets {
+  margin: 8px 0;
+  padding-left: 22px;
+}
+.md-info li,
+.md-rules li,
+.md-bullets li {
+  margin: 4px 0;
+}
+.md-init-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+}

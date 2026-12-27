@@ -1,0 +1,155 @@
+/* the tutorial coach's dice: the sum and the faces side by side where they fit */
+.md-lesson {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  margin: 0 0 8px;
+}
+.md-lesson .md-sum,
+.md-lesson .md-faces {
+  margin: 0;
+}
+.md-lesson .md-faces {
+  flex: 1 1 230px;
+  max-width: 290px;
+}
+.md-lesson.md-roll {
+  font-size: 14.5px;
+}
+
+/* ---------- start screen: rulebook and settings at hand, the game in brief */
+/* the rulebook and settings sit at the top right, tucked into the page's top margin */
+.md-setup-tools {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin: -32px 0 0;
+}
+
+/* ---------- tutorial spotlight: a gold outline between dark edges around what the coach points at.
+   The same colours in both themes: it has to stand out on parchment, on the dark table and on every terrain */
+.md-spot {
+  position: fixed;
+  inset: 0;
+  --spot: #ffc31f;
+  --spot-edge: #241a10;
+  z-index: 48; /* over the top bar, under dialogs */
+  pointer-events: none;
+}
+.md-spot svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.md-spot-ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border: 4px solid var(--spot);
+  border-radius: 8px;
+  box-shadow: 0 0 0 2px var(--spot-edge), inset 0 0 0 1.5px var(--spot-edge), 0 0 14px 4px #ffc31f99;
+}
+/* a hex of the map: outlined just inside the tile, a wider dark line under the gold one */
+.md-spot-hex,
+.md-spot-edge {
+  fill: none;
+  stroke-linejoin: round;
+}
+.md-spot-hex {
+  stroke: var(--spot);
+  stroke-width: 4;
+}
+.md-spot-edge {
+  stroke: var(--spot-edge);
+  stroke-width: 7;
+}
+.md-spot-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: md-spot-pulse 1.5s ease-out infinite;
+}
+.md-spot-ring::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border: 4px solid var(--spot);
+  border-radius: inherit;
+  animation: md-spot-pulse 1.5s ease-out infinite;
+}
+@keyframes md-spot-pulse {
+  from {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(var(--gx, 1.1), var(--gy, 1.1));
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .md-spot-ring::after,
+  .md-spot-pulse {
+    animation: none;
+    opacity: 0;
+  }
+}
+@media (max-width: 520px) {
+  .md-setup-tools {
+    margin-top: -18px;
+  }
+}
+
+/* ---------- start screen: the tutorial, the first thing a new player sees */
+.md-tut-card {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  max-width: 36em;
+  margin: 18px 0 8px;
+  padding: 14px 16px 16px;
+  border: 2px solid var(--rubric);
+  background: var(--paper);
+  box-shadow: 0 0 0 3px var(--paper), 0 0 0 4px #962b1f55;
+}
+.md-tut-icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--rubric);
+}
+.md-tut-card h2 {
+  margin: 0;
+  font-size: 26px;
+}
+.md-tut-card p {
+  margin: 4px 0 12px;
+}
+.md-tut-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+@media (max-width: 420px) {
+  .md-tut-icon {
+    width: 36px;
+    height: 36px;
+  }
+  .md-tut-card {
+    gap: 10px;
+    padding: 12px 12px 14px;
+  }
+}
+
+/* a battlefield that is new and still being balanced */
+.md-beta {
+  display: inline-block;
+  padding: 0 6px;
+  margin-right: 4px;
+  border: 1px solid var(--rubric);
+  color: var(--rubric);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  vertical-align: 1px;
+}

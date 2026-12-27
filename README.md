@@ -9,7 +9,7 @@ Play it at **https://gieljl.github.io/mordaunted/**.
 **The app**
 - React 18 and TypeScript 6, with no other runtime libraries: no UI kit, state library or router.
 - Vite 8 builds three pages: the homepage (`index.html`), the game (`play/`) and the statistics page (`stats/`).
-- Plain CSS (`mordaunted.css`, `home.css`), with CSS variables for the light and dark themes. Fonts: Almendra and Brygada 1918, served by the site itself (`src/fonts.css`).
+- Plain CSS (`src/game/style/`, named in order in `mordaunted.css`, and `home.css`), with CSS variables for the light and dark themes. Fonts: Almendra and Brygada 1918, served by the site itself (`src/fonts.css`).
 - The map, tiles, counters and icons are hand-made SVG in React components (`MapView.tsx`, `Glyph.tsx`, `ActIcon.tsx`, `CardPicture.tsx`).
 - A web app manifest and a service worker (`public/sw.js`): Add to Home Screen, play without a connection, push notifications and a badge on the app icon.
 - Battles and settings are kept in the browser (localStorage). There are no accounts.

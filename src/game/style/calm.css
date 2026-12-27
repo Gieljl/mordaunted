@@ -1,0 +1,111 @@
+/* ================ the calmer look: frames only where you can tap, whole buttons, less to read ================ */
+:root {
+  --on-side: #f6edd2;
+}
+/* frames only where you can tap */
+:root .md-panel,
+:root .md-crash-card {
+  border: 0;
+  box-shadow: 0 10px 34px #1a120a8c;
+}
+:root .md-panel > header,
+:root .md-pick,
+:root .md-info-acts dd {
+  border-bottom-color: transparent;
+}
+:root .md-forces td {
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+}
+:root .md-modal > header,
+:root .md-side > header,
+:root .md-modal-foot {
+  border-color: color-mix(in srgb, var(--ink) 25%, transparent);
+}
+:root .md-inspect {
+  border: 0;
+  border-radius: 4px;
+}
+:root .md-banner-roll .md-dice {
+  border-left: 0;
+}
+:root .md-brief,
+:root .md-tut-card,
+:root .md-battlefield,
+:root .md-actcard,
+:root .md-rules .md-key {
+  border: 0;
+  box-shadow: none;
+}
+:root .md-rules .md-key {
+  padding-inline: 0;
+}
+/* What's new: each kind of news has its own color */
+:root .md-news li {
+  grid-template-columns: 5.6em 1fr;
+}
+:root .md-news .md-news-tag.md-news-tag {
+  justify-self: stretch;
+  padding: 2px 6px 3px;
+  border: 0;
+  border-radius: 4px;
+  color: #fff8e6;
+  font: 700 15px/1.3 var(--display);
+  text-align: center;
+}
+:root .md-news-new { background: #3f6e27; }
+:root .md-news-improved { background: #2f5f96; }
+:root .md-news-changed { background: #7d4890; }
+:root .md-news-fixed { background: #94590f; }
+:root .md-beta {
+  border: 0;
+  background: var(--rubric);
+  color: var(--on-side);
+}
+:root .md-settings section + section {
+  border-top: 0;
+}
+:root .md-map-preview,
+:root .md-field-map {
+  border-color: transparent;
+}
+:root .md-news h3 small,
+:root .md-goal,
+:root .md-camp-empty,
+:root .md-tab span {
+  font-style: normal;
+}
+/* less to read: a row per setting */
+:root .md-settings section {
+  padding-top: 0;
+}
+.md-more-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 22px;
+}
+.md-bell {
+  vertical-align: -3px;
+  margin-right: 4px;
+}
+:root[data-theme="dark"] .md-inspect,
+:root[data-theme="dark"] .md-tools button,
+:root[data-theme="dark"] .md-zoom button {
+  background: #2c3442;
+}
+/* the camp's menu: what you rarely need, behind one button */
+.md-setup-tools {
+  position: relative;
+  z-index: 30;
+}
+/* the control rule: one filled row like the other choices, that opens in place */
+:root .md-more summary .md-muted {
+  color: var(--ink);
+  font: 400 16px var(--book);
+}
+:root .md-more h3 {
+  display: none;
+}
+:root .md-more[open] .md-seg {
+  margin-top: 8px;
+}

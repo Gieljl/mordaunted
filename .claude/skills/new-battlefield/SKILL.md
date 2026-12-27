@@ -39,7 +39,7 @@ as pictures too; the text alone loses which hex is which.
   runs out. Pinning the enemy wins only when the scenario says so (`pinWins`).
 - **`status`:** the owner's "normale categorie" is `"tested"`, otherwise `"beta"`.
 - A terrain that does not exist yet also needs `TERRAIN`, its drawing in
-  `MapView.tsx`, its colour in `mordaunted.css` and its line in `Rulebook.tsx`.
+  `MapView.tsx`, its colour in `style/map.css` and its line in `Rulebook.tsx`.
 - **`news.ts`:** a new entry, tag "new". The picker and the rulebook show the
   battlefield by themselves.
 

@@ -1,0 +1,108 @@
+/* ---------- Forces: a muster roll sliding in from the left */
+.md-side {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 47; /* over the top bar: its title and close button stay in reach */
+  width: min(370px, 92vw);
+  overflow-y: auto;
+  padding: 12px 16px 20px;
+  background-color: var(--pop);
+  background-image: var(--texture);
+  transform: translateX(-100%);
+  visibility: hidden;
+  transition: transform 0.26s ease, visibility 0s linear 0.26s;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+.md-side-open {
+  transform: none;
+  visibility: visible;
+  box-shadow: var(--pop-shadow);
+  transition: transform 0.26s ease;
+}
+.md-side > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 -16px;
+  padding: 0 16px 10px;
+  border-bottom: 1px solid var(--ink);
+}
+.md-side h2 {
+  font-size: 28px;
+}
+.md-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 46;
+  background: var(--pop-dim);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.26s;
+}
+.md-scrim-on {
+  opacity: 1;
+  pointer-events: auto;
+}
+.md-forces section {
+  margin-top: 18px;
+}
+.md-forces h3 {
+  font-size: 23px;
+}
+.md-forces section > p {
+  margin-top: 2px;
+  font-size: 14px;
+  font-style: italic;
+}
+.md-forces table {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  font-size: 14.5px;
+}
+.md-forces th {
+  padding: 4px 4px 4px 0;
+  border-bottom: 2px solid var(--ink);
+  font: 700 14px var(--display);
+  text-align: center;
+}
+.md-forces th:first-child,
+.md-forces td:first-child {
+  text-align: left;
+}
+.md-forces td {
+  padding: 5px 4px 5px 0;
+  border-bottom: 1px dotted var(--faded);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.md-forces tbody tr {
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .md-forces tbody tr:hover {
+    background: #6e5a3c14;
+  }
+}
+.md-reserve {
+  color: var(--rubric);
+  font-weight: 800;
+}
+.md-off td:first-child {
+  opacity: 0.55;
+}
+.md-off-tag {
+  margin-left: 4px;
+  padding: 0 5px;
+  background: var(--rubric);
+  color: var(--cream);
+  font-size: 11px;
+  font-weight: 700;
+  font-style: italic;
+}
+.md-return {
+  color: var(--rubric);
+  font-weight: 600;
+  font-style: italic;
+}

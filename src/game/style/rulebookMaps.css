@@ -1,0 +1,20 @@
+/* rulebook appendix: each battlefield with its map at the start */
+.md-rules .md-rules-map {
+  margin: 8px 0 6px;
+}
+.md-battlefield-name .md-beta {
+  margin: 0 0 0 8px;
+  vertical-align: 2px;
+}
+.md-rules a[href^="#rb-"] {
+  color: var(--rubric);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* rulebook: camp marks inline with the text */
+.md-camp-ico {
+  display: inline-block;
+  vertical-align: -5px;
+  margin: 0 1px;
+}

@@ -11,7 +11,7 @@ did not have: check every change for this before it ships.
 
 - **Adding a unit, card type or `GameState` field:** extend `upgradeState` in
   `src/game/engine/engine.ts`. Every game state that is loaded goes through it:
-  - saved battles in `loadSaved` (`MordauntedGame.tsx`);
+  - saved battles in `loadSaved` (`saved.ts`);
   - what the server sends, in `upgradeIn` (`online.ts`);
   - matches the server reads back, in `upgradeMatch` (`server/src/match.ts`).
 - **Never assume a loaded state has every unit or count** in `UNIT_IDS` or
@@ -51,6 +51,9 @@ did not have: check every change for this before it ships.
 
 What the owner has decided. Do not go back on it without asking.
 
+- **The styles are in `src/game/style/`, a file for each part of the screen.**
+  `mordaunted.css` only names them, in an order that counts: keep it, since a
+  later file may adjust an earlier one.
 - **No emoji, and no characters that a phone may draw as one.** Signs on
   buttons are drawn: `Sign.tsx`, `ActIcon.tsx`, `Glyph.tsx`. `style.test.ts`
   checks it.
@@ -59,7 +62,7 @@ What the owner has decided. Do not go back on it without asking.
 - **A new or changed button is explained in three places:** `ButtonGuide` in
   `Settings.tsx` (the rulebook shows it too), and the steps "The buttons" and
   "You are ready" in `tutorial.ts`.
-- **Every popup is a `Modal`** (`MordauntedGame.tsx`) in the colours `--pop`,
+- **Every popup is a `Modal`** (`Modal.tsx`) in the colours `--pop`,
   `--pop-shadow` and `--pop-dim`. The homepage and `newVersion.css` have copies
   of those colours.
 - **An explanation is a plain sentence on a line of its own**, such as
