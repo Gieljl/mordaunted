@@ -100,7 +100,7 @@ export function Proof({ wearing, screen, go, children }: { wearing: string; scre
   );
 }
 
-const STAMPS: [act: ActIconKind, side?: Side][] = [["move", 0], ["rally", 1], ["capture", 0], ["suppress", 1], ["camp"]];
+const STAMPS: [act: ActIconKind, side?: Side][] = [["move", 0], ["shoot", 1], ["capture", 0], ["suppress", 1], ["camp"]];
 
 /** The five prints at the two sizes they are used in, beside the stamps the game has. */
 function Prints() {

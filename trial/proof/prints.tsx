@@ -5,11 +5,12 @@ import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ActIcon, type ActIconKind } from "../../src/game/ActIcon";
 
-type Op = [kind: "l" | "m" | "h" | "x" | "xk", d: string, w?: number, tf?: string];
+type Op = [kind: "l" | "m" | "h" | "x" | "k" | "xk", d: string, w?: number, tf?: string];
 const L = (d: string, tf?: string): Op => ["l", d, 0, tf]; // the lit side
 const M = (d: string, tf?: string): Op => ["m", d, 0, tf]; // the shaded side
 const H = (d: string, tf?: string, w = 3): Op => ["h", d, w, tf]; // the lit side, cut loose from what lies under it
 const X = (d: string, tf?: string): Op => ["x", d, 0, tf]; // a cut
+const K = (d: string, w = 3, tf?: string): Op => ["k", d, w, tf]; // a line
 const XK = (d: string, w = 2, tf?: string): Op => ["xk", d, w, tf]; // a cut line
 const o = (x: number, y: number, r: number) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
 const at = (ops: Op[], tf: string): Op[] => ops.map(([k, d, w, t]) => [k, d, w, t ? `${tf} ${t}` : tf]);
@@ -24,13 +25,12 @@ const tent: Op[] = [
   X("M24.100 21.500L31.300 45H16.900z"),
   L("M24.100 21.500L17.200 44h-4.700c5.500-6 9-13.500 11.600-22.500z"),
 ];
+// the horn of Rally (src/game/ActIcon.tsx), with the strokes of its sound: a curved one read as a horseshoe at 30 pixels
 const horn: Op[] = [
-  // narrow at the mouthpiece, wide at the bell; the rim and two bands are cut loose
-  L("M2.800 13.500l4.700-1.300C9.200 23 14.500 31 22 31c7 0 10-9.500 9.500-20.500l15-3.500C48 26 40 42.500 26 42.500 12.500 42.500 4 29.500 2.800 13.500z"),
-  M("M4.700 24c4 8.500 10.500 13.500 18.300 13.500 10.500 0 18-12 18-29l5.500-1.500C48 26 40 42.500 26 42.500c-10.700 0-18.300-8.200-21.300-18.500z"),
-  XK("M30 12.700l18-4.200M12.500 24.500l-7.500 5.500M29 28l10 8", 1.900),
-  L("M29.500 6.500L46.500 2.500l1 4.300-17 4z"),
-  L("M.8 9.800l6.700-2 1.300 4-6.700 2z"),
+  L("M2 7l6-3c3 13 12 18 23 17l1-7h5l7 25h-6l-3-4C17 38 3 27 2 7z"),
+  M("M5 21c7 9 17 12 28 10l5 8-3-4C20 37 10 31 5 21z"),
+  XK("M14 12l-7 9M23 18l-5 15M30 16l6 22", 2.200),
+  K("M43 5l-4 5M47 13h-5M35 3l-1 5", 2.600),
 ];
 const banner = (cloth: Op[]): Op[] => [L("M8.500 7h3.400v39H8.500z"), M("M10.200 7h1.700v39h-1.700z"), L("M10.200 0l3 5-3 3.500-3-3.500z"), ...cloth];
 const raised: Op[] = banner([
@@ -80,7 +80,7 @@ function Layers({ ops }: { ops: readonly Op[] }) {
   let node: React.ReactNode = null;
   ops.forEach(([kind, d, width, transform], i) => {
     const line = kind === "xk";
-    if (kind !== "l") {
+    if (kind !== "l" && kind !== "k") {
       node = (
         <>
           <mask id={`${id}-${i}`} maskUnits="userSpaceOnUse" x="-6" y="-6" width="60" height="60">
@@ -95,7 +95,11 @@ function Layers({ ops }: { ops: readonly Op[] }) {
     node = (
       <>
         {node}
-        <path d={d} transform={transform} fill="currentColor" opacity={kind === "m" ? 0.6 : 1} />
+        {kind === "k" ? (
+          <path d={d} transform={transform} fill="none" stroke="currentColor" strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" />
+        ) : (
+          <path d={d} transform={transform} fill="currentColor" opacity={kind === "m" ? 0.6 : 1} />
+        )}
       </>
     );
   });
