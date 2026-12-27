@@ -215,13 +215,6 @@
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
-.md-unit-pick {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 6px;
-  width: 100%;
-}
 .md-waiting {
   margin-bottom: 20px;
 }

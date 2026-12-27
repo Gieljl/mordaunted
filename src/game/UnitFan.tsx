@@ -4,28 +4,22 @@ import { Side, UnitId } from "./engine/data";
 import { GameState, strength, unitOf } from "./engine/engine";
 import { TokenArt, coveredTop, isImmune, openHeight } from "./MapView";
 
-/** One unit's counter on its own, `size` px across: the same drawing as on the map. */
-export function Fiche({ state, side, id, size, immune, ring }: { state: GameState; side: Side; id: UnitId; size: number; immune?: boolean; ring?: Crowd["kind"] }) {
+/** One unit's counter on its own, FICHE px across: the same drawing as on the map. `chosen` puts a ring round it. */
+function Fiche({ state, side, id, immune, chosen }: { state: GameState; side: Side; id: UnitId; immune: boolean; chosen: boolean }) {
   const u = unitOf(state, side, id);
+  const size = (FICHE * 46) / 40;
   return (
-    <svg className="md-fiche" viewBox="-23 -21.5 46 46" width={(size * 46) / 40} height={(size * 46) / 40} aria-hidden="true">
+    <svg className="md-fiche" viewBox="-23 -21.5 46 46" width={size} height={size} aria-hidden="true">
       <TokenArt side={side} id={id} cards={strength(state, side, id)} takingCover={u.takingCover} routed={!!u.routed} immune={immune} />
-      {ring && <Ring side={side} kind={ring} />}
+      {chosen && ["md-crowd-ring-edge", "md-crowd-ring"].map((k) => <rect key={k} className={k} x="-22" y="-20" width="44" height="41" rx={side === 0 ? 22 : 7} />)}
     </svg>
   );
 }
 
-/** Round a chosen counter: one solid line in the colour of the choice, between two thin white ones, as on a chosen hex. */
-export const Ring = ({ side, kind }: { side: Side; kind: Crowd["kind"] }) => (
-  <>
-    {["md-crowd-ring-edge", `md-crowd-ring md-crowd-ring-${kind}`].map((k) => (
-      <rect key={k} className={k} x="-22" y="-20" width="44" height="41" rx={side === 0 ? 22 : 7} />
-    ))}
-  </>
-);
-
-/** The width a counter takes with its name under it, and its height with that line. */
-const CELL = { w: 74, h: FICHE + 24 };
+/** The least room a counter takes with its name under it: four fit next to each other on 320 px. */
+const CELL = { w: 78, h: FICHE + 24 };
+/** What stays free along the edge of the map. */
+const EDGE = 4;
 
 /** The outline round these points: the shape of the fan, from the hex to its counters. */
 function hull(points: { x: number; y: number }[]): string {
@@ -46,9 +40,10 @@ function hull(points: { x: number; y: number }[]): string {
  * with the hex (`place`), and measures its room when it opens: under a message, above a panel or the note.
  */
 export const UnitFan = React.forwardRef<HTMLDivElement, { crowd: Crowd; state: GameState; immune?: Side | "both"; turned: boolean; where: () => { x: number; y: number; r: number } | null; dragged: () => boolean }>(function UnitFan({ crowd, state, immune, turned, where, dragged }, ref) {
-  const [spots, setSpots] = React.useState<{ x: number; y: number }[] | null>(null);
+  const [placed, setPlaced] = React.useState<{ key: string; at: { x: number; y: number }[] } | null>(null);
   const layer = React.useRef<HTMLDivElement | null>(null);
   const key = crowdKey({ ...crowd, chosen: null });
+  const spots = placed?.key === key ? placed.at : null;
   React.useLayoutEffect(() => {
     let second = 0;
     const measure = () => {
@@ -59,23 +54,32 @@ export const UnitFan = React.forwardRef<HTMLDivElement, { crowd: Crowd; state: G
       const note = box.closest(".md-main")?.querySelector<HTMLElement>(".md-inspect");
       const room = Math.min(height, openHeight(box)) - 6;
       const sides = crowd.units.map((u) => u.side);
-      const lines = (right: number) => fanRows(sides, Math.min(5, Math.max(2, Math.floor((right - 6) / CELL.w))), turned);
       const tall = (rows: number[]) => rows.length * CELL.h + 9;
+      const free = note ? note.offsetTop - 6 : room;
+      // The two sides share a row only where the map is too low for rows of their own.
+      const lines = (right: number) => {
+        const [own, shared] = [false, true].map((s) => fanRows(sides, Math.min(5, Math.max(2, Math.floor((right - EDGE) / CELL.w))), turned, s));
+        return tall(own.rows) > free - 6 ? shared : own;
+      };
       // Clear of the buttons on the right, unless a crowd needs that room too.
       const narrow = lines(width - 52);
-      const free = note ? note.offsetTop - 6 : room;
-      const right = tall(narrow.rows) > free - 6 || Math.max(...narrow.rows) * CELL.w > width - 58 ? width - 6 : width - 52;
+      const right = tall(narrow.rows) > free - 6 || Math.max(...narrow.rows) * CELL.w > width - 52 - EDGE ? width - EDGE : width - 52;
       const { rows, order } = lines(right);
       // Above the note; on a low screen, where they do not fit above it, beside it.
-      const beside = !!note && free - 6 < tall(rows) && note.offsetLeft + note.offsetWidth + 12 + Math.max(...rows) * CELL.w <= right;
+      const most = Math.max(...rows);
+      const past = note ? note.offsetLeft + note.offsetWidth + 6 : EDGE;
+      const beside = !!note && free - 6 < tall(rows) && past + 6 + most * CELL.w <= right;
+      const left = beside ? past : EDGE;
       const bottom = beside ? room : Math.min(room, free);
       // Under a message, where that leaves room enough: it goes by itself.
       const under = coveredTop(box) + 6;
       const top = bottom - under >= tall(rows) ? under : 6;
-      const placed = fanSpots(rows, CELL, at, at.r, { left: beside ? note.offsetLeft + note.offsetWidth + 6 : 6, right, top, bottom });
+      // A little apart, where the map is wide enough.
+      const w = Math.min(88, Math.max(CELL.w, (right - left) / most));
+      const spread = fanSpots(rows, { ...CELL, w }, at, at.r, { left, right, top, bottom });
       const out: { x: number; y: number }[] = [];
-      order.forEach((i, n) => (out[i] = placed[n]));
-      setSpots(out);
+      order.forEach((i, n) => (out[i] = spread[n]));
+      setPlaced({ key, at: out });
     };
     // Two frames on, so that a panel or a note opening at the same moment is measured.
     const first = requestAnimationFrame(() => {
@@ -97,7 +101,7 @@ export const UnitFan = React.forwardRef<HTMLDivElement, { crowd: Crowd; state: G
         else if (ref) ref.current = el;
       }}
     >
-      {spots && spots.length === crowd.units.length && (
+      {spots && (
         <React.Fragment key={key}>
           <svg className="md-fan-lines" width="1" height="1" aria-hidden="true">
             <path d={hull([{ x: 0, y: 0 }, ...spots.map((s) => ({ x: s.x, y: s.y - 9 }))])} />
@@ -107,11 +111,11 @@ export const UnitFan = React.forwardRef<HTMLDivElement, { crowd: Crowd; state: G
               key={`${u.side}${u.id}`}
               className={`md-fan-unit md-fan-${crowd.kind}`}
               style={{ "--x": `${spots[i].x.toFixed(1)}px`, "--y": `${spots[i].y.toFixed(1)}px` } as React.CSSProperties}
-              aria-pressed={crowd.kind === "look" ? undefined : crowd.chosen === u.id}
+              aria-pressed={crowd.kind === "attack" ? crowd.chosen === u.id : undefined}
               aria-label={crowd.kind !== "attack" ? u.name : `${u.name}, ${u.note}`}
               onClick={() => !dragged() && crowd.onPick(u.side, u.id)}
             >
-              <Fiche state={state} side={u.side} id={u.id} size={FICHE} ring={crowd.kind !== "look" && crowd.chosen === u.id ? crowd.kind : undefined} immune={isImmune(unitOf(state, u.side, u.id), immune)} />
+              <Fiche state={state} side={u.side} id={u.id} chosen={crowd.chosen === u.id} immune={isImmune(unitOf(state, u.side, u.id), immune)} />
               <span>{u.note}</span>
             </button>
           ))}

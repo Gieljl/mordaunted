@@ -6,14 +6,12 @@
 //   at     bid, wait, orders, foe (online, against a computer called Thoran), computer, tutorial or camp
 //   map    the battlefield's id          side   0 the Alliance, 1 the Shadow
 //   round  how far the battle is         bar    a bar on top to go to another moment
-//   crowd  the units of one hex: now, fan, zoom or panel; the bar then switches between them
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 import { aiAction } from "../src/game/engine/ai";
 import type { Side } from "../src/game/engine/data";
 import { type Action, applyAction, newGame } from "../src/game/engine/engine";
 import { RELEASES } from "../src/game/news";
-import { type CrowdLook, setCrowdLook, useCrowdLook } from "../src/game/crowd";
 import { useThemeChoice } from "../src/game/theme";
 import * as server from "./server";
 import "./trial.css";
@@ -35,10 +33,6 @@ const first: Moment = asked && asked in MOMENTS ? asked : "orders";
 const map = q.get("map") ?? "osgiliath";
 const side: Side = q.get("side") === "1" ? 1 : 0;
 const round = Number(q.get("round") ?? 3);
-
-const CROWDS: Record<CrowdLook, string> = { fan: "Uitwaaieren", zoom: "Inzoomen", panel: "Paneel", now: "Nu" };
-const crowds = Object.keys(CROWDS) as CrowdLook[];
-setCrowdLook(crowds.find((c) => c === q.get("crowd")) ?? "now");
 
 /** A page without storage (an artifact, say) keeps the battle in memory. */
 function storage(): Storage {
@@ -142,21 +136,7 @@ async function start() {
       if (to === "wait" || to === "foe") server.letFoeMove(12_000);
     };
     const game = <Game key={n} at={at} onExit={() => go(at)} />;
-    const crowd = useCrowdLook();
     if (!q.has("bar")) return game;
-    if (q.has("crowd"))
-      return (
-        <>
-          <div className="trial-bar trial-choice md-root" role="group" aria-label="Voorstel">
-            {crowds.map((c) => (
-              <button key={c} aria-pressed={crowd === c} onClick={() => setCrowdLook(c)}>
-                {CROWDS[c]}
-              </button>
-            ))}
-          </div>
-          <div className="trial-game">{game}</div>
-        </>
-      );
     return (
       <>
         <div className="trial-bar md-root">

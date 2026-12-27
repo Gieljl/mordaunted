@@ -1,47 +1,23 @@
-import * as React from "react";
 import type { Side, UnitId } from "./engine/data";
 
 /**
- * Units on one hex, large enough to read and to tap: three proposals to choose from (the trial version switches
- * between them), and the game as it was ("now"). What is not chosen goes, and so does this switch.
- *   fan    the counters come out of their hex, at full size, over a map that stays where it is
- *   zoom   the map zooms in on the hex until its counters are large enough
- *   panel  the note on the hex and the open card show the counters large, as buttons
+ * The units of one hex, fanned out beside it on the map at a size to read and to tap: those of a hex you look at, the
+ * targets of an attack, or the units that Lead can move. The map itself stays where it is.
  */
-export type CrowdLook = "now" | "fan" | "zoom" | "panel";
-
-let look: CrowdLook = "now";
-const listeners = new Set<() => void>();
-export function setCrowdLook(next: CrowdLook) {
-  look = next;
-  for (const l of listeners) l();
-}
-export const useCrowdLook = () =>
-  React.useSyncExternalStore(
-    (cb) => {
-      listeners.add(cb);
-      return () => listeners.delete(cb);
-    },
-    () => look,
-    () => look,
-  );
-
-/** The units of one hex to look at or to choose from, on the map itself. */
 export interface Crowd {
-  look: "fan" | "zoom";
   hex: number;
-  /** In drawing order; `note` is said with a unit: its name, or the chance to hit it. */
+  /** In drawing order; `note` is printed under the counter: the unit's name, or the chance to hit it. */
   units: { side: Side; id: UnitId; name: string; note: string }[];
-  /** The one that is chosen, if there is one to choose. */
-  chosen: UnitId | null;
-  /** What the choice is for: it colours the ring of the chosen one. */
   kind: "look" | "attack" | "lead";
+  /** The target that is chosen, in an attack. */
+  chosen: UnitId | null;
   onPick: (side: Side, id: UnitId) => void;
 }
-export const crowdKey = (c: Crowd | null | undefined) => (c ? [c.look, c.hex, c.kind, c.chosen, ...c.units.map((u) => `${u.side}${u.id}${u.note}`)].join() : "");
+export const crowdKey = (c: Crowd | null | undefined) => (c ? [c.hex, c.kind, c.chosen, ...c.units.map((u) => `${u.side}${u.id}${u.note}`)].join() : "");
+/** Is this unit out of its hex now? */
+export const fannedOut = (c: Crowd | null | undefined, u: { side: Side; id: UnitId; hex: number }) => !!c && c.hex === u.hex && c.units.some((v) => v.side === u.side && v.id === u.id);
 
-/** The least a finger needs, and how large a counter is drawn when it comes out of its hex (CSS px). */
-export const TOUCH = 44;
+/** How large a counter is drawn when it comes out of its hex (CSS px): a finger needs 44. */
 export const FICHE = 52;
 
 /**
@@ -56,7 +32,9 @@ export function fanSpots(rows: number[], cell: { w: number; h: number }, at: { x
   const reach = hexR * 0.62;
   const above = at.y - reach - height;
   const below = at.y + reach;
-  const top = above >= open.top ? above : below + height <= open.bottom ? below : Math.max(open.top, Math.min(open.bottom - height, above + height / 2 > (open.top + open.bottom - height) / 2 ? below : above));
+  const fits = (top: number) => top >= open.top && top + height <= open.bottom;
+  // Where neither fits, as near to the hex as the open part allows.
+  const top = fits(above) ? above : fits(below) ? below : Math.max(open.top, Math.min(open.bottom - height, above));
   const mid = open.right - open.left < width ? (open.left + open.right) / 2 : Math.min(open.right - width / 2, Math.max(open.left + width / 2, at.x));
   const out: { x: number; y: number }[] = [];
   let y = top;
@@ -71,17 +49,20 @@ export function fanSpots(rows: number[], cell: { w: number; h: number }, at: { x
   return out;
 }
 
-/** Rows for these units: one side after the other, the Shadow above (below on a map turned round), at most `most` in a row. */
-export function fanRows(sides: Side[], most: number, turned: boolean): { rows: number[]; order: number[] } {
+/**
+ * Rows for these units, at most `most` in a row: one side after the other, the Shadow above (below on a map turned
+ * round). Each side has rows of its own, unless `shared`: that takes fewer rows.
+ */
+export function fanRows(sides: Side[], most: number, turned: boolean, shared = false): { rows: number[]; order: number[] } {
   const rows: number[] = [];
   const order: number[] = [];
-  for (const side of (turned ? [0, 1] : [1, 0]) as Side[]) {
-    const idx = sides.flatMap((s, i) => (s === side ? [i] : []));
-    const n = Math.ceil(idx.length / most);
+  const bySide = ((turned ? [0, 1] : [1, 0]) as Side[]).map((side) => sides.flatMap((s, i) => (s === side ? [i] : [])));
+  for (const units of shared ? [bySide.flat()] : bySide) {
+    const n = Math.ceil(units.length / most);
     for (let r = 0, at = 0; r < n; r++) {
-      const size = Math.ceil((idx.length - at) / (n - r));
+      const size = Math.ceil((units.length - at) / (n - r));
       rows.push(size);
-      order.push(...idx.slice(at, at + size));
+      order.push(...units.slice(at, at + size));
       at += size;
     }
   }

@@ -15,6 +15,8 @@ import { Board, Highlights, MapScene, Pennant, Route, TokenFace, Trail, CARD_ROO
 import { Piece, Print, Table } from "./table3d";
 import { isDark, useThemeChoice } from "./theme";
 import { Sign } from "./Sign";
+import { fannedOut } from "./crowd";
+import { UnitFan } from "./UnitFan";
 
 /** What a stylesheet can say about a drawing: written into the drawing itself, as a picture takes no stylesheet along. */
 const STYLED = ["fill", "fill-opacity", "stroke", "stroke-opacity", "stroke-width", "stroke-dasharray", "stroke-linecap", "stroke-linejoin", "opacity", "display", "font-family", "font-size", "font-weight", "font-style", "letter-spacing"];
@@ -41,7 +43,7 @@ interface Laid extends Omit<Piece, "print"> {
 }
 
 /** Everything that lies on the board. */
-function piecesOf({ state, scenario: sc, layouts, byHex, aims, immune }: MapScene, camp: (typeof CAMP_STYLES)[number]): Laid[] {
+function piecesOf({ state, scenario: sc, layouts, byHex, aims, immune, crowd }: MapScene, camp: (typeof CAMP_STYLES)[number]): Laid[] {
   const out: Laid[] = [];
   const camps = campMarks(sc, !!state.reinforcements, state.camps);
   for (const [hex, l] of layouts) {
@@ -71,6 +73,7 @@ function piecesOf({ state, scenario: sc, layouts, byHex, aims, immune }: MapScen
         if (spot) out.push({ id: `aim-${side}`, kind: "aim", ...at(spot), scale: 0.9 * spot.s, round: side === 0, edge: SIDES[side].color, art: `aim-${side}`, half: 10, node: <AimMark side={side} /> });
       });
     (byHex.get(hex) ?? []).forEach((u, i) => {
+      if (fannedOut(crowd, u)) return;
       const spot = l.units[i];
       const cards = strength(state, u.side, u.id);
       const grey = u.takingCover || !!u.routed;
@@ -103,6 +106,22 @@ export function TableMap(props: MapScene & { onFail: () => void }) {
   /** The marks as last printed. */
   const marks = React.useRef<string | null>(null);
   const [atStart, setAtStart] = React.useState(true);
+  /** The counters that are fanned out: their layer lies on their hex, wherever the camera shows it. */
+  const { crowd } = props;
+  const fanRef = React.useRef<HTMLDivElement>(null);
+  const fanAt = React.useRef<{ x: number; y: number } | null>(null);
+  fanAt.current = crowd ? hexCenter(sc, crowd.hex) : null;
+  const fanHex = React.useCallback(() => {
+    const [t, c] = [table.current, fanAt.current];
+    if (!t || !c) return null;
+    const [p, edge] = [t.spot(c), t.spot({ x: c.x, y: c.y + 40 })];
+    return { ...p, r: Math.hypot(edge.x - p.x, edge.y - p.y) };
+  }, []);
+  const placeFan = React.useCallback(() => {
+    const p = fanHex();
+    if (p && fanRef.current) fanRef.current.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
+  }, [fanHex]);
+  React.useLayoutEffect(placeFan);
   const tap = React.useRef(props.onHexTap);
   tap.current = props.onHexTap;
 
@@ -110,7 +129,7 @@ export function TableMap(props: MapScene & { onFail: () => void }) {
   React.useLayoutEffect(() => {
     const canvas = canvasRef.current!;
     try {
-      table.current = new Table(canvas, W, H, setAtStart);
+      table.current = new Table(canvas, W, H, setAtStart, placeFan);
     } catch {
       // No WebGL on this device: back to the flat map.
       onFail();
@@ -128,7 +147,7 @@ export function TableMap(props: MapScene & { onFail: () => void }) {
       table.current?.dispose();
       table.current = null;
     };
-  }, [W, H, sc, onFail]);
+  }, [W, H, sc, onFail, placeFan]);
 
   const pieces = piecesOf(props, camp);
   const events = scene?.fight.events ?? [];
@@ -290,6 +309,7 @@ export function TableMap(props: MapScene & { onFail: () => void }) {
           </g>
         ))}
       </svg>
+      {crowd && <UnitFan ref={fanRef} crowd={crowd} state={props.state} immune={props.immune} turned={!!sc.turned} where={fanHex} dragged={() => travel.current > 8} />}
       <div className="md-zoom">
         {props.toggle}
         <button className="md-zoom-step" onClick={() => table.current?.zoom(1.4)} aria-label="Zoom in" title="Zoom in"><Sign of="plus" size={24} /></button>
