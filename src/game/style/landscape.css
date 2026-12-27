@@ -260,6 +260,9 @@
   .md-game .md-sheet {
     max-height: none;
   }
+  .md-game .md-slide .md-chat {
+    height: 100vh; /* its messages scroll: all the height there is */
+  }
   .md-game .md-main > .md-slide > .md-panel-slim {
     padding-right: calc(var(--space-4) + var(--right));
   }

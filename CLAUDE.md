@@ -96,8 +96,16 @@ What the owner has decided. Do not go back on it without asking.
   that is the one.
 - **A moment without anything to show has a print**: a stamp in `PRINTS`
   (`ActIcon.tsx`) of 96 px, or 48 px beside its sentence.
-- **Every popup is a `Modal`** (`Modal.tsx`) in the colours `--pop` and
-  `--pop-dim`, with the shadow `--lifted`.
+- **A popup stops the game, a sheet is read beside the map.** There is no third
+  kind of panel, and both have the same head: the title on the left, the cross
+  on the right (`style/panels.css`). No Close button beside the cross.
+  - **A popup** (`Modal.tsx`) stands in the middle and is for what stops the
+    game: the menu, Settings, the rulebook, a question. It is in the colours
+    `--pop` and `--pop-dim`, with the shadow `--lifted`.
+  - **A sheet** (`Sheet.tsx`) comes from below, over the foot of the map, and is
+    for what belongs to the battle: the chat, the discard pile, a card's
+    Details, Forces. One is open at a time; the cross, Escape or a tap on the
+    map closes it. What was chosen for an order waits under it.
 - **The end of a battle is no popup** (`BattleEnd.tsx`): it takes the place of
   the hand, so that the whole battlefield stays in view with the last order on
   it. What decided the battle is one sentence (`lastMove.ts`).
@@ -119,7 +127,12 @@ What the owner has decided. Do not go back on it without asking.
     button that is on has a brown sign in a filled frame.
   - The dark theme is the same table by candlelight: warm dark brown, no blue.
     Text keeps a contrast of at least 4.5 to 1.
-  - Flat print: no grain and no vignette. A shape is square, 4 px, 9 px or round.
+  - Flat print: no grain and no vignette. Board is one flat colour; only the
+    table under the map has light on it (`--table-light`).
+  - A shape tells what a thing is. Square: a bar, a popup, a sheet. 9 px
+    (`--corner-card`): a playing card, a message, the card slid up from the
+    hand. 4 px (`--corner-plate`): a button, a stamp, a field, a label. Round
+    or eight-sided: a counter, a seal.
   - Almendra is for titles, names and the main button. Tabs, choices, rows,
     other buttons and all numbers of the score are in Brygada: the 1 of
     Almendra reads as an I.
