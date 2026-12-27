@@ -1118,6 +1118,8 @@ export interface MapProps {
    * that comes on screen then plays out, and its line stays until the next step.
    */
   previous?: GameState | null;
+  /** The battle is over: the line of its last order stays on the map. */
+  lineStays?: boolean;
   /** Draw the battlefield turned half round, the south at the top. */
   turned?: boolean;
   /** Offers a compass on the map that turns it round. */
@@ -1575,6 +1577,7 @@ const sameMap = (a: MapProps, b: MapProps) =>
   a.turned === b.turned &&
   !a.onTurn === !b.onTurn &&
   a.previous === b.previous &&
+  a.lineStays === b.lineStays &&
   (a.picks ?? []).join() === (b.picks ?? []).join() &&
   (a.targets === b.targets || (a.targets.length === b.targets.length && a.targets.every((h, i) => h === b.targets[i])));
 
@@ -1667,7 +1670,7 @@ export const MapView = React.memo(function MapView(props: MapProps) {
 
   const clash = React.useMemo((): Clash | null => last && { id: last.id, start: last.start, from: last.events[0].from, to: last.events[0].to, reach: Math.max(...last.events.map(lostReach)) }, [last]);
 
-  const trail = useLine(shown, fight, last, props.previous !== undefined);
+  const trail = useLine(shown, fight, last, props.previous !== undefined || !!props.lineStays);
 
   const [Table, setTable] = React.useState<TableMap | null>(null);
   const [failed, setFailed] = React.useState(false);

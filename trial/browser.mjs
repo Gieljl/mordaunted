@@ -82,5 +82,7 @@ export async function openHome(page, url) {
 export async function openTrial(page, url, query) {
   await page.goto(`${url}trial/?${query}`);
   const at = new URLSearchParams(query).get("at");
-  await page.waitForSelector(at === "camp" || at === "settings" ? ".md-tab" : at === "style" ? ".trial-sheet" : ".md-game .md-hex", { timeout: 30_000 });
+  // A battle that is over ends with a screen of its own (before that was made, with a popup).
+  const there = { camp: ".md-tab", settings: ".md-tab", style: ".trial-sheet", end: ".be, .md-modal", lost: ".be, .md-modal", rematch: ".be, .md-modal" };
+  await page.waitForSelector(there[at] ?? ".md-game .md-hex", { timeout: 30_000 });
 }
