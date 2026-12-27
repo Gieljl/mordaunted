@@ -1,0 +1,362 @@
+/* The messages over the map: slips of the playing cards, each with the stamp of what was done on it. */
+:root {
+  --slip: #f7eed6;
+  --slip-edge: 0 0 0 1px #1d171233, 0 4px 12px #1a120a59;
+}
+:root[data-theme="dark"] {
+  --slip: #2c3442;
+  --slip-edge: 0 0 0 1px #0006, 0 4px 12px #0008;
+}
+/* what just happened, one under the other; the map makes room for it (coveredTop in MapView.tsx) */
+.md-banner {
+  position: absolute;
+  top: 8px;
+  left: 62px;
+  right: 62px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  margin: 0 auto;
+  pointer-events: none;
+  animation: md-drop 0.25s ease-out, md-fade 0.6s ease-in 7s forwards;
+}
+.tt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  padding: 5px 12px 5px 8px;
+  border-radius: 9px;
+  background: var(--slip);
+  box-shadow: var(--slip-edge);
+  color: var(--ink);
+  font: 14.5px/1.25 var(--book);
+  text-align: left;
+}
+.md-root .tt p {
+  max-width: none;
+  margin: 0;
+  color: var(--ink-soft);
+}
+.tt b {
+  color: var(--name, var(--ink));
+  font-weight: 700;
+  white-space: nowrap;
+}
+.tt .md-stamp {
+  width: 36px;
+  height: 36px;
+  animation: tt-stamp 0.22s ease-out;
+}
+/* the icon lies well inside its stamp */
+:is(.tt, .md-chat-toast, .md-net-error) .md-stamp > svg {
+  width: 70%;
+  height: 70%;
+}
+.tt-body {
+  flex: 1;
+  min-width: 0;
+}
+.tt-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 14px;
+  min-height: 24px;
+}
+.tt .tt-head {
+  color: var(--ink);
+  font: 700 20px/1.15 var(--display);
+  font-variant-numeric: lining-nums;
+}
+.tt b.tt-own {
+  color: var(--rubric);
+}
+/* the dice, and before them the number they need */
+.tt-dice,
+.tt-dice > span {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 1px;
+}
+.tt-dice small {
+  margin-right: 5px;
+  color: var(--faded);
+  font: 700 14px var(--book);
+}
+.tt .md-die {
+  width: 23px;
+  height: 26px;
+  padding-bottom: 2px;
+  font-size: 13px;
+}
+/* the cards it is about, too small for their names */
+.tt-cards {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  margin: -1px -7px -1px 2px;
+}
+.tt-cards > span {
+  display: flex;
+}
+.tt-dim {
+  opacity: 0.5;
+}
+.tt .md-small {
+  aspect-ratio: 5 / 6;
+}
+.tt .md-small-name {
+  display: none;
+}
+.tt .md-small .md-init {
+  width: 42cqw;
+  height: 42cqw;
+  font-size: 38cqw;
+}
+/* a miss, and dice still rolling: as high, but with a pale stamp */
+.tt-dull .md-stamp {
+  background: color-mix(in srgb, var(--side) 18%, transparent);
+  color: var(--side);
+}
+:root[data-theme="dark"] .tt-dull .md-stamp {
+  background: color-mix(in srgb, var(--side) 45%, transparent);
+  color: var(--ink);
+}
+.tt-dull .tt-top .tt-head {
+  color: var(--faded);
+}
+/* in passing: one line */
+.tt-w1 {
+  gap: 8px;
+  padding: 4px 11px 4px 5px;
+  border-radius: 7px;
+}
+.tt-w1 .md-stamp {
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+}
+.tt-w1 .md-stamp > svg {
+  width: 78%;
+  height: 78%;
+}
+/* it turns the battle: the whole slip in the colour of the side */
+.tt-w3 {
+  background: var(--side);
+  animation: tt-pop 0.3s cubic-bezier(0.3, 1.5, 0.6, 1);
+}
+.tt-w3 .md-stamp {
+  background: #f7eed6;
+  color: var(--side);
+}
+.md-root .tt-w3 :is(p, b, small) {
+  color: #f7eed6;
+}
+.tt-w3 .md-die {
+  background: #f7eed640;
+  color: #f7eed6;
+}
+.tt-w3 .md-die-hit {
+  background: #f7eed6;
+  color: #241a10;
+}
+@keyframes tt-pop {
+  from {
+    opacity: 0.4;
+    transform: scale(0.88);
+  }
+}
+@keyframes tt-stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
+/* ---------- a new round: four closed cards over the map, on their way into the hand */
+.md-round-banner {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 14px 26px 13px;
+  border-radius: 12px;
+  background: var(--slip);
+  box-shadow: 0 0 0 1px #1d171233, 0 8px 26px #1a120a80;
+  color: var(--ink);
+  pointer-events: none;
+  text-align: center;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  animation: md-round-in 2.6s ease-out forwards;
+  will-change: transform, opacity;
+}
+.md-round-banner b {
+  font: 700 32px/1.05 var(--display);
+  font-variant-numeric: lining-nums;
+}
+.md-round-banner small {
+  font: 15px/1.3 var(--book);
+  color: var(--ink-soft);
+}
+.tt-fan {
+  display: flex;
+  height: 50px;
+  margin-bottom: 8px;
+}
+.tt-fan i {
+  position: relative;
+  width: 34px;
+  height: 46px;
+  margin: 0 -4px;
+  overflow: hidden;
+  border: 2.5px solid #f7eed6;
+  border-radius: 5px;
+  box-shadow: 0 0 0 1px #1d171266, 0 2px 4px #1a120a59;
+  transform: rotate(calc(var(--i) * 7deg)) translateY(calc(var(--i) * var(--i) * 2px));
+  transform-origin: 50% 110%;
+}
+@keyframes md-round-in {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.75);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+  20% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  78% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -58%) scale(0.98);
+  }
+}
+
+/* ---------- a chat message, and History while it is still empty */
+.md-root .md-chat-toast {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(78%, 420px);
+  padding: 5px 12px 5px 8px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--slip);
+  box-shadow: var(--slip-edge);
+  color: var(--ink);
+  font: 14.5px/1.25 var(--book);
+  text-align: left;
+  overflow-wrap: anywhere;
+  transform: translateX(-50%);
+  animation: md-toast-in 0.25s ease-out;
+}
+.md-chat-toast .md-stamp {
+  width: 36px;
+  height: 36px;
+}
+.tt-said {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.tt-said > b {
+  font: 700 20px/1.15 var(--display);
+}
+.tt-said > span {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ink-soft);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+@keyframes md-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
+}
+
+/* ---------- something is wrong with the connection */
+.md-net-error {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(520px, calc(100% - 20px));
+  padding: 5px 6px 5px 8px;
+  border-radius: 9px;
+  background: var(--slip);
+  box-shadow: var(--slip-edge);
+  color: var(--ink);
+  font-size: 14.5px;
+  transform: translateX(-50%);
+}
+
+/* on a phone: only the buttons on the right to keep clear of */
+@media (max-width: 700px) {
+  .md-banner {
+    left: 8px;
+    right: 52px;
+  }
+  .md-root .md-chat-toast {
+    left: calc(50% - 22px);
+    max-width: calc(100% - 60px);
+  }
+}
+@media (max-width: 359px) {
+  .tt {
+    gap: 7px;
+    padding-right: 8px;
+    font-size: 13.5px;
+  }
+  .tt:not(.tt-w1) > .md-stamp {
+    width: 32px;
+    height: 32px;
+  }
+  .tt .tt-head {
+    font-size: 17px;
+  }
+  .tt-top {
+    column-gap: 6px;
+  }
+  .tt .md-die {
+    width: 20px;
+    height: 23px;
+  }
+  .tt-cards {
+    gap: 2px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .md-root .md-chat-toast {
+    animation: none;
+  }
+}

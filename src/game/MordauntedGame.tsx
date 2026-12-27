@@ -21,7 +21,6 @@ import {
   goalsText,
   Scenario,
   AIM_RANGE,
-  DIE,
   SCENARIOS,
   MAP_GROUPS,
   SIDES,
@@ -77,7 +76,7 @@ import { ActChip, CardIcon, DieIcon, FactionMark, GiantMark, Glyph, MordauntedLo
 import { ActIcon, ActStamp } from "./ActIcon";
 import { DefenceSum, DieFaces } from "./Dice";
 import { reduceMotion } from "./AttackFx";
-import { ATTACK_END, DICE_ROLL } from "./attackAnim";
+import { ATTACK_END } from "./attackAnim";
 import { MapView } from "./MapView";
 import { startsAbove } from "./facing";
 import { TUTORIAL, TUTORIAL_VERSION, TutorialProgress, cardTypeOf, furthest, goToStep, newTutorialGame } from "./tutorial";
@@ -138,6 +137,7 @@ import { Sign } from "./Sign";
 import { Story } from "./Story";
 import { AddToHome } from "./AddToHome";
 import { InstallHint } from "./InstallHint";
+import { BattleToasts, ChatToast, NoHistoryToast, RoundToast, toastNotes, useRoll } from "./Toasts";
 import { isStandalone } from "./device";
 import { resumeAt } from "./versionCheck";
 import { About } from "./About";
@@ -625,9 +625,6 @@ function ForcesTable({ game, viewer, when, onInfo }: { game: GameState; viewer: 
   );
 }
 
-/** Attacks whose dice have tumbled already: shown again, they show how they fell at once. */
-const ROLLED = new WeakSet<object>();
-
 /**
  * One attack, drawn as in the rulebook: the defence (armour + cover + distance =
  * the number each die needs), then the d10s tumble for a moment and show which hit.
@@ -675,21 +672,9 @@ function useSettling(game: GameState | null): boolean {
   return waits !== settled;
 }
 
-/** One attack with its dice. They roll once, but `again` every time it comes on screen (in Analyse, along with the map). */
-function AttackRow({ ev, sc, again, bare }: { ev: Extract<GameEvent, { kind: "attack" }>; sc: Scenario; again?: boolean; bare?: boolean }) {
-  const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  const [rolling, setRolling] = React.useState(!reduce && (again || !ROLLED.has(ev)));
-  const [faces, setFaces] = React.useState(() => ev.rolls.map(() => Math.floor(Math.random() * DIE)));
-  React.useEffect(() => {
-    if (!rolling) return;
-    ROLLED.add(ev);
-    const spin = window.setInterval(() => setFaces(ev.rolls.map(() => Math.floor(Math.random() * DIE))), 80);
-    const stop = window.setTimeout(() => setRolling(false), DICE_ROLL * 1000);
-    return () => {
-      window.clearInterval(spin);
-      window.clearTimeout(stop);
-    };
-  }, [rolling, ev.rolls]);
+/** What an attack needed, its dice and what came of it, in History. They roll once, but `again` every time it comes on screen (along with the map). */
+function AttackRoll({ ev, sc, again }: { ev: Extract<GameEvent, { kind: "attack" }>; sc: Scenario; again?: boolean }) {
+  const { rolling, faces } = useRoll(ev, again);
   const label = { miss: "Miss", hit: "Hit: card removed", eliminated: "Hit: unit off the board", routed: "Hit: unit routed", cover: "Hit: takes cover" }[ev.result];
   const ground = sc.terrain[ev.to];
   // Whose unit the roll is for: a Blast hits everything on its hex, the attacker's own units too.
@@ -701,21 +686,8 @@ function AttackRow({ ev, sc, again, bare }: { ev: Extract<GameEvent, { kind: "at
   const dist = ev.blast ? 0 : distance(sc, ev.from, ev.to);
   // The parts as the engine added them up; should a battle from an older version differ, only the total is shown.
   const parts = !!ground && armour + cover + dist === ev.need;
-  const act = ev.blast ? "blast" : ev.suppress ? "suppress" : isGiant(ev.target) ? "fell" : "shoot";
-  const own = targetSide === ev.side;
   return (
     <>
-      {!bare && <span className="md-banner-act">
-        <ActIcon act={act} size={17} />
-        <span>
-          <b style={{ color: sideInk(ev.side) }}>{SIDES[ev.side].name} {cardDef(ev.unit, ev.side).name}</b>: {actName(ev.unit, act, ev.side)} at{" "}
-          {own && <b className="md-own-hit">its own </b>}
-          <b style={{ color: sideInk(targetSide) }}>
-            {ev.blast ? `${SIDES[targetSide].name} ` : ""}
-            {cardDef(ev.target, targetSide).name}
-          </b>
-        </span>
-      </span>}
       <span className="md-banner-roll">
         {parts ? (
           <DefenceSum mini ranged={!ev.blast} armour={armour} cover={cover} dist={dist} terrain={hillToHill ? "hill to hill" : TERRAIN[ground!].name.toLowerCase()} />
@@ -725,7 +697,7 @@ function AttackRow({ ev, sc, again, bare }: { ev: Extract<GameEvent, { kind: "at
           </span>
         )}
         <span className="md-dice" aria-label={rolling ? "Rolling" : `Rolled ${ev.rolls.join(", ")}`}>
-          {(rolling ? faces : ev.rolls).map((r, i) => (
+          {faces.map((r, i) => (
             <i key={i} className={rolling ? "md-die md-die-rolling" : isHit(r, ev.need) ? "md-die md-die-hit" : "md-die"}>{r}</i>
           ))}
         </span>
@@ -2683,55 +2655,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const status = net && netBusy && !lost && lastStatus.current?.of === battleId ? lastStatus.current.status : statusNow;
   lastStatus.current = { of: battleId, status };
 
-  // ---- event banner: one row per thing that just happened
-  const rows = shown.events
-    .map((ev) => {
-      let row: React.ReactNode = null;
-      if (ev.kind === "attack") {
-        row = <AttackRow ev={ev} sc={sc} again={inReplay} />;
-      } else if (ev.kind === "bid") {
-        const you = ev.winner === viewer && !inReplay && mode === "ai";
-        row = (
-          <>
-            <span className="md-banner-bid">
-              <FactionMark side={0} size={15} />
-              <b style={{ color: sideInk(0) }}>{ev.types[0] ? cardDef(ev.types[0]!, 0).initiative : 0}</b>
-              :
-              <b style={{ color: sideInk(1) }}>{ev.types[1] ? cardDef(ev.types[1]!, 1).initiative : 0}</b>
-              <FactionMark side={1} size={15} />
-            </span>
-            <b>
-              {you ? "You go first" : `${SIDES[ev.winner].name} goes first`}
-              {easy
-                ? ev.tie
-                  ? " (tie: the initiative holder goes first)"
-                  : ev.changed
-                    ? you ? " and take the initiative" : " and takes the initiative"
-                    : ""
-                : ev.tie
-                  ? <span className="md-muted"> (tie)</span>
-                  : null}
-            </b>
-          </>
-        );
-      } else if (ev.kind === "score") {
-        row = (
-          <>
-            {easy ? "End of round, control: " : "End of round · "}
-            <b style={{ color: sideInk(0) }}>{easy ? `${SIDES[0].name} ` : ""}{ev.held[0]}</b> : <b style={{ color: sideInk(1) }}>{ev.held[1]}{easy ? ` ${SIDES[1].name}` : ""}</b> VP
-          </>
-        );
-      } else if (ev.kind === "move") {
-        if (ev.by !== undefined) row = `${SIDES[ev.by].name} drives the routed ${SIDES[ev.side].name} ${cardDef(ev.unit, ev.side).name} back.`;
-        else if (ev.side !== viewer || inReplay) row = `${SIDES[ev.side].name} ${cardDef(ev.unit, ev.side).name} moves.`;
-      } else if (ev.kind === "capture") {
-        row = `${SIDES[ev.side].name} ${cardDef(ev.unit, ev.side).name} raises the banner on an objective worth ${sc.objectives[ev.to]} VP.`;
-      } else {
-        row = ev.text;
-      }
-      return row ? <div key={ev.n}>{row}</div> : null;
-    })
-    .filter(Boolean);
+  // ---- the messages: what just happened
+  const notes = toastNotes(shown.events, { sc, viewer, again: inReplay, you: mode === "ai" && !inReplay, easy });
   const bannerKey = `${inReplay ? "analyse" : "live"}-${shown.events[0]?.n ?? 0}`;
 
   // ---- inspect box
@@ -3220,7 +3145,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       }}
       dice={(n) => {
         const ev = shown.events.filter((e) => e.kind === "attack")[n];
-        return ev && ev.kind === "attack" ? <AttackRow key={ev.n} ev={ev} sc={sc} again bare /> : null;
+        return ev && ev.kind === "attack" ? <AttackRoll key={ev.n} ev={ev} sc={sc} again /> : null;
       }}
     />
   );
@@ -3252,7 +3177,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   // come back after: shown again later, it would look as if it happened then.
   // So does it while you pick a hex on the map: it lies over the top rows of hexes.
   const picking = !inReplay && (!!pending || leading || driving);
-  if (rows.length > 0 && (spot?.includes(".md-hex") || picking)) bannerGone.current = shown.events;
+  if (notes.length > 0 && (spot?.includes(".md-hex") || picking)) bannerGone.current = shown.events;
   const barAway = !!spot?.includes(".md-hex") || picking || bannerGone.current === shown.events;
 
   const guide = tutStep && (
@@ -3357,24 +3282,13 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           onTurn={!tutStep ? turnMap : undefined}
           previous={inReplay ? (replaySteps[replayIndex - 1] ?? null) : undefined}
         />
-        {cues.banner && (
-          <div key={cues.banner.n} className="md-round-banner" aria-live="polite">
-            <b>Round {cues.banner.round}</b>
-            <span>
-              {cues.banner.first ? "The battle begins: draw 4 cards" : "Draw 4 new cards"}
-              {cues.banner.reshuffled ? " · your discard pile is shuffled into a new deck" : ""}
-            </span>
-          </div>
-        )}
-        {rows.length > 0 && !barAway && !lookingBack && (
-          <div key={bannerKey} className="md-banner" role="status">
-            {rows}
-          </div>
-        )}
+        {cues.banner && <RoundToast key={cues.banner.n} {...cues.banner} side={viewer} />}
+        {notes.length > 0 && !barAway && !lookingBack && <BattleToasts key={bannerKey} notes={notes} again={inReplay} />}
         {inspectBox}
         {net && netError && (
           <div className="md-net-error" role="alert">
-            {netError}
+            <ActStamp act="nolink" />
+            <span>{netError}</span>
             <button className="md-icon" onClick={() => setNetError(null)} aria-label="Dismiss" title="Dismiss"><Sign of="close" /></button>
           </div>
         )}
@@ -3455,22 +3369,17 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             {chatPanel}
           </Slide>
         )}
-        {noHistory > 0 && !chatToast && (
-          <div key={noHistory} className="md-chat-toast md-no-history" role="status">
-            <b>No history yet.</b> You can look back at the battle once the first bids are revealed.
-          </div>
-        )}
+        {noHistory > 0 && !chatToast && <NoHistoryToast key={noHistory} />}
         {chatToast && !chatOpen && (
-          <button
-            className="md-chat-toast"
-            onClick={() => {
+          <ChatToast
+            side={chatToast.side}
+            name={chatName(net!.view, chatToast.side)}
+            text={chatToast.text}
+            onOpen={() => {
               setLogOpen(false);
               setChatOpen(true);
             }}
-            aria-label={`New message from ${chatName(net!.view, chatToast.side)}: ${chatToast.text}. Open the chat`}
-          >
-            <b style={{ color: sideInk(chatToast.side) }}>{chatName(net!.view, chatToast.side)}</b> {chatToast.text}
-          </button>
+          />
         )}
         {lookingBack && !pileOpen && !chatOpen && (wide ? !logOpen && <div className="st-over">{storyPanel(true)}</div> : storyPanel(true))}
         <Slide show={catching && inReplay && !pileOpen} from="bottom">

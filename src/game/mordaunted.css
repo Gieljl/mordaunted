@@ -717,29 +717,6 @@ body {
   visibility: hidden;
 }
 
-/* what just happened: a slip of paper laid on the map */
-.md-banner {
-  position: absolute;
-  top: 8px;
-  left: 78px;
-  right: 78px;
-  z-index: 6;
-  width: fit-content;
-  max-width: 560px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 8px 14px;
-  border: 1px solid var(--ink);
-  background: var(--paper);
-  box-shadow: 0 6px 18px #3b2a1440;
-  text-align: center;
-  font-size: 15px;
-  line-height: 1.35;
-  pointer-events: none;
-  animation: md-drop 0.25s ease-out, md-fade 0.6s ease-in 7s forwards;
-}
 /* The dotted line of an attack: gone when the attack has played out (ATTACK_END, 2.1 s), or, not played out, with the message. */
 .md-map:not(.md-table) .md-line-attack {
   animation: md-fade 0.6s ease-in 1.5s forwards;
@@ -758,21 +735,6 @@ body {
     transform: translateY(-8px);
   }
 }
-.md-banner > div {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 4px 10px;
-}
-.md-banner-act {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.md-banner-act svg {
-  color: var(--rubric);
-}
 .md-banner-roll {
   display: inline-flex;
   flex-wrap: wrap;
@@ -783,12 +745,6 @@ body {
 .md-banner-roll .md-dice {
   padding-left: 10px;
   border-left: 1px solid #6e5a3c66;
-}
-.md-banner-bid {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font: 700 17px var(--book);
 }
 .md-dice {
   display: inline-flex;
@@ -1709,10 +1665,6 @@ body {
   .md-prompt p {
     font-size: 16.5px;
   }
-  .md-banner {
-    left: 74px;
-    right: 74px;
-  }
   .md-hand {
     gap: 6px;
     padding-inline: 6px;
@@ -1911,22 +1863,6 @@ body {
   color: #e2b06c;
 }
 
-.md-net-error {
-  position: absolute;
-  left: 50%;
-  bottom: 10px;
-  transform: translateX(-50%);
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  max-width: min(520px, calc(100% - 20px));
-  padding: 6px 6px 6px 12px;
-  border: 1px solid var(--rubric);
-  background: var(--paper);
-  color: var(--rubric);
-  font-size: 14.5px;
-}
 
 /* ---------- tabs: the camp's three */
 .md-tabs {
@@ -2172,39 +2108,6 @@ body {
   border-radius: 50%;
   background: var(--rubric);
 }
-.md-chat-toast {
-  position: absolute;
-  top: 12px;
-  left: 50%;
-  z-index: 6;
-  max-width: min(78%, 420px);
-  transform: translateX(-50%);
-  padding: 8px 12px;
-  border: 1px solid var(--ink);
-  background: var(--paper);
-  background-image: var(--texture);
-  box-shadow: 0 0 0 3px var(--paper), 0 0 0 4px var(--ink), 0 6px 18px #3b2a1455;
-  color: var(--ink);
-  font: 15px var(--book);
-  text-align: left;
-  overflow-wrap: anywhere;
-  animation: md-toast-in 0.25s ease-out;
-}
-.md-chat-toast b {
-  font-family: var(--display);
-  margin-right: 4px;
-}
-@keyframes md-toast-in {
-  from {
-    opacity: 0;
-    transform: translate(-50%, -8px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .md-chat-toast {
-    animation: none;
-  }
-}
 .md-list-chat {
   display: inline-flex;
   align-items: center;
@@ -2264,60 +2167,6 @@ body {
   justify-content: flex-start;
 }
 
-/* ---------- a new round: banner over the map, cards dealt into the hand */
-.md-round-banner {
-  position: absolute;
-  left: 50%;
-  top: 40%;
-  z-index: 7;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  pointer-events: none;
-  text-align: center;
-  transform: translate(-50%, -50%);
-  animation: md-round-in 2.6s ease-out forwards;
-  will-change: transform, opacity;
-}
-.md-round-banner b {
-  padding: 10px 34px 12px;
-  background: var(--bark);
-  color: var(--cream);
-  font: 700 38px/1 var(--display);
-  letter-spacing: 0.02em;
-  clip-path: var(--banner);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--cream) 33%, transparent);
-}
-.md-round-banner span {
-  max-width: min(84vw, 420px);
-  padding: 4px 14px 5px;
-  background: color-mix(in srgb, var(--ink) 80%, transparent);
-  color: var(--cream);
-  font: italic 15px/1.3 var(--book);
-  clip-path: var(--banner);
-}
-@keyframes md-round-in {
-  0% {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(0.75);
-  }
-  12% {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1.06);
-  }
-  20% {
-    transform: translate(-50%, -50%) scale(1);
-  }
-  78% {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-50%, -58%) scale(0.98);
-  }
-}
 /* ---------- top bar: rulebook and settings */
 .md-root .md-top-btn {
   display: inline-grid;
@@ -4228,7 +4077,6 @@ body {
 }
 /* frames only where you can tap */
 :root .md-panel,
-:root .md-chat-toast,
 :root .md-crash-card {
   border: 0;
   box-shadow: 0 10px 34px #1a120a8c;
@@ -4246,14 +4094,9 @@ body {
 :root .md-modal-foot {
   border-color: color-mix(in srgb, var(--ink) 25%, transparent);
 }
-:root .md-banner,
 :root .md-inspect {
   border: 0;
   border-radius: 4px;
-}
-:root .md-banner {
-  gap: 3px;
-  padding: 6px 12px 7px;
 }
 :root .md-banner-roll .md-dice {
   border-left: 0;
@@ -4318,7 +4161,6 @@ body {
   vertical-align: -3px;
   margin-right: 4px;
 }
-:root[data-theme="dark"] .md-banner,
 :root[data-theme="dark"] .md-inspect,
 :root[data-theme="dark"] .md-tools button,
 :root[data-theme="dark"] .md-zoom button {
