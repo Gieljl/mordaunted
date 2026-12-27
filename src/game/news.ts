@@ -53,6 +53,7 @@ export const RELEASES: Release[] = [
     date: "27 December 2026",
     items: [
       { tag: "improved", text: "Settings has a tab for each kind: Look, Sound and Online, and during a battle its control rule under Battle. What a setting or a choice in the camp does is said in one sentence." },
+      { tag: "improved", text: "The guide to the buttons, in Settings and in the rulebook, has one sentence for each button." },
       { tag: "changed", text: "Back up your battles is in the camp now, under Battles. Open a link is there too, and Add to Home Screen is in the menu." },
     ],
   },
