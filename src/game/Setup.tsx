@@ -94,6 +94,7 @@ export function Setup({
   onOpenOnline,
   onForgetOnline,
   onOpenLink,
+  onBackup,
   onTake,
   busy,
   error,
@@ -127,6 +128,8 @@ export function Setup({
   onForgetOnline: (e: OnlineEntry) => void;
   /** Paste an invite, seat or backup link. */
   onOpenLink: () => void;
+  /** One link with every online battle on this device. */
+  onBackup: () => void;
   /** Take a battle from the waiting room. */
   onTake: (g: OpenBattle) => void;
   busy: boolean;
@@ -171,7 +174,7 @@ export function Setup({
           <button className="md-icon md-top-btn" onClick={onRules} aria-label="Rulebook" title="Rulebook">
             <BookIcon size={20} />
           </button>
-          <button className="md-icon md-top-btn" onClick={onSettings} aria-label="Settings" title="Settings: view, music and sound">
+          <button className="md-icon md-top-btn" onClick={onSettings} aria-label="Settings" title="Settings: look, sound and online">
             <GearIcon size={20} />
           </button>
           <button className="md-icon md-top-btn" onClick={() => setMenu((m) => !m)} aria-label="Menu" aria-expanded={menu} title="Menu">
@@ -190,7 +193,7 @@ export function Setup({
               <p>
                 {tutorialOn
                   ? "Pick up the guided battle where you left it, or start it again."
-                  : "Learn the game in a short battle against the computer. A coach explains each step and points at what to tap."}
+                  : "Learn the game in a short battle against the computer, with a coach who explains each step."}
               </p>
               <div className="md-tut-acts">
                 {tutorialOn ? (
@@ -271,6 +274,11 @@ export function Setup({
                     <button className="md-btn" onClick={onOpenLink}>
                       Open a link
                     </button>
+                    {online.some((e) => !e.gone) && (
+                      <button className="md-btn" onClick={onBackup}>
+                        Back up your battles
+                      </button>
+                    )}
                   </>
                 )}
               </div>
@@ -307,7 +315,7 @@ export function Setup({
                 <ReinforcementsPicker value={reinforcements} set={setReinforcements} always={!!getScenario(scenario).giants} onRules={onGiantRules} />
                 <ControlOption control={control}>
                   <h3>Control rule</h3>
-                  <ControlRulePicker value={control} set={setControl} note="You can change it during the battle, in Settings." />
+                  <ControlRulePicker value={control} set={setControl} />
                 </ControlOption>
                 <button className="md-btn md-primary md-block" onClick={() => onStart({ scenario, mode: opponent, clock, side: army, level, control, reinforcements })}>
                   Start skirmish
@@ -335,15 +343,15 @@ export function Setup({
                 </div>
                 <p className="md-muted md-note">
                   {open
-                    ? "Your battle goes on the board of the waiting room, with your name. The first player to take it is your opponent."
-                    : "You get a link to send to your opponent. Only whoever has the link can join."}
+                    ? "Your battle stands in the waiting room until someone takes it."
+                    : "You get a link to send to your opponent."}
                 </p>
                 <OnlineOptions clock={clock} setClock={setClock} side={side} setSide={setSide} name={name} setName={setName} />
                 <BattlefieldPicker scenario={scenario} setScenario={setScenario} />
                 <ReinforcementsPicker value={reinforcements} set={setReinforcements} always={!!getScenario(scenario).giants} onRules={onGiantRules} />
                 <ControlOption control={control}>
                   <h3>Control rule</h3>
-                  <ControlRulePicker value={control} set={setControl} note="It holds for the whole battle: your opponent sees it before joining." />
+                  <ControlRulePicker value={control} set={setControl} />
                 </ControlOption>
                 {error && <p className="md-error">{error}</p>}
                 <button className="md-btn md-primary md-block" disabled={busy} onClick={() => onStart({ scenario, mode: "online", clock, side, level, control, reinforcements, open })}>

@@ -17,9 +17,9 @@ export const storedArmy = (): Side | "random" => {
 /** The levels of the computer opponent, easiest first, as the player picks them. */
 export const LEVEL_ORDER: Level[] = ["recruit", "veteran", "commander"];
 export const LEVEL_INFO: Record<Level, { name: string; note: string }> = {
-  recruit: { name: "Recruit", note: "It looks only a short way ahead, often picks a lesser order and grows rash as the battle goes on: for your first battles." },
-  veteran: { name: "Veteran", note: "A fair fight: it knows the goal and plays well, but not without mistakes." },
-  commander: { name: "Commander", note: "Full strength: it plans each turn to the end and always gives the best order it sees." },
+  recruit: { name: "Recruit", note: "For your first battles: it looks only a short way ahead." },
+  veteran: { name: "Veteran", note: "A fair fight: it plays well, but not without mistakes." },
+  commander: { name: "Commander", note: "Full strength: it always gives the best order it sees." },
 };
 /** The level a battle against the computer is played at: the one it was started at (older battles: the default). */
 export const levelOf = (saved: { ai?: string } | null | undefined): Level => (isLevel(saved?.ai) ? saved.ai : DEFAULT_LEVEL);

@@ -14,8 +14,8 @@ import type { Action, GameState } from "./engine/engine";
 export type Clock = "realtime" | "async";
 
 export const CLOCKS: Record<Clock, { name: string; text: string }> = {
-  realtime: { name: "Realtime", text: "Play in one sitting: at most 10 minutes for each turn." },
-  async: { name: "Async", text: "Play at your own pace: up to 24 hours for each move, with a notification when it is your turn." },
+  realtime: { name: "Realtime", text: "Play in one sitting, with at most 10 minutes for each turn: whoever runs out of time loses." },
+  async: { name: "Async", text: "Play at your own pace, with up to 24 hours for each move: whoever runs out of time loses." },
 };
 
 /** One chat line (see server/src/match.ts). */
