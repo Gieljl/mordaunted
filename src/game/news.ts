@@ -48,12 +48,22 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
-    id: "2026-12-27c",
+    id: "2026-12-27d",
     title: "The end of a battle",
     date: "27 December 2026",
     items: [
       { tag: "new", text: "A battle ends with a screen of its own below the battlefield: your banner raised or fallen, the score, how long it took and the order that decided it. Last order in History goes back to that order." },
       { tag: "improved", text: "Close it to look at the battlefield, and tap the outcome in the bar at the top to open it again." },
+    ],
+  },
+  {
+    id: "2026-12-27c",
+    title: "Shorter settings",
+    date: "27 December 2026",
+    items: [
+      { tag: "improved", text: "Settings has a tab for each kind: Look, Sound and Online, and during a battle its control rule under Battle. What a setting or a choice in the camp does is said in one sentence." },
+      { tag: "improved", text: "The guide to the buttons, in Settings and in the rulebook, has one sentence for each button." },
+      { tag: "changed", text: "Back up your battles is in the camp now, under Battles. Open a link is there too, and Add to Home Screen is in the menu." },
     ],
   },
   {

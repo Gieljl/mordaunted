@@ -26,7 +26,7 @@ export function storeControl(rule: ControlRule) {
   }
 }
 
-/** The rules side by side, and what the chosen one says. Without `set` it only shows the rule. */
+/** The rules side by side, and the chosen one in a sentence (the rulebook has it in full). Without `set` it only shows the rule. */
 export function ControlRulePicker({ value, set, note }: { value: ControlRule; set?: (rule: ControlRule) => void; note?: React.ReactNode }) {
   const rule = CONTROL_RULES[value];
   return (
@@ -39,9 +39,8 @@ export function ControlRulePicker({ value, set, note }: { value: ControlRule; se
           </button>
         ))}
       </div>
-      <p className="md-muted md-note">
-        {rule.text} As in {rule.games}.{note ? <> {note}</> : null}
-      </p>
+      <p className="md-muted md-note">{rule.short}</p>
+      {note && <p className="md-muted md-note">{note}</p>}
     </>
   );
 }

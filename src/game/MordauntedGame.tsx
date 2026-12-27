@@ -104,7 +104,7 @@ import {
 import { FeedbackForm, deviceDetails } from "./Feedback";
 import { drawing } from "./errorReport";
 import { ChatPanel, chatName } from "./Chat";
-import { BackupScreen, BattleLinks, JoinBox, JoinScreen, Lobby, OnlineSettings, SeatScreen } from "./OnlineScreens";
+import { BackupLink, BackupScreen, BattleLinks, JoinBox, JoinScreen, Lobby, OnlineSettings, SeatScreen } from "./OnlineScreens";
 import { BookIcon, ButtonGuide, SettingsPanel } from "./Settings";
 import { Rules } from "./Rulebook";
 import { Release, latestReleases, markNewsSeen, newsOnOpening } from "./news";
@@ -220,7 +220,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   // What's new since this device last opened the game: shown once, on the start screen.
   const [news, setNews] = React.useState<Release[]>(() => newsOnOpening(OPENED_FOR_TUTORIAL || open.askTutorial));
   const [dialog, setDialog] = React.useState<
-    null | "rules" | "giants" | "settings" | "guide" | "tutorial" | "steps" | "leave" | "news" | "about" | "install" | "new" | "init" | "resign" | "links" | "feedback" | "open" | { pinned: Side } | { score: Side }
+    null | "rules" | "giants" | "settings" | "guide" | "tutorial" | "steps" | "leave" | "news" | "about" | "install" | "new" | "init" | "resign" | "links" | "feedback" | "open" | "backup" | { pinned: Side } | { score: Side }
   >(open.askTutorial ? "tutorial" : news.length ? "news" : null);
   const openNews = () => {
     setNews(latestReleases());
@@ -696,7 +696,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     setInSetup(false);
   };
 
-  /** A link pasted in Settings or under Open a link: leave the battle on screen for it. */
+  /** A link pasted under Open a link: leave the battle on screen for it. */
   const openLinkHere = (code: LinkCode) => {
     setDialog(null);
     setMenu(false);
@@ -1064,22 +1064,19 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         : prev,
     );
   const rulesSetting = liveRule && (
-    <section>
-      <h3>Control rule</h3>
-      <ControlRulePicker
-        value={liveRule}
-        set={ruleFixed ? undefined : changeRule}
-        note={
-          net
-            ? "Chosen when the battle was created: it holds for both players to the end."
-            : tutorialBattle
-              ? "The tutorial is played by the Normandy rule."
-              : game?.phase === "over"
-                ? "The battle is over."
-                : "A change holds from the next order on, for both sides, and shows in the log."
-        }
-      />
-    </section>
+    <ControlRulePicker
+      value={liveRule}
+      set={ruleFixed ? undefined : changeRule}
+      note={
+        net
+          ? "Chosen for the whole battle, for both players."
+          : tutorialBattle
+            ? "The tutorial is played by the Normandy rule."
+            : game?.phase === "over"
+              ? "The battle is over."
+              : "A change holds from the next order on, for both sides."
+      }
+    />
   );
 
   /** The rulebook and the settings, on the start screen as in a battle. */
@@ -1095,18 +1092,22 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           <SettingsPanel
             rules={rulesSetting || undefined}
             onGuide={() => setDialog("guide")}
-            onInstall={() => setDialog("install")}
-            online={onlineAvailable ? <OnlineSettings name={name} setName={setName} onLink={openLinkHere} /> : undefined}
+            online={onlineAvailable ? <OnlineSettings name={name} setName={setName} /> : undefined}
           />
         </Modal>
       )}
       {dialog === "open" && (
         <Modal title="Open a link" onClose={() => setDialog(null)}>
           <p className="md-muted">An invite, your seat from another device, a link your opponent made to let you back in, or a backup of your battles.</p>
-          <JoinBox title={null} onLink={openLinkHere} />
+          <JoinBox onLink={openLinkHere} />
           <p className="md-muted md-note">
-            Lost a battle and its link? Ask your opponent to open <i>Menu, Links for this battle</i> and send you the link to your seat. Without a link a battle cannot be found: there are no accounts.
+            If you lost a battle, your opponent can send you a link back to it: <i>Links for this battle</i> in the menu.
           </p>
+        </Modal>
+      )}
+      {dialog === "backup" && (
+        <Modal title="Back up your battles" onClose={() => setDialog(null)}>
+          <BackupLink />
         </Modal>
       )}
       {dialog === "guide" && (
@@ -1262,6 +1263,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             setOnlineList(sortGames(listGames()));
           }}
           onOpenLink={() => setDialog("open")}
+          onBackup={() => setDialog("backup")}
           busy={netBusy}
           error={netError}
           name={name}
