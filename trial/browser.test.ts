@@ -130,7 +130,7 @@ async function playOn(page: Page, n: number): Promise<string[]> {
 
 // Tests that run at the same time: expect.poll has to come from the test itself.
 describe.concurrent("every moment of a battle opens", () => {
-  for (const at of ["bid", "wait", "orders", "foe", "computer", "tutorial"])
+  for (const at of ["bid", "wait", "orders", "foe", "computer", "tutorial", "end", "lost", "rematch"])
     for (const screen of screens)
       it(`${at}, ${screen}`, ({ expect }) =>
         onPage({ screen }, async (page) => {
@@ -140,6 +140,34 @@ describe.concurrent("every moment of a battle opens", () => {
           // The guide of the tutorial lies over the battle.
           if (at !== "tutorial") expect(await overlapping(page)).toEqual([]);
         }));
+});
+
+describe.concurrent("the end of a battle", () => {
+  for (const screen of screens)
+    it(`leaves the battlefield in view, closes and opens again, ${screen}`, ({ expect }) =>
+      onPage({ screen }, async (page) => {
+        await openTrial(page, site.url, "at=lost");
+        /** The hexes that are not wholly on the map, or lie under the end screen. */
+        const hidden = () =>
+          page.evaluate(() => {
+            const map = document.querySelector(".md-map")!.getBoundingClientRect();
+            return [...document.querySelectorAll("[data-hex]")]
+              .filter((hex) => {
+                const at = hex.getBoundingClientRect();
+                return at.left < map.left - 2 || at.right > map.right + 2 || at.top < map.top - 2 || at.bottom > map.bottom + 2;
+              })
+              .map((hex) => hex.getAttribute("data-hex"));
+          });
+        await expect.poll(hidden, { timeout: 5000 }).toEqual([]);
+        await page.locator(".be-close").click();
+        await expect.poll(() => page.locator(".be").count()).toBe(0);
+        // The hand and the buttons of the map are back.
+        expect(await overlapping(page)).toEqual([]);
+        await page.locator(".sb-open").click();
+        await page.locator(".be").waitFor();
+        await page.getByRole("button", { name: "Last order in History" }).click();
+        await page.locator(".st-history").waitFor();
+      }));
 });
 
 describe.concurrent("a player gives orders", () => {

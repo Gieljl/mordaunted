@@ -3,13 +3,14 @@
 // the test in a real browser (browser.test.ts). It is not part of the site.
 //
 // The address says what to show (or, in a build, VITE_TRIAL; see README.md):
-//   at     bid, wait, orders, foe (online, against a computer called Thoran), computer, tutorial or camp
+//   at     bid, wait, orders, foe (online, against a computer called Thoran), computer, tutorial, camp,
+//          end, lost (the last order against the computer, won and lost) or rematch (an online battle that is over)
 //   map    the battlefield's id          side   0 the Alliance, 1 the Shadow
 //   round  how far the battle is         bar    a bar on top to go to another moment
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 import { aiAction } from "../src/game/engine/ai";
-import type { Side } from "../src/game/engine/data";
+import { type Side, other } from "../src/game/engine/data";
 import { type Action, applyAction, newGame } from "../src/game/engine/engine";
 import { RELEASES } from "../src/game/news";
 import { useThemeChoice } from "../src/game/theme";
@@ -24,13 +25,17 @@ const MOMENTS = {
   computer: "Against the computer",
   tutorial: "The tutorial",
   camp: "The camp",
+  end: "The end: won",
+  lost: "The end: lost",
+  rematch: "The end, online",
 };
 type Moment = keyof typeof MOMENTS;
 
 const q = new URLSearchParams(location.search.length > 1 ? location.search : ((import.meta.env.VITE_TRIAL as string | undefined) ?? ""));
 const asked = q.get("at") as Moment | null;
 const first: Moment = asked && asked in MOMENTS ? asked : "orders";
-const map = q.get("map") ?? "osgiliath";
+/** The battlefield; at the end of a battle one that both sides win now and then. */
+const mapAt = (at: Moment) => q.get("map") ?? (at === "end" || at === "lost" || at === "rematch" ? "crossroads" : "osgiliath");
 const side: Side = q.get("side") === "1" ? 1 : 0;
 const round = Number(q.get("round") ?? 3);
 
@@ -57,8 +62,12 @@ function storage(): Storage {
 }
 const store = storage();
 
+/** The last order of the battle that is on screen: the moments at the end begin just before it. */
+let lastOrder: { card: string; act: string } | null = null;
+
 /** A battle against the computer, played from its opening to my orders in round `round`: History and Undo work in it. */
 function againstComputer() {
+  const map = mapAt("computer");
   for (let seed = 7; seed < 80; seed++) {
     const start = newGame(map, seed);
     const actions: Action[] = [];
@@ -77,6 +86,31 @@ function againstComputer() {
   throw new Error(`No battle on ${map} gets to your orders in round ${round}.`);
 }
 
+/** A battle against the computer, one order before `winner` wins it by raising a banner. */
+function beforeTheEnd(winner: Side) {
+  const map = mapAt("end");
+  for (let seed = 7; seed < 200; seed++) {
+    const start = newGame(map, seed);
+    const actions: Action[] = [];
+    let game = start;
+    while (actions.length < 400) {
+      const action = aiAction(game, game.phase === "bid" ? (game.bidReady[0] ? 1 : 0) : game.active);
+      if (!action) break;
+      const next = applyAction(game, action);
+      if (next.phase === "over") {
+        if (next.winner !== winner || action.t !== "play" || action.act !== "capture") break;
+        lastOrder = { card: game.players[winner].hand.find((c) => c.id === action.cardId)!.type, act: action.act };
+        const now = Date.now();
+        // The strongest computer: it does not let its win go by.
+        return { mode: "ai", ai: "commander", me: side, start, actions, game, startedAt: now - actions.length * 20_000, times: actions.map((_, i) => now - (actions.length - i) * 20_000) };
+      }
+      game = next;
+      actions.push(action);
+    }
+  }
+  throw new Error(`No battle on ${map} is won with a banner by side ${winner}.`);
+}
+
 /** Puts in storage what the game finds there at this moment. */
 function prepare(at: Moment) {
   server.stop();
@@ -85,8 +119,9 @@ function prepare(at: Moment) {
   if (at === "tutorial") return store.removeItem("mordaunted:tutorial-done");
   store.setItem("mordaunted:tutorial-done", "1");
   if (at === "computer") store.setItem("mordaunted:v1", JSON.stringify(againstComputer()));
-  if (at === "camp" || at === "computer") return;
-  server.begin(at, side, map, round);
+  if (at === "end" || at === "lost") store.setItem("mordaunted:v1", JSON.stringify(beforeTheEnd(at === "end" ? side : other(side))));
+  if (at === "camp" || at === "computer" || at === "end" || at === "lost") return;
+  server.begin(at === "rematch" ? "over" : at, side, mapAt(at), round);
   store.setItem("mordaunted:online", JSON.stringify([server.entry()]));
 }
 
@@ -96,10 +131,19 @@ function press(selector: string, text: RegExp): boolean {
   return !!button;
 }
 
+/** Gives my last order as a player does: the card, and once that has opened its action. True once it is given. */
+function finish(tries: number): boolean {
+  if (!lastOrder || tries % 15) return !lastOrder;
+  const order = document.querySelector<HTMLElement>(`.md-risen .md-opt[data-act="${lastOrder.act}"]`);
+  (order ?? document.querySelector<HTMLElement>(`.md-hand [data-card="${lastOrder.card}"]`))?.click();
+  if (order) lastOrder = null;
+  return !lastOrder;
+}
+
 /** One step from the camp towards the battle: called until the battle is on screen. */
 function enter(at: Moment) {
   if (at === "tutorial") press("button", /tutorial/i);
-  else if (at === "computer") press(".md-choice", /Continue/);
+  else if (at === "computer" || at === "end" || at === "lost") press(".md-choice", /Continue/);
   else press(".md-choice", new RegExp(`vs ${server.FOE}`)) || press(".md-tab", /^Battles/);
 }
 
@@ -114,8 +158,9 @@ async function start() {
       if (at === "camp") return;
       let tries = 0;
       const t = window.setInterval(() => {
-        if (document.querySelector(".md-game") || ++tries > 60) window.clearInterval(t);
-        else enter(at);
+        if (++tries > 100) window.clearInterval(t);
+        else if (!document.querySelector(".md-game")) enter(at);
+        else if (at !== "end" || finish(tries)) window.clearInterval(t);
       }, 50);
       return () => window.clearInterval(t);
     }, [at]);

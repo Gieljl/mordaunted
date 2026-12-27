@@ -3,7 +3,7 @@
    - button (.md-btn): a light plate; the small ones in a bar or a text are 36px high (28px for what folds open a text of the tutorial), the rest 44px
    - icon button (.md-icon, .md-tools, .md-zoom): a square of 44px; on the map 36px, in brown, with a brown frame and a red icon when it is on
    - choice (.md-seg, .md-tabs, .md-choices, ...): no plate; the chosen one is lighter with a red line under it
-   - row (.md-menu, .md-online-list, .md-more, .md-fine): a line under it, and an arrow: right goes there, down folds open
+   - row (.md-menu, .md-online-list, .md-more, .md-fine, .be-row): a line under it, and an arrow: right goes there, down folds open
    - action of a card (.md-opt): a stamp in the colour of the side (cards.css), so it never looks like a button
    What you cannot use now is faded the same way everywhere. */
 .md-root {

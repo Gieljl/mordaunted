@@ -65,6 +65,9 @@ What the owner has decided. Do not go back on it without asking.
 - **Every popup is a `Modal`** (`Modal.tsx`) in the colours `--pop`,
   `--pop-shadow` and `--pop-dim`. The homepage and `newVersion.css` have copies
   of those colours.
+- **The end of a battle is no popup** (`BattleEnd.tsx`): it takes the place of
+  the hand, so that the whole battlefield stays in view with the last order on
+  it. What decided the battle is one sentence (`lastMove.ts`).
 - **An explanation is a plain sentence on a line of its own**, such as
   `.md-confirm-note`: not in a chip, and no longer than it must be.
 - **Red is the Shadow, blue the Alliance.** Besides that, red is only for what

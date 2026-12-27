@@ -43,8 +43,24 @@ const inColour = (side: Side) => ({ "--side": SIDES[side].color, "--name": sideI
  * its order on a stamp, as on the cards. Always one height, whatever it says, so that the map below it never moves.
  * The buttons stand with the player's own side.
  */
-export function StatusBar({ status, children }: { status: Status; children?: React.ReactNode }) {
+export function StatusBar({ status, onOpen, children }: { status: Status; /** The battle is over: a tap on its outcome opens the end screen again. */ onOpen?: () => void; children?: React.ReactNode }) {
   if (status.kind === "whole") {
+    if (onOpen)
+      return (
+        <div className="md-prompt sb" data-tut="prompt">
+          <div className="sb-whole" style={status.side === null ? undefined : inColour(status.side)}>
+            <button className="sb-open" onClick={onOpen} title="Show the end of the battle">
+              <span className="sb-stamp"><Picture icon={status.icon} /></span>
+              <span className="sb-words">
+                <span className="sb-who"><b>{status.title}</b></span>
+                <span className="sb-what">{status.detail}</span>
+              </span>
+              <Sign of="next" size={16} />
+            </button>
+            {children}
+          </div>
+        </div>
+      );
     return (
       <div className="md-prompt sb" data-tut="prompt">
         <div className="sb-whole" style={status.side === null ? undefined : inColour(status.side)}>

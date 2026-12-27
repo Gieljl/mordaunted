@@ -19,14 +19,15 @@ yarn shots --tap '[data-card]' --tap '[data-act=move]'   # with a card chosen an
 ```
 
 - The moments (`at`) are at the top of `trial/main.tsx`: `bid`, `wait`,
-  `orders`, `foe`, `computer`, `tutorial`, `camp`. The online ones play against
-  a computer called Thoran, on a server inside the page (`trial/server.ts`).
+  `orders`, `foe`, `computer`, `tutorial`, `camp`, and the end of a battle:
+  `end`, `lost`, `rematch`. The online ones play against a computer called
+  Thoran, on a server inside the page (`trial/server.ts`).
 - Others in the address: `map`, `side` (1 leads the Shadow), `round`, and
   `bar` for a bar on top to go from one moment to another.
 - Pictures go to `shots/` (not in git), with `--before` side by side. **Look at
   every picture before you show it**: cut-off text, buttons over each other, a
   message still on screen.
-- A moment that is missing (the end of a battle, a full reserve): add it to
+- A moment that is missing (a full reserve): add it to
   `trial/main.tsx` and to `MOMENTS` in `trial/browser.test.ts`.
 
 ## Something to try on a phone

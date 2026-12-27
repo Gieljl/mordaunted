@@ -9,7 +9,7 @@
 //                                               and which pictures are the same, pixel for pixel
 //   yarn shots --before <commit>                or another version
 //
-//   --at      bid, wait, orders, foe, computer, tutorial, camp (trial/main.tsx)
+//   --at      bid, wait, orders, foe, computer, tutorial, camp, end, lost, rematch (trial/main.tsx)
 //   --map, --side, --round                      the battlefield, your side (0 or 1) and how far the battle is
 //   --screen  phone, small, landscape, desktop (trial/browser.mjs)
 //   --theme   light, dark
