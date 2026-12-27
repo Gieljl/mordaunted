@@ -11,7 +11,7 @@
     --hit: #e8806c;
   }
   /* headings and words: ink */
-  .md-root,
+  --rubric: var(--ink);
   .md-root :is(.md-card, .md-open, .md-cardpile, .md-small) {
     --rubric: var(--ink);
   }
@@ -109,42 +109,35 @@
 /* ================ warm: the dark theme is the same table by candlelight ================ */
 :root[data-proof][data-proof~="warm"][data-theme="dark"] {
   --slip: #372c21;
-  .md-root {
-    --vellum: #1f1812;
-    --cream: #1f1812;
-    --prompt: #2a2119;
-    --pop: #2a2119;
-    --pop-shadow: 0 10px 34px #000000b3;
-    --pop-dim: #0a0705b3;
-    --paper: #2a2119;
-    --desk: #17110c;
-    --ink: #eadfc6;
-    --ink-soft: #d8ccb2;
-    --faded: #b3a489;
-    --bark: #cfb47a;
-    --tan: #3a2e22;
-    --umber: #17110c;
-    --card: #2f251b;
-    --card-command: #3a2e1e;
-    --card-dead: #241c14;
-    --plate: #5e4c36;
-    --plate-hex: #6a563b;
-    --plate-cover: #655236;
-    --die-rolling: #8a7350;
-    --lift: #4a3b2b;
-    --vignette: #0000006b;
-    --map-dim: #1c0f04;
-    --map-dim-opacity: 0.24;
-  }
+  --on-map: #372c21;
+  --vellum: #1f1812;
+  --prompt: #2a2119;
+  --pop-dim: #0a0705b3;
+  --paper: #2a2119;
+  --desk: #17110c;
+  --ink: #eadfc6;
+  --ink-soft: #d8ccb2;
+  --faded: #b3a489;
+  --bark: #cfb47a;
+  --tan: #3a2e22;
+  --umber: #17110c;
+  --table: #17110c;
+  --card: #2f251b;
+  --card-command: #3a2e1e;
+  --card-dead: #241c14;
+  --plate: #5e4c36;
+  --plate-hex: #6a563b;
+  --plate-cover: #655236;
+  --die-rolling: #8a7350;
+  --lift: #4a3b2b;
+  --vignette: #0000006b;
+  --night: #1c0f04;
   /* the table keeps its light, and here it is a candle's */
   .md-root .md-main {
     background-image: radial-gradient(ellipse at 50% 42%, #7a552b52 0%, #7a552b1f 45%, transparent 78%);
   }
   .md-root :is(.md-map-preview, .md-field-map) {
     background-image: radial-gradient(ellipse at 50% 45%, #7a552b52 0%, transparent 85%);
-  }
-  .md-root :is(.md-tools button, .md-zoom button, .md-inspect) {
-    background-color: #372c21;
   }
   .md-root .md-map-piles .md-cardpile {
     --card: #f7eed6;
@@ -157,13 +150,8 @@
 
 /* ================ flat: printed on plain board, in four shapes and two shadows ================ */
 :root[data-proof][data-proof~="flat"] {
-  --lies: 0 1px 3px #1a120a59;
-  --lifted: 0 10px 34px #1a120a8c;
-  --slip-edge: var(--lies);
-  .md-root {
-    --texture: none;
-    --vignette: transparent;
-  }
+  --texture: none;
+  --vignette: transparent;
   /* board: straight. The table under the map keeps its light, not its grain. */
   .md-root .md-main {
     box-shadow: none;
@@ -282,7 +270,7 @@
     }
     .md-root .md-side-open {
       transform: none;
-      box-shadow: 0 10px 34px #1a120a8c;
+      box-shadow: var(--lifted);
     }
     /* the head of a sheet: one height, the title left, the cross right */
     .md-root .md-side > header {

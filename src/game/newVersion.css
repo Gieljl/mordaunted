@@ -1,71 +1,58 @@
-/* The popup for a new version: a small sheet over the homepage or the game, with colours of its own because it stands
-   outside both. The rest of the page stays in use, so a turn is never cut off. */
+/* The popup for a new version: a small sheet over the homepage or the game. The rest of the page stays in use, so a turn is never cut off. */
 .nv {
-  --nv-paper: #e6d6ad;
-  --nv-ink: #241a10;
-  --nv-plate: #5f4730;
-  --nv-letters: #e6d6ad;
-  --nv-rubric: #6e160d;
   position: fixed;
   top: calc(env(safe-area-inset-top, 0px) + 70px);
   left: 50%;
-  z-index: 1400; /* over the game (1300) */
+  z-index: var(--layer-notice);
   box-sizing: border-box;
   width: min(360px, calc(100vw - 32px));
   transform: translateX(-50%);
-  padding: 14px 16px 16px;
-  background: var(--nv-paper);
-  box-shadow: 0 10px 34px #1a120a8c;
-  color: var(--nv-ink);
-  font: 16.5px/1.4 "Brygada 1918", "Palatino Linotype", Georgia, serif;
-  animation: nv-in 0.25s ease-out;
-}
-:root[data-theme="dark"] .nv {
-  --nv-paper: #1e2430;
-  --nv-ink: #e8e0cc;
-  --nv-plate: #cfb47a;
-  --nv-letters: #151a22;
-  --nv-rubric: #e8806c;
+  padding: var(--space-5);
+  background: var(--pop);
+  box-shadow: var(--lifted);
+  color: var(--ink);
+  font: var(--text-m)/1.4 var(--book);
+  animation: nv-in var(--slide) ease-out;
 }
 .nv h2,
 .nv button {
-  font-family: "Almendra", "Palatino Linotype", Georgia, serif;
+  font-family: var(--display);
   font-weight: 700;
 }
 .nv h2 {
-  margin: 0 0 4px;
-  font-size: 28px;
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-2xl);
   line-height: 1.05;
-  color: var(--nv-rubric);
+  color: var(--rubric);
 }
 .nv p {
-  margin: 0 0 12px;
+  margin: 0 0 var(--space-4);
 }
 .nv-acts {
   display: flex;
-  gap: 10px;
+  gap: var(--space-3);
 }
 .nv button {
   min-height: 44px;
-  padding: 7px 18px;
+  padding: var(--space-3) var(--space-5);
   border: 0;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--nv-plate) 20%, transparent);
+  border-radius: var(--corner-plate);
+  background: var(--plate-btn);
   color: inherit;
-  font-size: 18px;
+  font-size: var(--text-l);
   cursor: pointer;
 }
 .nv .nv-restart {
   flex: 1;
-  background: var(--nv-plate);
-  color: var(--nv-letters);
+  background: var(--bark);
+  color: var(--cream);
 }
 .nv button:focus-visible {
-  outline: 2px solid var(--nv-rubric);
+  outline: 2px solid var(--rubric);
   outline-offset: 2px;
 }
 .nv .nv-restart:focus-visible {
-  outline-color: var(--nv-letters);
+  outline-color: var(--cream);
   outline-offset: -5px;
 }
 @keyframes nv-in {

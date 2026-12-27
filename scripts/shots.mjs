@@ -12,7 +12,8 @@
 //                                               the same screens with this added to the address: one picture for each
 //                                               moment, every screen and theme of it side by side
 //
-//   --at      bid, wait, orders, foe, end, computer, tutorial, camp (trial/main.tsx)
+//   --at      bid, wait, orders, foe, end, computer, tutorial, camp (trial/main.tsx);
+//             style: the style sheet, from top to bottom
 //   --map, --side, --round                      the battlefield, your side (0 or 1) and how far the battle is
 //   --screen  phone, small, landscape, desktop (trial/browser.mjs)
 //   --theme   light, dark
@@ -47,7 +48,7 @@ const { values } = parseArgs({
   },
 });
 if (values.help) {
-  console.log(readFileSync(import.meta.filename, "utf8").split("\n").slice(1, 19).join("\n").replace(/^\/\/ ?/gm, ""));
+  console.log(readFileSync(import.meta.filename, "utf8").split("\n").slice(1, 20).join("\n").replace(/^\/\/ ?/gm, ""));
   process.exit(0);
 }
 const list = (text) => text.split(",").map((x) => x.trim());
@@ -70,6 +71,8 @@ async function take(site, suffix, more = "") {
       const query = new URLSearchParams({ at, ...Object.fromEntries(["map", "side", "round"].flatMap((k) => (values[k] ? [[k, values[k]]] : []))) });
       await openTrial(page, site.url, more ? `${query}&${more}` : String(query));
       await page.evaluate(() => document.fonts.ready);
+      // The style sheet scrolls: a screen as high as all of it.
+      if (at === "style") await page.setViewportSize({ ...page.viewportSize(), height: await page.evaluate(() => document.querySelector(".trial-sheet").scrollHeight) });
       // The messages of the last order come and go; the pictures are of the battle under them.
       await page.waitForTimeout(6000);
       for (const selector of values.tap) {

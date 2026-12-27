@@ -3,7 +3,8 @@
 // the test in a real browser (browser.test.ts). It is not part of the site.
 //
 // The address says what to show (or, in a build, VITE_TRIAL; see README.md):
-//   at     bid, wait, orders, foe, end (online, against a computer called Thoran), computer, tutorial or camp
+//   at     bid, wait, orders, foe, end (online, against a computer called Thoran), computer, tutorial or camp;
+//          style is no moment but the style sheet: everything the screen is made of (StyleSheet.tsx)
 //   map    the battlefield's id          side   0 the Alliance, 1 the Shadow
 //   round  how far the battle is         bar    a bar on top to go to another moment
 //   tap    what to tap once it is open: a CSS selector, more than once for one after the other
@@ -29,6 +30,7 @@ const MOMENTS = {
   computer: "Against the computer",
   tutorial: "The tutorial",
   camp: "The camp",
+  style: "The style sheet",
 };
 export type Moment = keyof typeof MOMENTS;
 
@@ -95,7 +97,7 @@ function prepare(at: Moment) {
   if (at === "tutorial") return store.removeItem("mordaunted:tutorial-done");
   store.setItem("mordaunted:tutorial-done", "1");
   if (at === "computer") store.setItem("mordaunted:v1", JSON.stringify(againstComputer()));
-  if (at === "camp" || at === "computer") return;
+  if (at === "camp" || at === "computer" || at === "style") return;
   server.begin(at, side, mapAt(at), round);
   store.setItem("mordaunted:online", JSON.stringify([server.entry()]));
 }
@@ -134,6 +136,8 @@ async function start() {
   if (proof !== null) wear(proof);
   // Only now: the game reads its storage and the server's address as it loads.
   const [{ MordauntedGame }, { ErrorBoundary }] = await Promise.all([import("../src/game/MordauntedGame"), import("../src/game/ErrorBoundary")]);
+  // After the game, whose styles it shows.
+  const { StyleSheet } = await import("./StyleSheet");
 
   function Game({ at, taps, onExit }: { at: Moment; taps: string[]; onExit: () => void }) {
     React.useEffect(() => {
@@ -168,7 +172,7 @@ async function start() {
       // First the waiting itself; then Thoran gets going.
       if (to === "wait" || to === "foe") server.letFoeMove(12_000);
     };
-    const game = <Game key={n} at={at} taps={taps} onExit={() => go(at)} />;
+    const game = at === "style" ? <StyleSheet /> : <Game key={n} at={at} taps={taps} onExit={() => go(at)} />;
     if (proof !== null && q.has("bar")) return <Proof wearing={proof} screen={screen?.id} go={go}>{game}</Proof>;
     if (!q.has("bar")) return game;
     return (
