@@ -13,7 +13,7 @@ const grouped = (cards: Card[]) =>
 export function DeckPile({ count, side, whole = false }: { count: number; side: Side; whole?: boolean }) {
   return (
     <div className={`md-cardpile md-cardpile-deck${whole ? " md-cardpile-whole" : ""}${count ? "" : " md-cardpile-none"}`} data-pile="deck" role="img" aria-label={`Draw pile: ${count} card${count === 1 ? "" : "s"}`} title={`Draw pile: ${count} cards`}>
-      <i>{count > 0 && <CardBack side={side} />}</i>
+      <i>{count > 0 && (whole ? <span><CardBack side={side} /></span> : <CardBack side={side} />)}</i>
       <div>
         <b>{count}</b>
         <span>Draw</span>
@@ -34,7 +34,7 @@ export function DiscardPile({ cards, side, open, whole = false, onOpen }: { card
       title="Discard pile: tap to look through it"
       onClick={onOpen}
     >
-      <i>{whole ? cards.slice(-3).map((c) => <SmallCard key={c.id} type={c.type} side={side} />) : top && <CardPicture type={top.type} side={side} at="plain" />}</i>
+      <i>{whole ? cards.slice(-3).map((c) => <span key={c.id}><CardPicture type={c.type} side={side} at="plain" /></span>) : top && <CardPicture type={top.type} side={side} at="plain" />}</i>
       <div>
         <b>{cards.length}</b>
         <span>Discard</span>
