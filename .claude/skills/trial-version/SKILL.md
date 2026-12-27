@@ -23,6 +23,7 @@ yarn shots --tap '[data-card]' --tap '[data-act=move]'   # with a card chosen an
   a computer called Thoran, on a server inside the page (`trial/server.ts`).
   `style` is the style sheet: every colour, letter size, button, message and
   card on one page (`trial/StyleSheet.tsx`).
+  `yarn shots --at home` takes the homepage, from top to bottom.
 - Others in the address: `map`, `side` (1 leads the Shadow), `round`, and
   `bar` for a bar on top to go from one moment to another.
 - Pictures go to `shots/` (not in git), with `--before` side by side. **Look at
