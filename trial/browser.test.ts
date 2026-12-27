@@ -66,6 +66,18 @@ const overlapping = (page: Page) =>
     );
   });
 
+/** How much of the height of the screen the map has (0 to 1), how wide a hex is, and whether an open card lies over the map. */
+const mapRoom = (page: Page) =>
+  page.evaluate(() => {
+    const map = document.querySelector(".md-map")!.getBoundingClientRect();
+    const card = document.querySelector('.md-risen[aria-hidden="false"]')?.getBoundingClientRect();
+    return {
+      height: map.height / innerHeight,
+      hex: document.querySelector(".md-map .md-hex polygon")!.getBoundingClientRect().width,
+      covered: !!card && card.left < map.right && card.right > map.left && card.top < map.bottom && card.bottom > map.top,
+    };
+  });
+
 /** Taps a marked hex that nothing lies over; false when there is none. */
 async function tapMarkedHex(page: Page): Promise<boolean> {
   const at = await page.evaluate(() => {
@@ -139,6 +151,25 @@ describe.concurrent("every moment of a battle opens", () => {
           await expect.poll(() => outOfView(page), { timeout: 5000 }).toEqual([]);
           // The guide of the tutorial lies over the battle.
           if (at !== "tutorial") expect(await overlapping(page)).toEqual([]);
+        }));
+});
+
+// On its side a phone has little height: the bars and the hand stand beside the map, on the widest battlefield too.
+describe.concurrent("a phone on its side leaves the height to the map", () => {
+  for (const screen of screens.filter((s) => s.startsWith("landscape")))
+    for (const map of ["osgiliath", "crossroads", "minastirith"])
+      it(`${map}, ${screen}`, () =>
+        onPage({ screen }, async (page) => {
+          await openTrial(page, site.url, `at=orders&map=${map}`);
+          const card = page.locator(".md-hand [data-card]").first();
+          await card.click();
+          await page.locator(".md-risen-up .md-opt").first().waitFor();
+          const { height, hex, covered } = await mapRoom(page);
+          expect(height).toBeGreaterThanOrEqual(0.75);
+          expect(hex).toBeGreaterThanOrEqual(48);
+          expect(covered).toBe(false);
+          // Every action of the card can be tapped without scrolling it.
+          expect(await outOfView(page)).toEqual([]);
         }));
 });
 

@@ -74,7 +74,9 @@ What the owner has decided. Do not go back on it without asking.
 - **A new icon is like the ones beside it.** Those of the actions are slim
   shapes with a shaded right half and no outline, those on the map's buttons
   lines of one weight. Compare them at the size they are used.
-- **The map gets the room.** Nothing new takes height from it on a phone.
+- **The map gets the room.** Nothing new takes height from it on a phone. On a
+  phone on its side the bars, the hand and the chosen card stand beside the map
+  (`style/landscape.css`), and the map keeps the whole height.
 - It has to fit a phone of 320 px wide, a phone on its side and a computer, in
   the light and the dark theme.
 

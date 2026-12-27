@@ -11,7 +11,7 @@
 //
 //   --at      bid, wait, orders, foe, computer, tutorial, camp (trial/main.tsx)
 //   --map, --side, --round                      the battlefield, your side (0 or 1) and how far the battle is
-//   --screen  phone, small, landscape, desktop (trial/browser.mjs)
+//   --screen  phone, small, landscape, landscapeLarge, desktop (trial/browser.mjs)
 //   --theme   light, dark
 //   --out     the folder for the pictures (default: shots/, not in git)
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";

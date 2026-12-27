@@ -31,3 +31,27 @@
   transform: translateZ(0);
   overflow: hidden;
 }
+/* On a phone on its side: from one proposal to the other, in the upper left corner of the map. */
+.trial-hand {
+  display: none;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .trial-hand {
+    position: fixed;
+    z-index: 1300;
+    top: 8px;
+    left: calc(clamp(290px, (100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) * 0.385, 320px) + env(safe-area-inset-left, 0px) + 8px);
+    display: block;
+    width: 54px;
+    height: 46px;
+    padding: 0;
+    border: 2px dashed #241a10;
+    border-radius: 4px;
+    background: #ffc31f;
+    color: #241a10;
+    font: 700 14px/1.1 "Brygada 1918", serif;
+  }
+  :root[data-hand="right"] .trial-hand {
+    left: calc(134px + env(safe-area-inset-left, 0px));
+  }
+}

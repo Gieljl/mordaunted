@@ -179,7 +179,7 @@
 }
 @keyframes md-deal {
   from {
-    transform: translateY(115%);
+    transform: translateY(var(--deal-from, 115%));
   }
 }
 .md-piles-col {

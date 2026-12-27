@@ -32,3 +32,4 @@
 @import "./style/calm.css"; /* the calmer look: goes over what stands above */
 @import "./style/log.css"; /* the battle log */
 @import "./style/installHint.css"; /* Camp on a phone: the game can stand on the Home Screen */
+@import "./style/landscape.css"; /* a phone on its side: the bars and the hand beside the map */
