@@ -10,14 +10,12 @@
 //   round  how far the battle is         bar    a bar on top to go to another moment
 //   tap    what to tap once it is open: a CSS selector, more than once for one after the other
 //   proof  the proof of the style "Uit de doos" over the game, with its own bar (proof/choices.ts)
-//   crowd  the units of one hex: now, tile, fan, zoom or panel; the bar then switches between them
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 import { aiAction } from "../src/game/engine/ai";
 import { type Side, other } from "../src/game/engine/data";
 import { type Action, applyAction, newGame } from "../src/game/engine/engine";
 import { RELEASES } from "../src/game/news";
-import { type CrowdLook, setCrowdLook, useCrowdLook } from "../src/game/crowd";
 import { useThemeChoice } from "../src/game/theme";
 import { Proof } from "./proof/Proof";
 import { SCREENS, wear } from "./proof/choices";
@@ -49,10 +47,6 @@ const side: Side = q.get("side") === "1" ? 1 : 0;
 /** The battlefield; at the end of a battle one that both sides win now and then. */
 const mapAt = (at: Moment) => q.get("map") ?? (at === "end" || at === "lost" || at === "rematch" ? "crossroads" : "osgiliath");
 const round = Number(q.get("round") ?? 3);
-
-const CROWDS: Record<CrowdLook, string> = { tile: "Groot vak", fan: "Waaier", zoom: "Zoom", panel: "Paneel", now: "Nu" };
-const crowds = Object.keys(CROWDS) as CrowdLook[];
-setCrowdLook(crowds.find((c) => c === q.get("crowd")) ?? "now");
 
 /** A page without storage (an artifact, say) keeps the battle in memory. */
 function storage(): Storage {
@@ -220,23 +214,9 @@ async function start() {
       // First the waiting itself; then Thoran gets going.
       if (to === "wait" || to === "foe") server.letFoeMove(12_000);
     };
-    const crowd = useCrowdLook();
     const game = at === "style" ? <StyleSheet /> : <Game key={n} at={at} taps={taps} onExit={() => go(at)} />;
     if (proof !== null && q.has("bar")) return <Proof wearing={proof} screen={screen?.id} go={go}>{game}</Proof>;
     if (!q.has("bar")) return game;
-    if (q.has("crowd"))
-      return (
-        <>
-          <div className="trial-bar trial-choice md-root" role="group" aria-label="Voorstel">
-            {crowds.map((c) => (
-              <button key={c} aria-pressed={crowd === c} onClick={() => setCrowdLook(c)}>
-                {CROWDS[c]}
-              </button>
-            ))}
-          </div>
-          <div className="trial-game">{game}</div>
-        </>
-      );
     return (
       <>
         <div className="trial-bar md-root">

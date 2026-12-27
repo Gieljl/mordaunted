@@ -50,7 +50,7 @@
   .md-root .md-tabs {
     box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--bark) 60%, transparent);
   }
-  .md-root :is(.md-tab[aria-selected="true"], .md-dock-tabs button[aria-selected="true"], .md-unit-pick button[aria-pressed="true"], .md-choices .md-choice[aria-pressed="true"]) {
+  .md-root :is(.md-tab[aria-selected="true"], .md-dock-tabs button[aria-selected="true"], .md-choices .md-choice[aria-pressed="true"]) {
     border-bottom-color: var(--bark);
   }
   .md-root .md-field-tile-on .md-field-map {

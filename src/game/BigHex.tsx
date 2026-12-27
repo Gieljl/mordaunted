@@ -1,31 +1,52 @@
 import * as React from "react";
 import { Crowd, FICHE, crowdKey, onTile } from "./crowd";
-import { Side, TERRAIN } from "./engine/data";
+import { Side, TERRAIN, UnitId } from "./engine/data";
+import { GameState, strength, unitOf } from "./engine/engine";
 import { AimMark, CampMark, NoGiantsMark, PathMark } from "./Glyph";
 import { COVER_Y, PENNANT_Y } from "./hexLayout";
-import { Board, MapScene, Pennant, TileShield, campMarks, coveredTop, hexCenter, hexPoints, isImmune, openHeight } from "./MapView";
-import { EDGE, Fiche } from "./UnitFan";
+import { Board, MapScene, Pennant, TileShield, TokenArt, campMarks, coveredTop, hexCenter, hexPoints, isImmune, openHeight } from "./MapView";
 
 /** The middle to a corner of a hex on the map, in its units, and of the tile that is drawn in it. */
 const [S, TILE] = [40, 38.8];
 /** How large the prints and the marks are drawn on the large hex (px for one unit of the map). */
 const PRINT = 1.9;
+/** What stays free along the edge of the map (px). */
+const EDGE = 4;
+/** On a map zoomed in the units grow along with their hex, up to this many times their size (as in crowd.css). */
+const GROWS = 1.5;
+
+/** One unit's counter on its own, `size` px across: the same drawing as on the map. `chosen` puts a ring round it. */
+function Fiche({ state, side, id, immune = false, chosen = false, size: px = FICHE }: { state: GameState; side: Side; id: UnitId; immune?: boolean; chosen?: boolean; size?: number }) {
+  const u = unitOf(state, side, id);
+  const size = (px * 46) / 40;
+  return (
+    <svg className="md-fiche" viewBox="-23 -21.5 46 46" width={size} height={size} aria-hidden="true">
+      <TokenArt side={side} id={id} cards={strength(state, side, id)} takingCover={u.takingCover} routed={!!u.routed} immune={immune} />
+      {chosen && ["md-lift-ring-edge", "md-lift-ring"].map((k) => <rect key={k} className={k} x="-22" y="-20" width="44" height="41" rx={side === 0 ? 22 : 7} />)}
+    </svg>
+  );
+}
 
 interface Plan {
+  /** The hex and its units that this is for. */
   key: string;
   /** From the middle of the hex on the map to that of the large one. */
   dx: number;
   dy: number;
   r: number;
-  /** Its size where it comes from. */
-  from: number;
+  /** Its size where it comes from; null: it is that large on the map already, and stays in its place. */
+  from: number | null;
+  /** How far the units stand from its middle then, to be in sight all of them. */
+  ux: number;
+  uy: number;
   spots: { x: number; y: number }[];
 }
 
 /**
  * One hex, lifted out of the map: the tile itself, large, with all that lies on it, and its units at full size, each a
  * button. It lies in a layer that the map moves along with the hex (`place`), over its own place as far as the open
- * part of the map allows: under a message, clear of a panel and the note. A tap on the ground puts it back.
+ * part of the map allows: under a message, clear of a panel and the note. It is never smaller than the hex on the map
+ * (`--r`): zoomed in that far already, nothing moves and only the names come. A tap on the ground puts it back.
  */
 export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapScene; where: () => { x: number; y: number; r: number } | null; dragged: () => boolean }>(function BigHex({ crowd, map, where, dragged }, ref) {
   const { state, scenario: sc, aims, byHex, immune } = map;
@@ -39,7 +60,8 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
   const paths = ([0, 1] as Side[]).filter((side) => state.paths[side].includes(hex));
   const aimed = ([0, 1] as Side[]).filter((side) => aims[side] === hex);
   const { cover, hill } = TERRAIN[terrain];
-  const key = [crowdKey({ ...crowd, chosen: null }), here.map((u) => `${u.side}${u.id}`)].join();
+  const key = [hex, ...here.map((u) => `${u.side}${u.id}`)].join();
+  const measured = crowdKey({ ...crowd, chosen: null });
   React.useLayoutEffect(() => {
     let second = 0;
     const measure = () => {
@@ -62,15 +84,19 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
       const tried = parts.map((p) => {
         const got = onTile(sides, !!sc.turned, { w: p.right - p.left, h: p.bottom - p.top }, print);
         const [w, h] = [Math.max(got.r * Math.sqrt(3), got.w), Math.max(got.r * 2, got.h)];
-        return { p, ...got, w, h, out: Math.max(0, w - (p.right - p.left)) + Math.max(0, h - (p.bottom - p.top)) };
+        return { p, ...got, units: { w: got.w, h: got.h }, w, h, out: Math.max(0, w - (p.right - p.left)) + Math.max(0, h - (p.bottom - p.top)) };
       });
       // The first where all of it fits, else the one where most of it does.
       const best = tried.find((t) => !t.out && !t.tight) ?? tried.reduce((a, b) => (b.out + b.tight < a.out + a.tight ? b : a));
       const { p, r, w, h, spots } = best;
       const within = (v: number, a: number, b: number) => (a > b ? (a + b) / 2 : Math.min(b, Math.max(a, v)));
-      const x = within(at.x, p.left + w / 2, p.right - w / 2);
-      const y = within(at.y, p.top + h / 2, p.bottom - h / 2);
-      setPlan({ key, dx: x - at.x, dy: y - at.y, r, from: at.r / r, spots });
+      const to = (w: number, h: number) => ({ dx: within(at.x, p.left + w / 2, p.right - w / 2) - at.x, dy: within(at.y, p.top + h / 2, p.bottom - h / 2) - at.y });
+      const zoomed = at.r / r;
+      const by = Math.min(GROWS, Math.max(1, zoomed));
+      const units = to(best.units.w * by, best.units.h * by);
+      // As large on the map already: there it stays, unless too little of it is in sight for its units.
+      if (zoomed > 0.95 && Math.hypot(units.dx, units.dy) < at.r * 0.45) setPlan({ key, r, spots, dx: 0, dy: 0, from: null, ux: units.dx, uy: units.dy });
+      else setPlan({ key, r, spots, ...to(w * Math.max(1, zoomed), h * Math.max(1, zoomed)), from: zoomed, ux: 0, uy: 0 });
     };
     // Two frames on, so that a panel or a note opening at the same moment is measured.
     const first = requestAnimationFrame(() => {
@@ -82,7 +108,7 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
     };
     // Measured once for each set of units: the hex stays where it is while you choose on it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [key, measured]);
   const p = plan?.key === key ? plan : null;
   const c = hexCenter(sc, hex);
   /** The marks go along the upright edges: a camp and a target marker on the left, a path on the right. */
@@ -92,7 +118,7 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
   const rim = p ? hexPoints(0, 0, (p.r * TILE) / S) : "";
   return (
     <div
-      className="md-fan"
+      className="md-lift-layer"
       ref={(el) => {
         layer.current = el;
         if (typeof ref === "function") ref(el);
@@ -100,7 +126,7 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
       }}
     >
       {p && (
-        <div key={key} className={`md-lift md-fan-${crowd.kind}`} style={{ "--dx": `${p.dx.toFixed(1)}px`, "--dy": `${p.dy.toFixed(1)}px`, "--from": p.from.toFixed(3) } as React.CSSProperties}>
+        <div key={key} className={`md-lift md-lift-${crowd.kind}${p.from === null ? " md-lift-stays" : ""}`} style={{ "--dx": `${p.dx.toFixed(1)}px`, "--dy": `${p.dy.toFixed(1)}px`, "--least": p.r.toFixed(1), "--from": (p.from ?? 1).toFixed(3), "--ux": `${p.ux.toFixed(1)}px`, "--uy": `${p.uy.toFixed(1)}px` } as React.CSSProperties}>
           <svg className="md-lift-tile" width="1" height="1" aria-hidden="true">
             <polygon className="md-lift-shadow" points={rim} transform="translate(0 7)" />
             <clipPath id="md-lift-clip">
@@ -138,30 +164,32 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
             ))}
             <polygon className="md-lift-ground" points={rim} onClick={() => !dragged() && crowd.onClose()} />
           </svg>
-          {here.map((u, i) => {
-            const choice = crowd.units.find((v) => v.side === u.side && v.id === u.id);
-            const style = { "--x": `${p.spots[i].x.toFixed(1)}px`, "--y": `${p.spots[i].y.toFixed(1)}px` } as React.CSSProperties;
-            // On this hex, but not one to choose: there, smaller.
-            if (!choice)
+          <div className="md-lift-units">
+            {here.map((u, i) => {
+              const choice = crowd.units.find((v) => v.side === u.side && v.id === u.id);
+              const style = { "--x": `${p.spots[i].x.toFixed(1)}px`, "--y": `${p.spots[i].y.toFixed(1)}px` } as React.CSSProperties;
+              // On this hex, but not one to choose: there, smaller.
+              if (!choice)
+                return (
+                  <div key={`${u.side}${u.id}`} className="md-lift-unit md-lift-other" style={style}>
+                    <Fiche state={state} side={u.side} id={u.id} size={FICHE * 0.7} />
+                  </div>
+                );
               return (
-                <div key={`${u.side}${u.id}`} className="md-fan-unit md-lift-other" style={style}>
-                  <Fiche state={state} side={u.side} id={u.id} size={FICHE * 0.7} />
-                </div>
+                <button
+                  key={`${u.side}${u.id}`}
+                  className="md-lift-unit"
+                  style={style}
+                  aria-pressed={crowd.kind === "attack" ? crowd.chosen === u.id : undefined}
+                  aria-label={crowd.kind !== "attack" ? choice.name : `${choice.name}, ${choice.note}`}
+                  onClick={() => !dragged() && crowd.onPick(u.side, u.id)}
+                >
+                  <Fiche state={state} side={u.side} id={u.id} chosen={crowd.chosen === u.id} immune={isImmune(u, immune)} />
+                  <span>{choice.note}</span>
+                </button>
               );
-            return (
-              <button
-                key={`${u.side}${u.id}`}
-                className={`md-fan-unit md-fan-${crowd.kind}`}
-                style={style}
-                aria-pressed={crowd.kind === "attack" ? crowd.chosen === u.id : undefined}
-                aria-label={crowd.kind !== "attack" ? choice.name : `${choice.name}, ${choice.note}`}
-                onClick={() => !dragged() && crowd.onPick(u.side, u.id)}
-              >
-                <Fiche state={state} side={u.side} id={u.id} chosen={crowd.chosen === u.id} immune={isImmune(u, immune)} />
-                <span>{choice.note}</span>
-              </button>
-            );
-          })}
+            })}
+          </div>
         </div>
       )}
     </div>

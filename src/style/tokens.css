@@ -59,7 +59,7 @@
   --layer-tools: 5;
   --layer-message: 6;
   --layer-round: 7;
-  --layer-fan: 8; /* the units of a hex, large beside it */
+  --layer-lift: 8; /* a hex lifted out of the map, large */
   --layer-note: 10; /* the note on a hex */
   --layer-sheet: 20; /* what slides up over the map */
   --layer-hand: 25;

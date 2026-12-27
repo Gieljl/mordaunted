@@ -133,9 +133,7 @@ import { Forces } from "./ForcesTable";
 import { Handover } from "./Handover";
 import { HexNote } from "./HexNote";
 import { lastMove } from "./lastMove";
-import { Crowd, FICHE, useCrowdLook } from "./crowd";
-import { useMapLook } from "./mapLook";
-import { Fiche } from "./UnitFan";
+import { Crowd } from "./crowd";
 import { Modal, useEscape } from "./Modal";
 import { NewsDialog } from "./NewsDialog";
 import { OPENED_FOR_TUTORIAL, OPENED_ON_TAB, OPENED_TO_CONTINUE, SHARED_NO_LINK, TUTORIAL_DONE_KEY, inTutorial, loadTutorialDone, newTutorialSave, opening } from "./opening";
@@ -219,11 +217,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const [chosenVia, setChosenVia] = React.useState<number | null>(null);
   const [reinforce, setReinforce] = React.useState<Option | null>(null);
   const [inspect, setInspect] = React.useState<number | null>(null);
-  /** How the units of one hex are shown when you tap it, and for Lead the hex with several units to choose from. */
-  const crowdChoice = useCrowdLook();
-  // The proposal to zoom in is only for the flat map: on the 3D table the note names the units, as it did.
-  const crowdLook = useMapLook().table && crowdChoice === "zoom" ? "now" : crowdChoice;
-  const onMap = crowdLook === "fan" || crowdLook === "tile" || crowdLook === "zoom";
+  /** For Lead: the hex with several units to choose from. */
   const [leadAt, setLeadAt] = React.useState<number | null>(null);
   const [drawer, setDrawer] = React.useState(false);
   const [menu, setMenu] = React.useState(false);
@@ -1483,8 +1477,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const leadHex = (o: Option) => unitOf(game, viewer, o.mover!)!.hex;
   /** On the map: the hexes of the units that can be led, but for the one chosen. */
   const leadPicks = leading ? [...new Set(leadable.map(leadHex))].filter((h) => !pending || h !== leadHex(pending)) : [];
-  /** The units on the hex of the chosen one: the map alone cannot tell them apart. */
-  const leadStack = pending && leading ? leadable.filter((o) => leadHex(o) === leadHex(pending)) : [];
   const startLead = () => {
     if (!leadable.length) return setWhy("None of your units has a hex to go to.");
     setWhy(null);
@@ -1540,7 +1532,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     }
     if (leading) {
       const here = leadOptions.filter((o) => leadHex(o) === hex);
-      if (onMap && here.filter((o) => o.enabled).length > 1) {
+      if (here.filter((o) => o.enabled).length > 1) {
         pickLead(null);
         setLeadAt(hex === leadAt ? null : hex);
         return;
@@ -1556,18 +1548,15 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
 
   /** The units of one hex, large on the map: those of a hex you look at, the targets of an attack, or the units to lead. */
   const crowd = ((): Crowd | null => {
-    if (!onMap) return null;
-    const look = crowdLook;
     if (leading && leadAt !== null) {
       const here = leadable.filter((o) => leadHex(o) === leadAt);
       const name = (o: Option) => cardDef(o.mover!, viewer).name;
-      return { look, onClose: () => setLeadAt(null), hex: leadAt, kind: "lead", chosen: null, units: here.map((o) => ({ side: viewer, id: o.mover!, name: name(o), note: cardName(name(o)) })), onPick: (_, id) => pickLead(here.find((o) => o.mover === id)!) };
+      return { onClose: () => setLeadAt(null), hex: leadAt, kind: "lead", chosen: null, units: here.map((o) => ({ side: viewer, id: o.mover!, name: name(o), note: cardName(name(o)) })), onPick: (_, id) => pickLead(here.find((o) => o.mover === id)!) };
     }
     if (isAttack && actor && chosenHex !== null) {
       const choices = targetsAt(chosenHex);
       if (choices.length < 2) return null;
       return {
-        look,
         onClose: () => (setChosenHex(null), setChosenTarget(null)),
         hex: chosenHex,
         kind: "attack",
@@ -1580,7 +1569,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     const here = unitsAt(shown, inspect);
     if (!here.length) return null;
     return {
-      look,
       onClose: () => setInspect(null),
       hex: inspect,
       kind: "look",
@@ -1592,7 +1580,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
 
   /** A tap on the map. One beside the large hex puts that back; on a hex that can be chosen it chooses that one too. */
   const onMapTap = (hex: number | null) => {
-    if (crowd && crowd.look !== "fan") {
+    if (crowd) {
       const choice = hex !== null && hex !== crowd.hex && (driving ? retreat!.hexes : [...pendingTargets, ...leadPicks]).includes(hex);
       if (!choice || crowd.kind === "look") crowd.onClose();
       if (!choice) return setPileOpen(false);
@@ -1801,28 +1789,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
                 {o.dice} <DieIcon /> · <b>{pct(o.chance)}</b>
               </span>
             </span>
-            {choices.length > 1 && crowdLook === "panel" && (
-              <span className="md-crowd-list">
-                {choices.map((u) => (
-                  <button key={u.id} aria-pressed={u.id === target.id} onClick={() => setChosenTarget(u.id)}>
-                    <Fiche state={game} side={foe} id={u.id} size={FICHE - 8} />
-                    <span>
-                      <b>{cardDef(u.id, foe).name}</b>
-                      {pct(attackOdds(game, actor, u, pendingAct as "shoot" | "suppress" | "fell").chance)}
-                    </span>
-                  </button>
-                ))}
-              </span>
-            )}
-            {choices.length > 1 && crowdLook === "now" && (
-              <span className="md-unit-pick">
-                {choices.map((u) => (
-                  <button key={u.id} aria-pressed={u.id === target.id} onClick={() => setChosenTarget(u.id)}>
-                    {cardDef(u.id, foe).name} · {pct(attackOdds(game, actor, u, pendingAct as "shoot" | "suppress" | "fell").chance)}
-                  </button>
-                ))}
-              </span>
-            )}
           </>
         );
       } else if (chosenHex !== null && actor) {
@@ -1861,25 +1827,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             </b>{" "}
             {detail}
           </p>
-          {leadStack.length > 1 && crowdLook === "panel" && (
-            <span className="md-crowd-list">
-              {leadStack.map((o) => (
-                <button key={o.key} aria-pressed={o.key === pending.key} onClick={() => pickLead(o)}>
-                  <Fiche state={game} side={viewer} id={o.mover!} size={FICHE - 8} />
-                  <b>{cardDef(o.mover!, viewer).name}</b>
-                </button>
-              ))}
-            </span>
-          )}
-          {leadStack.length > 1 && crowdLook === "now" && (
-            <span className="md-unit-pick">
-              {leadStack.map((o) => (
-                <button key={o.key} aria-pressed={o.key === pending.key} onClick={() => pickLead(o)}>
-                  {cardDef(o.mover!, viewer).name}
-                </button>
-              ))}
-            </span>
-          )}
           {leading && why && <p className="md-why">{why}</p>}
           {spared.length > 0 && (
             <p className="md-giant-rule">
@@ -2258,7 +2205,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         />
         {cues.banner && <RoundToast key={cues.banner.n} {...cues.banner} side={viewer} />}
         {!wide && messages}
-        {inspect !== null && <HexNote hex={inspect} sc={sc} state={shown} look={crowdLook} onInfo={(type, side) => setInfo({ type, side })} onClose={() => setInspect(null)} />}
+        {inspect !== null && <HexNote hex={inspect} sc={sc} state={shown} onInfo={(type, side) => setInfo({ type, side })} onClose={() => setInspect(null)} />}
         <div className={`md-tools${lookingBack ? " md-tools-named" : ""}`} data-tut={wide ? undefined : "tools"}>
           {!wide && <button className="md-forces-btn" onClick={() => setDrawer(true)} aria-label="Forces" title="Forces: every unit's cards, in play, in reserve and lost" data-tut="forces">
             <Sign of="helm" size={24} />

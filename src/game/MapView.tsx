@@ -10,9 +10,8 @@ import { AimMark, CampMark, GiantSign, NoGiantsMark, GlyphShape, PathMark, VELLU
 import { COVER_Y, HILL_SHIELDS, HexLayout, PENNANT_Y, WALL_RADIUS, layoutHex } from "./hexLayout";
 import { setMapLook, useMapLook } from "./mapLook";
 import { Sign } from "./Sign";
-import { Crowd, TOUCH, crowdKey, fannedOut } from "./crowd";
+import { Crowd, crowdKey } from "./crowd";
 import { BigHex } from "./BigHex";
-import { UnitFan } from "./UnitFan";
 
 const S = 40;
 const HEX_W = Math.sqrt(3) * S;
@@ -1552,7 +1551,7 @@ export const Trail = React.memo(function Trail({ sc, line: { events, ends } }: {
 export const isImmune = (u: Unit, immune: MapProps["immune"]) => isGiant(u.id) && (immune === "both" || immune === u.side);
 
 /** The unit tokens: parchment counters, each in its spot on its hex. */
-const Tokens = React.memo(function Tokens({ state, sc, layouts, byHex, scene, arrivals, immune, away }: { away?: Crowd | null; arrivals: Arrival[]; state: GameState; sc: Scenario; immune: MapProps["immune"]; layouts: Map<number, HexLayout>; byHex: Map<number, Unit[]>; scene: Scene | null }) {
+const Tokens = React.memo(function Tokens({ state, sc, layouts, byHex, scene, arrivals, immune }: { arrivals: Arrival[]; state: GameState; sc: Scenario; immune: MapProps["immune"]; layouts: Map<number, HexLayout>; byHex: Map<number, Unit[]>; scene: Scene | null }) {
   const token = (u: Unit) => {
     const c = hexCenter(sc, u.hex);
     const at = layouts.get(u.hex)!.units[byHex.get(u.hex)!.indexOf(u)];
@@ -1569,7 +1568,7 @@ const Tokens = React.memo(function Tokens({ state, sc, layouts, byHex, scene, ar
       {units.map((u) => (
         <UnitMotion key={`${u.side}-${u.id}`} scene={scene} side={u.side} id={u.id}>
           {/* A unit that is still coming down is drawn over the others, below; its place here waits for it. */}
-          <g visibility={landing(u) || fannedOut(away, u) ? "hidden" : undefined}>{token(u)}</g>
+          <g visibility={landing(u) ? "hidden" : undefined}>{token(u)}</g>
         </UnitMotion>
       ))}
       {units.map((u) => {
@@ -1585,26 +1584,6 @@ const Tokens = React.memo(function Tokens({ state, sc, layouts, byHex, scene, ar
     </g>
   );
 });
-
-/** Zoomed in on a hex: its units take the tap themselves; a ring round the chosen one. */
-function CrowdHits({ crowd, sc, layouts, byHex }: { crowd: Crowd; sc: Scenario; layouts: Map<number, HexLayout>; byHex: Map<number, Unit[]> }) {
-  const c = hexCenter(sc, crowd.hex);
-  return (
-    <g className={`md-fan-${crowd.kind}`}>
-      {crowd.units.map((u) => {
-        const spot = layouts.get(crowd.hex)?.units[(byHex.get(crowd.hex) ?? []).findIndex((v) => v.side === u.side && v.id === u.id)];
-        if (!spot) return null;
-        const chosen = crowd.kind !== "look" && crowd.chosen === u.id;
-        return (
-          <g key={`${u.side}${u.id}`} transform={`translate(${c.x + spot.x} ${c.y + spot.y}) scale(${spot.s})`}>
-            {chosen && ["md-crowd-ring-edge", "md-crowd-ring"].map((k) => <rect key={k} className={k} x="-22" y="-20" width="44" height="41" rx={u.side === 0 ? 22 : 7} />)}
-            <rect data-unit={`${u.side}${u.id}`} className="md-crowd-hit" x="-22.5" y="-22.5" width="45" height="45" role="button" aria-label={u.name} aria-pressed={crowd.kind === "look" ? undefined : chosen} />
-          </g>
-        );
-      })}
-    </g>
-  );
-}
 
 /** Props that change what the map shows; the tap handler is kept aside so a new one does not redraw the map. */
 const sameMap = (a: MapProps, b: MapProps) =>
@@ -1785,11 +1764,10 @@ function FlatMap(props: MapScene) {
   const tapRef = React.useRef(props.onHexTap);
   tapRef.current = props.onHexTap;
   const { crowd = null } = props;
-  /** The layer with the counters that are fanned out, and the hex they come from. */
-  const fanRef = React.useRef<HTMLDivElement>(null);
-  const fanHex = crowd && crowd.look !== "zoom" ? hexCenter(sc, crowd.hex) : null;
-  const fanAt = React.useRef(fanHex);
-  fanAt.current = fanHex;
+  /** The layer with the hex that is lifted out of the map, and where that hex lies. */
+  const liftRef = React.useRef<HTMLDivElement>(null);
+  const liftAt = React.useRef<{ x: number; y: number } | null>(null);
+  liftAt.current = crowd && hexCenter(sc, crowd.hex);
 
   // Panning and zooming never draw the map again while you drag. The map is
   // drawn into its own layer at the current zoom, `drawn` times the size of
@@ -1816,8 +1794,6 @@ function FlatMap(props: MapScene) {
   const glide = React.useRef(0);
   /** How far down the box is not covered by a panel slid up over the map (CSS px from its top). */
   const free = React.useRef(Infinity);
-  /** Zoomed in on a crowded hex the map may be larger than 4 times its box. */
-  const most = React.useRef(4);
   /** Where the map lay before it made room for a card or an attack, to go back to (props.settles); null once the player moves it. */
   const rest = React.useRef<View | null>(null);
 
@@ -1836,7 +1812,7 @@ function FlatMap(props: MapScene) {
     (v: View, least = 1): View => {
       const { w, h } = box.current;
       // Only an attack makes the map smaller than its box (see below); then it may stay so, but not shrink further.
-      const k = Math.min(Math.max(4, most.current), Math.max(Math.min(1, view.current.k, least), v.k));
+      const k = Math.min(4, Math.max(Math.min(1, view.current.k, least), v.k));
       const fit = Math.min(w / W, h / H);
       // Size of the drawing itself and its margin inside the layer at zoom 1 (the layer keeps the box's shape).
       const [mw, mh] = [W * fit, H * fit];
@@ -1868,9 +1844,10 @@ function FlatMap(props: MapScene) {
 
   const place = React.useCallback(() => {
     frame.current = 0;
-    if (fanRef.current && fanAt.current) {
-      const p = pointOf(fanAt.current);
-      fanRef.current.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
+    if (liftRef.current && liftAt.current) {
+      const p = pointOf(liftAt.current);
+      liftRef.current.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
+      liftRef.current.style.setProperty("--r", p.r.toFixed(1));
     }
     const svg = svgRef.current;
     if (!svg) return;
@@ -2150,9 +2127,6 @@ function FlatMap(props: MapScene) {
 
   const onClick = (e: React.MouseEvent) => {
     if (dragged.current || caught.current) return;
-    const unitId = (e.target as Element).closest?.("[data-unit]")?.getAttribute("data-unit");
-    const tapped = unitId && crowd?.units.find((u) => `${u.side}${u.id}` === unitId);
-    if (tapped) return crowd!.onPick(tapped.side, tapped.id);
     const tile = (e.target as Element).closest?.("[data-hex]");
     tapRef.current(tile ? Number(tile.getAttribute("data-hex")) : null);
   };
@@ -2278,60 +2252,9 @@ function FlatMap(props: MapScene) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [targetKey]);
 
-  // Fanned out: the layer lies on the hex before it is drawn.
+  // A hex that is lifted out: its layer lies on it before it is drawn.
   React.useLayoutEffect(place);
 
-  // Zoom in on a crowded hex until its smallest counter is large enough for a finger, and back when it is done with.
-  const before = React.useRef<View | null>(null);
-  const zoomHex = crowd?.look === "zoom" ? crowd.hex : null;
-  React.useEffect(() => {
-    const glideTo = (goal: View, done: () => void) => {
-      stopGlide();
-      const from = { ...view.current };
-      const start = performance.now();
-      const step = (now: number) => {
-        const e = reduceMotion() ? 1 : gentle(Math.min(1, Math.max(0, now - start) / 380));
-        view.current = { k: from.k + (goal.k - from.k) * e, x: from.x + (goal.x - from.x) * e, y: from.y + (goal.y - from.y) * e };
-        cancelAnimationFrame(frame.current);
-        place();
-        glide.current = e < 1 ? requestAnimationFrame(step) : 0;
-        if (e === 1) done();
-      };
-      step(start);
-    };
-    if (zoomHex === null) {
-      const back = before.current;
-      before.current = null;
-      if (back) glideTo(back, () => ((most.current = 4), setView((v) => v)));
-      return;
-    }
-    before.current ??= { ...view.current };
-    let second = 0;
-    const first = requestAnimationFrame(() => {
-      second = requestAnimationFrame(() => {
-        const el = boxRef.current;
-        if (!el) return;
-        measureFree();
-        const { w, h } = box.current;
-        const fit = Math.min(w / W, h / H);
-        const c = hexCenter(sc, zoomHex);
-        const spots = layouts.get(zoomHex)!.units;
-        const note = el.closest(".md-main")?.querySelector<HTMLElement>(".md-inspect");
-        const bottom = Math.min(h, free.current, note ? note.offsetTop : Infinity);
-        const top = Math.min(coveredTop(el), bottom - 120);
-        const k = Math.max(view.current.k, (TOUCH + 4) / (38 * Math.min(...spots.map((s) => s.s)) * fit));
-        most.current = k;
-        const mid = { x: c.x + spots.reduce((n, s) => n + s.x, 0) / spots.length, y: c.y + spots.reduce((n, s) => n + s.y, 0) / spots.length };
-        glideTo({ k, x: w / 2 - k * ((w - W * fit) / 2 + mid.x * fit), y: (top + bottom) / 2 - k * ((h - H * fit) / 2 + mid.y * fit) }, () => setView((v) => v));
-      });
-    });
-    return () => {
-      cancelAnimationFrame(first);
-      cancelAnimationFrame(second);
-    };
-    // Only another hex moves the map.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [zoomHex]);
   useSettle(props, () => {
     const home = rest.current;
     if (home && !pointers.current.size) glideTo(home, reduceMotion() ? 0 : 320, settleDown, () => (rest.current = null));
@@ -2354,7 +2277,9 @@ function FlatMap(props: MapScene) {
 
   const centre = () => ({ x: box.current.w / 2, y: box.current.h / 2 });
   return (
-    <div className={`md-map${crowd?.look === "zoom" ? " md-map-near" : ""}`} ref={boxRef}
+    <div
+      className="md-map"
+      ref={boxRef}
       // Beside the drawing, once the map has been slid: a tap there is one beside the board.
       onPointerDown={(e) => e.target === e.currentTarget && (dragged.current = caught.current = false)}
       onClick={(e) => e.target === e.currentTarget && onClick(e)}
@@ -2382,14 +2307,12 @@ function FlatMap(props: MapScene) {
         <Markers sc={sc} giants={!!state.reinforcements} moved={state.camps} layouts={layouts} paths={state.paths} aims={aims} />
         {props.trail && <Trail sc={sc} line={props.trail} />}
         {scene && <AttackFx scene={scene} part="under" />}
-        <Tokens state={state} sc={sc} layouts={layouts} byHex={byHex} scene={scene} arrivals={arrivals} immune={props.immune} away={crowd} />
-        {crowd?.look === "zoom" && <CrowdHits crowd={crowd} sc={sc} layouts={layouts} byHex={byHex} />}
+        <Tokens state={state} sc={sc} layouts={layouts} byHex={byHex} scene={scene} arrivals={arrivals} immune={props.immune} />
         {scene && <AttackFx scene={scene} part="over" />}
         {route && route.length > 1 && <Route sc={sc} route={route} part="marks" />}
         </g>
       </svg>
-      {crowd?.look === "tile" && <BigHex ref={fanRef} crowd={crowd} map={props} where={() => fanAt.current && pointOf(fanAt.current)} dragged={() => dragged.current || caught.current} />}
-      {crowd?.look === "fan" && <UnitFan ref={fanRef} crowd={crowd} state={state} immune={props.immune} turned={!!sc.turned} where={() => fanAt.current && pointOf(fanAt.current)} dragged={() => dragged.current || caught.current} />}
+      {crowd && <BigHex ref={liftRef} crowd={crowd} map={props} where={() => liftAt.current && pointOf(liftAt.current)} dragged={() => dragged.current || caught.current} />}
       {!props.still && <div className="md-zoom" data-tut="zoom">
         {props.toggle}
         <button className="md-zoom-step" onClick={() => (takeOver(), zoomAt(centre().x, centre().y, 1.4))} aria-label="Zoom in" title="Zoom in"><Sign of="plus" size={24} /></button>

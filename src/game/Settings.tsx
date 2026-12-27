@@ -305,7 +305,7 @@ export function ButtonGuide() {
         Turns the map round; its dark half points north.
       </Row>
       <Row icon={<span className="md-guide-plate md-guide-hex" />} name="A hex.">
-        Tap it for its terrain, objective and units.
+        Tap it to see its ground and units large.
       </Row>
       <Row icon={<SmallCard type="riflesA" side={0} width={36} />} name="Your hand.">
         Tap a card, or swipe it up, to see what it can do.

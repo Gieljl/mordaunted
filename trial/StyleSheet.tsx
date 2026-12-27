@@ -6,7 +6,8 @@
 import * as React from "react";
 import { ACT_ICONS, ActStamp } from "../src/game/ActIcon";
 import { CardFace } from "../src/game/CardFace";
-import { CardBack, SmallCard } from "../src/game/CardPicture";
+import { CardBack, SmallCard, cardName } from "../src/game/CardPicture";
+import { MapView } from "../src/game/MapView";
 import { Modal } from "../src/game/Modal";
 import { DeckPile, DiscardPile } from "../src/game/Piles";
 import { OpenCard } from "../src/game/RisenCard";
@@ -16,7 +17,8 @@ import { StartBar } from "../src/game/StartBar";
 import { StatusBar } from "../src/game/StatusBar";
 import { BattleToasts, ChatToast, NoHistoryToast, RoundToast } from "../src/game/Toasts";
 import { UndoIcon } from "../src/game/Glyph";
-import type { CardType } from "../src/game/engine/data";
+import { type CardType, cardDef, getScenario } from "../src/game/engine/data";
+import { newGame, unitsAt } from "../src/game/engine/engine";
 import { type ThemeChoice, setThemeChoice, useThemeChoice } from "../src/game/theme";
 import tokens from "../src/style/tokens.css?raw";
 import "./styleSheet.css";
@@ -67,6 +69,17 @@ function Colours() {
         </One>
       ))}
     </div>
+  );
+}
+
+/** The hex of a battlefield with the most units on it, tapped. */
+function LargeHex() {
+  const game = React.useMemo(() => newGame("entwash", 7), []);
+  const crowded = (hex: number) => unitsAt(game, hex).length;
+  const hex = game.units.flatMap((u) => (u.hex >= 0 ? [u.hex] : [])).reduce((a, b) => (crowded(b) > crowded(a) ? b : a));
+  const units = unitsAt(game, hex).map(({ side, id }) => ({ side, id, name: cardDef(id, side).name, note: cardName(cardDef(id, side).name) }));
+  return (
+    <MapView state={game} scenario={getScenario("entwash")} targets={[]} targetKind={null} chosenHex={null} focusHex={null} inspectHex={hex} onHexTap={none} still crowd={{ hex, units, kind: "look", chosen: null, onPick: none, onClose: none }} />
   );
 }
 
@@ -145,6 +158,12 @@ export function StyleSheet() {
             <button aria-label="Zoom in"><Sign of="plus" size={24} /></button>
             <button aria-label="Show whole map" disabled><Sign of="whole" size={24} /></button>
           </div>
+        </Frame>
+      </Part>
+
+      <Part title="A hex, tapped">
+        <Frame name="lifted out of the map: each unit is a button" height={330} table>
+          <LargeHex />
         </Frame>
       </Part>
 

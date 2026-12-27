@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Lead, in the whole game: one button for all units, the unit chosen on the map
-// by a tap, the units of one hex fanned out to choose from.
+// by a tap, the units of one hex on that hex drawn large.
 import { createRoot, type Root } from "react-dom/client";
 import { act } from "react";
 import battles from "./fixtures/battles-before-siege-engines.json";
@@ -32,8 +32,8 @@ const hex = (h: number) => root.querySelector(`.md-hex[data-hex="${h}"]`);
 const panel = () => root.querySelector(".md-confirm")!.textContent;
 const saved = (): GameState => JSON.parse(localStorage.getItem("mordaunted:v1")!).game;
 
-/** The units fanned out beside their hex, by name. */
-const fan = () => [...root.querySelectorAll(".md-fan-unit")].map((b) => b.getAttribute("aria-label"));
+/** The units on the large hex, by name. */
+const large = () => [...root.querySelectorAll(".md-lift-unit")].map((b) => b.getAttribute("aria-label"));
 const picks = () => root.querySelectorAll(".md-hl-pick").length;
 
 // Alliance on this battle: Elf Archers A and B on hex 17, Rangers A alone on 9. The Captain's Guide is called "Lead".
@@ -80,15 +80,15 @@ describe("Lead", () => {
     expect(unitOf(saved(), 0, "pathA").hex).toBe(to);
   });
 
-  it("fans out the units of one hex to choose from, and lets go of a unit whose hex is tapped again", async () => {
+  it("lifts a hex with several units out of the map to choose from, and lets go of a unit whose hex is tapped again", async () => {
     await click(root.querySelector('[data-act="guide"]'));
     await click(hex(17));
-    await vi.waitFor(() => expect(fan()).toEqual(expect.arrayContaining(["Elf Archers A", "Elf Archers B"])));
+    await vi.waitFor(() => expect(large()).toEqual(expect.arrayContaining(["Elf Archers A", "Elf Archers B"])));
     expect(panel()).toContain("Tap the unit to lead");
-    await click(root.querySelector('.md-fan [aria-label="Elf Archers B"]'));
+    await click(root.querySelector('.md-lift [aria-label="Elf Archers B"]'));
     expect(panel()).toContain("Lead Elf Archers B");
-    expect(fan()).toEqual([]);
-    // Tapped again: the fan is back, with no unit chosen.
+    expect(large()).toEqual([]);
+    // Tapped again: the large hex is back, with no unit chosen.
     await click(hex(17));
     expect(panel()).toContain("Tap the unit to lead");
     await click(hex(17));
