@@ -7,6 +7,7 @@ import * as React from "react";
 import { ACT_ICONS, ActStamp } from "../src/game/ActIcon";
 import { CardFace } from "../src/game/CardFace";
 import { CardBack, SmallCard } from "../src/game/CardPicture";
+import { HexPicks } from "../src/game/HexPicks";
 import { Modal } from "../src/game/Modal";
 import { DeckPile, DiscardPile } from "../src/game/Piles";
 import { OpenCard } from "../src/game/RisenCard";
@@ -16,7 +17,8 @@ import { StartBar } from "../src/game/StartBar";
 import { StatusBar } from "../src/game/StatusBar";
 import { BattleToasts, ChatToast, NoHistoryToast, RoundToast } from "../src/game/Toasts";
 import { UndoIcon } from "../src/game/Glyph";
-import type { CardType } from "../src/game/engine/data";
+import { type CardType, distance, getScenario } from "../src/game/engine/data";
+import { newGame } from "../src/game/engine/engine";
 import { type ThemeChoice, setThemeChoice, useThemeChoice } from "../src/game/theme";
 import tokens from "../src/style/tokens.css?raw";
 import "./styleSheet.css";
@@ -44,7 +46,8 @@ const One = ({ name, children }: { name: string; children: React.ReactNode }) =>
 /** A piece of the screen: what lies over the page (a popup, a sheet, a message) lies over this box here. */
 const Frame = ({ name, height, table, children }: { name: string; height: number; table?: boolean; children: React.ReactNode }) => (
   <figure className="trial-wide">
-    <div className={table ? "trial-frame trial-table" : "trial-frame"} style={{ height }}>
+    {/* What it shows is an example: it takes no focus from the page. */}
+    <div className={table ? "trial-frame trial-table" : "trial-frame"} style={{ height }} {...{ inert: "" }}>
       {children}
     </div>
     <figcaption>{name}</figcaption>
@@ -70,10 +73,17 @@ function Colours() {
   );
 }
 
+/** The hexes an order can go to, beside its name in the open card. */
+const FIELD = getScenario("crossroads");
+const BATTLE = newGame(FIELD.id, 1);
+const FROM = BATTLE.units.find((u) => u.side === 0 && u.hex >= 0)!.hex;
+const HEXES = FIELD.terrain.flatMap((terrain, hex) => (terrain && distance(FIELD, FROM, hex) === 1 ? [hex] : []));
+
 function Choices() {
   const theme = useThemeChoice();
   const [tab, setTab] = React.useState(0);
   const [on, setOn] = React.useState(true);
+  const [hex, setHex] = React.useState<number | null>(null);
   return (
     <>
       <div className="md-seg" role="group" aria-label="Appearance">
@@ -108,6 +118,7 @@ function Choices() {
           </button>
         </li>
       </ul>
+      <HexPicks sc={FIELD} state={BATTLE} hexes={HEXES} from={FROM} chosen={[hex]} turned={false} onPick={setHex} onPoint={none} />
       <Setting name="A setting" note="What it does, in one sentence, where its name does not say enough.">
         <OnOff label="A setting" on={on} set={setOn} />
       </Setting>

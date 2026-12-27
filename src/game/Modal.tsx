@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Sign } from "./Sign";
+import { useDialogFocus } from "./dialogFocus";
 
 /**
  * Escape closes what lies on top: the newest dialog first (the menu too), then a panel or a choice on the map.
@@ -33,9 +34,11 @@ export function useEscape(close: (() => boolean) | undefined) {
 
 export function Modal({ title, onClose, children, wide }: { title: string; onClose?: () => void; children: React.ReactNode; wide?: boolean }) {
   useEscape(onClose && (() => (onClose(), true)));
+  const box = React.useRef<HTMLDivElement>(null);
+  useDialogFocus(box);
   return (
     <div className="md-backdrop" onClick={onClose}>
-      <div className={wide ? "md-modal md-modal-wide" : "md-modal"} role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
+      <div ref={box} className={wide ? "md-modal md-modal-wide" : "md-modal"} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} onClick={(e) => e.stopPropagation()}>
         <header>
           <h2>{title}</h2>
           {onClose && (

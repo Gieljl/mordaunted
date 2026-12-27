@@ -50,7 +50,8 @@ export function ForcesTable({ game, viewer, when, onInfo }: { game: GameState; v
                         <span className="md-chip" style={{ background: SIDES[side].color }}>
                           <Glyph type={type} side={side} size={18} />
                         </span>
-                        {cardDef(type, side).name}
+                        {/* The whole row takes a tap; the keyboard needs a button. */}
+                        <button className="md-force-name">{cardDef(type, side).name}</button>
                       </td>
                       <td>
                         {inPlay}

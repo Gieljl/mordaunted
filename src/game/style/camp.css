@@ -223,6 +223,10 @@
   text-align: left;
   scroll-snap-align: start;
 }
+/* the line of the keyboard goes around the line of what is chosen */
+.md-root .md-field-tile-on:focus-visible {
+  outline-offset: 5px;
+}
 .md-field-map {
   position: relative;
   display: block;
@@ -258,12 +262,6 @@
     outline: 2px dashed var(--bark);
     outline-offset: 2px;
   }
-}
-.md-field-tile:focus-visible {
-  outline: none;
-}
-.md-field-tile:focus-visible .md-field-map {
-  outline-color: var(--ink);
 }
 .md-field-big {
   display: none;

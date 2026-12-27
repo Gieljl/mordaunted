@@ -4,6 +4,7 @@ import { cardDef, CardType, SIDES, Side } from "./engine/data";
 import { CardPicture, cardName } from "./CardPicture";
 import { Sign } from "./Sign";
 import { closeCard, leave, openCard, still } from "./cardMotion";
+import { useTurnFocus } from "./turnFocus";
 import "./cards.css";
 
 /**
@@ -23,6 +24,7 @@ export function RisenCard({ show, id, fate, children }: {
   if (show && gone) setGone(false);
   const box = React.useRef<HTMLDivElement>(null);
   const shownId = last.current.id;
+  useTurnFocus(box, show ? id : null);
 
   React.useLayoutEffect(() => {
     const el = box.current;

@@ -7,6 +7,7 @@ import { GameEvent, GameState } from "./engine/engine";
 import { CoachText, Figure } from "./Coach";
 import { CHAPTERS, TUTORIAL, TutorialStep, chapterOf, stepBefore } from "./tutorial";
 import { Sign } from "./Sign";
+import { useGuideFocus } from "./turnFocus";
 
 interface GuideProps {
   step: TutorialStep;
@@ -179,6 +180,7 @@ export function TutorialGuide(p: GuideProps) {
   React.useEffect(() => setMore(false), [p.index]);
   const { target, index } = p;
   const watching = !!p.step.when;
+  useGuideFocus(ref, index, p.step.expect ? target : null);
   React.useLayoutEffect(() => {
     let last = "";
     let was: Place | null = null;

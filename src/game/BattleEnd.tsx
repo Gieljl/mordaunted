@@ -1,3 +1,4 @@
+import * as React from "react";
 import { BannerStamp } from "./ActIcon";
 import { CopyRecord, battleRecord } from "./BattleRecord";
 import { FactionMark } from "./Glyph";
@@ -7,6 +8,7 @@ import { Sign } from "./Sign";
 import { SIDES, Side, other } from "./engine/data";
 import { GameState } from "./engine/engine";
 import { lastMove } from "./lastMove";
+import { useEndFocus } from "./turnFocus";
 import { playingTimeText } from "./playTime";
 import { Mode, Saved } from "./saved";
 import { sideInk } from "./theme";
@@ -56,6 +58,8 @@ export function BattleEnd({
   onClose: () => void;
 }) {
   useEscape(() => !covered && (onClose(), true));
+  const box = React.useRef<HTMLElement>(null);
+  useEndFocus(box);
   const winner = game.winner!;
   /** One player looks at it, who won or lost; at one device both do. */
   const mine = mode === "ai" || online;
@@ -70,7 +74,7 @@ export function BattleEnd({
     </span>
   );
   return (
-    <section className="be" aria-label={title}>
+    <section ref={box} className="be" aria-label={title} tabIndex={-1}>
       <BannerStamp side={mine ? viewer : winner} down={lost} />
       <div className="be-head">
         <h2>{title}</h2>

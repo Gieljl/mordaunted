@@ -109,8 +109,9 @@ export function closeCard(el: HTMLElement, id: number): Flight {
   if (!card) return leave(el, "pile");
   const m = new Moves();
   const small = boxOf(card);
-  // The hand shows the card again only when it has landed there: when this flight is stopped.
-  m.run(card, [{ visibility: "hidden" }, { visibility: "hidden" }], { duration: 1 });
+  // The hand shows the card again only when it has landed there: when this flight is stopped. Not hidden but see-through:
+  // the keyboard goes back to it at once.
+  m.run(card, [{ opacity: 0 }, { opacity: 0 }], { duration: 1 });
   pull(m, el, m.fly(desk(el), copyOf(card), small), small, boxOf(el), false, { duration: 240, easing: EVEN });
   return m.flight();
 }

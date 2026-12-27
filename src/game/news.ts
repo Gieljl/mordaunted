@@ -48,6 +48,15 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-27i",
+    title: "Play with the keyboard",
+    date: "27 December 2026",
+    items: [
+      { tag: "new", text: "The whole game can be played with a keyboard: Tab goes to the next button, the arrow keys go from hex to hex, Enter confirms and Esc goes back. A clear line shows where you are, and a screen reader reads out each hex and what stands on it." },
+      { tag: "new", text: "An order that goes to a hex shows those hexes as buttons too, with their terrain and the units there: easier to tap on a small screen." },
+    ],
+  },
+  {
     id: "2026-12-27h",
     title: "Start a battle in one tap",
     date: "27 December 2026",

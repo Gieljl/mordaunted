@@ -270,12 +270,12 @@ export function Story({ lines, steps, at, bar, docked, onGo, missed = null, dice
   const before = at === null ? stops[stops.length - 1] : [...stops].reverse().find((s) => s < at);
   const after = at === null ? undefined : (stops.find((s) => s > at) ?? null);
 
-  // The arrow keys step, wherever the focus is.
+  // The arrow keys step, wherever the focus is (but on the map and in a row of hexes, where they go from hex to hex).
   const keys = React.useRef({ before, after, onGo });
   keys.current = { before, after, onGo };
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || (e.target as Element | null)?.closest?.("input, textarea, select") || document.querySelector(".md-backdrop")) return;
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || (e.target as Element | null)?.closest?.("input, textarea, select") || document.querySelector(".md-backdrop")) return;
       const to = e.key === "ArrowLeft" ? keys.current.before : e.key === "ArrowRight" ? keys.current.after : undefined;
       if (to === undefined) return;
       e.preventDefault();

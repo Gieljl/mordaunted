@@ -153,6 +153,9 @@
   box-shadow: inset 0 0 0 2.5px var(--bark), var(--lies);
   color: var(--ink);
 }
+.md-root .md-tools button[aria-pressed="true"]:focus-visible {
+  box-shadow: inset 0 0 0 2.5px var(--bark), 0 0 0 2px var(--focus-gap);
+}
 @media (hover: hover) {
   .md-root .md-icon:hover:not(:disabled),
   .md-root .md-stepper button:hover:not(:disabled) {

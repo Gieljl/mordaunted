@@ -142,6 +142,24 @@ What the owner has decided. Do not go back on it without asking.
 - It has to fit a phone of 320 px wide, a phone on its side and a computer, in
   the light and the dark theme.
 
+## With only the keyboard
+
+The whole game can be played without a mouse or a finger, and with a screen
+reader. `keyboard.test.tsx` and "only the keyboard" in `trial/browser.test.ts`
+play a turn that way.
+
+- **What lies over the rest takes the focus and keeps it** until it closes
+  (`dialogFocus.ts`): a popup is a `Modal`, a sheet a `Slide` with its name in
+  `dialog`.
+- **After a choice the focus goes to the next one by itself** (`turnFocus.ts`):
+  from the hand into the open card, on to the hexes, and back to the hand.
+- **What is chosen on the map has a button in the panel too** (`HexPicks.tsx`),
+  in the row of the order's name, so that it takes no height from the map.
+- **Whatever answers a tap is a button**, or has one in it.
+- **The line of the focus has two tones** (`--focus`, `--focus-gap`), so that
+  it shows on every ground. Do not take it away, and leave it room: in a strip
+  that slides or a row from edge to edge it goes inside (`base.css`).
+
 ## Trying out a change
 
 - `yarn trial` serves the trial version: the real game, opened at any moment of

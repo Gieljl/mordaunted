@@ -13,7 +13,8 @@ export function CardFace({ card, side, selected, tag, dim, deal, onClick }: { ca
       style={style}
       onClick={onClick}
       aria-pressed={selected}
-      aria-label={`${def.name}, initiative ${def.initiative}`}
+      aria-label={`${tag ? `${tag}: ` : ""}${def.name}, initiative ${def.initiative}`}
+      aria-disabled={onClick ? undefined : true}
       title={tag ? `${def.name}: ${tag.toLowerCase()}` : `${def.name} · initiative ${def.initiative}${def.actions.length ? ` · ${def.actions.map((a) => a.name).join(", ")}` : " · no actions"}`}
       data-card={card.type}
       data-id={card.id}

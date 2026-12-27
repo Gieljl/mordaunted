@@ -59,6 +59,12 @@
   outline: 2px solid var(--bark);
   outline-offset: 0;
 }
+/* the line of the keyboard goes around the whole pile, the cards under it too */
+.md-root .md-cardpile:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 5px;
+  box-shadow: 2px 2px 0 -0.5px var(--card), 2px 2px 0 0.5px var(--ink), 4px 4px 0 -0.5px var(--card), 4px 4px 0 0.5px var(--ink), 0 0 0 5px var(--focus-gap);
+}
 .md-cardpile-none {
   box-shadow: none;
   border-style: dashed;

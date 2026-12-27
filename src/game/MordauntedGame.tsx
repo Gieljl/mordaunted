@@ -59,6 +59,7 @@ import { ActChip, CardIcon, DieIcon, FactionMark, GiantMark, HourglassIcon, Undo
 import { ActIcon, ActStamp } from "./ActIcon";
 import { DefenceSum } from "./Dice";
 import { ATTACK_END } from "./attackAnim";
+import { MapKeys } from "./MapKeys";
 import { MapView } from "./MapView";
 import { startsAbove } from "./facing";
 import { TUTORIAL, cardTypeOf, furthest, goToStep } from "./tutorial";
@@ -103,6 +104,7 @@ import {
 } from "./online";
 import { FeedbackForm, deviceDetails } from "./Feedback";
 import { drawing } from "./errorReport";
+import { useDialogFocus } from "./dialogFocus";
 import { ChatPanel, chatName } from "./Chat";
 import { BackupLink, BackupScreen, BattleLinks, JoinBox, JoinScreen, Lobby, OnlineSettings, SeatScreen } from "./OnlineScreens";
 import { BookIcon, ButtonGuide, SettingsPanel } from "./Settings";
@@ -131,6 +133,7 @@ import { CardInfo } from "./CardInfo";
 import { Forces } from "./ForcesTable";
 import { Handover } from "./Handover";
 import { HexNote } from "./HexNote";
+import { HexPicks, stepThrough } from "./HexPicks";
 import { lastMove } from "./lastMove";
 import { Modal, useEscape } from "./Modal";
 import { NewsDialog } from "./NewsDialog";
@@ -215,6 +218,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const [chosenVia, setChosenVia] = React.useState<number | null>(null);
   const [reinforce, setReinforce] = React.useState<Option | null>(null);
   const [inspect, setInspect] = React.useState<number | null>(null);
+  /** The hex of the button in the panel that has the focus: shown on the map as one being looked at. */
+  const [pointed, setPointed] = React.useState<number | null>(null);
   const [drawer, setDrawer] = React.useState(false);
   const [menu, setMenu] = React.useState(false);
   // What's new since this device last opened the game: shown once, on the start screen.
@@ -242,6 +247,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const [logOpen, setLogOpen] = React.useState(false);
   /** On a wide screen: which tab the column beside the map shows. */
   const wide = useMedia(WIDE);
+  const forcesBox = React.useRef<HTMLElement>(null);
+  useDialogFocus(forcesBox, drawer);
   const handBox = React.useRef<HTMLDivElement>(null);
   useHandGlide(handBox);
   useCardSwipe(handBox);
@@ -1598,6 +1605,11 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const notes = toastNotes(shown.events, { sc, viewer, again: inReplay, you: mode === "ai" && !inReplay });
   const bannerKey = `${inReplay ? "analyse" : "live"}-${shown.events[0]?.n ?? 0}`;
 
+  /** The hexes on the map that can be chosen, as buttons in the panel too. */
+  const hexPicks = (from: number | null, hexes: number[]) => (
+    <HexPicks sc={sc} state={game} hexes={hexes} from={from} chosen={[chosenHex, via]} turned={mapTurned} onPick={onHexTap} onPoint={setPointed} />
+  );
+
   // ---- action panel for the selected card: name, actions as buttons, details on demand (ⓘ)
   let panel: React.ReactNode = null;
   /** The chosen card with its actions, risen out of the hand. */
@@ -1620,11 +1632,12 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               </span>
             )}
           </p>
+          {hexPicks(routedUnit.hex, retreat!.hexes)}
           <div className="md-row">
             <button className="md-btn" onClick={() => drive()} title="Leave the routed unit where it stands">
               Leave them
             </button>
-            <button className="md-btn md-primary" disabled={chosenHex === null} onClick={() => chosenHex !== null && drive(chosenHex)} title="Drive the routed unit back to the chosen hex">
+            <button className="md-btn md-primary" disabled={chosenHex === null} onClick={() => chosenHex !== null && drive(chosenHex)} data-tut="confirm" title="Drive the routed unit back to the chosen hex">
               Confirm
             </button>
           </div>
@@ -1636,16 +1649,20 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     if (leading && !pending) {
       body = (
         <div className="md-confirm">
-          <p>
+          <div className="md-confirm-head">
             <b className="md-confirm-act">
               <ActIcon act="guide" size={20} />
               {leadSpec!.name}
-            </b>{" "}
-            <span className="md-muted">
-              Tap a unit with a brown ring.
-            </span>
-          </p>
-          {why && <p className="md-why">{why}</p>}
+            </b>
+            <div className="md-unit-pick md-hexes" role="group" aria-label="Units to choose from" onKeyDown={stepThrough}>
+              {leadable.map((o) => (
+                <button key={o.key} data-pick={o.key} aria-pressed={false} onClick={() => pickLead(o)} onFocus={() => setPointed(leadHex(o))} onBlur={() => setPointed(null)}>
+                  {cardDef(o.mover!, viewer).name}
+                </button>
+              ))}
+            </div>
+          </div>
+          {why && <p className="md-why" role="status">{why}</p>}
           <div className="md-row">
             <button className="md-btn" onClick={backLead} title="Choose another action">Back</button>
             <button className="md-btn md-primary" disabled>Confirm</button>
@@ -1653,17 +1670,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         </div>
       );
     } else if (pending) {
-      let detail: React.ReactNode = (
-        <span className="md-muted">
-          {dash
-            ? "Tap a hex, then a second."
-            : isAim
-              ? "Tap a hex to aim at."
-              : pendingAct === "camp"
-                ? "Tap an objective for your camp."
-                : "Tap a highlighted hex."}
-        </span>
-      );
+      let detail: React.ReactNode = null;
       if (chosenHex !== null && isAim && actor) {
         const t = TERRAIN[sc.terrain[chosenHex]!];
         const there = unitsAt(game, chosenHex);
@@ -1760,7 +1767,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         const goOn = detour ? "Tap again to go straight." : dashGoesOn && "Or tap a second hex.";
         // An Advance can move several giants at once: name them all. (Lead has its unit in its title.)
         const moved = actor.id !== selUnit?.id && !leading ? `${(pending.movers ?? [actor.id]).map((id) => cardDef(id, viewer).name).join(", ")} ` : "";
-        detail = (
+        // Where it goes is on its button already: a line only for what that does not say.
+        if (moved || viaName || t.cover > 0 || marks > 0 || goOn) detail = (
           <>
             <span>
               {moved}
@@ -1778,13 +1786,14 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       }
       body = (
         <div className="md-confirm">
-          <p>
+          <div className="md-confirm-head">
             <b className="md-confirm-act">
               <ActIcon act={pending.act} size={20} />
               {pending.spec.name}
-            </b>{" "}
-            {detail}
-          </p>
+            </b>
+            {!isBlast && hexPicks(actor && actor.hex >= 0 ? actor.hex : null, pendingTargets)}
+          </div>
+          <p aria-live="polite">{detail}</p>
           {leadStack.length > 1 && (
             <span className="md-unit-pick">
               {leadStack.map((o) => (
@@ -1794,7 +1803,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               ))}
             </span>
           )}
-          {leading && why && <p className="md-why">{why}</p>}
+          {leading && why && <p className="md-why" role="status">{why}</p>}
           {spared.length > 0 && (
             <p className="md-giant-rule">
               <GiantMark /> {[...new Set(spared.map((u) => u.side))].map(giantRule).join(" ")}
@@ -1843,7 +1852,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               </button>
             ))}
           </div>
-          {why && <p className="md-why">{why}</p>}
+          {why && <p className="md-why" role="status">{why}</p>}
         </>
       );
     }
@@ -2014,7 +2023,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     }
     return parts.length ? parts.join(", ") : null;
   })();
-  tutorialOpen.current = tutStep?.expect ? spot : null;
+  // The hexes it points at have a button in the panel too.
+  tutorialOpen.current = tutStep?.expect && spot ? `${spot}${pending ? ", [data-pick]" : ""}` : null;
   // While the coach points at hexes, the bar of what just happened makes way: it could cover them. Nor does it
   // come back after: shown again later, it would look as if it happened then.
   // So does it while you pick a hex on the map: it lies over the top rows of hexes.
@@ -2127,7 +2137,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           focusHex={over && !inReplay ? lastMove(game).hex : driving ? routedUnit!.hex : !inReplay && actor && actor.hex >= 0 ? actor.hex : null}
           // In the tutorial the coach's spotlight shows the way: the map holds still under it.
           followFocus={myTurn && !tutStep}
-          inspectHex={inspect}
+          inspectHex={pointed ?? inspect}
           onHexTap={onHexTap}
           // Each step of the tutorial begins with the whole map, however the player left it, and so does the end of the battle.
           wholeAt={tutStep ? tutIndex : ended ? -1 : undefined}
@@ -2138,6 +2148,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           onTurn={!tutStep ? turnMap : undefined}
           previous={inReplay ? (replaySteps[replayIndex - 1] ?? null) : undefined}
         />
+        {!tutStep && !picking && (
+          <MapKeys sc={sc} state={shown} at={inspect} start={(shown.units.find((u) => u.side === viewer && u.hex >= 0) ?? shown.units.find((u) => u.hex >= 0))?.hex ?? 0} turned={mapTurned} onLook={setInspect} />
+        )}
         {cues.banner && <RoundToast key={cues.banner.n} {...cues.banner} side={viewer} />}
         {notes.length > 0 && !barAway && !lookingBack && !(over && !settling) && <BattleToasts key={bannerKey} notes={notes} again={inReplay} />}
         {inspect !== null && <HexNote hex={inspect} sc={sc} state={shown} onInfo={(type, side) => setInfo({ type, side })} onClose={() => setInspect(null)} />}
@@ -2225,7 +2238,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         <Slide show={!!panel && !inReplay && !pileOpen && (wide || (!logOpen && !chatOpen))} from="bottom">
           {panel}
         </Slide>
-        <Slide show={pileOpen && !needHandover} from="bottom" className="md-sheet-tall md-cardpile-sheet">
+        <Slide show={pileOpen && !needHandover} from="bottom" className="md-sheet-tall md-cardpile-sheet" dialog="Discard pile">
           <PileView discard={myTable.discard} played={myTable.played} side={viewer} onInfo={(type) => setInfo({ type, side: viewer })} onClose={() => setPileOpen(false)} />
         </Slide>
         {piles === "map" && (
@@ -2235,7 +2248,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           </div>
         )}
         {net && (
-          <Slide show={chatOpen && !wide} from="bottom" className="md-sheet-tall md-chat-sheet">
+          <Slide show={chatOpen && !wide} from="bottom" className="md-sheet-tall md-chat-sheet" dialog="Chat">
             {chatPanel}
           </Slide>
         )}
@@ -2260,7 +2273,11 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           <div
             className="md-hand"
             ref={handBox}
+            role="group"
             aria-label="Your hand"
+            // Where the keyboard goes back to when nothing else is open (turnFocus.ts).
+            tabIndex={-1}
+            data-home
             data-tut="hand"
             style={{ "--deal-delay": `${cues.dealDelay}s` } as React.CSSProperties}
           >
@@ -2319,7 +2336,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         </aside>
       ) : (
         <>
-          <aside className={drawer ? "md-side md-side-open" : "md-side"} aria-hidden={!drawer}>
+          <aside ref={forcesBox} className={drawer ? "md-side md-side-open" : "md-side"} aria-hidden={!drawer} role="dialog" aria-modal="true" aria-label="Forces" tabIndex={-1}>
             <header>
               <h2>Forces</h2>
               <button className="md-icon md-side-close" onClick={() => setDrawer(false)} aria-label="Close" title="Close Forces"><Sign of="close" /></button>

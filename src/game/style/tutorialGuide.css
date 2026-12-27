@@ -68,6 +68,10 @@
 .md-guided-still .md-tools {
   opacity: 0.4;
 }
+.md-guided-still .md-top > .md-icon:focus-visible,
+.md-guided-still .md-tools:has(:focus-visible) {
+  opacity: 0.8;
+}
 /* An open card: its own ways back rest too, "Back" is the guide's. */
 .md-guided .md-panel header .md-icon,
 .md-guided .md-panel .md-info-btn,

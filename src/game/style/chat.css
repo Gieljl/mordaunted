@@ -59,7 +59,9 @@
   flex: none;
   display: flex;
   gap: var(--space-3);
-  padding: var(--space-3) 0 var(--space-1);
+  /* room for the line of the keyboard around the first and under all of them */
+  margin-inline: calc(var(--space-2) * -1);
+  padding: var(--space-3) var(--space-2) var(--space-2);
   overflow-x: auto;
   scrollbar-width: none;
 }

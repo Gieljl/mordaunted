@@ -5,6 +5,8 @@
 // - every moment of a battle opens on phones and on a computer, without an
 //   error, with its cards and buttons in view and none on top of another;
 // - an order can be given on every screen, and a whole round played;
+// - a whole turn is played with only the keyboard, no focus gets behind a
+//   popup, and it shows where it is on every ground, by day and by night;
 // - a battle that an older version saved opens, and the player plays on in it.
 import type { Browser, Page } from "playwright-core";
 import type { Saved } from "../src/game/MordauntedGame";
@@ -121,8 +123,98 @@ async function giveOrder(page: Page): Promise<string> {
   throw new Error(`No order could be given (tried: ${tried.join(", ") || "nothing"}).`);
 }
 
+/**
+ * How well the focus shows on the page as it is drawn: what its line changes there with a contrast of at least 3 to 1,
+ * as a share of a line of 2 px all around it. A line that is cut off, or that lies on its own colour, does not count.
+ */
+async function lineAround(page: Page, at: { x: number; y: number; width: number; height: number }): Promise<number> {
+  const { width, height } = page.viewportSize()!;
+  const [x, y] = [Math.max(0, Math.floor(at.x - 7)), Math.max(0, Math.floor(at.y - 7))];
+  const clip = { x, y, width: Math.min(width, Math.ceil(at.x + at.width + 7)) - x, height: Math.min(height, Math.ceil(at.y + at.height + 7)) - y };
+  if (clip.width <= 0 || clip.height <= 0) return 0;
+  const shot = async () => (await page.screenshot({ clip })).toString("base64");
+  const withLine = await shot();
+  const style = await page.addStyleTag({ content: ":focus-visible { outline: none !important; box-shadow: none !important; }" });
+  const without = await shot();
+  await style.evaluate((s) => (s as HTMLElement).remove());
+  const changed = await page.evaluate(
+    async (pictures) => {
+      const [a, b] = await Promise.all(
+        pictures.map(async (data) => {
+          const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+          const canvas = new OffscreenCanvas(image.width, image.height).getContext("2d")!;
+          canvas.drawImage(image, 0, 0);
+          return canvas.getImageData(0, 0, image.width, image.height).data;
+        }),
+      );
+      const linear = (v: number) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+      const light = (d: Uint8ClampedArray, i: number) => 0.2126 * linear(d[i]) + 0.7152 * linear(d[i + 1]) + 0.0722 * linear(d[i + 2]) + 0.05;
+      let n = 0;
+      for (let i = 0; i < a.length; i += 4) {
+        const [p, q] = [light(a, i), light(b, i)];
+        if (Math.max(p, q) / Math.min(p, q) >= 3) n++;
+      }
+      return n;
+    },
+    [withLine, without],
+  );
+  return changed / (4 * (at.width + at.height));
+}
+
+/** Tab, until what has the focus fits the selector; false when it does not come there. */
+async function tabTo(page: Page, selector: string, tries = 60): Promise<boolean> {
+  for (let i = 0; i < tries; i++) {
+    if (await page.evaluate((s) => document.activeElement!.matches(s), selector)) return true;
+    await page.keyboard.press("Tab");
+  }
+  return false;
+}
+
+/** The same order without a mouse or a finger: only keys, from where the focus is after the order before. */
+async function giveOrderByKeys(page: Page): Promise<string> {
+  const before = await orders(page);
+  const given = () => page.waitForFunction((n) => JSON.parse(localStorage.getItem("mordaunted:v1")!).actions.length > n, before, { timeout: 5000 });
+  /** The focus goes along with each choice by itself: no Tab is needed for that. */
+  const goesTo = (selector: string) => page.waitForFunction((s) => document.activeElement!.matches(s), selector, { timeout: 5000 });
+  const cards = await page.locator(".md-hand [aria-pressed]").count();
+  for (let n = 0; n < cards; n++) {
+    expect(await tabTo(page, `.md-hand [data-id="${await page.locator(".md-hand [aria-pressed]").nth(n).getAttribute("data-id")}"]`)).toBe(true);
+    await page.keyboard.press("Enter");
+    await goesTo(".md-opt");
+    if (await page.evaluate(() => document.activeElement!.matches('[data-tut="bid"]'))) {
+      await page.keyboard.press("Enter");
+      await given();
+      return "bid";
+    }
+    // An order that asks for a hex, if this card has one: its last hex, by the arrow keys, and Confirm.
+    if (await page.locator('.md-opt[data-act="move"]:not(.md-opt-off)').count()) {
+      expect(await tabTo(page, '.md-opt[data-act="move"]:not(.md-opt-off)')).toBe(true);
+      await page.keyboard.press("Enter");
+      await goesTo("[data-pick]");
+      await page.keyboard.press("End");
+      await page.keyboard.press("Enter");
+      await goesTo('[data-pick][aria-pressed="true"]');
+      expect(await tabTo(page, '[data-tut="confirm"]')).toBe(true);
+      await page.keyboard.press("Enter");
+      await given();
+      return "move";
+    }
+    // Back to the card in the hand, and on to the next one.
+    await page.keyboard.press("Escape");
+    await goesTo(".md-hand [data-id]");
+  }
+  // None can move: discard one.
+  await page.keyboard.press("Enter");
+  await goesTo(".md-opt");
+  expect(await tabTo(page, '.md-opt[data-act="hold"]')).toBe(true);
+  await page.keyboard.press("Enter");
+  if ((await orders(page)) === before && (await tabTo(page, '[data-tut="confirm"]', 12))) await page.keyboard.press("Enter");
+  await given();
+  return "hold";
+}
+
 /** Plays on until the player has given `n` orders and bids, and returns them; the opponent gets its time in between. */
-async function playOn(page: Page, n: number): Promise<string[]> {
+async function playOn(page: Page, n: number, give = giveOrder): Promise<string[]> {
   const given: string[] = [];
   while (given.length < n) {
     // Pass and play: the other player takes the device.
@@ -134,7 +226,7 @@ async function playOn(page: Page, n: number): Promise<string[]> {
       await page.waitForTimeout(250);
       continue;
     }
-    given.push(await giveOrder(page));
+    given.push(await give(page));
   }
   return given;
 }
@@ -299,6 +391,94 @@ describe.concurrent("a player gives orders", () => {
       await playOn(page, 5);
       expect((await saved(page)).game.round).toBe(2);
     }));
+});
+
+describe.concurrent("only the keyboard", () => {
+  for (const screen of screens)
+    it(`plays a turn against the computer from the bid to the last order, ${screen}`, () =>
+      onPage({ screen }, async (page) => {
+        await openTrial(page, site.url, "at=computer");
+        // First the orders that are left in this round; then a whole one, and the bid after it shows that it is over.
+        const given: string[] = [];
+        while (given.filter((g) => g === "bid").length < 2) given.push(...(await playOn(page, 1, giveOrderByKeys)));
+        expect(given.length - given.indexOf("bid")).toBe(5);
+        expect(given).toContain("move");
+      }));
+
+  it("starts a battle in the camp, and bids", () =>
+    onPage({}, async (page) => {
+      await openTrial(page, site.url, "at=camp");
+      expect(await tabTo(page, "#md-camp-skirmish")).toBe(true);
+      await page.keyboard.press("Enter");
+      expect(await tabTo(page, ".md-start .md-primary")).toBe(true);
+      await page.keyboard.press("Enter");
+      await page.waitForSelector(".md-game .md-hand [data-id]");
+      expect(await playOn(page, 1, giveOrderByKeys)).toEqual(["bid"]);
+    }));
+
+  /** What opens over the battle, by the button it opens with (one after the other), and the moment it is there. */
+  const OVER: [name: string, at: string, buttons: string[], only?: Screen[]][] = [
+    ["the menu", "orders", [".md-menu-btn"]],
+    ["Settings", "orders", [".md-menu-btn", ".md-menu button:nth-child(2)"]],
+    ["the rulebook", "orders", ['[data-tut="rulebook"]']],
+    ["about the score", "orders", [".md-score-btn"]],
+    ["the discard pile", "orders", [".md-cardpile-discard"]],
+    ["Details of a card", "orders", [".md-hand [data-id]", ".md-info-btn"]],
+    ["Forces", "orders", [".md-forces-btn"], ["phone", "landscape"]],
+    ["the chat", "foe", [".md-chat-btn"], ["phone", "landscape"]],
+  ];
+  for (const [name, at, buttons, only = ["phone", "desktop"] as Screen[]] of OVER)
+    for (const screen of only)
+      it(`never comes behind ${name}, ${screen}`, () =>
+        onPage({ screen }, async (page) => {
+          await openTrial(page, site.url, `at=${at}`);
+          for (const button of buttons) {
+            expect(await tabTo(page, button), button).toBe(true);
+            await page.keyboard.press("Enter");
+          }
+          const open = '[aria-modal="true"]:not([aria-hidden="true"])';
+          const inside = () => page.evaluate((s) => !!document.activeElement!.closest(s), open);
+          await expect.poll(inside, { timeout: 5000 }).toBe(true);
+          const stops = await page.locator(`${open} :is(button, input, summary)`).count();
+          for (const key of ["Tab", "Shift+Tab"])
+            for (let i = 0; i < Math.min(stops, 25) + 2; i++) {
+              await page.keyboard.press(key);
+              expect(await inside(), `${key} ${i + 1}`).toBe(true);
+            }
+          await page.keyboard.press("Escape");
+          await expect.poll(() => page.locator(open).count(), { timeout: 5000 }).toBe(0);
+          // Back at the button that opened it (Settings: the menu's, which made way for it).
+          expect(await page.evaluate((b) => b.some((s) => document.activeElement!.matches(s)), buttons)).toBe(true);
+        }));
+
+  for (const theme of ["light", "dark"] as const)
+    for (const [name, at, ...taps] of [["the battle", "orders"], ["an open card", "orders", ".md-hand [data-id]"], ["the camp", "camp"], ["the menu", "computer", ".md-menu-btn"], ["the tutorial", "tutorial"]])
+      it(`shows where it is in ${name}, ${theme}`, () =>
+        onPage({ theme }, async (page) => {
+          await page.emulateMedia({ reducedMotion: "reduce" });
+          await openTrial(page, site.url, `at=${at}`);
+          for (const tap of taps) await page.locator(tap).first().click();
+          await page.waitForTimeout(500);
+          const faint: string[] = [];
+          const seen = new Set<string>();
+          for (let i = 0; i < 40; i++) {
+            await page.keyboard.press("Tab");
+            const stop = await page.evaluate((i) => {
+              const el = document.activeElement as HTMLElement;
+              if (el === document.body) return null;
+              el.dataset.stop ??= String(i);
+              const { x, y, width, height } = el.getBoundingClientRect();
+              return { id: el.dataset.stop, name: (el.getAttribute("aria-label") ?? el.textContent!).trim().slice(0, 40), x, y, width, height };
+            }, i);
+            if (!stop) continue;
+            if (seen.has(stop.id)) break;
+            seen.add(stop.id);
+            const share = await lineAround(page, stop);
+            if (share < 0.4) faint.push(`${stop.name}: ${share.toFixed(2)}`);
+          }
+          expect(seen.size).toBeGreaterThan(4);
+          expect(faint).toEqual([]);
+        }));
 });
 
 describe.concurrent("a battle of an older version is played on", () => {

@@ -113,6 +113,11 @@
 .md-root :is(.md-card, .md-open, .md-cardpile, .md-small) {
   --paper: var(--card);
 }
+/* the buttons of an open card are on the card; a card in the hand is a button itself, with its line on the page */
+.md-root .md-open {
+  --focus: var(--ink);
+  --focus-gap: var(--paper);
+}
 :root {
   /* the bar with the status of the battle; a button or a note on the map; a popup and what it dims behind it; a message over the map */
   --prompt: var(--cream);
@@ -129,6 +134,9 @@
   --plate-hex: #d9c48f;
   /* the plate of a button that cannot be undone */
   --danger: #8a1f14;
+  /* the focus of the keyboard: a line, and a band under it in the other tone, so that one of the two stands out on any ground */
+  --focus: var(--ink);
+  --focus-gap: var(--paper);
   /* the letters of a side */
   --side-ink-0: #18376a;
   --side-ink-1: var(--print-red);

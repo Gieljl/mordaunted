@@ -256,7 +256,7 @@ export function ButtonGuide() {
         }
         name="Victory points and goal."
       >
-        What each side has and needs to win, with the round between them.
+        What each side has and needs, and the round.
       </Row>
       <Row
         icon={
@@ -266,7 +266,7 @@ export function ButtonGuide() {
         }
         name="Initiative."
       >
-        The side with this seal goes first when the bids are equal.
+        Its side goes first when the bids are equal.
       </Row>
       <Row icon={<span className="md-guide-plate"><BookIcon size={17} /></span>} name="Rulebook.">
         All the rules, opened at this battlefield.
@@ -293,10 +293,10 @@ export function ButtonGuide() {
         Online, with your opponent: a dot means a new message.
       </Row>
       <Row icon={<span className="md-guide-pile"><DeckPile count={7} side={0} whole /></span>} name="Draw and discard pile.">
-        The cards in each: tap the discard pile to see them.
+        Tap the discard pile to look through it.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="plus" size={14} /> <Sign of="minus" size={14} /></span>} name="Zoom.">
-        In, out or the <Sign of="whole" size={14} /> whole map; on a touch screen you pinch.
+        In, out or the <Sign of="whole" size={14} /> whole map; two fingers do it too.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="table" size={24} /></span>} name="3D table.">
         Turn it with one finger or the right mouse button.
@@ -305,13 +305,13 @@ export function ButtonGuide() {
         Turns the map round; its dark half points north.
       </Row>
       <Row icon={<span className="md-guide-plate md-guide-hex" />} name="A hex.">
-        Tap it for its terrain, objective and units.
+        Tap it to see what is there; in an order its button works too.
       </Row>
       <Row icon={<SmallCard type="riflesA" side={0} width={36} />} name="Your hand.">
         Tap a card, or swipe it up, to see what it can do.
       </Row>
       <Row icon={<span className="md-guide-plate">Esc</span>} name="Keyboard.">
-        Esc goes back, 1 to 9 pick a card, Enter confirms, U takes back, F opens Forces, L History and ? the rulebook, and the arrows step through History.
+        Tab and the arrows go to a button or hex, Enter confirms, Esc goes back, U takes back, 1 to 9 pick a card, and F, L and ? open Forces, History and the rulebook.
       </Row>
     </ul>
   );

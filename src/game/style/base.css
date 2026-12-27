@@ -45,9 +45,29 @@ body {
 .md-root button:disabled {
   cursor: default;
 }
-.md-root button:focus-visible {
-  outline: 2px solid var(--ink);
+/* where the keyboard is: a line around it, with a band under the line for the table and the map */
+.md-root button:focus-visible,
+.md-root summary:focus-visible {
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--focus-gap);
+}
+/* the line is in sight too when the page slides to the button */
+.md-root button {
+  scroll-margin: var(--space-3);
+}
+/* rows from edge to edge, and buttons in a strip that slides: there is no room around them, so the line is inside */
+.md-root :is(.md-menu, .md-hexes) button:focus-visible {
+  outline-offset: -3px;
+  box-shadow: none;
+}
+/* what cannot be chosen now is faint, but not its line */
+.md-root :is(.md-opt-off, .md-card-dim, [aria-disabled="true"]):focus-visible {
+  opacity: 0.8;
+}
+/* a popup, a sheet or the hand has the focus itself only until the first Tab */
+.md-root [tabindex="-1"]:focus {
+  outline: none;
 }
 /* The browser's own grey is too faint on paper. */
 .md-root ::placeholder {
