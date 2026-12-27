@@ -21,6 +21,8 @@ yarn shots --tap '[data-card]' --tap '[data-act=move]'   # with a card chosen an
 - The moments (`at`) are at the top of `trial/main.tsx`: `bid`, `wait`,
   `orders`, `foe`, `computer`, `tutorial`, `camp`. The online ones play against
   a computer called Thoran, on a server inside the page (`trial/server.ts`).
+  `style` is the style sheet: every colour, letter size, button, message and
+  card on one page (`trial/StyleSheet.tsx`).
   `yarn shots --at home` takes the homepage, from top to bottom.
 - Others in the address: `map`, `side` (1 leads the Shadow), `round`, and
   `bar` for a bar on top to go from one moment to another.

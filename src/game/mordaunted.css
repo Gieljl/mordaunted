@@ -3,7 +3,7 @@
    Keep the order: of two rules that weigh the same the later one wins, so a file further down may adjust one above it.
    That is also why some parts have two files. A new part gets a file of its own at the end of the list.
    The buttons themselves are in buttons.css, the cards in cards.css. */
-@import "./style/base.css"; /* the page, the colours of both themes, plain text, a row of buttons */
+@import "./style/base.css"; /* the page, plain text, a row of buttons (the colours and sizes: src/style/tokens.css) */
 @import "./style/layout.css"; /* the battle screen: its columns, the score, the bar under it */
 @import "./style/map.css"; /* the map: tiles, tokens, what can be chosen, its buttons, the 3D table, dice, the note on a hex */
 @import "./style/pieces.css"; /* the print on tiles, tokens and drawn cards; the homepage reads it too */

@@ -54,6 +54,23 @@ What the owner has decided. Do not go back on it without asking.
 - **The styles are in `src/game/style/`, a file for each part of the screen.**
   `mordaunted.css` only names them, in an order that counts: keep it, since a
   later file may adjust an earlier one.
+- **Every colour, size and shape has a name in `src/style/tokens.css`**, for the
+  game, the homepage, the statistics and the notice of a new version. The other
+  style files only use the names; `style.test.ts` fails on a colour, letter
+  size, distance, corner, shadow, duration or layer of their own.
+  - **Eight letter sizes** (and the title of Camp), eight distances, four
+    corners, two shadows, three durations. What does not fit takes the nearest.
+  - **Three widths of the screen**: narrow (to 359 px), phone (to 719) and wide
+    (from 720), and landscape and low for a low one. Rather than a width of its
+    own, give a thing a size that grows with its room.
+  - **An exception says why behind it**: `/* own size: ... */` for a drawing in
+    its own units, `/* own time: ... */` for an animation with a course of its
+    own. The print on a playing card has sizes in `cqw`.
+  - The drawings of the map, the pieces and the cards keep their own colours
+    (`DRAWINGS` in the test).
+- **The style sheet shows it all on one page**: `yarn trial`, `?at=style`, or
+  `yarn shots --at style`. A new kind of button, message or card gets a place
+  on it (`trial/StyleSheet.tsx`); a new name in `tokens.css` shows by itself.
 - **No emoji, and no characters that a phone may draw as one.** Signs on
   buttons are drawn: `Sign.tsx`, `ActIcon.tsx`, `Glyph.tsx`. `style.test.ts`
   checks it.
@@ -62,9 +79,8 @@ What the owner has decided. Do not go back on it without asking.
 - **A new or changed button is explained in three places:** `ButtonGuide` in
   `Settings.tsx` (the rulebook shows it too), and the steps "The buttons" and
   "You are ready" in `tutorial.ts`.
-- **Every popup is a `Modal`** (`Modal.tsx`) in the colours `--pop`,
-  `--pop-shadow` and `--pop-dim`. The homepage and `newVersion.css` have copies
-  of those colours.
+- **Every popup is a `Modal`** (`Modal.tsx`) in the colours `--pop` and
+  `--pop-dim`, with the shadow `--lifted`.
 - **An explanation is a plain sentence on a line of its own**, such as
   `.md-confirm-note`: not in a chip, and no longer than it must be.
 - **Red is the Shadow, blue the Alliance.** Besides that, red is only for what

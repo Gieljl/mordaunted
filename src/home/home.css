@@ -2,22 +2,12 @@
 @import "../game/style/pieces.css";
 @import "../game/style/strip.css";
 /* Mordaunted homepage: a battle on the table and the ways to play as a hand of cards, then a short introduction. */
-:root {
-  --vellum: #d6c295;
-  /* letters on filled buttons */
-  --cream: #e6d6ad;
-  --ink: #241a10;
-  --faded: #43341d;
-  --rubric: #6e160d;
-  --display: "Almendra", "Palatino Linotype", Georgia, serif;
-  --book: "Brygada 1918", "Palatino Linotype", Georgia, serif;
-}
 .hm {
   max-width: 820px;
   margin: 0 auto;
-  padding: 0 24px 60px 48px;
+  padding: 0 var(--space-6) var(--space-8) var(--space-8);
   color: var(--ink);
-  font: 18px/1.6 var(--book);
+  font: var(--text-l)/1.6 var(--book);
 }
 .hm h1,
 .hm h2,
@@ -26,8 +16,8 @@
   font-weight: 700;
 }
 .hm h2 {
-  margin: 0 0 10px;
-  font-size: 34px;
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-3xl);
   line-height: 1;
   color: var(--rubric);
 }
@@ -37,12 +27,12 @@
   justify-content: center;
   box-sizing: border-box;
   min-height: 52px;
-  padding: 8px 18px 9px;
+  padding: var(--space-3) var(--space-5);
   border: 0;
-  border-radius: 4px;
-  background: var(--bark, #5f4730);
+  border-radius: var(--corner-plate);
+  background: var(--bark);
   color: var(--cream);
-  font-size: 21px;
+  font-size: var(--text-xl);
   text-decoration: none;
 }
 @media (hover: hover) {
@@ -53,13 +43,13 @@
 /* the second way in: a light plate */
 .hm-btn-alt {
   min-height: 44px;
-  background: color-mix(in srgb, var(--bark, #5f4730) 20%, transparent);
+  background: var(--plate-btn);
   color: var(--ink);
-  font-size: 18px;
+  font-size: var(--text-l);
 }
 @media (hover: hover) {
   .hm-btn-alt:hover {
-    background: color-mix(in srgb, var(--bark, #5f4730) 34%, transparent);
+    background: var(--plate-btn-hover);
     color: var(--ink);
   }
 }
@@ -74,48 +64,48 @@ button.hm-btn {
   border: 0;
   /* a shade lighter than the page, as in the game */
   background: var(--cream);
-  box-shadow: 0 10px 34px #1a120a8c;
+  box-shadow: var(--lifted);
   color: var(--ink);
-  font: 16.5px/1.45 var(--book);
+  font: var(--text-m)/1.45 var(--book);
   overscroll-behavior: contain;
 }
 .hm-dialog::backdrop {
-  background: #241a1080;
+  background: var(--pop-dim);
 }
 .hm-dialog-in {
-  padding: 14px 16px 18px;
+  padding: var(--space-5);
 }
 .hm-dialog header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  margin: 0 -16px 14px;
-  padding: 0 16px 12px;
-  border-bottom: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
+  gap: var(--space-3);
+  margin: 0 calc(var(--space-5) * -1) var(--space-4);
+  padding: 0 var(--space-5) var(--space-4);
+  border-bottom: 1px solid var(--line);
 }
 .hm-dialog h2 {
   margin: 0;
-  font-size: 28px;
+  font-size: var(--text-2xl);
 }
 .hm-close {
   width: 44px;
   height: 44px;
   flex: none;
   border: 0;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--bark, #5f4730) 20%, transparent);
+  border-radius: var(--corner-plate);
+  background: var(--plate-btn);
   color: inherit;
-  font-size: 18px;
+  font-size: var(--text-l);
   line-height: 1;
   cursor: pointer;
 }
 .hm-about {
-  margin-top: 40px;
+  margin-top: var(--space-7);
 }
 .hm-about h2 {
   margin: 0;
-  font-size: 30px;
+  font-size: var(--text-2xl);
 }
 .hm-about a {
   color: var(--rubric);
@@ -129,10 +119,10 @@ button.hm-btn {
 /* the homepage: the board first */
 :root .hm {
   max-width: 1120px;
-  padding: 0 24px 56px;
+  padding: 0 var(--space-6) var(--space-8);
 }
 .hn {
-  font: 18px/1.55 var(--book);
+  font: var(--text-l)/1.55 var(--book);
 }
 /* the table: the same brown as round the map, up to the edges of the screen. The board and the hand share its width (--w) and set its height. */
 .hn {
@@ -143,22 +133,23 @@ button.hm-btn {
   display: grid;
   grid-template-columns: calc(var(--w) * 0.435) minmax(0, 1fr);
   grid-template-rows: 1fr auto auto 1fr;
-  padding: 26px max(28px, calc(50cqw - 752px));
+  padding: var(--space-6) max(var(--space-6), calc(50cqw - 752px)); /* own size: the table is never wider than --w */
   overflow: hidden;
-  background: #7a6345;
-  color: #f6edd2;
+  background: var(--table);
+  color: var(--print);
 }
 .hn-title {
   grid-area: 2 / 1;
 }
 .hn-title h1 {
-  margin: 0 0 0 -3px;
-  font: 700 calc(var(--w) * 0.079)/0.95 var(--display);
+  margin: 0 0 0 calc(var(--space-2) * -1);
+  font: 700 var(--text-title)/0.95 var(--display);
 }
 .hn-title p {
-  margin: 8px 0 0;
-  font-size: max(15px, calc(var(--w) * 0.0165));
+  margin: var(--space-3) 0 0;
+  font-size: clamp(var(--text-m), 1.65cqw, var(--text-2xl));
   line-height: 1.3;
+  text-wrap: balance;
 }
 /* cut out of its photo, so that it lies on the table by day and by night */
 .hn-board {
@@ -167,14 +158,14 @@ button.hm-btn {
   place-self: center end;
   width: calc(var(--w) * 0.565);
   height: auto;
-  margin-right: -10px;
-  filter: drop-shadow(0 7px 9px #1a120a80);
+  margin-right: calc(var(--space-3) * -1);
+  filter: drop-shadow(var(--lies));
 }
 /* the hand lies over the near edge of the board, as in front of you on the table */
 .hn-play {
   grid-area: 3 / 1;
-  z-index: 1;
-  padding-top: 32px;
+  z-index: var(--layer-over);
+  padding-top: var(--space-7);
 }
 .hn-hand {
   display: flex;
@@ -185,18 +176,18 @@ button.hm-btn {
   flex: 1 1 0;
   display: flex;
   flex-direction: column;
-  border-radius: 9px;
+  border-radius: var(--corner-card);
   overflow: hidden;
-  box-shadow: 0 5px 14px #1a120a99;
-  color: #f6edd2;
+  box-shadow: var(--lies);
+  color: var(--print);
   text-decoration: none;
-  transition: transform 0.16s ease-out;
+  transition: transform var(--quick) ease-out;
 }
 .hn-card:nth-child(1) {
   transform: translateY(9px) rotate(-5deg);
 }
 .hn-card:nth-child(2) {
-  z-index: 1;
+  z-index: var(--layer-over);
 }
 .hn-card:nth-child(3) {
   transform: translateY(9px) rotate(5deg);
@@ -207,19 +198,19 @@ button.hm-btn {
 }
 .hn-label {
   flex: 1;
-  padding: 8px 8px 12px;
-  background: #f6edd2;
-  color: #241a10;
+  padding: var(--space-3) var(--space-3) var(--space-4);
+  background: var(--print);
+  color: var(--print-ink);
   text-align: center;
 }
 .hn-label b {
   display: block;
-  font: 700 max(20px, calc(var(--w) * 0.0205))/1.1 var(--display);
+  font: 700 clamp(var(--text-xl), 2.05cqw, var(--text-3xl))/1.1 var(--display);
 }
 .hn-label span {
   display: block;
-  margin-top: 3px;
-  font-size: max(13px, calc(var(--w) * 0.0122));
+  margin-top: var(--space-2);
+  font-size: clamp(var(--text-s), 1.22cqw, var(--text-l));
   line-height: 1.25;
 }
 .hn-badge {
@@ -227,40 +218,40 @@ button.hm-btn {
   top: 8px;
   right: 8px;
   min-width: 26px;
-  border-radius: 13px;
-  background: #f6edd2;
-  color: #6e160d;
-  font: 700 16px/26px var(--book);
+  border-radius: var(--corner-card);
+  background: var(--print);
+  color: var(--print-red);
+  font: 700 var(--text-m)/var(--text-2xl) var(--book);
   text-align: center;
 }
 .hn-continue {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-4);
   box-sizing: border-box;
   min-height: 52px;
-  margin-top: 30px;
-  padding: 8px 18px;
-  border-radius: 4px;
-  background: #5f4730;
-  color: #f3e7c5;
+  margin-top: var(--space-7);
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--corner-plate);
+  background: var(--print-bark);
+  color: var(--print);
   text-decoration: none;
 }
 .hn-continue b {
-  font: 700 22px/1.2 var(--display);
+  font: 700 var(--text-xl)/1.2 var(--display);
 }
 @media (hover: hover) {
 .hn-card:hover {
-    z-index: 2;
+    z-index: var(--layer-corner);
     transform: translateY(-8px);
   }
 .hn-continue:hover {
-    background: #6e160d;
+    background: var(--print-red);
   }
 }
 .hn a:focus-visible {
-  outline: 3px solid #f6edd2;
+  outline: 3px solid var(--print);
   outline-offset: 2px;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -269,31 +260,30 @@ button.hm-btn {
   }
 }
 .hn-install {
-  margin: 28px 0 0;
+  margin: var(--space-6) 0 0;
 }
 .hn-how {
-  margin: 26px 0 8px;
-  font-size: 17px;
+  margin: var(--space-6) 0 var(--space-3);
 }
 /* lines of at most 70 letters; on a computer two columns, each as wide as two pictures of the strip */
 :root .hm-about {
   max-width: 31em;
 }
-@media (min-width: 1000px) {
+@media (min-width: 720px) {
 :root .hm-about {
     max-width: none;
     columns: 2;
-    column-gap: 44px;
+    column-gap: var(--space-7);
   }
 .hm-about p {
     break-inside: avoid;
   }
 }
-@media (max-width: 760px) {
+@media (max-width: 719px) {
 .hn-table {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
-    padding: 18px 16px 22px;
+    padding: var(--space-5) var(--space-5) var(--space-6);
   }
 .hn-title {
     grid-area: 1 / 1;
@@ -301,64 +291,38 @@ button.hm-btn {
   }
 .hn-title h1 {
     margin: 0;
-    font-size: clamp(48px, 15.8vw, 84px);
   }
 .hn-title p {
-    margin-top: 4px;
-    font-size: 16px;
+    margin-top: var(--space-2);
+    font-size: var(--text-m);
   }
 .hn-board {
     grid-area: 2 / 1;
     justify-self: center;
     width: 100%;
-    margin: 10px 0 0;
+    margin: var(--space-3) 0 0;
   }
 .hn-play {
     grid-area: 3 / 1;
     justify-self: center;
     width: 100%;
     max-width: 440px;
-    margin-top: -46px;
+    margin-top: calc(var(--space-8) * -1);
     padding: 0;
   }
 .hn-label {
-    padding: 6px 5px 9px;
+    padding: var(--space-3) var(--space-2);
   }
 .hn-label b {
-    font-size: 20px;
+    font-size: var(--text-xl);
   }
 .hn-label span {
-    font-size: 13px;
+    font-size: var(--text-xs);
   }
 .hn-continue {
-    margin-top: 24px;
+    margin-top: var(--space-6);
   }
-.hn-how {
-    margin-top: 28px;
-  }
-}
-[data-theme="dark"] .hn-table {
-  background: #40331f;
 }
 [data-theme="dark"] .hn-board {
-  filter: brightness(0.7) drop-shadow(0 7px 9px #000000a6);
-}
-/* the homepage follows the dark theme of the game */
-:root[data-theme="dark"] {
-  --bark: #cfb47a;
-  --lift: #384255;
-  --paper: #1e2430;
-  --vellum: #151a22;
-  --cream: #151a22;
-  --ink: #e8e0cc;
-  --faded: #9aa3b2;
-  --rubric: #e8806c;
-}
-/* the popup at night: a shade above the page and a deeper dim, as in the game */
-:root[data-theme="dark"] .hm-dialog {
-  background: #1e2430;
-  box-shadow: 0 10px 34px #000000b3;
-}
-:root[data-theme="dark"] .hm-dialog::backdrop {
-  background: #05070bb3;
+  filter: brightness(0.7) drop-shadow(var(--lies));
 }
