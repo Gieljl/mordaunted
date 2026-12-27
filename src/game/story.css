@@ -99,7 +99,7 @@
 }
 /* the buttons are a size smaller here, so that the map stays the main thing; each keeps 44px to touch */
 .st-history .md-tools button {
-  width: 50px;
+  width: 56px;
   height: 40px;
   gap: var(--space-1);
   font-size: var(--text-xs);
@@ -441,5 +441,9 @@
   }
   .st-history .md-tools button {
     height: 34px;
+  }
+  .st-history .md-tools button svg {
+    width: 16px;
+    height: 16px;
   }
 }

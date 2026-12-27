@@ -259,7 +259,7 @@
 /* ---------- rows */
 /* the menu fills its popup: the rows run from edge to edge */
 .md-menu {
-  margin: calc(var(--space-4) * -1) calc(var(--space-5) * -1) calc(var(--space-5) * -1);
+  margin: calc(var(--space-5) * -1);
 }
 .md-root .md-menu button {
   position: relative;
