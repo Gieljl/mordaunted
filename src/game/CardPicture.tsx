@@ -94,10 +94,10 @@ export function PrintedCard({ type, side }: { type?: CardType; side: Side }) {
   );
 }
 
-/** The back of a card, the same on all of them: the sign of its side on brown. */
+/** The back of a card, the same on all of them: the sign of its side on its colour. */
 export function CardBack({ side }: { side: Side }) {
   return (
-    <svg className="md-pic" viewBox="-13 -13 126 126" preserveAspectRatio="xMidYMid" aria-hidden="true" style={{ "--ground": "var(--back)" } as React.CSSProperties}>
+    <svg className="md-pic" viewBox="-13 -13 126 126" aria-hidden="true" style={{ "--ground": SIDES[side].color } as React.CSSProperties}>
       <path className="md-pic-ground" d="M-900-900h3000v1800H-900z" />
       <g className="md-pic-mark" transform="translate(12 12)">
         <FactionMark side={side} size={76} />

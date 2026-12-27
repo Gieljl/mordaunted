@@ -69,6 +69,13 @@
 .md-role-command {
   background: var(--card-command);
 }
+/* the corner with the initiative is the card itself */
+.md-role-command :is(.md-init, .md-open-init) {
+  background: var(--card-command);
+}
+.md-role-dead :is(.md-init, .md-open-init) {
+  background: var(--card-dead);
+}
 .md-role-dead {
   background: var(--card-dead);
 }
@@ -80,7 +87,7 @@
   flex: none;
   height: 68px;
   overflow: hidden;
-  border-radius: 6px 6px 2px 2px;
+  border-radius: 0 6px 2px 2px;
 }
 .md-init,
 .md-open-init {
@@ -137,7 +144,7 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  border-radius: 5px 5px 2px 2px;
+  border-radius: 0 5px 2px 2px;
 }
 .md-small .md-init {
   width: 34cqw;
@@ -256,7 +263,7 @@
   position: relative;
   display: block;
   overflow: hidden;
-  border-radius: 9px;
+  border-radius: 0 9px 9px 9px;
 }
 .md-open .md-co {
   right: 6px;

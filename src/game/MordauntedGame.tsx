@@ -2452,8 +2452,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     setChatOpen(false);
     setPileOpen((o) => !o);
   };
-  const deckPile = <DeckPile count={myTable.deck.length} side={viewer} />;
-  const discardPile = <DiscardPile cards={myTable.discard} side={viewer} open={pileOpen} onOpen={togglePile} />;
+  const deckPile = <DeckPile count={myTable.deck.length} side={viewer} whole={piles === "map"} />;
+  const discardPile = <DiscardPile cards={myTable.discard} side={viewer} open={pileOpen} whole={piles === "map"} onOpen={togglePile} />;
   const selCard = hand.find((c) => c.id === sel) ?? null;
   const selDef = selCard ? cardDef(selCard.type, viewer) : null;
   const selUnit = selCard && selDef!.role === "unit" ? unitOf(game, viewer, selCard.type as UnitId) : null;
