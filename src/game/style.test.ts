@@ -176,7 +176,7 @@ describe("each kind of letters has its own part", () => {
 
   it("there is no third kind", () => {
     // The letter of a company and the numbers on the map are print on a piece: too small for a letter with serifs.
-    const PRINT = /^\.md-(co|route-step text|tok-letter|lost-squad)$/;
+    const PRINT = /^\.md-(co|route-number|tok-letter|lost-squad)$/;
     const other = rulesWith(/(?<![\w-])font(?:-family)?:\s*[^;}]+/g).filter(({ found, selector }) => /serif|system-ui|mono|"/.test(found) && selector !== "@font-face" && !PRINT.test(selector));
     expect(other.map(({ at, found }) => `${at} ${found}`)).toEqual([]);
   });

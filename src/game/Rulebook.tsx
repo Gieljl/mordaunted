@@ -677,7 +677,7 @@ function ChanceTable() {
                 const c = hitChance(need, d);
                 return (
                   // Darker is likelier; at most a mid red, so the ink stays readable on every cell.
-                  <td key={d} style={{ background: `color-mix(in srgb, var(--mark-attack) ${Math.round(c * 55)}%, transparent)` }}>
+                  <td key={d} style={{ background: `color-mix(in srgb, var(--mark-attack-tint) ${Math.round(c * 55)}%, transparent)` }}>
                     {pct(c)}
                   </td>
                 );
