@@ -30,16 +30,31 @@ const aimRing: Op[] = [K(o(24, 24, 14), 4.500), XK("M24 0v18M24 30v18M0 24h18M30
 const card: Op[] = [L("M10 3h22a4 4 0 0 1 4 4v34a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4z")];
 const pointing: Op[] = [L("M2 15h11v22H2z"), L("M15 16l9-3h19a3.500 3.500 0 0 1 0 7H31v0h3a3.200 3.200 0 0 1 0 6h-1a3.200 3.200 0 0 1-1 6h-1a3 3 0 0 1-2 6H20l-5-2z"), M("M15 28h15c2 1 2 3 1 4h0a3 3 0 0 1-2 6H20l-5-2z"), XK("M24 20.500h8M25 26.500h8M25 32h6", 1.800)];
 const tent: Op[] = [L("M24 5l22 37H2z"), M("M24 5l22 37H30z"), X("M24 20l8 23H16z"), K("M24 7l-3-5M24 7l3-5", 2.600)];
-/** An hourglass, made like the card of the bid and as high: one light shape, with the empty glass cut out and the sand in shade. */
-const hourglass = at(
-  [
-    L("M9 9h30v5c0 5-3 7.600-8.500 10 5.500 2.400 8.500 5 8.500 10v5H9v-5c0-5 3-7.600 8.500-10C12 21.600 9 19 9 14z"),
-    L("M9 1h30a3.500 3.500 0 0 1 3.500 3.500v2A3.500 3.500 0 0 1 39 10H9a3.500 3.500 0 0 1-3.500-3.500v-2A3.500 3.500 0 0 1 9 1zM9 38h30a3.500 3.500 0 0 1 3.500 3.500v2A3.500 3.500 0 0 1 39 47H9a3.500 3.500 0 0 1-3.500-3.500v-2A3.500 3.500 0 0 1 9 38z"),
-    X("M14.500 10h19v3.500c0 3.200-3.300 5.200-9.500 7.700-6.200-2.500-9.500-4.500-9.500-7.700z"),
-    M("M24 26.800c6.200 2.500 9.500 4.500 9.500 7.700V38h-19v-3.500c0-3.200 3.300-5.200 9.500-7.700z"),
-  ],
-  "translate(2 2) scale(.917)",
-);
+/** An hourglass, built like the boot: a light plank over and under, and between them the glass, half in shade, with the sand in it. */
+const hourglass: Op[] = [
+  L("M13 8h22c0 8.500-2.500 12-8.800 16 6.300 4 8.800 7.500 8.800 16H13c0-8.500 2.500-12 8.800-16C15.500 20 13 16.500 13 8z"),
+  M("M24 8h11c0 8.500-2.500 12-8.800 16 6.300 4 8.800 7.500 8.800 16H24z"),
+  L("M9 3h30v5H9zM9 40h30v5H9z"),
+  X("M16 8h16c-.1 2.800-.6 5-1.600 7H17.600c-1-2-1.500-4.200-1.600-7z"),
+  X("M24 26.500c5 3 7.600 6 8 11C29.500 34.500 27 33 24 33s-5.500 1.500-8 4.500c.4-5 3-8 8-11z"),
+];
+/** A hand of three cards, the middle one up: the card you bid. */
+const slim = "M18 6h12a1.800 1.800 0 0 1 1.800 1.800v24.400A1.800 1.800 0 0 1 30 34H18a1.800 1.800 0 0 1-1.800-1.800V7.800A1.800 1.800 0 0 1 18 6z";
+const handOfCards: Op[] = [
+  L(slim, "translate(-3 8) rotate(-24 24 34)"),
+  L(slim, "translate(3 8) rotate(24 24 34)"),
+  M(slim, "translate(3 8) rotate(24 24 34)"),
+  H(slim, "translate(0 -1)", 3),
+  M("M24 5h6a1.800 1.800 0 0 1 1.800 1.800v24.400A1.800 1.800 0 0 1 30 33h-6z"),
+  X("M24 13l3.600 6-3.600 6-3.600-6z"),
+];
+/** One card, on its way up out of the hand. */
+const cardUp: Op[] = [
+  L("M12 9h16a2 2 0 0 1 2 2v28a2 2 0 0 1-2 2H12a2 2 0 0 1-2-2V11a2 2 0 0 1 2-2z", "rotate(-12 20 25)"),
+  X("M18 18l4 7-4 7-4-7z", "rotate(-12 20 25)"),
+  H("M33 3l8.500 10.500h-6V31h-5V13.500h-6z", undefined, 3),
+  M("M33 3l8.500 10.500h-6V31H33z"),
+];
 const R45 = "rotate(45 24 24)";
 
 /** One for every action of the rules: for an action that both sides name differently, and for what any card can do. */
@@ -54,9 +69,9 @@ const KIND: Record<ActIconKind, Op[]> = {
   rally: [...horn, K("M43 5l-4 5M47 13h-5M35 3l-1 5", 2.600)],
   guide: pointing,
   push: [K("M40 17A18 18 0 1 0 42 26", 4.500), L("M44 5v16H29z"), ...at(blade, "translate(12 11) scale(.5) ")],
-  bid: [...at(card, "translate(3 0)"), X("M14 8h12v14H14z"), L("M18.500 19v-8l-2 1v-2l4-1.500h1V19z"), M("M14 28h20v11H14z")],
+  bid: handOfCards,
   // Only in the status bar: a card to play, and the other side is at it.
-  orders: [...at(card, "rotate(-14 24 24) translate(-2 3) scale(.84)"), H("M29 1l13 14h-8v14H24V15h-8z", "translate(4 2)"), M("M29 1l13 14h-8v14h-5z", "translate(4 2)")],
+  orders: cardUp,
   wait: hourglass,
   hold: [...at(card, "rotate(-14 24 24) translate(-1 -1) scale(.84)"), H("M31 22h8v12h7L35 47 24 34h7z")],
   fallback: [L("M2 17L18 3v9h10c12 0 18 7 18 16S40 45 28 45H14v-9h14c6 0 9-3 9-8s-3-7-9-7H18v10z"), M("M37 28c0-5-3-7-9-7h-4l8-8c9 1 14 7 14 15 0 9-6 17-18 17h-6l6-9h4c6 0 9-3 9-8z")],
