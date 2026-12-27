@@ -160,8 +160,8 @@
 /* A sign with its name under it, in a battle as in History. The smallest phones have no room for the names beside the map. */
 .md-tools button {
   position: relative;
-  width: 56px;
-  height: 40px;
+  width: 60px;
+  height: 44px;
   padding: 0;
   display: flex;
   flex-direction: column;
