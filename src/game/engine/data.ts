@@ -172,7 +172,7 @@ const squadUnit = (kind: Exclude<UnitKind, "marksman" | "mortar" | "giantLight" 
         actions: [
           { id: "move", name: "Reposition", n: 1, text: "Move 1 hex along your paths." },
           { id: "shoot", name: "Barrage", dice: 2, text: "Attack any enemy unit with 2 d10." },
-          { id: "suppress", name: "Suppress", dice: 4, text: "Roll 4 d10 at an enemy unit. A hit removes no card but drives it into cover: its next card must Regroup." },
+          { id: "suppress", name: "Suppress", dice: 4, text: "Roll 4 d10 at an enemy unit. A hit removes no card but drives it into cover: it must Regroup before it can act again." },
         ],
       };
   }
@@ -209,7 +209,7 @@ const giant = (type: UnitId, kind: "giantLight" | "giantHeavy", short: string, i
   actions: [
     { id: "move", name: "Move", n: steps, text: `Move ${steps === 1 ? "1 hex" : `up to ${steps} hexes`} along your paths. Giants cannot enter a walled town.` },
     { id: "shoot", name: "Attack", dice: 1, text: "Attack any enemy unit but a giant with 1 d10." },
-    { id: "suppress", name: "Suppress", dice: 3, text: "Roll 3 d10 at an enemy unit, but not at a giant. A hit removes no card but drives it into cover: its next card must Regroup." },
+    { id: "suppress", name: "Suppress", dice: 3, text: "Roll 3 d10 at an enemy unit, but not at a giant. A hit removes no card but drives it into cover: it must Regroup before it can act again." },
     { id: "fell", name: "Fell", dice: fell, text: `Attack an enemy giant with ${fell} d10. Only giants can be felled.` },
   ],
 });
@@ -308,7 +308,7 @@ export const CARDS: Record<CardType, CardDef> = {
     short: "~",
     initiative: 1,
     role: "dead",
-    blurb: "Fear and doubt. No unit and no actions. It clogs your deck when enemy scouts sow it. It can only be bid (initiative 1) or discarded; your own scouts can remove it from the game.",
+    blurb: "Fear and doubt. No unit and no actions. It clogs your deck: your own scouts' new paths bring it, and enemy scouts sow it. It can only be bid (initiative 1) or discarded; your own scouts can remove it from the game.",
     actions: [],
   },
 };
@@ -411,7 +411,7 @@ const THEMES: Record<Side, Record<Look, Flavour>> = {
     static: {
       name: "Dread",
       blurb: () =>
-        "Fear and doubt. No unit and no actions. It clogs your deck when enemy Warg Riders Spread Fear. You can only bid it (initiative 1) or discard it; your Rangers' Kindle Hope removes it from the game.",
+        "Fear and doubt. No unit and no actions. It clogs your deck: your Rangers' new paths bring it, and enemy Warg Riders who Spread Fear. You can only bid it (initiative 1) or discard it; your Rangers' Kindle Hope removes it from the game.",
       acts: {},
     },
   },
@@ -475,7 +475,7 @@ const THEMES: Record<Side, Record<Look, Flavour>> = {
     static: {
       name: "Dread",
       blurb: () =>
-        "Fear and doubt. No unit and no actions. It clogs your deck when enemy Rangers Harry you. You can only bid it (initiative 1) or discard it; your Warg Riders' Shake Off removes it from the game.",
+        "Fear and doubt. No unit and no actions. It clogs your deck: your Warg Riders' new paths bring it, and enemy Rangers who Harry you. You can only bid it (initiative 1) or discard it; your Warg Riders' Shake Off removes it from the game.",
       acts: {},
     },
   },

@@ -135,6 +135,7 @@
 }
 /* in passing: one line */
 .tt-w1 {
+  text-wrap: balance;
   gap: 8px;
   padding: 4px 11px 4px 5px;
   border-radius: 7px;

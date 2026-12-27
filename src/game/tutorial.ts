@@ -182,7 +182,7 @@ export const TUTORIAL: TutorialStep[] = [
   },
   {
     title: `The ${SIDES[1].name} goes first`,
-    text: `Both sides bid {init:1}. On a tie the side that holds the initiative {lead:1} goes first: the ${SIDES[1].name}. Read its orders above the map.`,
+    text: `Both sides bid {init:1}. On a tie the side that holds the initiative {lead:1} goes first: the ${SIDES[1].name}. Read its orders at the top of the map.`,
     spot: ["prompt", "init"],
     when: (g) => (g.phase === "play" && g.active === 0) || g.round > 1 || g.phase === "over",
   },
@@ -249,7 +249,7 @@ export const TUTORIAL: TutorialStep[] = [
   },
   {
     title: "Your camp",
-    text: `The new cards lie on your discard pile, on the map: tap it to see them. When your deck runs out, that pile becomes your new deck. A unit that was not on the map starts at your camp {camp}: here are your ${kind("heavy")}.`,
+    text: `The new cards lie on your discard pile. When your deck runs out, that pile becomes your new deck. A unit that was not on the map starts at your camp {camp}: here are your ${kind("heavy")}.`,
     hexes: camp,
     figure: "camp",
   },
@@ -297,7 +297,7 @@ export const TUTORIAL: TutorialStep[] = [
   },
   {
     title: `The ${SIDES[1].name} answers`,
-    text: `Your hand is empty, so the ${SIDES[1].name} gives its orders now. Read them above the map.`,
+    text: `Your hand is empty, so the ${SIDES[1].name} gives its orders now. Read them at the top of the map.`,
     spot: ["prompt"],
     when: round(3),
   },
@@ -338,7 +338,7 @@ export const TUTORIAL: TutorialStep[] = [
   },
   {
     title: `The ${SIDES[1].name} answers`,
-    text: `The ${SIDES[1].name} strikes back. Read its orders above the map.`,
+    text: `The ${SIDES[1].name} strikes back. Read its orders at the top of the map.`,
     spot: ["prompt"],
     when: round(4),
   },
@@ -361,7 +361,7 @@ export const TUTORIAL: TutorialStep[] = [
   },
   {
     title: "Cover and falling back",
-    text: `Two orders to know. ${kind("heavy")} have ${order("heavyA", "suppress")}: a hit takes no card, but the target must spend its next card to {act:recover} ${RECOVER.name}. And {act:fallback} ${FALL_BACK.name} puts a card back in your reserve, so that your better cards come round more often.`,
+    text: `Two orders to know. ${kind("heavy")} have ${order("heavyA", "suppress")}: a hit takes no card, but the target has to spend a card to {act:recover} ${RECOVER.name} before it can act again. And {act:fallback} ${FALL_BACK.name} puts a card back in your reserve, so that your better cards come round more often.`,
     more: `Every card but Dread can ${FALL_BACK.name}. A unit whose last card falls back stays on the map without dots, until a hit takes it off.`,
   },
   {

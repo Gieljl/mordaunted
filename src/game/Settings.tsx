@@ -14,6 +14,7 @@ import { CampMark, FactionMark, UndoIcon } from "./Glyph";
 import { isStandalone } from "./device";
 import { playSfx, setSoundSettings, unlockAudio, useSoundSettings } from "./audio";
 import { SmallCard } from "./CardPicture";
+import { DeckPile } from "./Piles";
 import { Sign } from "./Sign";
 import { TimelineSign } from "./logSigns";
 
@@ -279,7 +280,7 @@ export function ButtonGuide() {
         All the rules. During a battle it opens with this battlefield: its goal, banners, rounds and control rule.
       </Row>
       <Row icon={<ActStamp act="orders" side={0} size={30} />} name="The status bar.">
-        Under each score what that side is doing. The side to act has its colour and a stamp with the picture of its order, and online the time left for it; an hourglass means it is up next, a check that it is done. In your own half it says what to do now. Online a green dot shows that your opponent is there. Above the map, every move and every dice roll is shown as it happens.
+        Under each score what that side is doing. The side to act has its colour and a stamp with the picture of its order, and online the time left for it; an hourglass means it is up next, a check that it is done. In your own half it says what to do now. Online a green dot shows that your opponent is there. A message at the top of the map shows every order and every dice roll as it happens.
       </Row>
       <Row icon={<span className="md-guide-plate"><UndoIcon size={17} /></span>} name="Undo.">
         In the status bar: takes back your last order, as long as no dice rolled, no card was drawn and your turn is not over. Not during the tutorial.
@@ -299,7 +300,7 @@ export function ButtonGuide() {
       <Row icon={<span className="md-guide-plate"><Sign of="chat" size={17} /></span>} name="Chat.">
         Online only: talk to your opponent. A dot means a new message.
       </Row>
-      <Row icon={<span className="md-guide-plate md-guide-pile">7</span>} name="Draw and discard pile.">
+      <Row icon={<span className="md-guide-pile"><DeckPile count={7} side={0} whole /></span>} name="Draw and discard pile.">
         How many cards each holds. Tap the discard pile to see its cards, and those you played this round. Settings has other places for the piles.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="camp" size={18} /></span>} name="Battles.">

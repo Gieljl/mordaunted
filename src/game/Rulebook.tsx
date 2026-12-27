@@ -305,7 +305,7 @@ function ActionCard({ row }: { row: CardRow }) {
 const ANY_CARD: { act: ActIconKind; name: string; text: string }[] = [
   { act: "hold", name: HOLD.name, text: "No effect: be rid of it." },
   { act: "fallback", name: FALL_BACK.name, text: "Back to your reserve: a thinner deck. Not for Dread." },
-  { act: "recover", name: RECOVER.name, text: "The next card of a unit in cover must do this." },
+  { act: "recover", name: RECOVER.name, text: "All a card of a unit in cover can do, but for Discard and Fall Back. Then it is out of cover." },
 ];
 
 /** Every card and its actions, with pictures. */
@@ -721,7 +721,7 @@ const ROLL_OUTCOME: Record<"miss" | "hit" | "eliminated" | "routed" | "cover", [
   hit: ["a hit", "The target lost one card."],
   eliminated: ["a hit", "The target had no card left and left the map."],
   routed: ["a hit", "The target had no card left and is routed: it stays, inactive, until it rallies."],
-  cover: ["a hit", "The target took cover: its next card must Regroup."],
+  cover: ["a hit", "The target took cover: it must Regroup before it can act again."],
 };
 
 /** The dice of the player's own attack: red ones hit. */
@@ -1430,7 +1430,7 @@ export function Rules({ control, battle, chapter }: { control?: ControlRule; cha
       <TokenGuide />
       <ul className="md-states">
         <TokenState name="In cover." side={0} id="riflesA" cards={2} takingCover>
-          Hit by {bothAct("heavyA", "suppress")}: its next card must Regroup.
+          Hit by {bothAct("heavyA", "suppress")}: it must Regroup before it can act again.
         </TokenState>
         <TokenState name="Routed." side={1} id="riflesA" cards={0} routed>
           Stalingrad rule only: inactive until it rallies.
@@ -1469,7 +1469,8 @@ export function Rules({ control, battle, chapter }: { control?: ControlRule; cha
       <HitOrder />
       <Fine>
         <ul>
-          <li>Cards played for an action this round are safe until the round ends. A bid card is not.</li>
+          <li>Cards you played this round, for an action or to Discard, are safe until the round ends. A bid card is not.</li>
+          <li>{bothAct("heavyA", "suppress")} cannot be aimed at a unit that is in cover already.</li>
           <li>A unit off the map that still has cards returns at its camp when you play one for an action (not Discard or Fall Back), and acts from there. With no cards left it needs a {bothAct("captain", "reinforce")} first.</li>
           <li>Under the Stalingrad rule a unit with no card to take is routed instead (see Control).</li>
         </ul>

@@ -3365,7 +3365,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           <PileView discard={myTable.discard} played={myTable.played} deck={myTable.deck.length} side={viewer} easy={easy} onInfo={(type) => setInfo({ type, side: viewer })} onClose={() => setPileOpen(false)} />
         </Slide>
         {piles === "map" && (
-          <div className={`md-map-piles${inReplay ? " md-map-piles-replay" : ""}${easy ? " md-piles-easy" : ""}`}>
+          <div className={`md-map-piles${inReplay ? " md-map-piles-replay" : ""}${tutStep?.hexes ? " md-map-piles-away" : ""}${easy ? " md-piles-easy" : ""}`}>
             {deckPile}
             {discardPile}
           </div>
@@ -3528,7 +3528,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             ) : (
               <li>A pinned side plays on: it loses nothing yet.</li>
             )}
-            <li>Reinforce brings infantry back at the camp.</li>
+            <li>Reinforce brings infantry back at the camp, and so does playing a card it still has.</li>
             <li>Both sides pinned: most victory points win; on a tie, the initiative.</li>
           </ul>
         </Modal>
