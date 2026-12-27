@@ -53,9 +53,7 @@
   border-color: transparent;
 }
 :root .md-news h3 small,
-:root .md-goal,
-:root .md-camp-empty,
-:root .md-tab span {
+:root .md-goal {
   font-style: normal;
 }
 /* less to read: a row per setting */
@@ -71,11 +69,6 @@
 .md-bell {
   vertical-align: -3px;
   margin-right: var(--space-2);
-}
-/* the camp's menu: what you rarely need, behind one button */
-.md-setup-tools {
-  position: relative;
-  z-index: var(--layer-menu);
 }
 /* the control rule: one filled row like the other choices, that opens in place */
 :root .md-more summary .md-muted {

@@ -25,7 +25,7 @@
   --text-2xl: 26px;
   --text-3xl: 34px;
   --text-title: clamp(58px, 7.4vw, 104px);
-  --text-camp: clamp(48px, 11vw, 84px);
+  --text-camp: clamp(38px, 8vw, 60px);
 
   /* distances: around and between things */
   --space-1: 2px;

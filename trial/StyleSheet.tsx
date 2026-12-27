@@ -13,6 +13,7 @@ import { OpenCard } from "../src/game/RisenCard";
 import { OnOff, Setting } from "../src/game/Settings";
 import { Sheet } from "../src/game/Sheet";
 import { SIGNS, Sign } from "../src/game/Sign";
+import { StartBar } from "../src/game/StartBar";
 import { StatusBar } from "../src/game/StatusBar";
 import { BattleToasts, ChatToast, NoHistoryToast, RoundToast } from "../src/game/Toasts";
 import { UndoIcon } from "../src/game/Glyph";
@@ -94,16 +95,20 @@ function Choices() {
           </button>
         ))}
       </div>
-      <div className="md-choices">
-        <button className="md-choice md-choice-on" aria-pressed="true">
-          <b>Chosen</b>
-          <span>A choice with a line of its own under its name</span>
-        </button>
-        <button className="md-choice" aria-pressed="false">
-          <b>Not chosen</b>
-          <span>The same, to choose from</span>
-        </button>
-      </div>
+      <ul className="md-online-list">
+        <li>
+          <button className="md-choice md-choice-on">
+            <b>A row that asks for you</b>
+            <span>With a line of its own under its name</span>
+          </button>
+        </li>
+        <li>
+          <button className="md-choice">
+            <b>A row</b>
+            <span>The same, that can wait</span>
+          </button>
+        </li>
+      </ul>
       <Setting name="A setting" note="What it does, in one sentence, where its name does not say enough.">
         <OnOff label="A setting" on={on} set={setOn} />
       </Setting>
@@ -175,6 +180,19 @@ export function StyleSheet() {
         >
           <button className="md-prompt-btn md-undo-btn"><UndoIcon /> <span>Undo</span></button>
         </StatusBar>
+        <Frame name="the camp: a print where there is nothing yet, and the start of a battle under the page" height={320}>
+          <div className="md-setup md-camp">
+            <div className="md-camp-page">
+              <div className="md-camp-empty">
+                <ActStamp act="tent" size={96} />
+                <p>One sentence on what will be here.</p>
+              </div>
+            </div>
+            <StartBar scenario="amonsul" army={0} rest="Veteran" note="What starting it does besides." main onStart={none}>
+              Start skirmish
+            </StartBar>
+          </div>
+        </Frame>
         <Frame name="popup" height={300} table>
           <Modal title="Popup" onClose={none}>
             <p>An explanation is a plain sentence on a line of its own.</p>

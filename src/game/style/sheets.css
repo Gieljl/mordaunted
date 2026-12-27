@@ -207,12 +207,6 @@
   margin-top: var(--space-2);
   width: 100%;
 }
-.md-waiting {
-  margin-bottom: var(--space-5);
-}
-.md-waiting .md-online-list {
-  margin-bottom: var(--space-2);
-}
 .md-root .md-forces-when {
   margin: 0 0 var(--space-3);
   font-style: italic;
