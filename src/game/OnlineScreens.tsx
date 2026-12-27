@@ -34,6 +34,8 @@ import {
   pushSupport,
   seatUrl,
   timeLeft,
+  badgeCount,
+  badgeGames,
   unreadChat,
 } from "./online";
 import { Sign } from "./Sign";
@@ -737,13 +739,13 @@ export function OnlineList({
   onForget: (e: OnlineEntry) => void;
 }) {
   if (!games.length) return null;
-  const mine = games.filter((g) => g.myMove && !g.gone).length;
+  const mine = badgeCount(badgeGames(games));
   return (
     <>
       {title && (
         <h3>
           {title}
-          {mine > 0 && <span className="md-badge" aria-label={`${mine} waiting for your move`}>{mine}</span>}
+          {mine > 0 && <span className="md-badge" aria-label={`${mine} waiting for you`}>{mine}</span>}
         </h3>
       )}
       <ul className="md-online-list">

@@ -254,7 +254,7 @@ export function ButtonGuide() {
   return (
     <ul className="md-guide">
       <Row icon={<span className="md-guide-plate"><Sign of="menu" size={17} /></span>} name="Menu.">
-        Rulebook, Settings, feedback, What's new and how to put the game on your Home Screen. At the bottom, in red, ending this battle (online: resigning), and the way out: back to camp, where your battles are and a new one begins.
+        Rulebook, Settings, feedback, What's new and how to put the game on your Home Screen. At the bottom, in red, ending this battle (online: resigning), and the way out: back to camp, where your battles are and a new one begins. With other battles online, Other battles is at the top; a number there and on the button says how many wait for you, with your move or a new chat message.
       </Row>
       <Row
         icon={
@@ -280,7 +280,7 @@ export function ButtonGuide() {
         All the rules. During a battle it opens with this battlefield: its goal, banners, rounds and control rule.
       </Row>
       <Row icon={<ActStamp act="orders" side={0} size={30} />} name="The status bar.">
-        Under each score what that side is doing. The side to act has its colour and a stamp with the picture of its order, and online the time left for it; an hourglass means it is up next, a check that it is done. In your own half it says what to do now. Online a green dot shows that your opponent is there. A message at the top of the map shows every order and every dice roll as it happens.
+        Under each score what that side is doing. The side to act has its colour and a stamp with the picture of its order, and online the time left for it; an hourglass means it is up next, a check that it is done. In your own half it says what to do now. Online a green dot shows that your opponent is there. A message at the top of the map shows every order and every dice roll as it happens. When an online battle is over, Rematch in the bar asks for another one with the sides swapped.
       </Row>
       <Row icon={<span className="md-guide-plate"><UndoIcon size={17} /></span>} name="Undo.">
         In the status bar: takes back your last order, as long as no dice rolled, no card was drawn and your turn is not over. Not during the tutorial.
@@ -302,9 +302,6 @@ export function ButtonGuide() {
       </Row>
       <Row icon={<span className="md-guide-pile"><DeckPile count={7} side={0} whole /></span>} name="Draw and discard pile.">
         How many cards each holds. Tap the discard pile to see its cards, and those you played this round. Settings has other places for the piles.
-      </Row>
-      <Row icon={<span className="md-guide-plate"><Sign of="camp" size={18} /></span>} name="Battles.">
-        Online only: back to camp, to your other battles; the number says how many wait for your move. When a battle is over, Rematch in the status bar asks for another one with the sides swapped.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="plus" size={14} /> <Sign of="minus" size={14} /></span>} name="Zoom.">
         With a mouse: zoom in and out; <Sign of="whole" size={14} /> shows the whole map again (on a touch screen only <Sign of="whole" size={14} />: pinch and drag the map). The mouse wheel zooms too.

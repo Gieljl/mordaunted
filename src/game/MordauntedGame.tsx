@@ -118,6 +118,8 @@ import {
   sharedToApp,
   sortGames,
   timeLeft,
+  badgeCount,
+  badgeGames,
   unreadChat,
   watchGames,
 } from "./online";
@@ -964,7 +966,7 @@ function Setup({
   const [reinforcements, setReinforcements] = React.useState(storedReinforcements);
   const [feedback, setFeedback] = React.useState(false);
   const [menu, setMenu] = React.useState(false);
-  const waiting = online.filter((g) => g.myMove && !g.gone).length;
+  const waiting = badgeCount(badgeGames(online));
   // An unfinished tutorial has its own place at the top; the list holds the other battles.
   const tutorialOn = !!current?.tutorial;
   const skirmish = current && !current.tutorial ? current : null;
@@ -1044,7 +1046,7 @@ function Setup({
               <b>
                 {t.name}
                 {t.id === "battles" && waiting > 0 && (
-                  <span className="md-badge" aria-label={`${waiting} waiting for your move`}>
+                  <span className="md-badge" aria-label={`${waiting} waiting for you`}>
                     {waiting}
                   </span>
                 )}
@@ -2395,8 +2397,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const tableWhen = inReplay ? `As it was at step ${replayIndex + 1} of ${replaySteps.length}, round ${shown.round}` : undefined;
   const myTable = table.players[viewer];
   const sc = getScenario(game.scenarioId);
-  /** Other online battles waiting for my move. */
-  const othersWaiting = onlineList.filter((e) => e.myMove && !e.gone && e.id !== net?.entry.id).length;
+  /** Other online battles with something for me (my move, or a chat line I have not read), counted as on the app's icon. */
+  const othersWaiting = badgeCount(badgeGames(onlineList.filter((e) => e.id !== net?.entry.id)));
   /** Other online battles to switch to (the one on screen does not count). */
   const hasOthers = onlineList.some((e) => e.id !== net?.entry.id);
   const netStored = net ? onlineList.find((e) => e.id === net.entry.id) : undefined;
@@ -3211,7 +3213,17 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   return (
     <div className={`md-root md-game${lookingBack ? " st-history" : ""}${lookingBack && !wide && back.log ? " st-half" : ""}${wide ? " md-game-wide" : ""}${tutStep ? ` md-guided${tutStep.spot?.includes("tools") ? "" : " md-guided-still"}${nudge ? " md-nudge" : ""}` : ""}`}>
       <header className="md-top">
-        <button className="md-icon md-menu-btn" onClick={() => setMenu((m) => !m)} aria-label="Menu" aria-expanded={menu} title="Menu" data-tut="menu"><Sign of="menu" size={20} /></button>
+        <button
+          className="md-icon md-menu-btn"
+          onClick={() => setMenu((m) => !m)}
+          aria-label={othersWaiting ? `Menu, ${othersWaiting} other battle${othersWaiting === 1 ? "" : "s"} waiting for you` : "Menu"}
+          aria-expanded={menu}
+          title="Menu"
+          data-tut="menu"
+        >
+          <Sign of="menu" size={20} />
+          {othersWaiting > 0 && <span className="md-badge">{othersWaiting}</span>}
+        </button>
         <div className="md-score" aria-label="Victory points" data-tut="score">
           <span className="md-score-side">
             {holder === 0 && seal}
@@ -3228,16 +3240,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         <button className="md-icon md-top-btn" onClick={() => { setMenu(false); setDialog("rules"); }} aria-label="Rulebook" title="Rulebook" data-tut="rulebook">
           <BookIcon size={20} />
         </button>
-        {hasOthers && (
-          <button
-            className="md-icon md-top-btn md-battles-btn"
-            onClick={() => backToCamp()}
-            aria-label={`Back to camp: your battles${othersWaiting ? `, ${othersWaiting} waiting for your move` : ""}`}
-            title="Back to camp: your battles"
-          >
-            <Sign of="camp" size={22} />{othersWaiting > 0 && <span className="md-badge">{othersWaiting}</span>}
-          </button>
-        )}
       </header>
 
       {lookingBack ? (
@@ -3491,6 +3493,12 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       {menu && (
         <Modal title="Menu" onClose={() => setMenu(false)}>
           <div className="md-menu" onClick={() => setMenu(false)}>
+            {hasOthers && (
+              <button onClick={() => backToCamp()}>
+                Other battles
+                {othersWaiting > 0 && <span className="md-badge" aria-label={`${othersWaiting} waiting for you`}>{othersWaiting}</span>}
+              </button>
+            )}
             <button onClick={() => setDialog("rules")}>Rulebook</button>
             {net && <button onClick={() => setDialog("links")}>Links for this battle</button>}
             <button onClick={() => setDialog("settings")}>Settings</button>
@@ -3503,7 +3511,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             ) : (
               <button className="md-menu-danger" onClick={() => setDialog("new")}>{saved?.tutorial ? "End the tutorial battle" : "End this battle"}</button>
             )}
-            <button onClick={() => backToCamp()}><Sign of="back" /> Back to camp{othersWaiting ? ` (${othersWaiting} waiting)` : ""}</button>
+            <button onClick={() => backToCamp()}><Sign of="back" /> Back to camp</button>
           </div>
         </Modal>
       )}
