@@ -185,6 +185,39 @@ describe.concurrent("the end of a battle", () => {
       }));
 });
 
+// What belongs to the battle comes over the map in a sheet (Sheet.tsx), each with the same head.
+describe.concurrent("the sheets of a battle", () => {
+  for (const screen of screens)
+    it(`look alike, open one at a time and leave the order as it was, ${screen}`, ({ expect }) =>
+      onPage({ screen }, async (page) => {
+        await openTrial(page, site.url, "at=orders");
+        const open = page.locator('.md-main > .md-slide:not([aria-hidden="true"]) > .md-sheet');
+        const openers = { Discard: '[data-pile="discard"]', Details: ".md-info-btn", Forces: ".md-forces-btn", Chat: ".md-chat-btn" };
+        const heads: Record<string, number> = {};
+        for (const [title, opener] of Object.entries(openers)) {
+          // On a wide screen Forces and the chat stand beside the map.
+          if (screen.startsWith("desktop") && (title === "Forces" || title === "Chat")) continue;
+          // From here on a card is chosen for an order (on a wide screen it lies over the piles).
+          if (title === "Details") await page.locator(".md-hand [data-card]").first().click();
+          await page.locator(opener).filter({ visible: true }).first().click();
+          await expect.poll(() => open.count()).toBe(1);
+          if (title !== "Details") expect(await open.locator("h2").textContent()).toContain(title);
+          // Its cross, and in the chat Send, are in sight once it has slid up.
+          await expect.poll(() => outOfView(page), { timeout: 3000 }).not.toContainEqual(expect.stringMatching(/^(Close|Send) /));
+          if (title === "Chat") {
+            const foot = () => open.locator(".md-chat-form input").evaluate((field) => field.getBoundingClientRect().bottom - innerHeight);
+            await expect.poll(foot, { timeout: 3000 }).toBeLessThanOrEqual(0);
+          }
+          heads[title] = Math.round((await open.locator("header").boundingBox())!.height);
+          await open.getByRole("button", { name: "Close" }).click();
+          await expect.poll(() => open.count()).toBe(0);
+          // The card chosen for an order is there again.
+          if (title !== "Discard") await page.locator(".md-risen-up .md-opt").first().waitFor();
+        }
+        expect(heads).toEqual(Object.fromEntries(Object.keys(heads).map((title) => [title, heads.Discard])));
+      }));
+});
+
 // On its side a phone has little height: the bars and the hand stand beside the map, on the widest battlefield too.
 describe.concurrent("a phone on its side leaves the height to the map", () => {
   for (const screen of screens.filter((s) => s.startsWith("landscape")))

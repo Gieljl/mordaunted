@@ -6,7 +6,6 @@
   overflow: hidden;
   background-color: var(--umber);
   background-image: var(--table-light);
-  box-shadow: var(--table-edge);
 }
 .md-map {
   position: relative;
@@ -370,7 +369,7 @@
   z-index: var(--layer-note);
   max-width: min(340px, calc(100% - 70px));
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--ink);
+  border-radius: var(--corner-card);
   background: var(--paper);
   box-shadow: var(--lifted);
   font-size: var(--text-s);

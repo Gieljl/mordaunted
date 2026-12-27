@@ -9,15 +9,14 @@ body {
   text-size-adjust: 100%;
 }
 
-/* Mordaunted, the game: the same leaf of a war chronicle as the homepage.
-   Rough vellum, iron-gall ink, flat ruled edges,
-   banner-cut buttons. The map is an inked campaign map on that page. */
+/* Mordaunted, the game: everything on the screen is a part of one printed board game. The table lies under the map;
+   the page, the bars and the panels are plain board, straight; a card has round corners, a plate (a button, a stamp, a
+   field, a label) small ones, and a counter is round. */
 .md-root {
   position: fixed;
   inset: 0;
   z-index: var(--layer-game);
   background-color: var(--vellum);
-  background-image: radial-gradient(ellipse at 30% 20%, transparent 50%, var(--vignette) 100%), var(--texture);
   color: var(--ink);
   font: var(--text-m)/1.45 var(--book);
   overflow: hidden;

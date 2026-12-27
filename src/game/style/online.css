@@ -28,7 +28,7 @@
   min-height: 42px;
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--ink);
-  border-radius: var(--corner-sheet);
+  border-radius: var(--corner-plate);
   background: var(--paper);
   color: var(--ink);
 }
@@ -87,7 +87,7 @@
   height: 20px;
   margin-left: var(--space-3);
   padding: 0 var(--space-2);
-  border-radius: var(--corner-card);
+  border-radius: var(--corner-round);
   background: var(--bark);
   color: var(--cream);
   font: 700 var(--text-xs)/1 var(--book);

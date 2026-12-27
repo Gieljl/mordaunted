@@ -18,7 +18,6 @@
   min-height: 0;
   border-right: 1px solid var(--ink);
   background-color: var(--vellum);
-  background-image: var(--texture);
 }
 .md-dock-tabs {
   display: flex;
@@ -30,13 +29,15 @@
   overflow-y: auto;
   padding: var(--space-2) var(--space-4) var(--space-5);
 }
-.md-dock-body > .md-panel {
+/* a sheet in the column: part of it, not lifted off it */
+:root .md-dock-body > .md-sheet {
   max-height: none;
   height: 100%;
-  border: 0;
   box-shadow: none;
   background: none;
-  padding: 0;
+}
+.md-dock-body > .md-sheet > :is(header, .md-sheet-body) {
+  padding-inline: 0;
 }
 .md-game-wide .md-tools .md-log-btn,
 .md-game-wide .md-tools .md-chat-btn {
@@ -54,7 +55,6 @@
   padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--ink);
   background-color: var(--vellum);
-  background-image: var(--texture);
 }
 /* the round in the middle, a score on each side of it */
 .md-score {
@@ -134,6 +134,7 @@
 .md-root .md-pinned-tag {
   padding: 1px var(--space-3);
   border: 0;
+  border-radius: var(--corner-plate);
   background: var(--bark);
   color: var(--cream);
   font: 700 var(--text-xs) var(--book);
@@ -154,7 +155,6 @@
   padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--ink);
   background-color: var(--prompt);
-  background-image: var(--texture);
 }
 .md-prompt p {
   font: 700 var(--text-l)/1.2 var(--display);

@@ -60,15 +60,37 @@ describe("the draw and the discard pile", () => {
     }
   });
 
-  it("opens on a tap with every discarded card, each opening its explanation, and closes on the next", async () => {
+  /** The titles of the sheets that lie open over the map. */
+  const sheets = () => [...root.querySelectorAll(".md-slide-open .md-sheet h2")].map((h) => h.textContent);
+  const cross = () => root.querySelector<HTMLElement>('.md-slide-open .md-sheet [aria-label="Close"]');
+
+  it("opens on a tap with every discarded card, each opening its details, and closes on the next", async () => {
     await click(pile("discard"));
-    expect(root.querySelector(".md-slide-open .md-cardpile-view")).not.toBeNull();
+    expect(sheets()).toEqual([`Discard pile · ${mine.discard.length}`]);
     const cards = [...root.querySelectorAll<HTMLElement>(".md-minicard")];
     expect(cards).toHaveLength(new Set(mine.discard.map((c) => c.type)).size);
     await click(cards[0]);
-    expect(root.querySelector('[role="dialog"]')).not.toBeNull();
-    await click(root.querySelector<HTMLElement>('[role="dialog"] [aria-label="Close"]'));
+    // One sheet at a time: put away, it shows again what it was opened from.
+    expect(sheets()).toHaveLength(1);
+    expect(sheets()[0]).toMatch(/^Alliance /);
+    await click(cross());
+    expect(sheets()).toEqual([`Discard pile · ${mine.discard.length}`]);
     await click(pile("discard"));
-    expect(root.querySelector(".md-slide-open .md-cardpile-view")).toBeNull();
+    expect(sheets()).toEqual([]);
+  });
+
+  it("makes way for Forces, and what was chosen for an order comes back", async () => {
+    const forces = () => root.querySelector<HTMLElement>(".md-forces-btn");
+    await click(root.querySelector<HTMLElement>(".md-hand [data-card]"));
+    expect(root.querySelector('.md-risen[aria-hidden="false"]')).not.toBeNull();
+    await click(pile("discard"));
+    expect(root.querySelector('.md-risen[aria-hidden="false"]')).toBeNull();
+    await click(forces());
+    expect(sheets()).toEqual(["Forces"]);
+    expect(forces()!.getAttribute("aria-pressed")).toBe("true");
+    // Escape puts it away, as it does every sheet.
+    await act(async () => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true })));
+    expect(sheets()).toEqual([]);
+    expect(root.querySelector('.md-risen[aria-hidden="false"]')).not.toBeNull();
   });
 });

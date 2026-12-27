@@ -12,6 +12,7 @@ import { Modal } from "../src/game/Modal";
 import { DeckPile, DiscardPile } from "../src/game/Piles";
 import { OpenCard } from "../src/game/RisenCard";
 import { OnOff, Setting } from "../src/game/Settings";
+import { Sheet } from "../src/game/Sheet";
 import { SIGNS, Sign } from "../src/game/Sign";
 import { StartBar } from "../src/game/StartBar";
 import { StatusBar } from "../src/game/StatusBar";
@@ -233,16 +234,12 @@ export function StyleSheet() {
           </Modal>
         </Frame>
         <Frame name="sheet, over the map" height={300} table>
-          <div className="md-slide md-slide-bottom md-slide-open md-sheet-tall">
-            <div className="md-panel">
-              <header className="trial-sheet-head">
-                <b className="md-sheet-title">Sheet</b>
-                <button className="md-icon" aria-label="Close"><Sign of="close" /></button>
-              </header>
+          <div className="md-slide md-slide-bottom md-slide-open">
+            <Sheet title="Sheet" onClose={none} tools={<button className="md-link-btn">Mute</button>}>
               <p>What slides up from the bottom of the map.</p>
               <h4>A heading in it</h4>
               <p className="md-muted">Less important.</p>
-            </div>
+            </Sheet>
           </div>
         </Frame>
       </Part>

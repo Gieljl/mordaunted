@@ -59,8 +59,11 @@ for (const source of SOURCES.filter((s) => s.battles.length))
           expect(errors).toEqual([]);
           // The battle screen, with its map and the forces of both sides.
           expect(root.querySelector(".md-map, svg")).not.toBeNull();
-          expect(root.querySelector(".md-forces")).not.toBeNull();
-          expect(root.querySelectorAll(".md-forces section")).toHaveLength(2);
+          // (The tutorial takes no other tap than the one it asks for.)
+          if (!root.querySelector(".md-guided")) {
+            await act(async () => root.querySelector<HTMLElement>(".md-forces-btn")!.click());
+            expect(root.querySelectorAll(".md-forces section")).toHaveLength(2);
+          }
           expect(root.querySelector(".md-step-round")?.textContent).toContain(`Round ${saved.game.round}`);
           // What the game keeps (and saves again) is the battle brought up to this version, the computer's
           // order included when it was its turn to bid.

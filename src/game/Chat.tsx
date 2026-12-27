@@ -6,7 +6,7 @@ import { BellIcon } from "./Glyph";
 import { sideInk } from "./theme";
 import { SIDES, Side, other } from "./engine/data";
 import type { ChatMessage, MatchView } from "./online";
-import { Sign } from "./Sign";
+import { Sheet } from "./Sheet";
 
 const QUICK = ["Good luck!", "Well played", "Nice move!", "Oops…", "Thinking…", "Good game!"];
 export const CHAT_MAX = 300;
@@ -81,27 +81,29 @@ export function ChatPanel({
   };
 
   return (
-    <div className="md-panel md-chat">
-      <header>
-        <b className="md-sheet-title">Chat with {view.names?.[foe] ?? `the ${SIDES[foe].name}`}</b>
-        {notify && (
-          <button
-            className="md-link-btn"
-            aria-pressed={notify.on}
-            title={notify.on ? "Notifications for this battle are on: tap to turn them off" : "Notifications for this battle are off: tap to turn them on"}
-            onClick={() => void notify.set(!notify.on).catch((e) => setError(e instanceof Error ? e.message : String(e)))}
-          >
-            <BellIcon off={!notify.on} />
-            {notify.on ? "On" : "Off"}
+    <Sheet
+      className="md-chat"
+      title={`Chat with ${view.names?.[foe] ?? `the ${SIDES[foe].name}`}`}
+      onClose={onClose}
+      tools={
+        <>
+          {notify && (
+            <button
+              className="md-link-btn"
+              aria-pressed={notify.on}
+              title={notify.on ? "Notifications for this battle are on: tap to turn them off" : "Notifications for this battle are off: tap to turn them on"}
+              onClick={() => void notify.set(!notify.on).catch((e) => setError(e instanceof Error ? e.message : String(e)))}
+            >
+              <BellIcon off={!notify.on} />
+              {notify.on ? "On" : "Off"}
+            </button>
+          )}
+          <button className="md-link-btn" onClick={() => void onMute(!muted).catch((e) => setError(e instanceof Error ? e.message : String(e)))}>
+            {muted ? "Unmute" : "Mute"}
           </button>
-        )}
-        <button className="md-link-btn" onClick={() => void onMute(!muted).catch((e) => setError(e instanceof Error ? e.message : String(e)))}>
-          {muted ? "Unmute" : "Mute"}
-        </button>
-        <button className="md-icon" onClick={onClose} aria-label="Close chat" title="Close the chat">
-          <Sign of="close" />
-        </button>
-      </header>
+        </>
+      }
+    >
       <ol className="md-chat-list" ref={listRef} aria-live="polite" aria-label="Messages">
         {lines.length === 0 && <li className="md-chat-empty">{muted ? "" : "No messages yet. Say hello!"}</li>}
         {lines.map((c, i) => {
@@ -160,6 +162,6 @@ export function ChatPanel({
           Send
         </button>
       </form>
-    </div>
+    </Sheet>
   );
 }

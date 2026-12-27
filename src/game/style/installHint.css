@@ -6,7 +6,7 @@
   max-width: 36em;
   margin: var(--space-4) 0 var(--space-5);
   padding: var(--space-4) var(--space-2) var(--space-4) var(--space-4);
-  border-radius: var(--corner-plate);
+  border-radius: var(--corner-card);
   background: var(--paper);
 }
 .md-install-icon {
