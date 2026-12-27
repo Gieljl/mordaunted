@@ -61,7 +61,7 @@ function Layers({ ops }: { ops: Op[] }) {
   let node: React.ReactNode = null;
   ops.forEach(([kind, d, width, transform], i) => {
     const line = kind === "xk";
-    if (kind === "x" || kind === "xk" || kind === "h") {
+    if (kind === "x" || kind === "xk" || kind === "h" || kind === "m") {
       node = (
         <>
           <mask id={`${id}-${i}`} maskUnits="userSpaceOnUse" x="-6" y="-6" width="60" height="60">
@@ -71,7 +71,7 @@ function Layers({ ops }: { ops: Op[] }) {
           <g mask={`url(#${id}-${i})`}>{node}</g>
         </>
       );
-      if (kind !== "h") return;
+      if (kind !== "h" && kind !== "m") return;
     }
     node = (
       <>
@@ -95,44 +95,14 @@ export function ActIcon({ act, size = 20 }: { act: ActIconKind; size?: number })
     </svg>
   );
 }
-/**
- * The same icon as a woodcut, as the emblems on the cards (CardPicture.tsx): the dark print a little off, then the
- * figure with dark lines round it, its lit side in --lit and its shaded side in --shade.
- */
-function ActPrint({ act }: { act: ActIconKind }) {
-  const ops = KIND[act];
-  const dark = (key: string, more: number, tf?: string) => (
-    <g key={key} transform={tf} stroke="#1d1712" strokeLinejoin="round" strokeLinecap="round">
-      {ops.map(([kind, d, w, t], i) =>
-        kind === "x" || kind === "xk" ? null : <path key={i} d={d} transform={t} fill={kind === "k" ? "none" : "#1d1712"} strokeWidth={kind === "k" ? w! + more : more} />,
-      )}
-    </g>
-  );
-  return (
-    <svg className="md-act-print" viewBox="-3 -3 56 56" aria-hidden="true">
-      {dark("off", 2.4, "translate(2.4 2.4)")}
-      {dark("line", 2.8)}
-      {ops.map(([kind, d, w, t], i) =>
-        kind === "k" ? (
-          <path key={i} d={d} transform={t} fill="none" stroke="var(--lit)" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" />
-        ) : kind === "xk" ? (
-          <path key={i} d={d} transform={t} fill="none" stroke="#1d1712" strokeWidth={w} />
-        ) : (
-          <path key={i} d={d} transform={t} fill={kind === "x" ? "#1d1712" : kind === "m" ? "var(--shade)" : "var(--lit)"} stroke={kind === "x" ? "none" : "#1d1712"} strokeWidth={1.4} strokeLinejoin="round" />
-        ),
-      )}
-    </svg>
-  );
-}
-
 /** What any card can do, whatever is on it. */
 const ANY: ActIconKind[] = ["hold", "fallback", "recover"];
-/** An action as it is printed on the cards: its woodcut on the plain colour of a side; brown for both sides, grey for what any card can do. */
+/** An action as it is printed on the cards: its icon, light, on the plain colour of a side; brown for both sides, grey for what any card can do. */
 export function ActStamp({ act, side, size }: { act: ActIconKind; side?: Side; size?: number }) {
   const style = { ...(side !== undefined ? { "--side": SIDES[side].color } : {}), ...(size ? { width: size, height: size } : {}) } as React.CSSProperties;
   return (
     <span className={`md-stamp${ANY.includes(act) ? " md-stamp-any" : ""}`} style={style} aria-hidden="true">
-      <ActPrint act={act} />
+      <ActIcon act={act} />
     </span>
   );
 }

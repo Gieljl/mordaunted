@@ -417,32 +417,3 @@ export function Emblem({ type, side, letter, letterColor }: { type: CardType; si
 
 /** A scout's trail on the map: boot prints or a spearhead, in one tone. */
 export const TrailSign = ({ side }: { side: Side }) => (side === 0 ? <Rangers t={FLAT} /> : <WargRiders t={FLAT} />);
-
-const INK = "#1d1712";
-const PRINT = "#f7eed6";
-/** The dark print under a woodcut: every shape and line a little fatter. */
-const UNDER: Tones = (() => {
-  const t = tones(INK, INK, INK);
-  const fat = { stroke: INK, strokeWidth: 5, strokeLinejoin: "round" } as const;
-  const line = (w: number) => ({ fill: "none", stroke: INK, strokeWidth: w, strokeLinecap: "round", strokeLinejoin: "round" }) as const;
-  return { ...t, l: { fill: INK, ...fat }, m: { fill: INK, ...fat }, d: { fill: "none" }, arm: line(13), bow: line(13), beam: line(11), string: line(7), cut: { fill: "none" } };
-})();
-const over = (lit: string, shade: string): Tones => {
-  const t = tones(lit, shade, INK);
-  const edge = { stroke: INK, strokeWidth: 2.6, strokeLinejoin: "round" } as const;
-  return { ...t, l: { ...t.l, ...edge }, m: { ...t.m, ...edge }, arm: { ...t.arm, strokeWidth: 8 }, bow: { ...t.bow, strokeWidth: 8 }, beam: { ...t.beam, strokeWidth: 6 }, string: { ...t.string, strokeWidth: 2.6 }, cut: { ...t.cut, strokeWidth: 3.4 } };
-};
-const OVER = over("var(--lit)", "var(--shade)");
-/** The emblem as a woodcut: the dark print a little off, then the figure with dark lines round it, in --lit and --shade, or in `shade` where no style sheet reaches. */
-export function EmblemPrint({ type, side, shade }: { type: CardType; side: Side; shade?: string }) {
-  const Draw = drawingOf(type, side);
-  return (
-    <>
-      <g transform="translate(4 4)">
-        <Draw t={UNDER} />
-      </g>
-      <Draw t={UNDER} />
-      <Draw t={shade ? over(PRINT, shade) : OVER} />
-    </>
-  );
-}

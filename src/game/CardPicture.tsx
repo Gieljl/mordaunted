@@ -1,20 +1,11 @@
 import { CARDS, CardType, cardDef, SIDES, SQUAD_COLORS, Side } from "./engine/data";
-import { EmblemPrint } from "./emblems";
-import { FactionMark, FactionShape } from "./Glyph";
+import { FactionMark, FactionShape, GlyphShape } from "./Glyph";
 
 /** A card's name as printed on it: without its company, whose letter is on the picture. */
 export const cardName = (name: string) => name.replace(/ [ABC]$/, "");
 
-/** Rays cut into the ground, out from the middle of the emblem, long enough for a wide card. */
-const RAYS = Array.from({ length: 28 }, (_, i) => {
-  const p = (a: number, r: number) => `${(50 + Math.cos(a) * r).toFixed(1)} ${(50 + Math.sin(a) * r).toFixed(1)}`;
-  const a = (i / 28) * Math.PI * 2;
-  const w = i % 2 ? 0.03 : 0.055;
-  return `M${p(a, i % 2 ? 62 : 52)}L${p(a - w, 1600)}L${p(a + w, 1600)}z`;
-}).join("");
-
 /**
- * The picture on a playing card, a woodcut that fills the box it stands in: the emblem on rays in the colour of its
+ * The picture on a playing card, filling the box it stands in: the emblem, light on the plain colour of its
  * side, with its company in a round badge. A commander's is darker, a Dread's is grey. The emblem keeps clear of the
  * initiative: `beside` it, or `below` it on a tall picture; `plain`: in the middle, for a card without its initiative.
  */
@@ -30,8 +21,9 @@ export function CardPicture({ type, side, at = "beside" }: { type: CardType; sid
         style={{ "--ground": dead ? "#5a554d" : SIDES[side].color } as React.CSSProperties}
       >
         <path className="md-pic-ground" d="M-900-900h3000v1800H-900z" />
-        <path className="md-pic-rays" d={RAYS} />
-        <EmblemPrint type={type} side={side} />
+        <g transform="scale(4.1667)">
+          <GlyphShape type={type} side={side} noTag />
+        </g>
       </svg>
       {squad && <i className="md-co" style={{ background: SQUAD_COLORS[squad] }} aria-hidden="true">{squad}</i>}
     </>
@@ -80,11 +72,10 @@ export function PrintedCard({ type, side }: { type?: CardType; side: Side }) {
     <>
       {paper}
       <rect x="-10.4" y="-14.9" width="20.8" height="23.6" rx="1.6" fill={ground} />
-      <g transform="translate(-8 -10.4) scale(0.178)">
-        <EmblemPrint type={type} side={side} shade={mix(ground, "#f7eed6", 0.46)} />
+      <g transform="translate(-8 -10.4) scale(0.742)" color="#f7eed6">
+        <GlyphShape type={type} side={side} noTag />
       </g>
-      <path d="M-10.9 -15.4H-2.9V-7H-10.9z" fill="#f7eed6" />
-      <path d="M-2.6 -15.4V-6.7H-10.9" fill="none" stroke="#1d1712" strokeWidth="0.9" />
+      <path d="M-10.9 -15.4H-2.7V-8.6a2 2 0 0 1-2 2H-10.9z" fill="#f7eed6" />
       <text x="-6.9" y="-8.4" textAnchor="middle" className="md-lost-init">
         {initiative}
       </text>
@@ -103,12 +94,11 @@ export function PrintedCard({ type, side }: { type?: CardType; side: Side }) {
   );
 }
 
-/** The back of a card, the same on all of them: the sign of its side on brown rays. */
+/** The back of a card, the same on all of them: the sign of its side on brown. */
 export function CardBack({ side }: { side: Side }) {
   return (
     <svg className="md-pic" viewBox="-13 -13 126 126" preserveAspectRatio="xMidYMid" aria-hidden="true" style={{ "--ground": "var(--back)" } as React.CSSProperties}>
       <path className="md-pic-ground" d="M-900-900h3000v1800H-900z" />
-      <path className="md-pic-rays" d={RAYS} />
       <g className="md-pic-mark" transform="translate(12 12)">
         <FactionMark side={side} size={76} />
       </g>

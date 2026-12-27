@@ -16,13 +16,8 @@
   --tan: #b59b6b;
   color: var(--ink);
 }
-/* the two tones of a woodcut, and its rays */
-.md-root {
-  --lit: #f7eed6;
-  --shade: #a9b9d3;
-}
 .md-pic {
-  --shade: color-mix(in srgb, var(--ground) 46%, #f7eed6);
+  color: #f7eed6;
   position: absolute;
   inset: 0;
   width: 100%;
@@ -31,14 +26,8 @@
 .md-pic-ground {
   fill: var(--ground);
 }
-.md-pic-rays {
-  fill: color-mix(in srgb, var(--ground) 72%, #100c08);
-}
 .md-pic-command .md-pic-ground {
   fill: color-mix(in srgb, var(--ground) 64%, #100c08);
-}
-.md-pic-command .md-pic-rays {
-  fill: color-mix(in srgb, var(--ground) 44%, #100c08);
 }
 /* the company, in its colour */
 .md-co {
@@ -102,8 +91,7 @@
   place-items: center;
   width: 29px;
   height: 31px;
-  border: solid var(--press);
-  border-width: 0 3px 3px 0;
+  border-radius: 0 0 8px 0;
   background: var(--card);
   color: var(--press);
   font: 700 25px/1 var(--book);
@@ -154,7 +142,7 @@
 .md-small .md-init {
   width: 34cqw;
   height: 36cqw;
-  border-width: 0 2px 2px 0;
+  border-radius: 0 0 5px 0;
   font-size: 30cqw;
 }
 .md-small .md-co {
@@ -375,7 +363,6 @@
 /* always on one line: a longer name (--chars) is printed smaller */
 :root .md-open:not(.md-panel-slim) .md-open-top > div > b {
   font-size: min(24px, 190cqw / var(--chars));
-  text-shadow: 2px 2px 0 #1d1712;
   white-space: nowrap;
 }
 :root .md-open:not(.md-panel-slim) .md-open-top .md-panel-cards {
@@ -390,18 +377,17 @@
   padding: 9px 3px 0;
 }
 
-/* ---------- an action: a stamp on the card, its woodcut on one plain colour, that of the side */
+/* ---------- an action: a stamp on the card, its icon on one plain colour, that of the side */
 .md-stamp {
-  --shade: color-mix(in srgb, var(--side, #5f4730) 46%, #f7eed6);
   display: inline-grid;
   place-items: center;
   flex: none;
   box-sizing: border-box;
   width: 34px;
   height: 34px;
-  border: 2px solid #1d1712;
   border-radius: 6px;
   background: var(--side, #5f4730);
+  color: #f7eed6;
 }
 .md-stamp > svg {
   width: 82%;
@@ -409,7 +395,6 @@
 }
 /* what any card can do has no colour */
 .md-stamp-any {
-  --shade: #b9b2a6;
   background: #6d675d;
 }
 :root .md-open .md-opts:not(.md-opts-long) {
