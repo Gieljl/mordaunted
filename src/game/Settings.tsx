@@ -1,5 +1,5 @@
-// Settings (player view, music, sound effects) and the guide to every button
-// on the battle screen. Both are reachable from the start screen and from a
+// Settings (look, sound, online play) and the guide to every button on the
+// battle screen. Both are reachable from the start screen and from a
 // battle; the guide also appears in the rulebook.
 
 import * as React from "react";
@@ -11,7 +11,6 @@ import { Compass } from "./MapView";
 import { SIDES } from "./engine/data";
 import { ActStamp } from "./ActIcon";
 import { CampMark, FactionMark, UndoIcon } from "./Glyph";
-import { isStandalone } from "./device";
 import { playSfx, setSoundSettings, unlockAudio, useSoundSettings } from "./audio";
 import { SmallCard } from "./CardPicture";
 import { DeckPile } from "./Piles";
@@ -41,15 +40,35 @@ const SpeakerIcon = ({ off }: { off?: boolean }) => (
   </svg>
 );
 
-export function OnOff({ label, on, set }: { label: string; on: boolean; set: (on: boolean) => void }) {
+/** One of a few: the choice beside or under a setting's name. */
+export function Choice<T extends string | boolean>({ label, options, value, set, small }: { label: string; options: readonly (readonly [T, React.ReactNode])[]; value: T; set: (value: T) => void; small?: boolean }) {
   return (
-    <div className="md-seg md-seg-sm" role="group" aria-label={label}>
-      <button aria-pressed={on} className={on ? "md-seg-on" : undefined} onClick={() => set(true)}>
-        On
-      </button>
-      <button aria-pressed={!on} className={!on ? "md-seg-on" : undefined} onClick={() => set(false)}>
-        Off
-      </button>
+    <div className={small ? "md-seg md-seg-sm" : "md-seg"} role="group" aria-label={label}>
+      {options.map(([v, name]) => (
+        <button key={String(v)} aria-pressed={value === v} className={value === v ? "md-seg-on" : undefined} onClick={() => set(v)}>
+          {name}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const ON_OFF = [[true, "On"], [false, "Off"]] as const;
+
+export function OnOff({ label, on, set }: { label: string; on: boolean; set: (on: boolean) => void }) {
+  return <Choice small label={label} options={ON_OFF} value={on} set={set} />;
+}
+
+/**
+ * A row of the settings: its name on the left and the choice on the right. A choice out of three is `wide`: under the
+ * name, over the full width. The note explains it in one sentence, and only where the name does not say enough.
+ */
+export function Setting({ name, wide, note, children }: { name: string; wide?: boolean; note?: React.ReactNode; children?: React.ReactNode }) {
+  return (
+    <div className={wide ? "md-setting md-setting-wide" : "md-setting"}>
+      <span className="md-setting-name">{name}</span>
+      {children}
+      {note && <p className="md-muted md-note">{note}</p>}
     </div>
   );
 }
@@ -64,116 +83,89 @@ function Volume({ label, value, disabled, set }: { label: string; value: number;
   );
 }
 
-/** The settings: appearance, music and sound effects. */
-export function SettingsPanel({
-  onGuide,
-  onInstall,
-  rules,
-  online,
-}: {
-  onGuide?: () => void;
-  /** How to put the game on the Home Screen. */
-  onInstall?: () => void;
-  /** The control rule of the battle in progress: shown, and changed where the battle allows. */
-  rules?: React.ReactNode;
-  /** Online play on this device: name, notifications, links and backup. */
-  online?: React.ReactNode;
-}) {
-  const s = useSoundSettings();
-  const theme = useThemeChoice();
-  const campLook = useCampStyle();
-  const camps: [CampStyle, string][] = [
+const THEMES: [ThemeChoice, string][] = [
+  ["light", "Light"],
+  ["dark", "Dark"],
+  ["device", "Device"],
+];
+const COUNTERS = [[true, "Wooden"], [false, "Flat"]] as const;
+const CAMPS = (
+  [
     ["light", "Light"],
     ["solid", "Filled"],
     ["letter", "Letter"],
-  ];
-  const piles = usePileStyle();
-  const pilePlaces: [PileStyle, string][] = [
-    ["map", "Map"],
-    ["hand", "Hand"],
-    ["bar", "Bar"],
-  ];
+  ] as [CampStyle, string][]
+).map(
+  ([style, name]) =>
+    [
+      style,
+      <span className="md-camp-choice">
+        <svg viewBox="-8 -8 16 16" width="20" height="20" aria-hidden="true">
+          <CampMark side={0} camp="A" style={style} />
+        </svg>
+        {name}
+      </span>,
+    ] as const,
+);
+const PILES: [PileStyle, string][] = [
+  ["map", "Map"],
+  ["hand", "Hand"],
+  ["bar", "Bar"],
+];
+
+/** Settings → Look: how the game and the battle look. */
+function LookSettings() {
+  const theme = useThemeChoice();
   const map = useMapLook();
-  const themes: [ThemeChoice, string][] = [
-    ["light", "Light"],
-    ["dark", "Dark"],
-    ["device", "Device"],
-  ];
+  const camps = useCampStyle();
+  const piles = usePileStyle();
   return (
-    <div className="md-settings">
-      <section>
-        <h3>Appearance</h3>
-        <div className="md-seg" role="group" aria-label="Appearance">
-          {themes.map(([t, label]) => (
-            <button key={t} aria-pressed={theme === t} className={theme === t ? "md-seg-on" : undefined} onClick={() => setThemeChoice(t)}>
-              {label}
-            </button>
-          ))}
-        </div>
-      </section>
-      <section>
-        <h3>Battle map</h3>
-        <div className="md-seg" role="group" aria-label="Unit counters">
-          {([[true, "Wooden"], [false, "Flat"]] as const).map(([raised, label]) => (
-            <button key={label} aria-pressed={map.raised === raised} className={map.raised === raised ? "md-seg-on" : undefined} onClick={() => setMapLook({ raised })}>
-              {label}
-            </button>
-          ))}
-        </div>
-        <div className="md-setting-row">
-          <span>Animations</span>
-          <OnOff label="Animations" on={map.attacks} set={(attacks) => setMapLook({ attacks })} />
-        </div>
-      </section>
-      <section>
-        <h3>Camp marks</h3>
-        <div className="md-seg" role="group" aria-label="Camp marks">
-          {camps.map(([c, label]) => (
-            <button key={c} aria-pressed={campLook === c} className={campLook === c ? "md-seg-on md-camp-choice" : "md-camp-choice"} onClick={() => setCampStyle(c)}>
-              <svg viewBox="-8 -8 16 16" width="20" height="20" aria-hidden="true">
-                <CampMark side={0} camp="A" style={c} />
-              </svg>
-              {label}
-            </button>
-          ))}
-        </div>
-      </section>
-      <section>
-        <h3>Draw and discard pile</h3>
-        <div className="md-seg" role="group" aria-label="Draw and discard pile">
-          {pilePlaces.map(([p, label]) => (
-            <button key={p} aria-pressed={piles === p} className={piles === p ? "md-seg-on" : undefined} onClick={() => setPileStyle(p)}>
-              {label}
-            </button>
-          ))}
-        </div>
-      </section>
-      <section>
-        <h3>Sound</h3>
-        <div className="md-setting-row">
-          <span>Battle music</span>
-          <OnOff
-            label="Battle music"
-            on={s.music}
-            set={(music) => {
-              unlockAudio();
-              setSoundSettings({ music });
-            }}
-          />
-        </div>
+    <>
+      <Setting name="Appearance" wide>
+        <Choice label="Appearance" options={THEMES} value={theme} set={setThemeChoice} />
+      </Setting>
+      <Setting name="Battle map">
+        <Choice small label="Unit counters" options={COUNTERS} value={map.raised} set={(raised) => setMapLook({ raised })} />
+      </Setting>
+      <Setting name="Animations">
+        <OnOff label="Animations" on={map.attacks} set={(attacks) => setMapLook({ attacks })} />
+      </Setting>
+      <Setting name="Camp marks" wide>
+        <Choice label="Camp marks" options={CAMPS} value={camps} set={setCampStyle} />
+      </Setting>
+      <Setting name="Draw and discard pile" wide>
+        <Choice label="Draw and discard pile" options={PILES} value={piles} set={setPileStyle} />
+      </Setting>
+    </>
+  );
+}
+
+/** Settings → Sound: music and sound effects, each with its volume. */
+function SoundSettingsTab() {
+  const s = useSoundSettings();
+  return (
+    <>
+      <Setting name="Battle music">
+        <OnOff
+          label="Battle music"
+          on={s.music}
+          set={(music) => {
+            unlockAudio();
+            setSoundSettings({ music });
+          }}
+        />
         <Volume label="Music volume" value={s.musicVolume} disabled={!s.music} set={(musicVolume) => setSoundSettings({ musicVolume })} />
-        <div className="md-setting-row">
-          <span>Sound effects</span>
-          <OnOff
-            label="Sound effects"
-            on={s.sfx}
-            set={(sfx) => {
-              unlockAudio();
-              setSoundSettings({ sfx });
-              if (sfx) playSfx("deal");
-            }}
-          />
-        </div>
+      </Setting>
+      <Setting name="Sound effects">
+        <OnOff
+          label="Sound effects"
+          on={s.sfx}
+          set={(sfx) => {
+            unlockAudio();
+            setSoundSettings({ sfx });
+            if (sfx) playSfx("deal");
+          }}
+        />
         <Volume
           label="Effects volume"
           value={s.sfxVolume}
@@ -183,24 +175,47 @@ export function SettingsPanel({
             playSfx("tap");
           }}
         />
-      </section>
-      {rules}
-      {onInstall && (
-        <section>
-          <h3>Home Screen app</h3>
-          {isStandalone() ? (
-            <p className="md-muted">You are playing in the app: full screen, without the browser's bars.</p>
-          ) : (
-            <>
-              <p className="md-muted">Put Mordaunted on your phone's Home Screen: it opens full screen and can notify you when it is your move.</p>
-              <button className="md-btn" onClick={onInstall}>
-                Add to Home Screen
-              </button>
-            </>
-          )}
-        </section>
-      )}
-      {online}
+      </Setting>
+    </>
+  );
+}
+
+/** The settings, a tab for each kind. */
+export function SettingsPanel({
+  onGuide,
+  rules,
+  online,
+}: {
+  onGuide?: () => void;
+  /** During a battle, its control rule: shown, and changed where the battle allows. It gets a tab of its own. */
+  rules?: React.ReactNode;
+  /** Online play on this device: name, notifications and online status. */
+  online?: React.ReactNode;
+}) {
+  const tabs = [
+    { id: "look", name: "Look", panel: <LookSettings /> },
+    { id: "sound", name: "Sound", panel: <SoundSettingsTab /> },
+    ...(online ? [{ id: "online", name: "Online", panel: online }] : []),
+    ...(rules ? [{ id: "battle", name: "Battle", panel: <Setting name="Control rule" wide>{rules}</Setting> }] : []),
+  ];
+  const [tab, setTab] = React.useState("look");
+  return (
+    <div className="md-settings">
+      <div className="md-tabs md-set-tabs" role="tablist" aria-label="Settings">
+        {tabs.map((t) => (
+          <button key={t.id} role="tab" id={`md-set-${t.id}`} aria-selected={tab === t.id} aria-controls={`md-set-panel-${t.id}`} className={tab === t.id ? "md-tab md-tab-on" : "md-tab"} onClick={() => setTab(t.id)}>
+            <b>{t.name}</b>
+          </button>
+        ))}
+      </div>
+      {/* All of them in one place, the others unseen: the popup keeps its height from tab to tab (on a low screen it does not: settings.css). */}
+      <div className="md-set-panels">
+        {tabs.map((t) => (
+          <div key={t.id} role="tabpanel" id={`md-set-panel-${t.id}`} aria-labelledby={`md-set-${t.id}`} className={tab === t.id ? undefined : "md-set-off"}>
+            {t.panel}
+          </div>
+        ))}
+      </div>
       {onGuide && (
         <div className="md-more-acts">
           <button className="md-btn" onClick={onGuide}>
@@ -226,12 +241,12 @@ function Row({ icon, name, children }: { icon: React.ReactNode; name: string; ch
   );
 }
 
-/** Every button and readout on the battle screen, top to bottom. */
+/** Every button and readout on the battle screen, top to bottom, each in one sentence: the rulebook has the rest. */
 export function ButtonGuide() {
   return (
     <ul className="md-guide">
       <Row icon={<span className="md-guide-plate"><Sign of="menu" size={17} /></span>} name="Menu.">
-        Rulebook, Settings, feedback, What's new and how to put the game on your Home Screen. At the bottom, in red, ending this battle (online: resigning), and the way out: back to camp, where your battles are and a new one begins. With other battles online, Other battles is at the top; a number there and on the button says how many wait for you, with your move or a new chat message.
+        Settings, ending the battle and the way to camp; a number counts other battles waiting for you.
       </Row>
       <Row
         icon={
@@ -241,7 +256,7 @@ export function ButtonGuide() {
         }
         name="Victory points and goal."
       >
-        The value of the objectives each side controls, in its colour: {SIDES[0].name} left, {SIDES[1].name} right. Beside it the goal: reach it and you win at once. A side that wins by holding out shows an hourglass with the rounds it has left. Tap a score for a short explanation. Between the scores stands the round: 3/15 is round 3 of a battle that ends after round 15.
+        What each side has and needs to win, with the round between them.
       </Row>
       <Row
         icon={
@@ -251,52 +266,52 @@ export function ButtonGuide() {
         }
         name="Initiative."
       >
-        The seal beside the score of the side that holds it: that side goes first when the bids are equal. Tap it for a short explanation.
+        The side with this seal goes first when the bids are equal.
       </Row>
       <Row icon={<span className="md-guide-plate"><BookIcon size={17} /></span>} name="Rulebook.">
-        All the rules. During a battle it opens with this battlefield: its goal, banners, rounds and control rule.
+        All the rules, opened at this battlefield.
       </Row>
       <Row icon={<ActStamp act="orders" side={0} size={30} />} name="The status bar.">
-        Under each score what that side is doing. The side to act has its colour and a stamp with the picture of its order, and online the time left for it; an hourglass means it is up next, a check that it is done. In your own half it says what to do now. Online a green dot shows that your opponent is there. A message at the top of the map shows every order and every dice roll as it happens. When an online battle is over, Rematch in the bar asks for another one with the sides swapped.
+        What each side is doing, and online the time left.
       </Row>
       <Row icon={<span className="md-guide-plate"><UndoIcon size={17} /></span>} name="Undo.">
-        In the status bar: takes back your last order, as long as no dice rolled, no card was drawn and your turn is not over. Not during the tutorial.
+        Takes back your last order, until dice roll, a card is drawn or your turn ends.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="helm" size={24} /></span>} name="Forces.">
-        Every unit's cards: in play, in your reserve and lost. Units that are off the board are marked. On a wide screen Forces, the log and the chat have a column of their own beside the map.
+        Every unit's cards: in play, in reserve and lost.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="history" size={17} /></span>} name="History.">
-        Look back at every order on the map: the arrows go through the battle one by one, and the cross in the brown bar brings you back to it. On a wide screen the Log tab beside the map does the same. Back in an online battle, it opens by itself at what your opponent did while you were away: Pause stops it, To battle brings you to your move.
+        Goes through every order on the map, one by one.
       </Row>
       <Row icon={<span className="md-guide-plate"><TimelineSign /></span>} name="Timeline.">
-        In History: the whole battle on one line, with the round numbers, a target at every hit and a flag at every banner. Drag the frame, or tap a place, to go to that order.
+        The whole battle in History: tap a place to go there.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="log" size={24} /></span>} name="Log.">
-        In History: every order in words. Tap a line to see that moment on the map.
+        Every order in words: tap one to see it.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="chat" size={17} /></span>} name="Chat.">
-        Online only: talk to your opponent. A dot means a new message.
+        Online, with your opponent: a dot means a new message.
       </Row>
       <Row icon={<span className="md-guide-pile"><DeckPile count={7} side={0} whole /></span>} name="Draw and discard pile.">
-        How many cards each holds. Tap the discard pile to see its cards, and those you played this round. Settings has other places for the piles.
+        The cards in each: tap the discard pile to see them.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="plus" size={14} /> <Sign of="minus" size={14} /></span>} name="Zoom.">
-        With a mouse: zoom in and out; <Sign of="whole" size={14} /> shows the whole map again (on a touch screen only <Sign of="whole" size={14} />: pinch and drag the map). The mouse wheel zooms too.
+        In, out or the <Sign of="whole" size={14} /> whole map; on a touch screen you pinch.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="table" size={24} /></span>} name="3D table.">
-        Lays the battle out on a table, and 2D brings the flat map back. With a mouse: drag to slide the board, drag with the right button to turn and tilt it. On a touch screen one finger turns and tilts, two fingers slide and zoom. Not during the tutorial.
+        Turn it with one finger or the right mouse button.
       </Row>
       <Row icon={<span className="md-guide-plate"><Compass turned={false} /></span>} name="Compass.">
-        Turns the map round; the dark half of the needle points north. Each battle begins with your own side at the bottom, except where the sides face each other from west and east. Not during the tutorial.
+        Turns the map round; its dark half points north.
       </Row>
       <Row icon={<span className="md-guide-plate md-guide-hex" />} name="A hex.">
-        Tap a hex to see its terrain, its objective and the units on it. Tap a unit there for its card.
+        Tap it for its terrain, objective and units.
       </Row>
       <Row icon={<SmallCard type="riflesA" side={0} width={36} />} name="Your hand.">
-        Tap a card, or swipe it up: it opens with a stamp for each action it can do. The cross, or a swipe down, puts it back. The number in the corner is its initiative. Details on a chosen card explains it in full.
+        Tap a card, or swipe it up, to see what it can do.
       </Row>
       <Row icon={<span className="md-guide-plate">Esc</span>} name="Keyboard.">
-        Esc closes what lies on top, or goes back a step. 1 to 9 pick a card of your hand, Enter carries out the order or the bid, U takes back the last order. F opens Forces, L History (on a wide screen the log), ? the rulebook. In History the left and right arrows go one order back or on.
+        Esc goes back, 1 to 9 pick a card, Enter confirms, U takes back, F opens Forces, L History and ? the rulebook, and the arrows step through History.
       </Row>
     </ul>
   );

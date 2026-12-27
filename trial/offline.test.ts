@@ -79,7 +79,7 @@ it("opens and plays without a connection, once it has been opened with one", asy
   await page.context().setOffline(true);
   await page.goto(`${site.url}play/?tab=online`);
   // The game says what does and what does not work now.
-  await page.getByText("You are offline. Online battles need a connection, a skirmish does not.").waitFor();
+  await page.getByText("You are offline: online battles need a connection, a skirmish does not.").waitFor();
   await page.locator(".md-tab", { hasText: "Skirmish" }).click();
   await page.getByRole("button", { name: "Start skirmish" }).click();
   // The computer thinks in a file of its own (a worker): a bid, and it answers.
