@@ -19,12 +19,16 @@ yarn shots --tap '[data-card]' --tap '[data-act=move]'   # with a card chosen an
 ```
 
 - The moments (`at`) are at the top of `trial/main.tsx`: `bid`, `wait`,
-  `orders`, `foe`, `computer`, `tutorial`, `camp`. The online ones play against
+  `orders`, `foe`, `end`, `computer`, `tutorial`, `camp`. The online ones play against
   a computer called Thoran, on a server inside the page (`trial/server.ts`).
   `style` is the style sheet: every colour, letter size, button, message and
   card on one page (`trial/StyleSheet.tsx`).
-- Others in the address: `map`, `side` (1 leads the Shadow), `round`, and
-  `bar` for a bar on top to go from one moment to another.
+  `yarn shots --at home` takes the homepage, from top to bottom.
+- Others in the address: `map`, `side` (1 leads the Shadow), `round`, `tap`
+  (what to tap once it is open) and `bar` for a bar on top to go from one
+  moment to another.
+- A proposal with a switch in the address: `yarn shots --with <switch>=<on>`
+  makes one picture for each moment, with and without it on every screen.
 - Pictures go to `shots/` (not in git), with `--before` side by side. **Look at
   every picture before you show it**: cut-off text, buttons over each other, a
   message still on screen.

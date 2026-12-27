@@ -16,7 +16,6 @@
 .md-crash-card h1 {
   margin: 0 0 var(--space-3);
   font: 700 var(--text-2xl) var(--display);
-  color: var(--rubric);
 }
 .md-crash-card p {
   margin: var(--space-4) 0 0;

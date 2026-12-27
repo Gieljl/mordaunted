@@ -68,6 +68,13 @@ What the owner has decided. Do not go back on it without asking.
     own. The print on a playing card has sizes in `cqw`.
   - The drawings of the map, the pieces and the cards keep their own colours
     (`DRAWINGS` in the test).
+  - **Red has names that say what it is for**: `--danger` and `--danger-ink`
+    (cannot be undone), `--hit` and `--hit-ink`, `--mark-attack` on the map, and
+    the Shadow's own. There is none for a heading, a choice, a warning, a link or
+    the focus: those are ink and bark. A new place for red goes into `REDS` in
+    the test, with its reason.
+  - **Letters have a contrast of at least 4.5 to 1 in both themes.** The test
+    works it out for the colours in `tokens.css`: put a new one in its lists.
 - **The style sheet shows it all on one page**: `yarn trial`, `?at=style`, or
   `yarn shots --at style`. A new kind of button, message or card gets a place
   on it (`trial/StyleSheet.tsx`); a new name in `tokens.css` shows by itself.
@@ -100,12 +107,35 @@ What the owner has decided. Do not go back on it without asking.
   on the left and the choice on the right, a choice out of three under the name.
 - **Red is the Shadow, blue the Alliance.** Besides that, red is only for what
   cannot be undone (`.md-danger`), not for a warning such as a clock running out.
+- **The style is "Uit de doos": every part belongs to one printed board game.**
+  The owner chose this on 27 December 2026 from the proof in `trial/proof/`
+  (`yarn trial`, `?proof=box`), which shows each point below on the real
+  screens. Where the game does not do so yet, a change goes this way, never
+  back:
+  - Headings are in ink. Chosen is a solid brown line or frame, never red; a map
+    button that is on has a brown sign in a filled frame.
+  - The dark theme is the same table by candlelight: warm dark brown, no blue.
+    Text keeps a contrast of at least 4.5 to 1.
+  - Flat print: no grain and no vignette. A shape is square, 4 px, 9 px or round.
+  - Almendra is for titles, names and the main button. Tabs, choices, rows,
+    other buttons and all numbers of the score are in Brygada: the 1 of
+    Almendra reads as an I.
+  - On a phone Forces comes from below, as the chat does. On its side, a phone
+    has no height for that: there it comes from the left.
 - **On the map a dashed edge can be chosen, a solid one is chosen**
   (`.md-hl-*`).
-- **A new icon is like the ones beside it.** Those of the actions are slim
-  shapes with a shaded right half and no outline, those on the map's buttons
-  lines of one weight. Compare them at the size they are used.
-- **The map gets the room.** Nothing new takes height from it on a phone.
+- **A new icon is like the ones beside it.** A part of the game (an action, a
+  unit, the rulebook, Settings, History, the chat, and what stands beside them
+  on the map) is a woodcut: slim shapes with a shaded right half and no
+  outline. What works the screen (close, back, arrows, zoom, menu) is lines of
+  one weight. Compare them at the size they are used.
+- **The rules are shown with the pieces of the game**: its cards, hexes and
+  units, not an icon with a heading and a sentence. The homepage and "The rules
+  in brief" are the same strip (`InBrief.tsx`). The print on those pieces is in
+  `style/pieces.css`, which the homepage reads too.
+- **The map gets the room.** Nothing new takes height from it on a phone. On a
+  phone on its side the bars, the hand and the chosen card stand in one column
+  left of the map (`style/landscape.css`), and the map keeps the whole height.
 - It has to fit a phone of 320 px wide, a phone on its side and a computer, in
   the light and the dark theme.
 

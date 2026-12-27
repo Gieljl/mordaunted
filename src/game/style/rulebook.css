@@ -7,8 +7,12 @@
 .md-rules .md-brief h3 {
   margin-top: 0;
 }
-.md-brief ol {
-  margin: var(--space-3) 0 0;
+.md-brief .md-strip {
+  margin-top: var(--space-2);
+  font-size: var(--text-s);
+}
+.md-brief .md-strip b {
+  font-size: var(--text-l);
 }
 .md-toc {
   display: flex;
@@ -22,7 +26,6 @@
 .md-rules h4 {
   margin: var(--space-5) 0 var(--space-2);
   font: 700 var(--text-l) var(--display);
-  color: var(--bark);
 }
 
 /* ---------- rulebook pictures: drawn with the map's own tiles, tokens and dice */
@@ -46,13 +49,6 @@
   font-style: italic;
   color: var(--faded);
 }
-/* a tile on the page: edged in ink, as its ground is about as light as the parchment */
-.md-tile-edge {
-  fill: none;
-  stroke: var(--print-bark);
-  stroke-width: 1.8;
-  stroke-linejoin: round;
-}
 .md-fig-label {
   font: 11px var(--book); /* own size: part of a drawing, in its units */
   fill: var(--ink);
@@ -68,13 +64,13 @@
 /* a hit, in the coach's picture of casualties: a red arrow; and the spot of a unit gone from the map */
 .md-fig-hit {
   fill: none;
-  stroke: var(--rubric);
+  stroke: var(--hit-ink);
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .md-fig-label.md-fig-hitlabel {
-  fill: var(--rubric);
+  fill: var(--hit-ink);
   font-style: italic;
 }
 .md-fig-gone {
@@ -85,25 +81,33 @@
 }
 .md-fig-ruler {
   fill: none;
-  stroke: var(--rubric);
+  stroke: var(--bark);
   stroke-width: 1.4;
   stroke-dasharray: 3 3;
 }
 .md-fig-count {
-  fill: var(--rubric);
+  fill: var(--bark);
 }
 .md-fig-count-n {
   font: 700 11px var(--book); /* own size: part of a drawing, in its units */
   fill: var(--cream);
 }
+/* an attack is red, and a way to go is green, as on the map */
 .md-fig-arrow {
   fill: none;
-  stroke: var(--rubric);
+  stroke: var(--hit-ink);
   stroke-width: 2.6;
   stroke-dasharray: 6 4;
 }
 .md-fig-arrowhead {
-  fill: var(--rubric);
+  fill: var(--hit-ink);
+}
+.md-fig-way {
+  stroke: var(--mark-move);
+}
+.md-fig-arrowhead.md-fig-way {
+  fill: var(--mark-move);
+  stroke: none;
 }
 
 /* an attack in three steps */
@@ -120,7 +124,7 @@
   gap: var(--space-3);
   margin: 0;
   padding: var(--space-4);
-  border-left: 3px solid var(--rubric);
+  border-left: 3px solid var(--bark);
   background: var(--paper);
 }
 .md-step-no {
@@ -129,14 +133,13 @@
   width: 26px;
   height: 26px;
   border-radius: var(--corner-round);
-  background: var(--rubric);
+  background: var(--bark);
   color: var(--cream);
   font: 700 var(--text-s) var(--book);
 }
 .md-step-title {
   display: block;
   font: 700 var(--text-l) var(--display);
-  color: var(--rubric);
 }
 .md-attack-steps p {
   margin: var(--space-3) 0 0;
@@ -188,7 +191,7 @@
   width: 34px;
   height: 30px;
   padding-bottom: var(--space-1);
-  background: var(--rubric);
+  background: var(--bark);
   color: var(--cream);
   font: 800 var(--text-s) var(--book);
   clip-path: polygon(50% 0, 100% 42%, 50% 100%, 0 42%);
@@ -369,7 +372,6 @@
 }
 .md-actcard-name b {
   font: 700 var(--text-xl) var(--display);
-  color: var(--rubric);
 }
 .md-actcard-name span {
   font-size: var(--text-s);

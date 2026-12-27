@@ -1204,7 +1204,7 @@ export function hexAt(sc: Scenario, x: number, y: number): number | null {
 
 /**
  * How far down the map's box is not covered by a panel slid up over it (CSS px from its top),
- * measured without the panel's slide.
+ * measured without the panel's slide. On a phone on its side the hand and its card are beside the map: they cover nothing.
  */
 export function openHeight(el: HTMLElement): number {
   const r = el.getBoundingClientRect();
@@ -1216,10 +1216,11 @@ export function openHeight(el: HTMLElement): number {
     const top = p.bottom - s.offsetHeight - r.top;
     if (top > 0 && top < bottom) bottom = top;
   }
-  // The chosen card, risen out of the hand under the map.
+  // The chosen card, risen out of the hand under the map (or beside it).
   const risen = el.closest(".md-game")?.querySelector<HTMLElement>('.md-risen[aria-hidden="false"]');
   const desk = (risen?.offsetParent as HTMLElement | null)?.getBoundingClientRect();
-  if (risen && desk) {
+  const from = desk && risen ? desk.left + risen.offsetLeft : 0;
+  if (risen && desk && from < r.right && from + risen.offsetWidth > r.left) {
     const top = desk.top + risen.offsetTop - r.top;
     if (top > 0 && top < bottom) bottom = top;
   }

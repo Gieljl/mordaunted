@@ -7,7 +7,7 @@
   vertical-align: 2px;
 }
 .md-rules a[href^="#rb-"] {
-  color: var(--rubric);
+  color: inherit;
   text-decoration: underline;
   text-underline-offset: 2px;
 }

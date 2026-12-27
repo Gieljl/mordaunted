@@ -96,7 +96,7 @@
 .md-tut-icon {
   flex: none;
   margin-top: var(--space-1);
-  color: var(--rubric);
+  color: var(--bark);
 }
 .md-tut-card h2 {
   margin: 0;
@@ -127,8 +127,6 @@
   display: inline-block;
   padding: 0 var(--space-3);
   margin-right: var(--space-2);
-  border: 1px solid var(--rubric);
-  color: var(--rubric);
   font-size: var(--text-xs);
   letter-spacing: 0.06em;
   text-transform: uppercase;

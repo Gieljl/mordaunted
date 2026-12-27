@@ -48,13 +48,42 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
-    id: "2026-12-27d",
+    id: "2026-12-27g",
     title: "Start a battle in one tap",
     date: "27 December 2026",
     items: [
       { tag: "improved", text: "In Camp the button that starts a battle is always in sight, with the battlefield, your army and the opponent beside it." },
       { tag: "new", text: "Camp remembers what you picked for the last battle, so the next one is one tap away." },
       { tag: "changed", text: "Skirmish and Online ask the same things in the same order: battlefield, army, opponent." },
+    ],
+  },
+  {
+    id: "2026-12-27f",
+    title: "Red is the Shadow",
+    date: "27 December 2026",
+    items: [
+      { tag: "improved", text: "Red now means the Shadow, a hit, or something you cannot undo. Titles are in ink, and what you have chosen has a brown line." },
+      { tag: "improved", text: "The dark theme is the same table by candlelight: warm brown in place of night blue." },
+      { tag: "fixed", text: "In the dark theme you can read the number of the cover when you attack." },
+    ],
+  },
+  {
+    id: "2026-12-27e",
+    title: "Play with the phone on its side",
+    date: "27 December 2026",
+    items: [
+      { tag: "improved", text: "With the phone on its side the map has the whole height of the screen: its hexes are twice as wide. The scores and your hand stand beside it, and a card you choose opens there too, not over the map." },
+      { tag: "improved", text: "In History the log also stands beside the map with the phone on its side." },
+    ],
+  },
+  {
+    id: "2026-12-27d",
+    title: "The rules in four pictures",
+    date: "27 December 2026",
+    items: [
+      { tag: "improved", text: "The homepage and the rulebook show the rules in one strip of real cards, hexes and units: bid, give orders, lose cards, raise banners." },
+      { tag: "improved", text: "On a computer the homepage has a larger board and larger cards." },
+      { tag: "fixed", text: "In the dark theme you can read the letter of its company on every unit and camp." },
     ],
   },
   {

@@ -84,7 +84,7 @@ describe("the style comes from src/style/tokens.css", () => {
   });
 
   it("every shadow is one of the two, or a line around something", () => {
-    /** "0 0 0 2px --ink" or "inset 0 -3px --rubric": without a blur it is a line. */
+    /** "0 0 0 2px --ink" or "inset 0 -3px --bark": without a blur it is a line. */
     const line = (v: string) => /^(inset )?-?\d+(px)? -?\d+(px)?( 0( -?[\d.]+px)?)? (--|color-mix)/.test(v);
     /** The shadows of a value, each name without its var(). */
     const layers = (value: string) => value.replace(/var\((--[\w-]+)\)/g, "$1").split(/,\s*(?![^(]*\))/);
@@ -119,6 +119,41 @@ describe("the style comes from src/style/tokens.css", () => {
   });
 });
 
+describe("a colour means one thing", () => {
+  // Red is the Shadow, an attack, a hit, or what cannot be undone. A heading is in ink, and what is chosen has a brown line.
+  const REDS: Record<string, RegExp | null> = {
+    "--danger": /\.md-danger/,
+    "--danger-ink": /danger/,
+    "--hit": /\.md-die-hit|\.md-blast-own/,
+    "--hit-ink": /-hit|\.tt-own|\.md-fig-arrow/,
+    "--mark-attack": /attack/,
+    "--mark-attack-tint": /attack/,
+    // The Shadow's own: a side's colour comes from the game (theme.ts, engine/data.ts), never from a style file.
+    "--shadow": null,
+    "--side-ink-1": null,
+    "--print-red": null,
+  };
+
+  it("red is only where it says something", () => {
+    const found = Object.entries(styles).flatMap(([file, text]) => {
+      const bare = withoutComments(text);
+      return [...bare.matchAll(/var\((--[\w-]+)\)/g)]
+        .filter((m) => m[1] in REDS)
+        .filter((m) => {
+          const rule = bare.slice(0, bare.lastIndexOf("{", m.index));
+          return !REDS[m[1]]?.test(rule.slice(Math.max(...["{", "}", ";"].map((c) => rule.lastIndexOf(c))) + 1));
+        })
+        .map((m) => `${file}:${lineAt(bare, m.index)} ${m[1]}`);
+    });
+    expect(found).toEqual([]);
+  });
+
+  it("there is no red for everything", () => {
+    // Until December 2026 --rubric was the colour of headings, of what is chosen and of the Shadow at once.
+    expect(Object.entries({ ...styles, ...code, tokens }).filter(([, text]) => withoutComments(text).includes("--rubric")).map(([file]) => file)).toEqual([]);
+  });
+});
+
 describe("tokens.css itself", () => {
   const own = declarations("tokens.css", tokens).filter((d) => d.property.startsWith("--"));
   const names = new Set(own.map((d) => d.property));
@@ -148,10 +183,74 @@ describe("tokens.css itself", () => {
     /** Set where they are used: the colour of a side, the place of a card. */
     const set = new Set([...text.matchAll(/["'\s{;[](--[\w-]+)["'\]]*\s*[:,]/g)].map((m) => m[1]));
     expect([...used].filter((n) => !set.has(n))).toEqual([]);
-    // The blue of the Alliance is only in the drawings so far, but the two sides belong together.
-    expect([...names].filter((n) => !used.has(n))).toEqual(["--alliance"]);
+    // The colours of the two sides are for the drawings; the style sheet shows them.
+    expect([...names].filter((n) => !used.has(n))).toEqual(["--alliance", "--shadow"]);
     // A name of tokens.css means one thing: no other file gives it another value.
     expect(all.filter((d) => names.has(d.property)).map((d) => `${d.at} ${d.property}`)).toEqual([]);
+  });
+
+  // ---- letters can be read
+
+  type Rgb = [number, number, number];
+  type Theme = "light" | "dark" | "card in the dark";
+  const rules = [...withoutComments(tokens).matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({
+    selector,
+    values: new Map([...body.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()] as const)),
+  }));
+  /** What a name stands for on the page in a theme; a printed card keeps the light one's. */
+  const valueIn = (theme: Theme, name: string): string => {
+    const has = rules.filter((r) => r.values.has(name));
+    const dark = has.find((r) => r.selector.includes("dark"));
+    const card = has.find((r) => r.selector.includes(".md-card"));
+    const rule = theme === "light" || (theme === "card in the dark" && card) ? has.find((r) => r !== dark) : (dark ?? has[0]);
+    return rule!.values.get(name)!;
+  };
+  /** The colour of a value, over what lies under it. */
+  const colourOf = (theme: Theme, value: string, under: Rgb): Rgb => {
+    const over = (top: Rgb, part: number, below: Rgb) => top.map((c, i) => c * part + below[i] * (1 - part)) as Rgb;
+    const name = /^var\((--[\w-]+)\)$/.exec(value);
+    if (name) return colourOf(theme, valueIn(theme, name[1]), under);
+    const mix = /^color-mix\(in srgb, (.+) (\d+)%, (.+)\)$/.exec(value);
+    if (mix) return over(colourOf(theme, mix[1], under), Number(mix[2]) / 100, mix[3] === "transparent" ? under : colourOf(theme, mix[3], under));
+    const hex = /^#([\da-f]{6})$/i.exec(value);
+    if (!hex) throw new Error(`No plain colour: ${value}`);
+    return [0, 2, 4].map((i) => parseInt(hex[1].slice(i, i + 2), 16)) as Rgb;
+  };
+  const contrast = (a: Rgb, b: Rgb): number => {
+    const light = (c: Rgb) => c.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const [low, high] = [light(a), light(b)].sort((x, y) => x - y);
+    return (high + 0.05) / (low + 0.05);
+  };
+  /** The letters, each on every ground it can stand on: a ground, or a plate on it. */
+  const LETTERS = ["--ink", "--ink-soft", "--faded", "--bark", "--danger-ink", "--hit-ink", "--side-ink-0", "--side-ink-1"];
+  const GROUNDS = ["--vellum", "--cream", "--paper", "--prompt", "--pop", "--slip", "--on-map", "--card"];
+  const PLATES: [letters: string, plates: string[], grounds?: string[]][] = [
+    ["--ink", ["--plate-btn", "--plate-btn-hover", "--row-on", "--chosen", "--lift", "--plate", "--plate-hex", "--plate-cover", "--tan", "--card-command"]],
+    // Such a button is in a popup, a panel or the page, never in a message or on the map.
+    ["--danger-ink", ["--plate-btn", "--row-on"], ["--vellum", "--paper", "--pop"]],
+    ["--bark", ["--row-on", "--chosen", "--lift"]],
+    ["--cream", ["--bark", "--bark-hover", "--hit"]],
+    ["--print", ["--danger", "--grey", "--shadow", "--news-new", "--news-improved", "--news-changed", "--news-fixed"]],
+  ];
+  const cardNames = rules.filter((r) => r.selector.includes(".md-card")).flatMap((r) => [...r.values.keys()]);
+
+  it.each<Theme>(["light", "dark", "card in the dark"])("letters have a contrast of at least 4.5 to 1: %s", (theme) => {
+    const onCard = theme === "card in the dark";
+    const at = (name: string, under: Rgb) => colourOf(theme, `var(${name})`, under);
+    const low: string[] = [];
+    const check = (letters: string, ground: string, plate?: string) => {
+      const under = at(ground, [0, 0, 0]);
+      const on = plate ? at(plate, under) : under;
+      const c = contrast(at(letters, on), on);
+      if (c < 4.5) low.push(`${letters} on ${plate ?? ground}${plate ? ` on ${ground}` : ""}: ${c.toFixed(2)}`);
+    };
+    // On a card there are only the names it has values for: what else is used there takes the page's.
+    for (const ground of onCard ? ["--card", "--card-command"] : GROUNDS) {
+      for (const letters of LETTERS) if (!onCard || cardNames.includes(letters)) check(letters, ground);
+      for (const [letters, plates, grounds = [ground]] of PLATES)
+        for (const plate of plates) if (grounds.includes(ground) && (!onCard || cardNames.includes(plate))) check(letters, ground, plate);
+    }
+    expect([...new Set(low)]).toEqual([]);
   });
 
   it("agrees with the colours that cannot read it", () => {

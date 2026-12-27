@@ -52,8 +52,8 @@
 :root .md-news-fixed { background: var(--news-fixed); }
 :root .md-beta {
   border: 0;
-  background: var(--rubric);
-  color: var(--print);
+  background: var(--bark);
+  color: var(--cream);
 }
 :root .md-settings section + section {
   border-top: 0;

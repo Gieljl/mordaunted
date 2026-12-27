@@ -5,11 +5,6 @@
   padding: 0;
   color: var(--ink);
 }
-@media (hover: hover) {
-  .md-root .md-top-btn:hover {
-    color: var(--rubric);
-  }
-}
 @media (max-width: 359px) {
   .md-top {
     gap: var(--space-2);

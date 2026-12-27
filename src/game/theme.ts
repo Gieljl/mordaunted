@@ -34,8 +34,7 @@ function apply() {
   const root = document.documentElement;
   if (isDark()) root.dataset.theme = "dark";
   else delete root.dataset.theme;
-  const el = document.querySelector(".md-root");
-  const bar = el && getComputedStyle(el).getPropertyValue("--vellum").trim();
+  const bar = getComputedStyle(root).getPropertyValue("--vellum").trim();
   if (bar) document.querySelector('meta[name="theme-color"]')?.setAttribute("content", bar);
 }
 
