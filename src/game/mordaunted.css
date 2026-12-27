@@ -305,7 +305,7 @@ body {
     opacity: 0.55;
   }
 }
-/* prompt: the step of the round and what to do now */
+/* the bar under the score: the status of the battle (statusBar.css), or History */
 .md-prompt {
   grid-area: prompt;
   display: flex;
@@ -316,14 +316,8 @@ body {
   background-color: var(--prompt);
   background-image: var(--texture);
 }
-.md-prompt-me {
-  border-bottom: 3px solid var(--side);
-}
 .md-prompt p {
   font: 700 18px/1.2 var(--display);
-}
-.md-prompt:not(.md-prompt-me) p {
-  color: var(--ink-soft);
 }
 /* a small button at the end of the bar: Undo, or a rematch after the battle */
 .md-prompt-btn {
@@ -345,38 +339,6 @@ body {
     display: none;
   }
 }
-.md-steps {
-  display: flex;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  flex: none;
-}
-.md-steps li {
-  padding: 1px 8px 2px;
-  border: 1px solid color-mix(in srgb, var(--ink-soft) 60%, transparent);
-  color: var(--ink-soft);
-  font: 600 12.5px var(--book);
-}
-.md-steps .md-step-round {
-  border-style: dashed;
-}
-.md-steps .md-step-late {
-  border: 1px solid var(--rubric);
-  color: var(--rubric);
-  font-weight: 700;
-}
-.md-round-short {
-  display: none;
-}
-.md-steps .md-step-on {
-  border-color: var(--bark);
-  background: var(--bark);
-  color: var(--cream);
-  font-weight: 700;
-}
-
 /* ---------- the map: an inked campaign map on a darker sheet */
 .md-main {
   grid-area: main;
@@ -1709,9 +1671,6 @@ body {
 
 /* ---------- narrow screens */
 @media (max-width: 520px) {
-  .md-steps li:not(.md-step-on):not(.md-step-round) {
-    display: none;
-  }
   .md-score {
     gap: 12px;
   }
@@ -1926,52 +1885,6 @@ body {
   color: #e2b06c;
 }
 
-/* clocks in the prompt bar */
-.md-prompt {
-  flex-wrap: wrap;
-}
-.md-clock {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-  margin-left: auto;
-  font-size: 13.5px;
-  font-variant-numeric: tabular-nums;
-}
-.md-clock-run {
-  padding: 1px 7px;
-  border: 1px solid var(--ink);
-  background: var(--paper);
-}
-/* before a player's name: filled while they are online, an empty ring while they are not */
-.md-link-dot {
-  display: inline-block;
-  width: 9px;
-  height: 9px;
-  margin-right: 5px;
-  border: 1.5px solid var(--faded);
-  border-radius: 50%;
-}
-.md-link-dot-on {
-  border-color: #3f8a4f;
-  background: #3f8a4f;
-}
-.md-clock-short {
-  border-color: var(--rubric);
-  color: var(--rubric);
-  animation: md-clock-pulse 1s ease-in-out infinite alternate;
-}
-@keyframes md-clock-pulse {
-  to {
-    background: color-mix(in srgb, var(--rubric) 25%, transparent);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .md-clock-short {
-    animation: none;
-  }
-}
 .md-net-error {
   position: absolute;
   left: 50%;
@@ -4287,21 +4200,6 @@ body {
   --on-side: #f6edd2;
 }
 /* frames only where you can tap */
-:root .md-steps {
-  gap: 12px;
-}
-:root .md-steps li {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink-soft);
-  font-size: 15px;
-}
-:root .md-steps .md-step-on,
-:root .md-steps .md-step-late {
-  background: none;
-  color: var(--rubric);
-}
 :root .md-panel,
 :root .md-chat-toast,
 :root .md-crash-card {
@@ -4398,10 +4296,6 @@ body {
 :root[data-theme="dark"] .md-tools button,
 :root[data-theme="dark"] .md-zoom button {
   background: #2c3442;
-}
-:root .md-clock-run {
-  border: 0;
-  background: none;
 }
 /* the camp's menu: what you rarely need, behind one button */
 .md-setup-tools {
