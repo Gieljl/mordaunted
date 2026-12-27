@@ -340,7 +340,7 @@ function Picture({ phone, step, index }: { phone: Phone; step: Step; index: numb
         {/* the finger */}
         <g className={step.scene === "app" ? "ah-finger ah-finger-last" : "ah-finger"} style={{ transform: `translate(${step.tap[0]}px, ${step.tap[1]}px)` }}>
           <g key={index} className="ah-press">
-            <circle r="15" fill="var(--mark-attack)" fillOpacity="0.22" stroke="var(--mark-attack)" strokeWidth="2.5" />
+            <circle r="15" fill="var(--print-bark)" fillOpacity="0.22" stroke="var(--print-bark)" strokeWidth="2.5" />
           </g>
         </g>
       </g>

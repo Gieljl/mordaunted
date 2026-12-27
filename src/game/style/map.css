@@ -201,7 +201,7 @@
 }
 .md-tok-letter {
   font: 800 5.85px system-ui, sans-serif; /* own size: drawn on the map, in its units */
-  fill: var(--ink);
+  fill: var(--print-ink);
 }
 .md-tok-letter.md-camp-letter {
   font-size: 5.6px; /* own size: drawn on the map, in its units */
@@ -431,7 +431,7 @@
   animation: md-tumble 0.35s linear infinite; /* own time: a die that rolls */
 }
 .md-die-hit {
-  background: var(--rubric);
+  background: var(--hit);
   color: var(--cream);
   animation: md-pop var(--slide) ease-out;
 }
@@ -449,7 +449,7 @@
   }
 }
 .md-hit {
-  color: var(--rubric);
+  color: var(--hit-ink);
 }
 .md-miss {
   color: var(--faded);

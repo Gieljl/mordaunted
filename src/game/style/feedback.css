@@ -15,8 +15,8 @@
   resize: vertical;
 }
 .md-textarea:focus-visible {
-  outline: 3px solid var(--rubric);
-  outline-offset: 1px;
+  outline: 2px solid var(--bark);
+  outline-offset: -1px;
 }
 .md-hp {
   position: absolute;
@@ -36,11 +36,9 @@
 .md-about p + p {
   margin-top: var(--space-4);
 }
-.md-about a {
-  color: var(--rubric);
-  font-weight: 700;
-}
+.md-about a,
 .md-feedback p a {
-  color: var(--rubric);
+  color: inherit;
   font-weight: 700;
+  text-underline-offset: 2px;
 }

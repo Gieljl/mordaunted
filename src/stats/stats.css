@@ -23,13 +23,12 @@ body {
 .st h2 {
   margin-bottom: var(--space-4);
   font-size: var(--text-2xl);
-  color: var(--rubric);
 }
 .st h3 {
   font-size: var(--text-l);
 }
 .st a {
-  color: var(--rubric);
+  color: inherit;
 }
 .st-head {
   display: flex;
@@ -59,8 +58,8 @@ body {
   cursor: pointer;
 }
 .st-btn:hover:not(:disabled) {
-  background: var(--rubric);
-  border-color: var(--rubric);
+  background: var(--bark-hover);
+  border-color: var(--bark-hover);
 }
 .st-btn:disabled {
   opacity: 0.6;
@@ -72,13 +71,12 @@ body {
   border-color: var(--ink);
 }
 .st-btn-alt:hover:not(:disabled) {
-  background: transparent;
-  color: var(--rubric);
+  background: var(--row-on);
 }
 .st-btn:focus-visible,
 .st-link:focus-visible,
 .st-col:focus-visible {
-  outline: 2px solid var(--rubric);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 .st-link {
@@ -86,7 +84,7 @@ body {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--rubric);
+  color: inherit;
   font: inherit;
   font-size: var(--text-s);
   text-decoration: underline;
@@ -98,7 +96,6 @@ body {
   font-style: italic;
 }
 .st-error {
-  color: var(--rubric);
   font-weight: 600;
 }
 .st-faded {
@@ -427,7 +424,7 @@ body {
   outline: none;
 }
 .st-country:focus-visible {
-  outline: 2px solid var(--rubric);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 .st-country-name {

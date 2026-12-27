@@ -87,8 +87,8 @@
   border-left: 3px solid transparent;
 }
 .md-pick-on {
-  border-left-color: var(--rubric);
-  background: var(--row-on);
+  border-left-color: var(--bark);
+  background: var(--chosen);
 }
 .md-pick-text {
   flex: 1;

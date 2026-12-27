@@ -1,4 +1,4 @@
-/* ---------- online play (parchment, ink and rubric like the rest) */
+/* ---------- online play (parchment and ink like the rest) */
 .md-note {
   margin-top: var(--space-3) !important;
   font-size: var(--text-s);
@@ -6,9 +6,8 @@
 .md-error {
   margin-top: var(--space-3) !important;
   padding: var(--space-3) var(--space-4);
-  border-left: 3px solid var(--rubric);
+  border-left: 3px solid var(--bark);
   background: var(--paper);
-  color: var(--rubric);
   font-size: var(--text-s);
 }
 /* A choice that is shown but cannot change (the control rule of an online battle or the tutorial). */
@@ -41,8 +40,9 @@
 }
 .md-invite:focus-visible,
 .md-name input:focus-visible {
-  outline: 3px solid var(--rubric);
-  outline-offset: 1px;
+  /* one brown edge, over its own */
+  outline: 2px solid var(--bark);
+  outline-offset: -1px;
 }
 .md-name {
   display: grid;
@@ -51,7 +51,6 @@
 }
 .md-name span {
   font: 700 var(--text-l) var(--display);
-  color: var(--rubric);
 }
 .md-push {
   margin-top: var(--space-2);
@@ -75,7 +74,7 @@
   opacity: 0.7;
 }
 .md-list-move {
-  color: var(--rubric);
+  color: var(--bark);
   font-weight: 700;
 }
 .md-badge {
@@ -86,8 +85,8 @@
   margin-left: var(--space-3);
   padding: 0 var(--space-2);
   border-radius: var(--corner-card);
-  background: var(--rubric);
-  color: var(--paper);
+  background: var(--bark);
+  color: var(--cream);
   font: 700 var(--text-xs)/1 var(--book);
   letter-spacing: 0;
   vertical-align: middle;

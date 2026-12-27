@@ -21,7 +21,6 @@
   flex: none;
   width: 0.8em;
   height: 0.8em;
-  color: var(--rubric);
 }
 .md-setup-card > .md-muted {
   max-width: 34em;

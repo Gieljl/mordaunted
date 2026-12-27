@@ -23,7 +23,6 @@
   margin: 0 0 var(--space-2);
   font-size: var(--text-2xl);
   line-height: 1.05;
-  color: var(--rubric);
 }
 .nv p {
   margin: 0 0 var(--space-4);
@@ -48,7 +47,7 @@
   color: var(--cream);
 }
 .nv button:focus-visible {
-  outline: 2px solid var(--rubric);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 .nv .nv-restart:focus-visible {

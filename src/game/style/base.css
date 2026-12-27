@@ -10,7 +10,7 @@ body {
 }
 
 /* Mordaunted, the game: the same leaf of a war chronicle as the homepage.
-   Rough vellum, iron-gall ink, a red rubric now and then, flat ruled edges,
+   Rough vellum, iron-gall ink, flat ruled edges,
    banner-cut buttons. The map is an inked campaign map on that page. */
 .md-root {
   position: fixed;
@@ -31,7 +31,7 @@ body {
 :root[data-theme="dark"] .md-map-dim {
   display: inline;
   fill: var(--night);
-  fill-opacity: 0.3;
+  fill-opacity: 0.24;
 }
 .md-root *,
 .md-root *::before {
@@ -46,7 +46,7 @@ body {
   cursor: default;
 }
 .md-root button:focus-visible {
-  outline: 2px solid var(--rubric);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 .md-root h1,
@@ -62,10 +62,6 @@ body {
   font-weight: 700;
   line-height: 1.05;
 }
-.md-root h2,
-.md-root h3 {
-  color: var(--rubric);
-}
 .md-muted {
   color: var(--faded);
 }
@@ -73,7 +69,6 @@ body {
   margin: var(--space-3) 0 var(--space-4) !important;
   font-style: italic;
   font-size: var(--text-l);
-  color: var(--rubric);
 }
 
 /* ---------- a row of buttons (the buttons themselves: buttons.css) */

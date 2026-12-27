@@ -68,6 +68,13 @@ What the owner has decided. Do not go back on it without asking.
     own. The print on a playing card has sizes in `cqw`.
   - The drawings of the map, the pieces and the cards keep their own colours
     (`DRAWINGS` in the test).
+  - **Red has names that say what it is for**: `--danger` and `--danger-ink`
+    (cannot be undone), `--hit` and `--hit-ink`, `--mark-attack` on the map, and
+    the Shadow's own. There is none for a heading, a choice, a warning, a link or
+    the focus: those are ink and bark. A new place for red goes into `REDS` in
+    the test, with its reason.
+  - **Letters have a contrast of at least 4.5 to 1 in both themes.** The test
+    works it out for the colours in `tokens.css`: put a new one in its lists.
 - **The style sheet shows it all on one page**: `yarn trial`, `?at=style`, or
   `yarn shots --at style`. A new kind of button, message or card gets a place
   on it (`trial/StyleSheet.tsx`); a new name in `tokens.css` shows by itself.

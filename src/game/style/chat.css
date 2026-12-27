@@ -82,8 +82,8 @@
   font-size: var(--text-m);
 }
 .md-input:focus-visible {
-  outline: 3px solid var(--rubric);
-  outline-offset: 1px;
+  outline: 2px solid var(--bark);
+  outline-offset: -1px;
 }
 .md-chat-form .md-btn {
   flex: none;
@@ -143,12 +143,12 @@
   height: 12px;
   border: 2px solid var(--paper);
   border-radius: var(--corner-round);
-  background: var(--rubric);
+  background: var(--bark);
 }
 .md-list-chat {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  color: var(--rubric);
+  color: var(--bark);
   font-weight: 700;
 }

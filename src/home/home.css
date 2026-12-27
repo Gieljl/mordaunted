@@ -16,7 +16,6 @@
   margin: 0 0 var(--space-3);
   font-size: var(--text-3xl);
   line-height: 1;
-  color: var(--rubric);
 }
 .hm-btn {
   display: inline-flex;
@@ -34,7 +33,7 @@
 }
 @media (hover: hover) {
   .hm-btn:hover {
-    background: var(--rubric);
+    background: var(--bark-hover);
   }
 }
 /* the second way in: a light plate */
@@ -105,8 +104,9 @@ button.hm-btn {
   font-size: var(--text-2xl);
 }
 .hm-about a {
-  color: var(--rubric);
+  color: inherit;
   font-weight: 700;
+  text-underline-offset: 2px;
 }
 @media (hover: none) {
   .hm-btn:active {
@@ -215,7 +215,7 @@ button.hm-btn {
   min-width: 26px;
   border-radius: var(--corner-card);
   background: var(--print);
-  color: var(--print-red);
+  color: var(--print-ink);
   font: 700 var(--text-m)/var(--text-2xl) var(--book);
   text-align: center;
 }
@@ -242,7 +242,7 @@ button.hm-btn {
     transform: translateY(-8px);
   }
 .hn-continue:hover {
-    background: var(--print-red);
+    background: color-mix(in srgb, var(--print-bark) 80%, var(--print-ink));
   }
 }
 .hn a:focus-visible {

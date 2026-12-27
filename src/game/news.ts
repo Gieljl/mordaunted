@@ -48,6 +48,16 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-27c",
+    title: "Red is the Shadow",
+    date: "27 December 2026",
+    items: [
+      { tag: "improved", text: "Red now means the Shadow, a hit, or something you cannot undo. Titles are in ink, and what you have chosen has a brown line." },
+      { tag: "improved", text: "The dark theme is the same table by candlelight: warm brown in place of night blue." },
+      { tag: "fixed", text: "In the dark theme you can read the letter of its company on every unit, and the number of the cover when you attack." },
+    ],
+  },
+  {
     id: "2026-12-27b",
     title: "Play without a connection",
     date: "27 December 2026",
