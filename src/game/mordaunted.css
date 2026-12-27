@@ -1041,15 +1041,10 @@ body {
 .md-confirm .md-row {
   margin-top: 8px;
 }
-.md-dread-cost {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 1px 7px;
-  border-radius: 10px;
-  border: 1px solid var(--ink);
-  font-size: 13px;
-  font-weight: 800;
+/* what the order brings with it, in a sentence of its own under it */
+.md-confirm-note {
+  flex-basis: 100%;
+  color: var(--faded);
 }
 /* a siege engine's Blast: one attack per unit on its hex, the enemy's first, then your own */
 .md-blast-list {

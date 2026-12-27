@@ -2788,22 +2788,24 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         const t = TERRAIN[sc.terrain[chosenHex]!];
         const there = unitsAt(game, chosenHex);
         detail = (
-          <span>
-            → <b>{t.name}</b>, {distance(sc, actor.hex, chosenHex)} hexes away
-            {there.length > 0 && (
-              <>
-                {" "}·{" "}
-                {there.map((u, i) => (
-                  <React.Fragment key={u.side + u.id}>
-                    {i > 0 && ", "}
-                    <b style={{ color: sideInk(u.side) }}>{cardDef(u.id, u.side).name}</b>
-                    {u.side === viewer && <span className="md-own-hit"> (yours)</span>}
-                  </React.Fragment>
-                ))}
-              </>
-            )}
-            <span className="md-muted">. A later {actName("mortar", "blast", viewer)} hits every unit there, yours too.</span>
-          </span>
+          <>
+            <span>
+              → <b>{t.name}</b><span className="md-muted"> · {distance(sc, actor.hex, chosenHex)} hexes away</span>
+              {there.length > 0 && (
+                <>
+                  {" "}·{" "}
+                  {there.map((u, i) => (
+                    <React.Fragment key={u.side + u.id}>
+                      {i > 0 && ", "}
+                      <b style={{ color: sideInk(u.side) }}>{cardDef(u.id, u.side).name}</b>
+                      {u.side === viewer && <span className="md-own-hit"> (yours)</span>}
+                    </React.Fragment>
+                  ))}
+                </>
+              )}
+            </span>
+            <span className="md-confirm-note">A later {actName("mortar", "blast", viewer)} hits every unit there, yours too.</span>
+          </>
         );
       } else if (chosenHex !== null && pendingAct === "camp") {
         const foes = unitsAt(game, chosenHex).filter((u) => u.side === foe).length;
@@ -2875,23 +2877,22 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         const viaName = via !== undefined ? TERRAIN[sc.terrain[via]!].name : null;
         // Both hexes lie next to the scouts: they could also go straight to the second one.
         const detour = via !== undefined && distance(sc, actor.hex, chosenHex) === 1;
-        const goOn = detour ? (
-          <span className="md-muted"> Tap again to go straight.</span>
-        ) : dashGoesOn && <span className="md-muted"> Or tap a second hex.</span>;
+        const goOn = detour ? "Tap again to go straight." : dashGoesOn && "Or tap a second hex.";
         // An Advance can move several giants at once: name them all. (Lead has its unit in its title.)
         const moved = actor.id !== selUnit?.id && !leading ? `${(pending.movers ?? [actor.id]).map((id) => cardDef(id, viewer).name).join(", ")} ` : "";
         detail = (
           <>
-            {moved}
-            {viaName && <span className="md-muted">→ {viaName} </span>}→ <b>{t.name}</b>
-            {t.cover > 0 && <span className="md-muted"> · cover {coverLabel(t)}</span>}
-            {marks > 0 && (
-              // What Dash costs, in words: the sign alone tells a new player nothing.
-              <span className="md-dread-cost">
-                {marks} new path{marks === 1 ? "" : "s"}: {dread ? <>+{dread} <Glyph type="static" side={viewer} size={14} /> Dread on your discard pile</> : "no Dread left to pay"}
+            <span>
+              {moved}
+              {viaName && <span className="md-muted">→ {viaName} </span>}→ <b>{t.name}</b>
+              {t.cover > 0 && <span className="md-muted"> · cover {coverLabel(t)}</span>}
+            </span>
+            {(marks > 0 || goOn) && (
+              <span className="md-confirm-note">
+                {marks > 0 && (dread ? `${marks === 1 ? "A new path puts" : "New paths put"} ${dread} Dread on your discard pile. ` : "No Dread is left: new paths cost nothing. ")}
+                {goOn}
               </span>
             )}
-            {goOn}
           </>
         );
       }
