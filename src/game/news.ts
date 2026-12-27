@@ -48,12 +48,22 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
-    id: "2026-12-27d",
+    id: "2026-12-27e",
     title: "The end of a battle",
     date: "27 December 2026",
     items: [
       { tag: "new", text: "A battle ends with a screen of its own below the battlefield: your banner raised or fallen, the score, how long it took and the order that decided it. Last order in History goes back to that order." },
       { tag: "improved", text: "Close it to look at the battlefield, and tap the outcome in the bar at the top to open it again." },
+    ],
+  },
+  {
+    id: "2026-12-27d",
+    title: "The rules in four pictures",
+    date: "27 December 2026",
+    items: [
+      { tag: "improved", text: "The homepage and the rulebook show the rules in one strip of real cards, hexes and units: bid, give orders, lose cards, raise banners." },
+      { tag: "improved", text: "On a computer the homepage has a larger board and larger cards." },
+      { tag: "fixed", text: "In the dark theme you can read the letter of its company on every unit and camp." },
     ],
   },
   {

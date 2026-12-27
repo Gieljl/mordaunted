@@ -10,7 +10,7 @@
 //   yarn shots --before <commit>                or another version
 //
 //   --at      bid, wait, orders, foe, computer, tutorial, camp, end, lost, rematch (trial/main.tsx);
-//             style: the style sheet, from top to bottom
+//             style: the style sheet, or home: the homepage, both from top to bottom
 //   --map, --side, --round                      the battlefield, your side (0 or 1) and how far the battle is
 //   --screen  phone, small, landscape, desktop (trial/browser.mjs)
 //   --theme   light, dark
@@ -19,7 +19,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { SCREENS, launch, openPage, openTrial, serve } from "../trial/browser.mjs";
+import { SCREENS, launch, openHome, openPage, openTrial, serve } from "../trial/browser.mjs";
 import { ROOT, checkOut, commitBefore, git, removeTree } from "./version-before.mjs";
 
 const args = process.argv.slice(2);
@@ -63,13 +63,16 @@ async function take(site, suffix) {
   return Promise.all(
     jobs.map(async ({ at, screen, theme }) => {
       const page = await openPage(browser, { screen, theme, scale: 2 });
-      const query = new URLSearchParams({ at, ...Object.fromEntries(["map", "side", "round"].flatMap((k) => (values[k] ? [[k, values[k]]] : []))) });
-      await openTrial(page, site.url, String(query));
-      await page.evaluate(() => document.fonts.ready);
-      // The style sheet scrolls: a screen as high as all of it.
-      if (at === "style") await page.setViewportSize({ ...page.viewportSize(), height: await page.evaluate(() => document.querySelector(".trial-sheet").scrollHeight) });
-      // The messages of the last order come and go; the pictures are of the battle under them.
-      await page.waitForTimeout(6000);
+      if (at === "home") await openHome(page, site.url);
+      else {
+        const query = new URLSearchParams({ at, ...Object.fromEntries(["map", "side", "round"].flatMap((k) => (values[k] ? [[k, values[k]]] : []))) });
+        await openTrial(page, site.url, String(query));
+        await page.evaluate(() => document.fonts.ready);
+        // The style sheet scrolls: a screen as high as all of it.
+        if (at === "style") await page.setViewportSize({ ...page.viewportSize(), height: await page.evaluate(() => document.querySelector(".trial-sheet").scrollHeight) });
+        // The messages of the last order come and go; the pictures are of the battle under them.
+        await page.waitForTimeout(6000);
+      }
       for (const selector of values.tap) {
         await page.locator(selector).locator("visible=true").first().click({ timeout: 5000 });
         await page.waitForTimeout(700);
@@ -77,7 +80,7 @@ async function take(site, suffix) {
       const name = [at, screen, ...(theme === "dark" ? [theme] : [])].join("-");
       const file = join(out, `${name}${suffix}.png`);
       // Animations at their end: a message that is only just fading would make two pictures of the same screen differ.
-      await page.screenshot({ path: file, animations: "disabled" });
+      await page.screenshot({ path: file, animations: "disabled", fullPage: at === "home" });
       await page.context().close();
       return { name, file };
     }),
