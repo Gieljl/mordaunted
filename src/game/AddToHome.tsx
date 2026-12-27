@@ -114,10 +114,11 @@ const STEPS: Record<Phone, Step[]> = {
 const STEP_MS = 3200;
 const LAST_MS = 6500;
 
-const PAPER = "#f6edd2";
-const VELLUM = "#d6c295";
-const INK = "#241a10";
-const GREY = "#c4b089";
+const PAPER = "var(--print)";
+const VELLUM = "var(--print-vellum)";
+const INK = "var(--print-ink)";
+const GREY = "var(--print-plate)";
+const BARK = "var(--print-bark)";
 
 const Label = ({ x, y, children, size = 10, bold, anchor, fill = INK }: { x: number; y: number; children: string; size?: number; bold?: boolean; anchor?: "middle" | "end"; fill?: string }) => (
   <text x={x} y={y} fontSize={size} fontWeight={bold ? 700 : 400} textAnchor={anchor} fill={fill} fontFamily="system-ui, sans-serif">
@@ -127,7 +128,7 @@ const Label = ({ x, y, children, size = 10, bold, anchor, fill = INK }: { x: num
 
 const Icon = ({ x, y, size }: { x: number; y: number; size: number }) => (
   <g transform={`translate(${x} ${y})`}>
-    <rect width={size} height={size} rx={size * 0.23} fill={VELLUM} stroke="#5f4730" strokeWidth="0.8" />
+    <rect width={size} height={size} rx={size * 0.23} fill={VELLUM} stroke={BARK} strokeWidth="0.8" />
     <g transform={`translate(${size * 0.12} ${size * 0.12})`}>
       <MordauntedLogo size={size * 0.76} />
     </g>
@@ -144,11 +145,11 @@ const ShareIcon = ({ x, y }: { x: number; y: number }) => (
 
 /** The game as it shows on the phone, a few hexes of its map. */
 const Hexes = ({ y }: { y: number }) => (
-  <g stroke="#7a6244" strokeWidth="1">
+  <g stroke={BARK} strokeWidth="1">
     {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => {
       const cx = 37 + (i % 4) * 42;
       const cy = y + Math.floor(i / 4) * 48 + (i % 2) * 24;
-      return <path key={i} fill={["#d9c48f", "#b9c08a", "#d9c48f", "#a9b7b9", "#c9b27c"][(i * 3) % 5]} d={`M${cx - 28} ${cy}l14-24h28l14 24-14 24h-28z`} />;
+      return <path key={i} fill={["plains", "village", "farm", "ruins", "grain"].map((land) => `var(--land-${land})`)[(i * 3) % 5]} d={`M${cx - 28} ${cy}l14-24h28l14 24-14 24h-28z`} />;
     })}
   </g>
 );
@@ -176,7 +177,7 @@ function Picture({ phone, step, index }: { phone: Phone; step: Step; index: numb
           </Label>
           <Bar x={40} y={80} w={120} />
           <Bar x={52} y={92} w={96} />
-          <rect x="54" y="110" width="92" height="22" fill="#5f4730" />
+          <rect x="54" y="110" width="92" height="22" fill={BARK} />
           <Label x={100} y={125} anchor="middle" fill={VELLUM}>
             Enter the camp
           </Label>
@@ -266,7 +267,7 @@ function Picture({ phone, step, index }: { phone: Phone; step: Step; index: numb
               <Label x={20} y={126} bold>
                 Add to Home Screen
               </Label>
-              <rect x="150" y="111" width="36" height="22" rx="11" fill="#5f4730" />
+              <rect x="150" y="111" width="36" height="22" rx="11" fill={BARK} />
               <Label x={168} y={126} bold anchor="middle" fill={PAPER}>
                 Add
               </Label>
@@ -278,7 +279,7 @@ function Picture({ phone, step, index }: { phone: Phone; step: Step; index: numb
               <Label x={24} y={221.5}>
                 Open as Web App
               </Label>
-              <rect x="150" y="209" width="28" height="18" rx="9" fill="#5b7f45" />
+              <rect x="150" y="209" width="28" height="18" rx="9" fill="var(--yes)" />
               <circle cx="169" cy="218" r="7" fill={PAPER} />
             </g>
           ) : (
@@ -295,7 +296,7 @@ function Picture({ phone, step, index }: { phone: Phone; step: Step; index: numb
               <Label x={92} y={198} anchor="middle">
                 Cancel
               </Label>
-              <rect x="126" y="183" width="48" height="22" rx="11" fill="#5f4730" />
+              <rect x="126" y="183" width="48" height="22" rx="11" fill={BARK} />
               <Label x={150} y={197.5} bold anchor="middle" fill={PAPER}>
                 Install
               </Label>
@@ -305,7 +306,7 @@ function Picture({ phone, step, index }: { phone: Phone; step: Step; index: numb
 
         {/* the Home Screen, the app that opens from it, and its notification */}
         <g className={on("app")}>
-          <rect width="200" height="300" fill="#8c9a84" />
+          <rect width="200" height="300" fill="var(--grey)" />
           {[0, 1, 2, 3, 4, 5, 6, 7].map((i) =>
             i === 3 ? null : <rect key={i} x={30 + (i % 3) * 52} y={50 + Math.floor(i / 3) * 56} width="36" height="36" rx="8" fill={PAPER} opacity="0.5" />,
           )}
@@ -319,11 +320,11 @@ function Picture({ phone, step, index }: { phone: Phone; step: Step; index: numb
                 <rect width="200" height="300" fill={VELLUM} />
                 <Hexes y={74} />
                 {[0, 1, 2, 3].map((i) => (
-                  <rect key={i} x={20 + i * 41} y="244" width="36" height="60" rx="3" fill={PAPER} stroke="#5f4730" />
+                  <rect key={i} x={20 + i * 41} y="244" width="36" height="60" rx="3" fill={PAPER} stroke={BARK} />
                 ))}
               </g>
               <g className="ah-notice">
-                <rect x="14" y="16" width="172" height="42" rx="12" fill={PAPER} stroke="#5f4730" />
+                <rect x="14" y="16" width="172" height="42" rx="12" fill={PAPER} stroke={BARK} />
                 <Icon x={22} y={24} size={26} />
                 <Label x={56} y={34} bold>
                   Mordaunted
@@ -339,7 +340,7 @@ function Picture({ phone, step, index }: { phone: Phone; step: Step; index: numb
         {/* the finger */}
         <g className={step.scene === "app" ? "ah-finger ah-finger-last" : "ah-finger"} style={{ transform: `translate(${step.tap[0]}px, ${step.tap[1]}px)` }}>
           <g key={index} className="ah-press">
-            <circle r="15" fill="#962b1f" fillOpacity="0.22" stroke="#962b1f" strokeWidth="2.5" />
+            <circle r="15" fill="var(--mark-attack)" fillOpacity="0.22" stroke="var(--mark-attack)" strokeWidth="2.5" />
           </g>
         </g>
       </g>

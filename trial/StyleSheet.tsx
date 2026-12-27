@@ -1,0 +1,317 @@
+// The style sheet: every kind of thing the screen is made of, once, under the
+// name it has in the style files. The colours, letter sizes and other names
+// are read from src/style/tokens.css itself, so a new one shows by itself; a
+// new kind of button, message or card gets a place here. See it with
+// `yarn trial`, ?at=style, or `yarn shots --at style`.
+import * as React from "react";
+import { ACT_ICONS, ActStamp } from "../src/game/ActIcon";
+import { CardFace } from "../src/game/CardFace";
+import { CardBack, SmallCard } from "../src/game/CardPicture";
+import { Modal } from "../src/game/Modal";
+import { DeckPile, DiscardPile } from "../src/game/Piles";
+import { OpenCard } from "../src/game/RisenCard";
+import { SIGNS, Sign } from "../src/game/Sign";
+import { StartBar } from "../src/game/StartBar";
+import { StatusBar } from "../src/game/StatusBar";
+import { BattleToasts, ChatToast, NoHistoryToast, RoundToast } from "../src/game/Toasts";
+import { UndoIcon } from "../src/game/Glyph";
+import type { CardType } from "../src/game/engine/data";
+import { type ThemeChoice, setThemeChoice, useThemeChoice } from "../src/game/theme";
+import tokens from "../src/style/tokens.css?raw";
+import "./styleSheet.css";
+
+const NAMES = [...new Set([...tokens.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/^\s*(--[\w-]+):/gm)].map((m) => m[1]))];
+const named = (start: string) => NAMES.filter((n) => n.startsWith(start));
+
+const none = () => {};
+const card = (type: CardType, id: number) => ({ type, id });
+
+const Part = ({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) => (
+  <section>
+    <h2>{title}</h2>
+    {note && <p className="md-muted">{note}</p>}
+    {children}
+  </section>
+);
+/** One thing, with its name under it. */
+const One = ({ name, children }: { name: string; children: React.ReactNode }) => (
+  <figure>
+    {children}
+    <figcaption>{name}</figcaption>
+  </figure>
+);
+/** A piece of the screen: what lies over the page (a popup, a sheet, a message) lies over this box here. */
+const Frame = ({ name, height, table, children }: { name: string; height: number; table?: boolean; children: React.ReactNode }) => (
+  <figure className="trial-wide">
+    <div className={table ? "trial-frame trial-table" : "trial-frame"} style={{ height }}>
+      {children}
+    </div>
+    <figcaption>{name}</figcaption>
+  </figure>
+);
+
+/** The names of tokens.css that are a colour in the theme of the page, each with what it looks like. */
+function Colours() {
+  const theme = useThemeChoice();
+  const [colours, setColours] = React.useState<string[]>([]);
+  React.useEffect(() => {
+    const style = getComputedStyle(document.documentElement);
+    setColours(NAMES.filter((n) => CSS.supports("color", style.getPropertyValue(n).trim())));
+  }, [theme]);
+  return (
+    <div className="trial-colours">
+      {colours.map((n) => (
+        <One key={n} name={n.slice(2)}>
+          <i style={{ background: `var(${n})` }} />
+        </One>
+      ))}
+    </div>
+  );
+}
+
+function Choices() {
+  const theme = useThemeChoice();
+  const [tab, setTab] = React.useState(0);
+  return (
+    <>
+      <div className="md-seg" role="group" aria-label="Appearance">
+        {(["light", "dark"] as ThemeChoice[]).map((t) => (
+          <button key={t} aria-pressed={theme === t} className={theme === t ? "md-seg-on" : undefined} onClick={() => setThemeChoice(t)}>
+            {t === "light" ? "Light" : "Dark"}
+          </button>
+        ))}
+        <button disabled>Not now</button>
+      </div>
+      <div className="md-tabs md-camp-tabs" role="tablist">
+        {["Battles", "Skirmish", "Online"].map((name, i) => (
+          <button key={name} role="tab" aria-selected={tab === i} className={tab === i ? "md-tab md-tab-on" : "md-tab"} onClick={() => setTab(i)}>
+            <b>
+              {name}
+              {i === 0 && <span className="md-badge">2</span>}
+            </b>
+          </button>
+        ))}
+      </div>
+      <ul className="md-online-list">
+        <li>
+          <button className="md-choice md-choice-on">
+            <b>A row that asks for you</b>
+            <span>With a line of its own under its name</span>
+          </button>
+        </li>
+        <li>
+          <button className="md-choice">
+            <b>A row</b>
+            <span>The same, that can wait</span>
+          </button>
+        </li>
+      </ul>
+    </>
+  );
+}
+
+export function StyleSheet() {
+  return (
+    <div className="md-root trial-sheet">
+      <h1>Style sheet</h1>
+
+      <Part title="Choices">
+        <Choices />
+      </Part>
+
+      <Part title="Buttons">
+        <div className="trial-row">
+          <One name="main button"><button className="md-btn md-primary">Confirm</button></One>
+          <One name="main, cannot be undone"><button className="md-btn md-primary md-danger">Resign</button></One>
+          <One name="not now"><button className="md-btn md-primary" disabled>Confirm</button></One>
+          <One name="button"><button className="md-btn">Back</button></One>
+          <One name="cannot be undone"><button className="md-btn md-danger">Remove</button></One>
+          <One name="not now"><button className="md-btn" disabled>Back</button></One>
+          <One name="small button"><button className="md-link-btn">Copy the link</button></One>
+          <One name="icon button"><button className="md-icon" aria-label="Close"><Sign of="close" /></button></One>
+        </div>
+        <Frame name="on the map: icon buttons, one of them on, one not now" height={288} table>
+          <div className="md-tools">
+            <button aria-label="Forces"><Sign of="helm" size={24} /><span>Forces</span></button>
+            <button aria-label="History" aria-pressed="true"><Sign of="history" size={24} /><span>History</span></button>
+            <button aria-label="Chat"><Sign of="chat" size={24} /><span>Chat</span></button>
+          </div>
+          <div className="md-zoom trial-zoom">
+            <button aria-label="Zoom in"><Sign of="plus" size={24} /></button>
+            <button aria-label="Show whole map" disabled><Sign of="whole" size={24} /></button>
+          </div>
+        </Frame>
+      </Part>
+
+      <Part title="Rows">
+        <div className="md-menu">
+          <button>Goes there</button>
+          <button className="md-menu-danger">Cannot be undone</button>
+        </div>
+        <details className="md-more">
+          <summary>
+            <span>Folds open</span>
+            <span className="md-muted">what is chosen</span>
+          </summary>
+          <p className="md-muted">What was folded away.</p>
+        </details>
+        <details className="md-fine">
+          <summary>Fine print</summary>
+          <div>The exceptions, folded away until asked for.</div>
+        </details>
+      </Part>
+
+      <Part title="Bars, sheets and popups">
+        <StatusBar
+          status={{
+            kind: "sides",
+            viewer: 0,
+            sides: [
+              { name: "You", online: null, active: true, icon: "orders", text: "Play a card", time: { text: "21 h", short: false } },
+              { name: "Thoran", online: true, active: false, icon: "wait", text: "Up next", time: null },
+            ],
+          }}
+        >
+          <button className="md-prompt-btn md-undo-btn"><UndoIcon /> <span>Undo</span></button>
+        </StatusBar>
+        <Frame name="the camp: a print where there is nothing yet, and the start of a battle under the page" height={320}>
+          <div className="md-setup md-camp">
+            <div className="md-camp-page">
+              <div className="md-camp-empty">
+                <ActStamp act="tent" size={96} />
+                <p>One sentence on what will be here.</p>
+              </div>
+            </div>
+            <StartBar scenario="amonsul" army={0} rest="Veteran" note="What starting it does besides." main onStart={none}>
+              Start skirmish
+            </StartBar>
+          </div>
+        </Frame>
+        <Frame name="popup" height={300} table>
+          <Modal title="Popup" onClose={none}>
+            <p>An explanation is a plain sentence on a line of its own.</p>
+            <label className="md-name">
+              <span>A field</span>
+              <input placeholder="What to fill in" />
+            </label>
+            <div className="md-row">
+              <button className="md-btn">Back</button>
+              <button className="md-btn md-primary">Confirm</button>
+            </div>
+          </Modal>
+        </Frame>
+        <Frame name="sheet, over the map" height={300} table>
+          <div className="md-slide md-slide-bottom md-slide-open md-sheet-tall">
+            <div className="md-panel">
+              <header className="trial-sheet-head">
+                <b className="md-sheet-title">Sheet</b>
+                <button className="md-icon" aria-label="Close"><Sign of="close" /></button>
+              </header>
+              <p>What slides up from the bottom of the map.</p>
+              <h4>A heading in it</h4>
+              <p className="md-muted">Less important.</p>
+            </div>
+          </div>
+        </Frame>
+      </Part>
+
+      <Part title="Messages">
+        <Frame name="what just happened" height={190} table>
+          <BattleToasts
+            notes={[
+              { key: 1, weight: 1, side: 0, icon: "move", line: <>Rangers to the woods</> },
+              { key: 2, weight: 2, side: 1, icon: "rally", head: "+2 cards", line: <>Orc Warband draws</>, cards: [{ type: "riflesA", side: 1 }] },
+              { key: 3, weight: 3, side: 0, icon: "capture", head: "Banner raised", line: <>Spearmen, worth 2 VP</> },
+            ]}
+          />
+        </Frame>
+        <Frame name="a new round" height={230} table>
+          <RoundToast round={4} first={false} reshuffled={false} side={0} />
+        </Frame>
+        <Frame name="a chat message" height={76} table>
+          <ChatToast side={1} name="Thoran" text="Well played" onOpen={none} />
+        </Frame>
+        <Frame name="a remark of the game" height={76} table>
+          <NoHistoryToast />
+        </Frame>
+      </Part>
+
+      <Part title="Cards">
+        <div className="md-hand trial-hand">
+          <CardFace card={card("riflesA", 1)} side={0} />
+          <CardFace card={card("adjutantA", 2)} side={0} />
+          <CardFace card={card("riflesB", 3)} side={1} />
+          <CardFace card={card("static", 4)} side={0} />
+          <CardFace card={card("pathA", 5)} side={0} dim />
+        </div>
+        <div className="trial-row">
+          <One name="small card"><SmallCard type="riflesA" side={0} width={56} /></One>
+          <One name="small card, in a message"><SmallCard type="riflesA" side={1} width={36} /></One>
+          <One name="the back"><span className="trial-back"><CardBack side={0} /></span></One>
+          <One name="draw pile"><DeckPile count={7} side={0} whole /></One>
+          <One name="discard pile"><DiscardPile cards={[card("riflesA", 1), card("pathA", 2), card("static", 3)]} side={0} open={false} whole onOpen={none} /></One>
+        </div>
+        <Frame name="the chosen card, with its actions" height={200} table>
+          <div className="md-risen md-risen-up">
+            <OpenCard type="adjutantA" side={0} slim={false} onAbout={none} onClose={none}>
+              <div className="md-opts">
+                {(["move", "shoot", "capture", "hold"] as const).map((act, i) => (
+                  <button key={act} className={`md-opt${act === "hold" ? " md-opt-hold" : ""}${i === 2 ? " md-opt-off" : ""}`}>
+                    <span className="md-opt-name">
+                      <ActStamp act={act} side={0} />
+                      <span>{["March", "Attack", "Not now", "Discard"][i]}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </OpenCard>
+          </div>
+        </Frame>
+      </Part>
+
+      <Part title="Stamps" note="An action in the colour of its side, brown for both, grey for what any card can do.">
+        <div className="trial-row trial-signs">
+          {ACT_ICONS.map((act, i) => (
+            <One key={act} name={act}><ActStamp act={act} side={i % 3 === 2 ? undefined : ((i % 3) as 0 | 1)} size={36} /></One>
+          ))}
+        </div>
+      </Part>
+
+      <Part title="Signs">
+        <div className="trial-row trial-signs">
+          {(Object.keys(SIGNS) as (keyof typeof SIGNS)[]).map((of) => (
+            <One key={of} name={of}><Sign of={of} size={24} /></One>
+          ))}
+        </div>
+      </Part>
+
+      <Part title="Letters">
+        {named("--text-").map((n) => (
+          <p key={n} className="trial-text" style={{ fontSize: `var(${n})` }}>
+            <b>Almendra</b> <span>Brygada</span> <small>{n.slice(2)}</small>
+          </p>
+        ))}
+      </Part>
+
+      <Part title="Distances, corners, shadows">
+        <div className="trial-row">
+          {named("--space-").map((n) => (
+            <One key={n} name={n.slice(2)}><i className="trial-space" style={{ width: `var(${n})` }} /></One>
+          ))}
+        </div>
+        <div className="trial-row">
+          {named("--corner-").map((n) => (
+            <One key={n} name={n.slice(2)}><i className="trial-plate" style={{ borderRadius: `var(${n})` }} /></One>
+          ))}
+          {["--lies", "--lifted"].map((n) => (
+            <One key={n} name={n.slice(2)}><i className="trial-plate" style={{ boxShadow: `var(${n})` }} /></One>
+          ))}
+        </div>
+      </Part>
+
+      <Part title="Colours">
+        <Colours />
+      </Part>
+    </div>
+  );
+}

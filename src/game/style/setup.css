@@ -2,7 +2,7 @@
 .md-setup {
   height: 100%;
   overflow-y: auto;
-  padding: 44px 24px 64px;
+  padding: var(--space-8) var(--space-6);
 }
 .md-setup-card {
   max-width: 700px;
@@ -11,9 +11,9 @@
 .md-setup h1 {
   display: flex;
   align-items: center;
-  gap: 14px;
-  margin-left: -4px;
-  font-size: clamp(48px, 11vw, 84px);
+  gap: var(--space-4);
+  margin-left: calc(var(--space-2) * -1);
+  font-size: var(--text-camp);
   line-height: 0.9;
   color: var(--ink);
 }
@@ -28,15 +28,15 @@
   font-style: italic;
 }
 .md-setup h3 {
-  margin: 36px 0 2px;
-  padding-bottom: 6px;
+  margin: var(--space-7) 0 var(--space-1);
+  padding-bottom: var(--space-3);
   border-bottom: 1px solid var(--ink);
-  font-size: 31px;
+  font-size: var(--text-3xl);
 }
 .md-choice span {
-  font-size: 15.5px;
+  font-size: var(--text-m);
 }
 .md-choice .md-muted {
-  font-size: 14px;
+  font-size: var(--text-s);
   font-style: italic;
 }

@@ -176,6 +176,16 @@ describe.concurrent("the camp", () => {
     }));
 });
 
+describe.concurrent("the style sheet shows every colour and fits", () => {
+  for (const screen of screens)
+    it(screen, ({ expect }) =>
+      onPage({ screen }, async (page) => {
+        await openTrial(page, site.url, "at=style");
+        await expect.poll(() => page.locator(".trial-colours figure").count()).toBeGreaterThan(60);
+        expect(await page.evaluate(() => document.querySelector(".trial-sheet")!.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+      }));
+});
+
 describe.concurrent("a player gives orders", () => {
   for (const screen of screens)
     it(`against the computer, ${screen}`, () =>
