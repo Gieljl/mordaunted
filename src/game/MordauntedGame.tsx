@@ -138,6 +138,8 @@ import { Sign } from "./Sign";
 import { Story } from "./Story";
 import { AddToHome } from "./AddToHome";
 import { InstallHint } from "./InstallHint";
+import { BattleToasts, ChatToast, NoHistoryToast, NoLink, RoundToast } from "../proef/Toasts";
+import { useLook } from "../proef/look";
 import { isStandalone } from "./device";
 import { resumeAt } from "./versionCheck";
 import { About } from "./About";
@@ -735,6 +737,57 @@ function AttackRow({ ev, sc, again, bare }: { ev: Extract<GameEvent, { kind: "at
   );
 }
 
+export function oldToasts(events: GameState["events"], { sc, viewer, easy, inReplay, ai }: { sc: Scenario; viewer: Side; easy: boolean; inReplay: boolean; ai: boolean }) {
+  return events
+    .map((ev) => {
+      let row: React.ReactNode = null;
+      if (ev.kind === "attack") {
+        row = <AttackRow ev={ev} sc={sc} again={inReplay} />;
+      } else if (ev.kind === "bid") {
+        const you = ev.winner === viewer && !inReplay && ai;
+        row = (
+          <>
+            <span className="md-banner-bid">
+              <FactionMark side={0} size={15} />
+              <b style={{ color: sideInk(0) }}>{ev.types[0] ? cardDef(ev.types[0]!, 0).initiative : 0}</b>
+              :
+              <b style={{ color: sideInk(1) }}>{ev.types[1] ? cardDef(ev.types[1]!, 1).initiative : 0}</b>
+              <FactionMark side={1} size={15} />
+            </span>
+            <b>
+              {you ? "You go first" : `${SIDES[ev.winner].name} goes first`}
+              {easy
+                ? ev.tie
+                  ? " (tie: the initiative holder goes first)"
+                  : ev.changed
+                    ? you ? " and take the initiative" : " and takes the initiative"
+                    : ""
+                : ev.tie
+                  ? <span className="md-muted"> (tie)</span>
+                  : null}
+            </b>
+          </>
+        );
+      } else if (ev.kind === "score") {
+        row = (
+          <>
+            {easy ? "End of round, control: " : "End of round · "}
+            <b style={{ color: sideInk(0) }}>{easy ? `${SIDES[0].name} ` : ""}{ev.held[0]}</b> : <b style={{ color: sideInk(1) }}>{ev.held[1]}{easy ? ` ${SIDES[1].name}` : ""}</b> VP
+          </>
+        );
+      } else if (ev.kind === "move") {
+        if (ev.by !== undefined) row = `${SIDES[ev.by].name} drives the routed ${SIDES[ev.side].name} ${cardDef(ev.unit, ev.side).name} back.`;
+        else if (ev.side !== viewer || inReplay) row = `${SIDES[ev.side].name} ${cardDef(ev.unit, ev.side).name} moves.`;
+      } else if (ev.kind === "capture") {
+        row = `${SIDES[ev.side].name} ${cardDef(ev.unit, ev.side).name} raises the banner on an objective worth ${sc.objectives[ev.to]} VP.`;
+      } else {
+        row = ev.text;
+      }
+      return row ? <div key={ev.n}>{row}</div> : null;
+    })
+    .filter(Boolean);
+}
+
 function ReinforceDialog({
   game,
   side,
@@ -1304,6 +1357,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const [replay, setReplay] = React.useState<number | null>(null);
   /** Counts the taps on Analyse while there is nothing to look back on yet: the note about it shows, 0 when it is away. */
   const [noHistory, setNoHistory] = React.useState(0);
+  const look = useLook();
   React.useEffect(() => {
     if (!noHistory) return;
     const t = window.setTimeout(() => setNoHistory(0), 5000);
@@ -2668,54 +2722,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const step = game.phase === "bid" ? 0 : game.phase === "play" ? 1 : 2;
 
   // ---- event banner: one row per thing that just happened
-  const rows = shown.events
-    .map((ev) => {
-      let row: React.ReactNode = null;
-      if (ev.kind === "attack") {
-        row = <AttackRow ev={ev} sc={sc} again={inReplay} />;
-      } else if (ev.kind === "bid") {
-        const you = ev.winner === viewer && !inReplay && mode === "ai";
-        row = (
-          <>
-            <span className="md-banner-bid">
-              <FactionMark side={0} size={15} />
-              <b style={{ color: sideInk(0) }}>{ev.types[0] ? cardDef(ev.types[0]!, 0).initiative : 0}</b>
-              :
-              <b style={{ color: sideInk(1) }}>{ev.types[1] ? cardDef(ev.types[1]!, 1).initiative : 0}</b>
-              <FactionMark side={1} size={15} />
-            </span>
-            <b>
-              {you ? "You go first" : `${SIDES[ev.winner].name} goes first`}
-              {easy
-                ? ev.tie
-                  ? " (tie: the initiative holder goes first)"
-                  : ev.changed
-                    ? you ? " and take the initiative" : " and takes the initiative"
-                    : ""
-                : ev.tie
-                  ? <span className="md-muted"> (tie)</span>
-                  : null}
-            </b>
-          </>
-        );
-      } else if (ev.kind === "score") {
-        row = (
-          <>
-            {easy ? "End of round, control: " : "End of round · "}
-            <b style={{ color: sideInk(0) }}>{easy ? `${SIDES[0].name} ` : ""}{ev.held[0]}</b> : <b style={{ color: sideInk(1) }}>{ev.held[1]}{easy ? ` ${SIDES[1].name}` : ""}</b> VP
-          </>
-        );
-      } else if (ev.kind === "move") {
-        if (ev.by !== undefined) row = `${SIDES[ev.by].name} drives the routed ${SIDES[ev.side].name} ${cardDef(ev.unit, ev.side).name} back.`;
-        else if (ev.side !== viewer || inReplay) row = `${SIDES[ev.side].name} ${cardDef(ev.unit, ev.side).name} moves.`;
-      } else if (ev.kind === "capture") {
-        row = `${SIDES[ev.side].name} ${cardDef(ev.unit, ev.side).name} raises the banner on an objective worth ${sc.objectives[ev.to]} VP.`;
-      } else {
-        row = ev.text;
-      }
-      return row ? <div key={ev.n}>{row}</div> : null;
-    })
-    .filter(Boolean);
+  const rows = oldToasts(shown.events, { sc, viewer, easy, inReplay, ai: mode === "ai" });
   const bannerKey = `${inReplay ? "analyse" : "live"}-${shown.events[0]?.n ?? 0}`;
 
   // ---- inspect box
@@ -3437,14 +3444,19 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         />
         {cues.banner && (
           <div key={cues.banner.n} className="md-round-banner" aria-live="polite">
+            {look !== "nu" ? <RoundToast {...cues.banner} /> : <>
             <b>Round {cues.banner.round}</b>
             <span>
               {cues.banner.first ? "The battle begins: draw 4 cards" : "Draw 4 new cards"}
               {cues.banner.reshuffled ? " · your discard pile is shuffled into a new deck" : ""}
             </span>
+            </>}
           </div>
         )}
-        {rows.length > 0 && !barAway && !lookingBack && (
+        {look !== "nu" && !barAway && !lookingBack && (
+          <BattleToasts look={look} events={shown.events} id={bannerKey} ctx={{ sc, viewer, again: inReplay, you: mode === "ai" && !inReplay, state: shown }} />
+        )}
+        {look === "nu" && rows.length > 0 && !barAway && !lookingBack && (
           <div key={bannerKey} className="md-banner" role="status">
             {rows}
           </div>
@@ -3452,6 +3464,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         {inspectBox}
         {net && netError && (
           <div className="md-net-error" role="alert">
+            {look !== "nu" && <NoLink />}
             {netError}
             <button className="md-icon" onClick={() => setNetError(null)} aria-label="Dismiss" title="Dismiss"><Sign of="close" /></button>
           </div>
@@ -3534,20 +3547,20 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           </Slide>
         )}
         {noHistory > 0 && !chatToast && (
-          <div key={noHistory} className="md-chat-toast md-no-history" role="status">
-            <b>No history yet.</b> You can look back at the battle once the first bids are revealed.
+          <div key={noHistory} className={`md-chat-toast md-no-history${look !== "nu" ? " tt-flat" : ""}`} role="status">
+            {look !== "nu" ? <NoHistoryToast /> : <><b>No history yet.</b> You can look back at the battle once the first bids are revealed.</>}
           </div>
         )}
         {chatToast && !chatOpen && (
           <button
-            className="md-chat-toast"
+            className={`md-chat-toast${look !== "nu" ? " tt-flat" : ""}`}
             onClick={() => {
               setLogOpen(false);
               setChatOpen(true);
             }}
             aria-label={`New message from ${chatName(net!.view, chatToast.side)}: ${chatToast.text}. Open the chat`}
           >
-            <b style={{ color: sideInk(chatToast.side) }}>{chatName(net!.view, chatToast.side)}</b> {chatToast.text}
+            {look !== "nu" ? <ChatToast side={chatToast.side} name={chatName(net!.view, chatToast.side)} text={chatToast.text} /> : <><b style={{ color: sideInk(chatToast.side) }}>{chatName(net!.view, chatToast.side)}</b> {chatToast.text}</>}
           </button>
         )}
         {lookingBack && !pileOpen && !chatOpen && (wide ? !logOpen && <div className="st-over">{storyPanel(true)}</div> : storyPanel(true))}
