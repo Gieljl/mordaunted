@@ -38,6 +38,7 @@ import {
   badgeGames,
   unreadChat,
 } from "./online";
+import { useOffline } from "./offline";
 import { Sign } from "./Sign";
 
 /**
@@ -207,6 +208,7 @@ export function WaitingRoom({ own, busy, onTake }: { own: OnlineEntry[]; busy: b
   const [now, setNow] = React.useState(Date.now);
   /** "old": a server from before the waiting room. */
   const [failed, setFailed] = React.useState<null | "old" | "offline">(null);
+  const noConnection = useOffline();
   React.useEffect(() => {
     let live = true;
     const refresh = () => {
@@ -236,7 +238,9 @@ export function WaitingRoom({ own, busy, onTake }: { own: OnlineEntry[]; busy: b
     <section className="md-waiting" aria-labelledby="md-waiting">
       <h3 id="md-waiting">Waiting room</h3>
       {failed && !games ? (
-        <p className="md-muted md-note">The waiting room cannot be reached right now. Trying again every 10 seconds.</p>
+        <p className="md-muted md-note">
+          {noConnection ? "You are offline. Online battles need a connection, a skirmish does not." : "The waiting room cannot be reached right now. Trying again every 10 seconds."}
+        </p>
       ) : !games ? (
         <p className="md-muted md-note">Looking who is there…</p>
       ) : !games.length ? (

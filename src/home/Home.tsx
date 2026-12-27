@@ -1,4 +1,5 @@
 import * as React from "react";
+import "../fonts.css";
 import "./home.css";
 import { GlyphShape } from "../game/Glyph";
 import { CardType, SIDES, Side, getScenario } from "../game/engine/data";

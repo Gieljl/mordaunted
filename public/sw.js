@@ -1,7 +1,126 @@
-// Mordaunted service worker: shows a notification when it is the player's
-// move in an online battle while the app is closed, keeps the badge on the
-// app icon (the battles waiting for the player), and opens that battle when
-// the notification is tapped.
+// Mordaunted service worker: keeps the game on the device, so that it opens
+// without a connection, shows a notification when it is the player's move in
+// an online battle while the app is closed, keeps the badge on the app icon
+// (the battles waiting for the player), and opens that battle when the
+// notification is tapped.
+
+// ------------------------------------------------------------------ without a connection
+
+// Filled in by the build (vite.config.ts): the files of this version of the
+// game and a name for them. Empty on the development server, which keeps nothing.
+const FILES = [];
+const VERSION = "";
+
+const APP = "mordaunted-app-";
+const PAGES = { "": "", "index.html": "", play: "play/", "play/": "play/", "play/index.html": "play/" };
+/** With a connection too slow for this, the game opens as it is on the device (NewVersion.tsx says when there is a newer one). */
+const PATIENCE = 4000;
+
+const address = (file) => new URL(file, self.registration.scope).href;
+/** In a cache once all files of its version are. */
+const done = () => address("__complete");
+const find = (cache, url) => cache.match(url, { ignoreSearch: true, ignoreVary: true });
+
+/** The versions on this device with all their files, this one first and then the newest. */
+async function versions() {
+  const names = (await caches.keys()).filter((name) => name.startsWith(APP)).reverse();
+  names.sort((a, b) => Number(b === APP + VERSION) - Number(a === APP + VERSION));
+  const all = await Promise.all(names.map(async (name) => ({ name, cache: await caches.open(name) })));
+  const complete = await Promise.all(all.map(({ cache }) => cache.match(done())));
+  return all.filter((_, i) => complete[i]);
+}
+
+/** A file as it is on the device, from the newest version that has it; undefined when it is not there, or the browser keeps nothing. */
+async function kept(file) {
+  try {
+    for (const { cache } of await versions()) {
+      const found = await find(cache, address(file));
+      if (found) return found;
+    }
+  } catch {
+    /* no storage: everything comes from the site */
+  }
+}
+
+let keeping = null;
+/** Put this version on the device. The game asks for it each time it opens (offline.ts), so what fails now is tried again then. */
+const keepApp = () => (keeping ??= fill().finally(() => (keeping = null)));
+
+async function fill() {
+  if (!FILES.length) return;
+  const cache = await caches.open(APP + VERSION);
+  if (!(await cache.match(done()))) {
+    await Promise.all(
+      FILES.map(async (file) => {
+        const asset = file.startsWith("assets/");
+        // The name of an asset tells what is in it: one that is here already is not fetched again.
+        if (asset && (await find(cache, address(file)))) return;
+        const res = (asset && (await kept(file))) || (await fetch(address(file), { cache: asset ? "default" : "no-cache" }));
+        if (!res.ok) throw new Error(`${file}: ${res.status}`);
+        // Just after an update the site can still give the page of the version before, which asks for other files.
+        if (file in PAGES) {
+          const asks = (await res.clone().text()).match(/assets\/[\w.-]+\.(js|css)/g) ?? [];
+          if (asks.some((f) => !FILES.includes(f))) throw new Error(`${file} is of another version`);
+        }
+        await cache.put(address(file), res);
+      }),
+    );
+    await cache.put(done(), new Response(""));
+  }
+  // The version before stays too: the game may still be open in it, and ask for a file the site no longer has.
+  const old = (await caches.keys()).filter((name) => name.startsWith(APP) && name !== APP + VERSION);
+  const before = (await versions()).find(({ name }) => name !== APP + VERSION)?.name;
+  await Promise.all(old.filter((name) => name !== before).map((name) => caches.delete(name)));
+}
+
+/** A page comes from the site, so that an update is there at once; without a connection, or with a very slow one, from the device. */
+async function openPage(request, page) {
+  const site = fetch(request);
+  site.catch(() => undefined);
+  // A restart into a new version, or past files that are gone, is not to end in the old one because it takes long.
+  const wait = !new URL(request.url).searchParams.has("fresh");
+  const late = new Promise((_, stop) => wait && setTimeout(stop, PATIENCE));
+  try {
+    const res = await Promise.race([site, late]);
+    if (res.status < 500) return res;
+  } catch {
+    /* no connection, or no answer in time */
+  }
+  return (await kept(page)) ?? site;
+}
+
+/** The game's code, styles and pictures come from the device when they are there. */
+async function openAsset(request, file) {
+  return (await kept(file)) ?? fetch(request);
+}
+
+/** Any other file (an icon, a picture of the homepage) can change under its own name: from the site first. */
+async function openFile(request, file) {
+  try {
+    return await fetch(request);
+  } catch (e) {
+    const res = await kept(file);
+    if (res) return res;
+    throw e;
+  }
+}
+
+self.addEventListener("message", (event) => {
+  if (event.data === "keep") event.waitUntil(keepApp().catch(() => undefined));
+});
+
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  if (!FILES.length || request.method !== "GET" || !request.url.startsWith(self.registration.scope)) return;
+  const file = new URL(request.url).pathname.slice(new URL(self.registration.scope).pathname.length);
+  if (request.mode === "navigate") {
+    if (file in PAGES) event.respondWith(openPage(request, PAGES[file]));
+  } else if (file.startsWith("assets/")) event.respondWith(openAsset(request, file));
+  // Not a page: versionCheck.ts asks the site for those, to see whether there is a newer version.
+  else if (FILES.includes(file) && !(file in PAGES)) event.respondWith(openFile(request, file));
+});
+
+// ------------------------------------------------------------------ notifications
 
 // The battles the badge counts: waiting for the player's move, or with an
 // unread chat line. The app stores the list while it is open (syncBadge in

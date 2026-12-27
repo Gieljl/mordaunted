@@ -48,6 +48,16 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-27b",
+    title: "Play without a connection",
+    date: "27 December 2026",
+    items: [
+      { tag: "new", text: "The game also opens without a connection, on a plane for example: against the computer, pass and play, or the tutorial. Open it once while you are online and it is ready." },
+      { tag: "new", text: "After a battle against the computer or on one device, Play again starts the same battle anew, with new cards and dice." },
+      { tag: "fixed", text: "With the phone on its side, the buttons on the map no longer lie over each other." },
+    ],
+  },
+  {
     id: "2026-12-27",
     title: "A new battle screen",
     date: "27 December 2026",

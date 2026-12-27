@@ -87,6 +87,20 @@ What the owner has decided. Do not go back on it without asking.
   phone, the skill `new-battlefield` how to add a battlefield from a scenario.
 - Do not write a new test page or screenshot script: extend these.
 
+## Without a connection
+
+The game must open and play offline (`public/sw.js`, `offline.ts`). The build
+tells the service worker which files to keep, so a new file needs nothing. Two
+things do:
+
+- **Nothing the game needs comes from another site**: a font, picture or
+  library is part of the site itself.
+- **What needs the server says so** when it cannot be reached, and does not
+  stand in the way of a battle on the device.
+
+`trial/offline.test.ts` (in `yarn test:browser`) plays the built site offline
+and through an update.
+
 ## Release notes
 
 `src/game/news.ts`: the text of an entry already merged to main is history.

@@ -5,6 +5,7 @@ import { MordauntedGame } from "./MordauntedGame";
 import { NewVersion } from "./NewVersion";
 import { watchErrors } from "./errorReport";
 import { watchKeyboard } from "./keyboard";
+import { keepOnDevice } from "./offline";
 
 // "Back to the homepage" leaves the game for the site's front page.
 const home = () => window.location.assign(import.meta.env.BASE_URL);
@@ -26,6 +27,7 @@ window.visualViewport?.addEventListener("resize", afterTurn);
 window.addEventListener("scroll", settle, { passive: true });
 watchKeyboard();
 watchErrors();
+keepOnDevice();
 
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
