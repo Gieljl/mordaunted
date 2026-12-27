@@ -1,6 +1,6 @@
 // Where the units of a hex go when they fan out beside it (crowd.ts).
 import type { Side } from "./engine/data";
-import { fanRows, fanSpots } from "./crowd";
+import { fanRows, fanSpots, onTile } from "./crowd";
 
 const crowd = (shadow: number, alliance: number) => [...Array<Side>(alliance).fill(0), ...Array<Side>(shadow).fill(1)];
 
@@ -35,5 +35,24 @@ describe("the places of a fan", () => {
           }
           spots.forEach((a, i) => spots.slice(i + 1).forEach((b) => expect(Math.abs(a.x - b.x) >= 44 || Math.abs(a.y - b.y) >= 44).toBe(true)));
         }
+  });
+});
+
+describe("a hex drawn large", () => {
+  const print = { pennant: true, shield: true, marks: true };
+  it("has room for its units where the map has, and grows no larger than that", () => {
+    const room = { w: 330, h: 420 };
+    for (const [shadow, alliance] of [[1, 0], [2, 0], [2, 2], [4, 1], [7, 0]]) {
+      const { r, tight, w, h, spots } = onTile(crowd(shadow, alliance), false, room, print);
+      expect(tight).toBe(0);
+      expect(spots).toHaveLength(shadow + alliance);
+      expect(Math.max(w, r * Math.sqrt(3))).toBeLessThanOrEqual(room.w);
+      expect(Math.max(h, 2 * r)).toBeLessThanOrEqual(room.h);
+    }
+  });
+  it("keeps ten units inside a small map, partly over its edge", () => {
+    const { r, w, h, tight } = onTile(crowd(5, 5), false, { w: 312, h: 260 }, print);
+    expect(tight).toBeGreaterThan(0);
+    expect([w <= 312, h <= 260, 2 * r <= 260]).toEqual([true, true, true]);
   });
 });

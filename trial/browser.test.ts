@@ -316,8 +316,8 @@ const hardToTap = (page: Page) =>
   );
 
 describe.concurrent("units on one hex can be tapped", () => {
-  // The Wold in round 8 has seven units on one hex.
-  for (const battle of ["map=entwash&round=2", "map=wold&round=8"])
+  // The Wold in round 8 has seven units on one hex. Both proposals that keep the map where it is (crowd.ts).
+  for (const battle of ["map=entwash&round=2&crowd=tile", "map=wold&round=8&crowd=tile", "map=wold&round=8&crowd=fan"])
     for (const screen of ["small", "landscape"] as const)
       it(`${battle}, ${screen}`, ({ expect }) =>
         onPage({ screen }, async (page) => {
@@ -338,7 +338,7 @@ describe.concurrent("units on one hex can be tapped", () => {
 
   it("the target of an attack, small", ({ expect }) =>
     onPage({ screen: "small" }, async (page) => {
-      await openTrial(page, site.url, "at=computer&map=entwash&round=2");
+      await openTrial(page, site.url, "at=computer&map=entwash&round=2&crowd=tile");
       const before = await orders(page);
       await page.locator('.md-hand [data-card="pathB"]').click();
       await page.locator('.md-opt[data-act="shoot"]').click();

@@ -16,6 +16,7 @@ import { Piece, Print, Table } from "./table3d";
 import { isDark, useThemeChoice } from "./theme";
 import { Sign } from "./Sign";
 import { fannedOut } from "./crowd";
+import { BigHex } from "./BigHex";
 import { UnitFan } from "./UnitFan";
 
 /** What a stylesheet can say about a drawing: written into the drawing itself, as a picture takes no stylesheet along. */
@@ -309,7 +310,8 @@ export function TableMap(props: MapScene & { onFail: () => void }) {
           </g>
         ))}
       </svg>
-      {crowd && <UnitFan ref={fanRef} crowd={crowd} state={props.state} immune={props.immune} turned={!!sc.turned} where={fanHex} dragged={() => travel.current > 8} />}
+      {crowd?.look === "tile" && <BigHex ref={fanRef} crowd={crowd} map={props} where={fanHex} dragged={() => travel.current > 8} />}
+      {crowd?.look === "fan" && <UnitFan ref={fanRef} crowd={crowd} state={props.state} immune={props.immune} turned={!!sc.turned} where={fanHex} dragged={() => travel.current > 8} />}
       <div className="md-zoom">
         {props.toggle}
         <button className="md-zoom-step" onClick={() => table.current?.zoom(1.4)} aria-label="Zoom in" title="Zoom in"><Sign of="plus" size={24} /></button>

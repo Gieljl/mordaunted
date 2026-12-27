@@ -1,13 +1,13 @@
 import * as React from "react";
-import { Crowd, FICHE, crowdKey, fanRows, fanSpots } from "./crowd";
+import { CELL, Crowd, FICHE, crowdKey, fanRows, fanSpots } from "./crowd";
 import { Side, UnitId } from "./engine/data";
 import { GameState, strength, unitOf } from "./engine/engine";
 import { TokenArt, coveredTop, isImmune, openHeight } from "./MapView";
 
 /** One unit's counter on its own, FICHE px across: the same drawing as on the map. `chosen` puts a ring round it. */
-function Fiche({ state, side, id, immune, chosen }: { state: GameState; side: Side; id: UnitId; immune: boolean; chosen: boolean }) {
+export function Fiche({ state, side, id, immune = false, chosen = false, size: px = FICHE }: { state: GameState; side: Side; id: UnitId; immune?: boolean; chosen?: boolean; size?: number }) {
   const u = unitOf(state, side, id);
-  const size = (FICHE * 46) / 40;
+  const size = (px * 46) / 40;
   return (
     <svg className="md-fiche" viewBox="-23 -21.5 46 46" width={size} height={size} aria-hidden="true">
       <TokenArt side={side} id={id} cards={strength(state, side, id)} takingCover={u.takingCover} routed={!!u.routed} immune={immune} />
@@ -16,10 +16,8 @@ function Fiche({ state, side, id, immune, chosen }: { state: GameState; side: Si
   );
 }
 
-/** The least room a counter takes with its name under it: four fit next to each other on 320 px. */
-const CELL = { w: 78, h: FICHE + 24 };
 /** What stays free along the edge of the map. */
-const EDGE = 4;
+export const EDGE = 4;
 
 /** The outline round these points: the shape of the fan, from the hex to its counters. */
 function hull(points: { x: number; y: number }[]): string {

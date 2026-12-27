@@ -94,3 +94,138 @@
   stroke: var(--mark);
   stroke-width: 5.5;
 }
+
+/* The hex itself, lifted out of the map with its units on it (BigHex.tsx). It grows out of its own place. */
+.md-lift {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(var(--dx), var(--dy));
+  animation: md-lift-out var(--slide) cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+.md-map .md-lift-tile {
+  overflow: visible;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+  will-change: auto;
+}
+.md-lift-ground {
+  fill: transparent;
+  pointer-events: all;
+  cursor: pointer;
+}
+.md-lift-shadow {
+  fill: var(--print-ink);
+  opacity: 0.4;
+}
+/* A light edge of cardboard; on a hex to choose from the line of a chosen hex on the map. */
+.md-lift-rim,
+.md-lift-rim-edge {
+  fill: none;
+  stroke-linejoin: round;
+}
+.md-lift-rim-edge {
+  stroke: var(--print-ink);
+  stroke-width: 7;
+}
+.md-lift-rim {
+  stroke: var(--print);
+  stroke-width: 5;
+}
+.md-fan-attack .md-lift-rim-edge,
+.md-fan-lead .md-lift-rim-edge {
+  stroke: var(--mark);
+}
+.md-fan-attack .md-lift-rim {
+  stroke: var(--mark-attack);
+}
+.md-fan-lead .md-lift-rim {
+  stroke: var(--mark-pick);
+}
+.md-root .md-lift .md-fan-unit {
+  animation: none;
+}
+.md-lift-other {
+  justify-content: center;
+  pointer-events: none;
+}
+@keyframes md-lift-out {
+  from {
+    transform: scale(var(--from));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .md-lift {
+    animation: none;
+  }
+}
+
+/* Zoomed in, the lines round the hexes stay about as thin as they were. */
+.md-map-near .md-hl {
+  stroke-width: 1.8 !important;
+}
+.md-map-near .md-hl-focus {
+  stroke-width: 1.4 !important;
+  stroke-dasharray: 2 2.4;
+}
+.md-map-near .md-hl-done {
+  stroke-width: 2.4 !important;
+}
+.md-map-near .md-hl-done-edge {
+  stroke-width: 3.4 !important;
+}
+/* Zoom in: the counters on the map itself take the tap. */
+.md-crowd-hit {
+  fill: transparent;
+  cursor: pointer;
+}
+
+/* Panel: the units of a hex as large buttons with their counter. */
+.md-inspect-large {
+  right: var(--space-3);
+  max-width: 460px;
+  max-height: min(62%, 420px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.md-crowd-list {
+  clear: both;
+  flex: 1 0 100%;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(134px, 1fr));
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-3);
+}
+.md-root .md-crowd-list button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 56px;
+  padding: var(--space-2);
+  border: 0;
+  border-bottom: 4px solid transparent;
+  border-radius: var(--corner-sheet);
+  background: none;
+  box-shadow: inset 0 -1px 0 var(--line);
+  color: var(--ink);
+  font: 400 var(--text-s) / 1.2 var(--book);
+  text-align: left;
+}
+.md-root .md-crowd-list button[aria-pressed="true"] {
+  border-bottom-color: var(--bark);
+  background: var(--chosen);
+  box-shadow: none;
+}
+.md-crowd-list b {
+  display: block;
+}
+.md-crowd-list .md-fiche {
+  flex: none;
+}
+.md-crowd-list .md-unit-state {
+  display: block;
+  padding-left: 0;
+}
