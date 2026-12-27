@@ -205,6 +205,15 @@
     min-height: 34px;
     height: 34px;
   }
+  /* the units to choose from on a hex: one row that slides, so that Confirm stays in sight */
+  .md-confirm p .md-unit-pick {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .md-confirm p .md-unit-pick button {
+    flex: none;
+  }
   /* all its actions beside each other: six at most */
   :root .md-game .md-open .md-opts {
     grid-template-columns: repeat(auto-fit, minmax(38px, 1fr));

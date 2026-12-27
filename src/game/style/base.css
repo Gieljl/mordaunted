@@ -57,7 +57,7 @@ body {
   scroll-margin: var(--space-3);
 }
 /* rows from edge to edge, and buttons in a strip that slides: there is no room around them, so the line is inside */
-.md-root :is(.md-menu, .md-hexes) button:focus-visible {
+.md-root :is(.md-menu, .md-unit-pick) button:focus-visible {
   outline-offset: -3px;
   box-shadow: none;
 }

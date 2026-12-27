@@ -45,10 +45,10 @@ async function onPage(options: Parameters<typeof openPage>[1], play: (page: Page
 const saved = (page: Page): Promise<Saved> => page.evaluate(() => JSON.parse(localStorage.getItem("mordaunted:v1")!));
 const orders = async (page: Page) => (await saved(page)).actions.length;
 
-/** The buttons in the bars, on the map and in the hand that are not on the screen. */
+/** The buttons in the bars, on the map and in the hand that are not on the screen. (Forces beside the map is a list that scrolls.) */
 const outOfView = (page: Page) =>
   page.evaluate(() =>
-    [...document.querySelectorAll(".md-game button")]
+    [...document.querySelectorAll(".md-game button:not(.md-dock-body *)")]
       .filter((b) => b.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
       .map((b) => ({ name: b.getAttribute("aria-label") ?? b.textContent!.trim(), at: b.getBoundingClientRect() }))
       // A card may stand partly below the edge: enough of it to tap must show.

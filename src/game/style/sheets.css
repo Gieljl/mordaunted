@@ -143,6 +143,10 @@
   align-items: center;
   gap: 0 var(--space-4);
 }
+/* a finger needs its 44 px: they take them from the space around the row, not from the map */
+.md-confirm-head:has(> .md-hexes) {
+  margin-block: calc(var(--space-2) * -1);
+}
 .md-root .md-hexes {
   flex: 1 1 180px;
   flex-wrap: nowrap;

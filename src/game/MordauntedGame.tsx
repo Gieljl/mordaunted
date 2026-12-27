@@ -1735,9 +1735,12 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         const aim = pendingAct === "suppress" ? "drive it into cover" : "hit";
         detail = (
           <>
-            <span>
-              at <b>{cardDef(target.id, foe).name}</b>
-            </span>
+            {/* With more than one there, the buttons below say which. */}
+            {choices.length === 1 && (
+              <span>
+                at <b>{cardDef(target.id, foe).name}</b>
+              </span>
+            )}
             {/* The defence as the rulebook draws it: armour + cover + distance = the number each die needs. */}
             <span className="md-odds">
               <DefenceSum armour={o.armor} cover={o.cover} dist={o.dist} terrain={ground} mini />
