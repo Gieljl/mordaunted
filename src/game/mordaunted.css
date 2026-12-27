@@ -3776,6 +3776,7 @@ body {
 
 /* on the map: whole cards. The draw pile closed, in the colour of its side; the discard pile open and laid down loosely */
 .md-root .md-cardpile-whole {
+  z-index: 0;
   width: 46px;
   padding: 0;
   border: 0;
@@ -3823,24 +3824,27 @@ body {
 .md-cardpile-whole div {
   display: contents;
 }
-/* how many: at the corner, on parchment */
+/* how many: on a parchment tab that sticks out behind the pile, so nobody takes it for an initiative */
 .md-cardpile-whole > div > b {
   position: absolute;
-  z-index: 1;
-  top: -8px;
-  right: -9px;
+  z-index: -1;
+  top: -19px;
+  left: 8px;
   display: grid;
   place-items: center;
   box-sizing: border-box;
-  min-width: 21px;
-  height: 21px;
-  padding: 0 4px;
-  border: 1.5px solid #8a6d45;
-  border-radius: 11px;
+  width: 30px;
+  height: 26px;
+  padding-bottom: 6px;
+  border: 1px solid #8a6d45;
+  border-radius: 6px 6px 0 0;
   background: #e6d6ad;
-  box-shadow: 0 1px 2px #1a120a66;
   color: #241a10;
-  font-size: 13.5px;
+  font-size: 15px;
+}
+.md-cardpile-whole.md-cardpile-none > div > b {
+  height: 20px;
+  padding-bottom: 0;
 }
 /* its initiative counts for nothing here */
 .md-cardpile-whole .md-init {
