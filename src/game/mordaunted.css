@@ -3840,7 +3840,7 @@ body {
 
 /* on the map: whole cards. The draw pile closed, in the colour of its side; the discard pile open and laid down loosely */
 .md-root .md-cardpile-whole {
-  width: 56px;
+  width: 46px;
   padding: 0;
   border: 0;
   overflow: visible;
@@ -3848,28 +3848,29 @@ body {
   box-shadow: none;
 }
 .md-cardpile-whole > i {
-  height: 78px;
+  height: 64px;
   overflow: visible;
-  border-radius: 8px;
+  border-radius: 7px;
 }
 .md-cardpile-whole.md-cardpile-deck:not(.md-cardpile-none) > i {
   box-sizing: border-box;
-  border: 3px solid var(--card);
+  border: 2.5px solid var(--card);
   overflow: hidden;
 }
 .md-cardpile-whole.md-cardpile-deck:not(.md-cardpile-none) {
-  border-radius: 8px;
+  border-radius: 7px;
 }
 .md-cardpile-whole.md-cardpile-deck:not(.md-cardpile-none)::before {
   content: "";
   position: absolute;
   inset: 0 0 auto;
-  height: 78px;
-  border-radius: 8px;
+  height: 64px;
+  border-radius: 7px;
   box-shadow: 0 0 0 1px #1d171266, 2px 2px 0 -0.5px var(--card), 2px 2px 0 0.5px #1d171299, 4px 4px 0 -0.5px var(--card), 4px 4px 0 0.5px #1d171299, 5px 6px 7px #1a120a66;
 }
 .md-cardpile-whole .md-small {
-  --w: 56px;
+  --w: 46px;
+  padding: 2.5px;
   position: absolute;
   inset: 0 auto auto 0;
 }
@@ -3886,24 +3887,34 @@ body {
 .md-cardpile-whole div {
   display: contents;
 }
-/* how many: at the corner, clear of the initiative */
-.md-cardpile-whole b {
+/* how many: at the corner, on parchment */
+.md-cardpile-whole > div > b {
   position: absolute;
+  z-index: 1;
   top: -8px;
   right: -9px;
   display: grid;
   place-items: center;
   box-sizing: border-box;
-  min-width: 23px;
-  height: 23px;
-  padding: 0 5px;
-  border-radius: 12px;
-  background: #241a10;
-  color: #f7eed6;
-  font-size: 14.5px;
+  min-width: 21px;
+  height: 21px;
+  padding: 0 4px;
+  border: 1.5px solid #8a6d45;
+  border-radius: 11px;
+  background: #e6d6ad;
+  box-shadow: 0 1px 2px #1a120a66;
+  color: #241a10;
+  font-size: 13.5px;
+}
+/* its initiative counts for nothing here */
+.md-cardpile-whole .md-init {
+  display: none;
+}
+.md-cardpile-whole .md-small .md-pic {
+  transform: translateY(-9%) scale(1.22);
 }
 .md-cardpile-whole > div > span {
-  margin-top: 5px;
+  margin: 5px -6px 0;
   color: #f7eed6;
   font-size: 12px;
   text-align: center;
