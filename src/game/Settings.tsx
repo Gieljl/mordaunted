@@ -241,12 +241,12 @@ function Row({ icon, name, children }: { icon: React.ReactNode; name: string; ch
   );
 }
 
-/** Every button and readout on the battle screen, top to bottom. */
+/** Every button and readout on the battle screen, top to bottom, each in one sentence: the rulebook has the rest. */
 export function ButtonGuide() {
   return (
     <ul className="md-guide">
       <Row icon={<span className="md-guide-plate"><Sign of="menu" size={17} /></span>} name="Menu.">
-        Rulebook, Settings, feedback, What's new and how to put the game on your Home Screen. At the bottom, in red, ending this battle (online: resigning), and the way out: back to camp, where your battles are and a new one begins. With other battles online, Other battles is at the top; a number there and on the button says how many wait for you, with your move or a new chat message.
+        Settings, ending the battle and the way to camp; a number counts other battles waiting for you.
       </Row>
       <Row
         icon={
@@ -256,7 +256,7 @@ export function ButtonGuide() {
         }
         name="Victory points and goal."
       >
-        The value of the objectives each side controls, in its colour: {SIDES[0].name} left, {SIDES[1].name} right. Beside it the goal: reach it and you win at once. A side that wins by holding out shows an hourglass with the rounds it has left. Tap a score for a short explanation. Between the scores stands the round: 3/15 is round 3 of a battle that ends after round 15.
+        What each side has and needs to win, with the round between them.
       </Row>
       <Row
         icon={
@@ -266,52 +266,52 @@ export function ButtonGuide() {
         }
         name="Initiative."
       >
-        The seal beside the score of the side that holds it: that side goes first when the bids are equal. Tap it for a short explanation.
+        The side with this seal goes first when the bids are equal.
       </Row>
       <Row icon={<span className="md-guide-plate"><BookIcon size={17} /></span>} name="Rulebook.">
-        All the rules. During a battle it opens with this battlefield: its goal, banners, rounds and control rule.
+        All the rules, opened at this battlefield.
       </Row>
       <Row icon={<ActStamp act="orders" side={0} size={30} />} name="The status bar.">
-        Under each score what that side is doing. The side to act has its colour and a stamp with the picture of its order, and online the time left for it; an hourglass means it is up next, a check that it is done. In your own half it says what to do now. Online a green dot shows that your opponent is there. A message at the top of the map shows every order and every dice roll as it happens. When an online battle is over, Rematch in the bar asks for another one with the sides swapped.
+        What each side is doing, and online the time left.
       </Row>
       <Row icon={<span className="md-guide-plate"><UndoIcon size={17} /></span>} name="Undo.">
-        In the status bar: takes back your last order, as long as no dice rolled, no card was drawn and your turn is not over. Not during the tutorial.
+        Takes back your last order, until dice roll, a card is drawn or your turn ends.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="helm" size={24} /></span>} name="Forces.">
-        Every unit's cards: in play, in your reserve and lost. Units that are off the board are marked. On a wide screen Forces, the log and the chat have a column of their own beside the map.
+        Every unit's cards: in play, in reserve and lost.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="history" size={17} /></span>} name="History.">
-        Look back at every order on the map: the arrows go through the battle one by one, and the cross in the brown bar brings you back to it. On a wide screen the Log tab beside the map does the same. Back in an online battle, it opens by itself at what your opponent did while you were away: Pause stops it, To battle brings you to your move.
+        Goes through every order on the map, one by one.
       </Row>
       <Row icon={<span className="md-guide-plate"><TimelineSign /></span>} name="Timeline.">
-        In History: the whole battle on one line, with the round numbers, a target at every hit and a flag at every banner. Drag the frame, or tap a place, to go to that order.
+        The whole battle in History: tap a place to go there.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="log" size={24} /></span>} name="Log.">
-        In History: every order in words. Tap a line to see that moment on the map.
+        Every order in words: tap one to see it.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="chat" size={17} /></span>} name="Chat.">
-        Online only: talk to your opponent. A dot means a new message.
+        Online, with your opponent: a dot means a new message.
       </Row>
       <Row icon={<span className="md-guide-pile"><DeckPile count={7} side={0} whole /></span>} name="Draw and discard pile.">
-        How many cards each holds. Tap the discard pile to see its cards, and those you played this round. Settings has other places for the piles.
+        The cards in each: tap the discard pile to see them.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="plus" size={14} /> <Sign of="minus" size={14} /></span>} name="Zoom.">
-        With a mouse: zoom in and out; <Sign of="whole" size={14} /> shows the whole map again (on a touch screen only <Sign of="whole" size={14} />: pinch and drag the map). The mouse wheel zooms too.
+        In, out or the <Sign of="whole" size={14} /> whole map; on a touch screen you pinch.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="table" size={24} /></span>} name="3D table.">
-        Lays the battle out on a table, and 2D brings the flat map back. With a mouse: drag to slide the board, drag with the right button to turn and tilt it. On a touch screen one finger turns and tilts, two fingers slide and zoom. Not during the tutorial.
+        Turn it with one finger or the right mouse button.
       </Row>
       <Row icon={<span className="md-guide-plate"><Compass turned={false} /></span>} name="Compass.">
-        Turns the map round; the dark half of the needle points north. Each battle begins with your own side at the bottom, except where the sides face each other from west and east. Not during the tutorial.
+        Turns the map round; its dark half points north.
       </Row>
       <Row icon={<span className="md-guide-plate md-guide-hex" />} name="A hex.">
-        Tap a hex to see its terrain, its objective and the units on it. Tap a unit there for its card.
+        Tap it for its terrain, objective and units.
       </Row>
       <Row icon={<SmallCard type="riflesA" side={0} width={36} />} name="Your hand.">
-        Tap a card, or swipe it up: it opens with a stamp for each action it can do. The cross, or a swipe down, puts it back. The number in the corner is its initiative. Details on a chosen card explains it in full.
+        Tap a card, or swipe it up, to see what it can do.
       </Row>
       <Row icon={<span className="md-guide-plate">Esc</span>} name="Keyboard.">
-        Esc closes what lies on top, or goes back a step. 1 to 9 pick a card of your hand, Enter carries out the order or the bid, U takes back the last order. F opens Forces, L History (on a wide screen the log), ? the rulebook. In History the left and right arrows go one order back or on.
+        Esc goes back, 1 to 9 pick a card, Enter confirms, U takes back, F opens Forces, L History and ? the rulebook, and the arrows step through History.
       </Row>
     </ul>
   );

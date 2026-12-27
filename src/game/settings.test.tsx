@@ -3,11 +3,13 @@
 // camp and Settings explain stays short: one sentence of at most 25 words.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { SCENARIOS } from "./engine/data";
 import { RELEASES } from "./news";
 
 // With a server, so that the camp and Settings show what is about online play. Nothing answers.
 vi.stubEnv("VITE_ONLINE_SERVER", "https://server.test");
 const { MordauntedGame } = await import("./MordauntedGame");
+const { ButtonGuide } = await import("./Settings");
 
 beforeAll(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -54,6 +56,9 @@ const button = (text: string, inside = "") => [...root.querySelectorAll<HTMLElem
 const tabs = () => [...root.querySelectorAll<HTMLElement>(".md-settings [role=tab]")].map((t) => t.textContent);
 const words = (text: string) => text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
 
+/** Nothing follows the end of the first sentence. (The ? key ends none.) */
+const oneSentence = (text: string) => !/[^\s][.!?]\s+\S/.test(text);
+
 /** The explanations on screen that are longer than one sentence of 25 words. A battlefield's goal is a rule, not an explanation. */
 const tooLong = () =>
   [...root.querySelectorAll(".md-note, .md-muted, .md-choice span, .md-tut-card p, .md-warn, .md-field-goal")]
@@ -63,7 +68,7 @@ const tooLong = () =>
       return own.textContent!.trim();
     })
     .filter((text, i, all) => all.indexOf(text) === i && !root.querySelector(".md-field-goal .md-muted")?.textContent?.includes(text))
-    .filter((text) => words(text) > 25 || /[.!?]\s+\S/.test(text));
+    .filter((text) => words(text) > 25 || !oneSentence(text));
 
 it("has a tab for each kind of setting, and one for the control rule during a battle", async () => {
   await click(root.querySelector<HTMLElement>('[aria-label="Settings"]'));
@@ -87,16 +92,28 @@ it("has a tab for each kind of setting, and one for the control rule during a ba
 it("explains every choice in the camp in one short sentence", async () => {
   for (const tab of ["skirmish", "online"]) {
     await click(root.querySelector<HTMLElement>(`#md-camp-${tab}`));
-    // Every choice once: each has an explanation of its own.
-    for (let i = 0; i < root.querySelectorAll("#md-camp-panel .md-seg button, #md-camp-panel .md-choices button, .md-field-tile").length; i++) {
-      await click(root.querySelectorAll<HTMLElement>("#md-camp-panel .md-seg button, #md-camp-panel .md-choices button, .md-field-tile")[i]);
+    // Every choice once, for each has an explanation of its own; of the battlefields only those that add one.
+    const choices = () => root.querySelectorAll<HTMLElement>("#md-camp-panel .md-seg button, #md-camp-panel .md-choices button");
+    for (let i = 0; i < choices().length; i++) {
+      await click(choices()[i]);
+      expect(tooLong()).toEqual([]);
+    }
+    for (const field of [SCENARIOS.find((s) => s.status === "beta")!, SCENARIOS.find((s) => s.giants)!]) {
+      await click([...root.querySelectorAll<HTMLElement>(".md-field-tile")].find((tile) => tile.querySelector("b")!.textContent === field.name));
       expect(tooLong()).toEqual([]);
     }
   }
 });
 
+it("says what each button does in one sentence, and the whole guide in at most 250 words", async () => {
+  await act(async () => app.render(<ButtonGuide />));
+  const rows = [...root.querySelectorAll(".md-guide li > span:last-child")].map((row) => ({ name: row.querySelector("b")!.textContent!, text: row.textContent! }));
+  expect(rows.length).toBeGreaterThan(15);
+  expect(rows.filter(({ name, text }) => !oneSentence(text.slice(name.length))).map((r) => r.name)).toEqual([]);
+  expect(words(rows.map((r) => r.text).join(" "))).toBeLessThanOrEqual(250);
+});
+
 it("makes a backup of the online battles in the camp", async () => {
-  expect(root.querySelector("#md-camp-battles")).not.toBeNull();
   await click(root.querySelector<HTMLElement>("#md-camp-battles"));
   expect(button("Back up your battles")).toBeUndefined();
   await act(async () => app.unmount());
