@@ -148,6 +148,10 @@
 .md-step-round b {
   font: 700 var(--text-2xl)/1 var(--book);
 }
+/* a computer: the middle of the bar is for the messages (toasts.css), so Undo stands beside the words */
+.md-game-wide .sb-half .sb-words {
+  flex: 0 1 auto;
+}
 @media (max-width: 719px) {
   /* Undo is only its arrow here, and the half it stands in a little wider */
   .sb-half .md-undo-btn span {
