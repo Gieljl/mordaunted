@@ -9,9 +9,9 @@ Play it at **https://gieljl.github.io/mordaunted/**.
 **The app**
 - React 18 and TypeScript 6, with no other runtime libraries: no UI kit, state library or router.
 - Vite 8 builds three pages: the homepage (`index.html`), the game (`play/`) and the statistics page (`stats/`).
-- Plain CSS (`mordaunted.css`, `home.css`), with CSS variables for the light and dark themes. Fonts: Almendra and Brygada 1918.
+- Plain CSS (`mordaunted.css`, `home.css`), with CSS variables for the light and dark themes. Fonts: Almendra and Brygada 1918, served by the site itself (`src/fonts.css`).
 - The map, tiles, counters and icons are hand-made SVG in React components (`MapView.tsx`, `Glyph.tsx`, `ActIcon.tsx`, `CardPicture.tsx`).
-- A web app manifest and a service worker (`public/sw.js`): Add to Home Screen, push notifications and a badge on the app icon.
+- A web app manifest and a service worker (`public/sw.js`): Add to Home Screen, play without a connection, push notifications and a badge on the app icon.
 - Battles and settings are kept in the browser (localStorage). There are no accounts.
 
 **Rules and the computer opponent**
@@ -45,7 +45,7 @@ Play it at **https://gieljl.github.io/mordaunted/**.
 - Battles in progress outlive updates (see `CLAUDE.md`):
   - `savedBattles.test.ts` and `oldBattle.test.tsx` open every battle an older version saved (`src/game/fixtures/`): in the engine, by the computer, on the server and in the whole game on screen;
   - `yarn test:saves` has the version before a change play battles in a git worktree, and opens them with this one. It also stops at a fixture that was changed or removed. CI runs it on every pull request and before every deploy.
-- `yarn test:browser` (`trial/browser.test.ts`) plays in Chrome, with playwright-core: every moment of a battle on phones and a computer, orders given on each, and battles of older versions played on. It uses the Chrome on the machine (`CHROME_PATH` names another).
+- `yarn test:browser` (`trial/browser.test.ts`) plays in Chrome, with playwright-core: every moment of a battle on phones and a computer, orders given on each, and battles of older versions played on. `trial/offline.test.ts` builds the site and plays it without a connection, after an update too. Both use the Chrome on the machine (`CHROME_PATH` names another).
 - The arena (`src/game/ai/arena.test.ts`, skipped unless `ARENA` is set) has the computer play itself many times, to measure a battlefield's balance.
 
 ## Project
@@ -57,7 +57,7 @@ Play it at **https://gieljl.github.io/mordaunted/**.
 | `src/game/engine/` | Rules engine (pure reducer, seeded RNG), card data, faction themes and the computer opponent |
 | `src/game/online.ts`, `src/game/OnlineScreens.tsx` | Online play in the app: invites, live link, clocks, push notifications |
 | `src/game/news.ts` | What's new: release notes, shown once to returning players after an update |
-| `public/sw.js`, `public/manifest.webmanifest` | Service worker that shows notifications; web app manifest (Add to Home Screen) |
+| `public/sw.js`, `public/manifest.webmanifest` | Service worker that keeps the game on the device and shows notifications; web app manifest (Add to Home Screen) |
 | `server/` | Online server: a Cloudflare Worker with one Durable Object per match |
 | `trial/` | The trial version (not on the site): the real game opened at any moment of a battle, for trying out changes, screenshots and the test in the browser |
 | `.claude/skills/` | Instructions for Claude Code: a trial version for the owner, a new battlefield from a scenario |

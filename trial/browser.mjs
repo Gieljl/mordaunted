@@ -26,7 +26,7 @@ export async function serve(repo = REPO) {
   return { url: server.resolvedUrls.local[0], close: () => server.close() };
 }
 
-/** Starts Chrome, through this machine's proxy when it has one (for the fonts). */
+/** Starts Chrome, through this machine's proxy when it has one. */
 export function launch() {
   const proxy = process.env.HTTPS_PROXY;
   return chromium.launch({
@@ -46,7 +46,7 @@ const NEWS = /\bid: "([^"]+)"/.exec(readFileSync(path.join(REPO, "src/game/news.
  * @param {"light" | "dark"} [options.theme]
  * @param {number} [options.scale] device pixels per CSS pixel
  * @param {Record<string, string>} [options.storage] more to put in localStorage, such as a battle in "mordaunted:v1"
- * @param {boolean} [options.offline] keep the page to this machine: no fonts, no server
+ * @param {boolean} [options.offline] keep the page to this machine: no server
  */
 export async function openPage(browser, { screen = "phone", theme = "light", scale = 1, storage = {}, offline = false } = {}) {
   const { width, height, touch } = SCREENS[screen];

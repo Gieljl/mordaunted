@@ -622,7 +622,7 @@ export function pushSupport(): PushSupport {
   return "ok";
 }
 
-/** Register the service worker that shows notifications (once per page load). */
+/** Register the service worker: it shows notifications and keeps the game on the device (keepOnDevice in offline.ts does this each time the game opens). */
 export function registerWorker(): Promise<ServiceWorkerRegistration> | null {
   if (!("serviceWorker" in navigator)) return null;
   return navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL });

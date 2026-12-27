@@ -5,6 +5,7 @@
 // in this tab only, or on this device when asked; never in the address.
 
 import * as React from "react";
+import "../fonts.css";
 import "./stats.css";
 import type { ErrorPlace, ErrorRecord } from "../../server/src/errors";
 import type { ModeKey, StatsSummary } from "../../server/src/stats";
