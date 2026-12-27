@@ -42,9 +42,6 @@
   white-space: nowrap;
 }
 /* looking back: the round, the words and the way back */
-.st-looking .md-steps {
-  display: none;
-}
 .md-root .st-looking {
   background: var(--bark);
   color: var(--cream);
@@ -73,19 +70,11 @@
 .st-looking .st-leave::after {
   inset: -8px;
 }
-/* online the clocks keep still here, until one is nearly out: then they stand on a strip of their own */
-.st-looking .md-clock {
-  flex: 1 0 100%;
-  padding: 4px 8px;
-  border-radius: 4px;
-  background: var(--paper);
-  color: var(--ink);
-}
-.st-looking .md-clock:not(:has(.md-clock-short)) {
-  display: none;
-}
-.md-root .st-looking:has(.md-clock-short) {
-  flex-wrap: wrap;
+/* online the time keeps still here, until yours is nearly out */
+.st-looking .sb-short {
+  font: 700 14px/1.2 var(--book);
+  background: var(--cream);
+  color: var(--bark);
 }
 /* the buttons are a size smaller here, so that the map stays the main thing; each keeps 44px to touch */
 .st-history .md-tools button {

@@ -1,0 +1,124 @@
+/* the bar under the score: always one height, so that the map never moves when its words change */
+.md-root .sb {
+  flex-wrap: nowrap;
+  gap: 10px;
+  height: 50px;
+  padding: 0 10px;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.md-root .sb p {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--ink);
+  font: 400 14px/1.25 var(--book);
+}
+.md-root .sb p b,
+.md-root .sb p > span > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.md-root .sb p b {
+  font: 700 19px/1.15 var(--display);
+}
+.sb-line {
+  display: flex;
+  color: var(--ink-soft);
+}
+.md-root .sb .md-prompt-btn {
+  margin: 0;
+}
+/* the stamp, as on the cards; brown when it is about no side */
+.sb-stamp {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 6px;
+  background: var(--side);
+  color: #f7eed6;
+}
+.sb-stamp-plain {
+  background: var(--bark);
+  color: var(--cream);
+}
+.sb-time {
+  flex: none;
+}
+.sb-line > span:not(:empty) + .sb-time:not(.sb-short)::before {
+  content: "·";
+  margin: 0 0.3em;
+}
+/* the time is nearly out: brown, for red is the colour of the Shadow */
+.sb-short {
+  margin-left: 6px;
+  padding: 0 6px 1px;
+  border-radius: 4px;
+  background: var(--bark);
+  color: var(--cream);
+  font-weight: 700;
+}
+/* the round, and online the opponent */
+.sb-side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  max-width: 38%;
+  padding-left: 10px;
+  border-left: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  color: var(--ink-soft);
+  font: 400 13px/1.25 var(--book);
+}
+.sb .md-step-round {
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.sb .md-step-round small {
+  font-weight: 400;
+  font-size: 13px;
+}
+.sb-foe {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+}
+.sb-foe > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* filled while the opponent is online, an empty ring while they are not */
+.sb-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--faded);
+  border-radius: 50%;
+}
+.sb-dot-on {
+  border-color: #3f8a4f;
+  background: #3f8a4f;
+}
+@media (max-width: 350px) {
+  .md-root .sb {
+    gap: 7px;
+    padding: 0 7px;
+  }
+  .md-root .sb p {
+    font-size: 13px;
+  }
+  .sb-stamp {
+    width: 34px;
+    height: 34px;
+  }
+  .sb-side {
+    padding-left: 7px;
+  }
+}
