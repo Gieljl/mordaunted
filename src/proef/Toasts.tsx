@@ -245,7 +245,7 @@ export const RoundToast = ({ round, first, reshuffled, side }: { round: number; 
     <small>{reshuffled ? "4 new cards, from a new deck" : "4 new cards"}</small>
   </div>
 );
-export const NoHistoryToast = () => <><ActStamp act="wait" /><span>History opens after the first bids</span></>;
+export const NoHistoryToast = () => <><ActStamp act="wait" /><span className="tt-chat"><b>No history yet</b><span>Opens after the first bids</span></span></>;
 export const ChatToast = ({ side, name, text }: { side: Side; name: string; text: string }) => (
   <>
     <ActStamp act="chat" side={side} />

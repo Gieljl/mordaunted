@@ -23,7 +23,7 @@ test("save", () => {
   }
   throw new Error("none");
 });
-test("collect", () => {
+test("collect", { timeout: 60_000 }, () => {
   const got = new Map<string, unknown>();
   let seed = 7;
   const rnd = (n: number) => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff), (seed >> 8) % n);

@@ -7,7 +7,7 @@
 .tx-body{min-width:0;flex:1}
 .tx-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 14px;min-height:24px}
 .tx .tx-head{color:var(--ink);font:700 20px/1.15 var(--display)}
-/* een misser is net zo'n toast, maar stil: het stempel is bleek, als in de statusbalk */
+/* een misser is net zo'n toast, maar stil: het stempel is bleek */
 .tx-dull .md-stamp{background:color-mix(in srgb,var(--side,var(--c)) 18%,transparent);color:var(--side,var(--c))}
 :root[data-theme="dark"] .tx-dull .md-stamp{background:color-mix(in srgb,var(--side,var(--c)) 45%,transparent);color:var(--ink)}
 .tx .tx-top .tx-head:is(.tx-dull *){color:var(--faded)}

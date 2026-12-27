@@ -81,7 +81,7 @@ async function start() {
               <ul className="px-why">
                 <li><b>Het stempel</b> zegt wat er gebeurde, met hetzelfde icoon als op de knop van die actie en in de kleur van de kant die het deed. Van het bord, op de vlucht en in dekking hebben een eigen icoon in dezelfde stijl.</li>
                 <li><b>De kop</b> zegt wat ervan kwam. Wie en waar staat er klein onder.</li>
-                <li><b>Een misser</b> heeft een bleek stempel, zoals de statusbalk wanneer je moet wachten.</li>
+                <li><b>Een misser</b> heeft een bleek stempel, zodat een treffer meteen opvalt.</li>
                 <li><b>Een keerpunt</b> vult de hele strook: een banner gehesen, een unit van het bord of op de vlucht.</li>
                 <li><b>Bijzaken</b>, zoals een beweging, zijn een regeltje.</li>
                 <li><b>Kaarten</b> die je krijgt of waarmee is geboden, zie je als speelkaart.</li>
