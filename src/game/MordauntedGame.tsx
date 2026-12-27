@@ -125,6 +125,7 @@ import {
   watchGames,
 } from "./online";
 import { FeedbackForm } from "./Feedback";
+import { drawing, reportError } from "./errorReport";
 import { ChatPanel, chatName } from "./Chat";
 import { ArmyPicker, WaitingRoom, BackupScreen, BattleLinks, JoinBox, JoinScreen, Lobby, OnlineList, OnlineOptions, OnlineSettings, SeatScreen } from "./OnlineScreens";
 import { BookIcon, ButtonGuide, GearIcon, SettingsPanel } from "./Settings";
@@ -288,7 +289,9 @@ function loadSaved(): Saved | null {
     saved.game = upgradeState(saved.game);
     saved.start = upgradeState(saved.start);
     return saved;
-  } catch {
+  } catch (e) {
+    // The player finds the camp without a battle to continue: we want to know.
+    reportError(e, "page");
     return null;
   }
 }
@@ -1879,6 +1882,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const session: Saved | null = net ? { mode: "online", start: net.view.game, actions: [], game: net.view.game } : saved;
   const game = session?.game ?? null;
   const mode = session?.mode ?? "ai";
+  drawing(inSetup && !net ? null : game, session?.tutorial ? "tutorial" : mode);
   // How long a finished battle was played on this device (none online, nor for battles saved before times were kept).
   const playMs = !net && saved && game?.phase === "over" ? playingTime(saved) : null;
 

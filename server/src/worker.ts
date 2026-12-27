@@ -39,7 +39,8 @@
 //                                    change and in answer to { type: "ping" }
 //   POST /stats/game                 { id, mode, scenario, ageMs, ended, … } → 204: the app reports an
 //                                    offline battle (begun, or over) for the statistics
-//   GET  /stats                      → summary of all battles; needs "Authorization: Bearer <STATS_TOKEN>"
+//   POST /stats/error                { place, message, stack, battle, version } → 204: the app reports an error
+//   GET  /stats                      → summary of all battles, and the errors; needs "Authorization: Bearer <STATS_TOKEN>"
 //                                    (404 while no STATS_TOKEN of at least 32 characters is set)
 
 import { DurableObject } from "cloudflare:workers";
@@ -82,6 +83,7 @@ import {
 } from "./match";
 import { OpenBattle, Posting, board, outdated, postingOf, roomFor } from "./waitingRoom";
 import { PushMessage, Vapid, sendPush } from "./webpush";
+import { DROP_ERRORS_SQL, ERRORS_SCHEMA_SQL, ERRORS_SQL, ERROR_SQL, ErrorRecord, errorValues, reportedError, serverError } from "./errors";
 import { FEEDBACK_PER_HOUR, FeedbackInput, feedbackIssue } from "./feedback";
 import {
   GameRecord,
@@ -128,9 +130,15 @@ const randomId = (bytes: number) => {
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
 
-const fail = (e: unknown) => {
+/** The answer to a request that went wrong. An error of ours, not of the request, goes into the log and the statistics. */
+const fail = (e: unknown, env: Env, ctx: Pick<ExecutionContext, "waitUntil">) => {
   if (e instanceof MatchError) return json({ error: e.message }, e.status);
   console.error(e);
+  try {
+    ctx.waitUntil(statsOf(env).recordError(serverError(e, Date.now())).catch((x) => console.error("stats failed", x)));
+  } catch (x) {
+    console.error("stats failed", x);
+  }
   return json({ error: "Something went wrong on the server." }, 500);
 };
 
@@ -210,6 +218,13 @@ async function reportGame(req: Request, env: Env): Promise<Response> {
   return ok ? new Response(null, { status: 204 }) : json({ error: "Too many reports: please try again later." }, 429);
 }
 
+/** The app reports an error, for the statistics. */
+async function reportError(req: Request, env: Env): Promise<Response> {
+  const error = reportedError(await body<unknown>(req), req.headers.get("User-Agent"), Date.now());
+  const ok = await statsOf(env).recordError(error, await senderKey(req, "error"));
+  return ok ? new Response(null, { status: 204 }) : json({ error: "Too many reports: please try again later." }, 429);
+}
+
 /** The statistics, for whoever holds STATS_TOKEN. Nothing in them names a player. */
 async function stats(req: Request, env: Env): Promise<Response> {
   if (!env.STATS_TOKEN || env.STATS_TOKEN.trim().length < MIN_TOKEN) return json({ error: "Not found." }, 404);
@@ -256,7 +271,7 @@ function cors(req: Request, env: Env, res: Response): Response {
 }
 
 export default {
-  async fetch(req: Request, env: Env): Promise<Response> {
+  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     if (req.method === "OPTIONS") return cors(req, env, new Response(null, { status: 204 }));
     const url = new URL(req.url);
     const parts = url.pathname.split("/").filter(Boolean);
@@ -267,6 +282,7 @@ export default {
       if (parts.length === 1 && parts[0] === "feedback" && req.method === "POST") return cors(req, env, await feedback(req, env));
       if (parts.length === 1 && parts[0] === "stats" && req.method === "GET") return cors(req, env, await stats(req, env));
       if (parts.length === 2 && parts[0] === "stats" && parts[1] === "game" && req.method === "POST") return cors(req, env, await reportGame(req, env));
+      if (parts.length === 2 && parts[0] === "stats" && parts[1] === "error" && req.method === "POST") return cors(req, env, await reportError(req, env));
       if (parts.length === 1 && parts[0] === "waiting" && req.method === "GET") return cors(req, env, json({ games: await waitingOf(env).list() }));
       if (parts[0] !== "games") return cors(req, env, json({ error: "Not found." }, 404));
       if (parts.length === 2 && parts[1] === "status" && req.method === "POST") {
@@ -286,7 +302,7 @@ export default {
       else forward.headers.delete(SENDER_HEADER);
       return cors(req, env, await stub.fetch(forward));
     } catch (e) {
-      return cors(req, env, fail(e));
+      return cors(req, env, fail(e, env, ctx));
     }
   },
 } satisfies ExportedHandler<Env>;
@@ -612,7 +628,7 @@ export class GameRoom extends DurableObject<Env> {
       }
       throw new MatchError("Not found.", 404);
     } catch (e) {
-      return fail(e);
+      return fail(e, this.env, this.ctx);
     }
   }
 
@@ -757,8 +773,8 @@ export class FeedbackLimiter extends DurableObject<Env> {
 
 /**
  * Keeps the statistics: one row per battle in SQLite (see stats.ts), with no
- * player data in it (only the country it was played from). Matches add their own rows; the app reports offline
- * battles, at most REPORTS_PER_HOUR per sender.
+ * player data in it (only the country it was played from), and one per error (errors.ts). Matches add their own
+ * rows; the app reports offline battles and errors, at most REPORTS_PER_HOUR of each per sender.
  */
 export class Stats extends DurableObject<Env> {
   /** Reports per sender in the current hour. Only in memory: forgotten when the object sleeps, which only loosens the limit. */
@@ -768,6 +784,7 @@ export class Stats extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     ctx.storage.sql.exec(SCHEMA_SQL);
+    ctx.storage.sql.exec(ERRORS_SCHEMA_SQL);
     // A table made before the country columns gets them.
     const columns = ctx.storage.sql.exec<{ name: string }>("PRAGMA table_info(games)").toArray().map((c) => c.name);
     for (const statement of upgradeSql(columns)) ctx.storage.sql.exec(statement);
@@ -779,6 +796,20 @@ export class Stats extends DurableObject<Env> {
 
   /** An offline battle reported by the app: false when the sender has sent too many this hour. */
   report(r: GameRecord, sender: string): boolean {
+    if (!this.allowed(sender)) return false;
+    this.record(r);
+    return true;
+  }
+
+  /** An error reported by the app (false when the sender has sent too many this hour), or one of the server itself. */
+  recordError(r: ErrorRecord, sender?: string): boolean {
+    if (sender && !this.allowed(sender)) return false;
+    this.ctx.storage.sql.exec(ERROR_SQL, ...errorValues(r));
+    this.ctx.storage.sql.exec(DROP_ERRORS_SQL, r.last);
+    return true;
+  }
+
+  private allowed(sender: string): boolean {
     const hour = Math.floor(Date.now() / (60 * 60 * 1000));
     if (hour !== this.hour) {
       this.hour = hour;
@@ -787,12 +818,11 @@ export class Stats extends DurableObject<Env> {
     const n = this.reports.get(sender) ?? 0;
     if (n >= REPORTS_PER_HOUR) return false;
     this.reports.set(sender, n + 1);
-    this.record(r);
     return true;
   }
 
   summary(): StatsSummary {
     const rows = this.ctx.storage.sql.exec<GameRecord>("SELECT * FROM games").toArray();
-    return summarize(rows, Date.now());
+    return { ...summarize(rows, Date.now()), errors: this.ctx.storage.sql.exec<ErrorRecord>(ERRORS_SQL).toArray() };
   }
 }

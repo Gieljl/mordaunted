@@ -126,6 +126,15 @@ Then start the app against it: `VITE_ONLINE_SERVER=http://127.0.0.1:8787 yarn de
 - **What is recorded**: one row per battle in a Durable Object (SQLite): mode, clock or computer level, battlefield, when it began and ended, rounds, time, winner, and the country it was played from (both players' countries online). No names, chat, tokens or addresses. The country is the one Cloudflare gives each request (`request.cf.country`, from the connection, so a VPN counts where it comes out); the server never looks the address up or keeps it, and a report cannot name its own country. The server records online battles itself (invite, start, end). The app reports offline battles (against the computer, pass and play, the tutorial) with `POST /stats/game` when one begins and when it ends; the battle's id comes from its seed and start time, so nothing is stored on the device for it. Anyone could send such a report, so the server checks every field and takes at most 60 an hour from one address (counted by a hash of it, in memory only, never stored).
 - Battles count from the first deploy with statistics; battles that ended before it are not in them. Time offline is time spent playing (a pause over 5 minutes counts as 5); online it runs from the accepted invite to the end.
 
+### Errors
+
+The statistics page also lists what goes wrong at players and on the server, so that it does not go unseen.
+
+- **What is reported**: the message and the stack of the error, the mode, battlefield, round and phase of the battle on screen, the kind of browser and the commit the site was built from. No name, token or address; from links in it everything after `?` or `#` is cut off. The app sends it with `POST /stats/error` (`src/game/errorReport.ts`): each error once, at most 5 each time the game is opened. No connection and errors of browser extensions are left out.
+- **What is kept**: one row per error with a count (`server/src/errors.ts`), until it has stayed away for 30 days, and at most 100. The server takes at most 60 reports an hour from one address.
+- **From an error to the code**: *Copy* it on the page and save it as `error.txt`. Check out the version it names, build it as the site is built (`BASE_PATH=/ VITE_ONLINE_SERVER=<the repository variable ONLINE_SERVER_URL> npx vite build --sourcemap`), and `yarn trace < error.txt` puts the file and line of the source in its stack.
+- The server's own log is in the Cloudflare dashboard (Workers > mordaunted > Observability), without a line for each request (`server/wrangler.toml`).
+
 ## Deployment
 
 `.github/workflows/deploy.yml` runs the tests on pull requests. Every push to `main` builds the site and deploys it to GitHub Pages. The build takes its base path from the Pages settings, so a custom domain works without changes.

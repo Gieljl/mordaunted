@@ -10,6 +10,7 @@
 // POST /stats/game, which anyone can call, so its input is checked and capped.
 
 import { SCENARIOS, Side } from "../../src/game/engine/data";
+import type { ErrorRecord } from "./errors";
 import { MatchError, type Clock, type Match } from "./match";
 
 export type StatsMode = "online" | "ai" | "hotseat" | "tutorial";
@@ -212,6 +213,8 @@ export interface StatsSummary {
   unknownCountry: number;
   /** Online battles whose two players were in different countries, of those where both are known. */
   international: { battles: number; known: number };
+  /** Errors at players and on the server, the latest first (missing from a server before them). */
+  errors?: ErrorRecord[];
 }
 
 export const DAYS = 30;

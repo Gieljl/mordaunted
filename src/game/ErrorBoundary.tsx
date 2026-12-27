@@ -5,6 +5,8 @@
 // battle is never thrown away: put aside, it is kept under a key of its own.
 
 import * as React from "react";
+import { reportError } from "./errorReport";
+import { SERVER } from "./online";
 
 /** Where the game keeps the battle in progress (as in MordauntedGame). */
 const STORAGE_KEY = "mordaunted:v1";
@@ -40,6 +42,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode; 
 
   componentDidCatch(error: unknown, info: React.ErrorInfo) {
     console.error("Mordaunted could not draw the screen:", error, info.componentStack);
+    reportError(error, "screen");
   }
 
   private menu = () => (this.props.onMenu ? this.props.onMenu() : window.location.assign(menuUrl()));
@@ -56,7 +59,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode; 
       <div className="md-root md-crash" role="alert">
         <div className="md-crash-card">
           <h1>Something went wrong</h1>
-          <p>The game could not draw this screen. Your battle is still saved on this device.</p>
+          <p>The game could not draw this screen. Your battle is still saved on this device.{SERVER && " The error has been sent to us, without your name."}</p>
           <div className="md-row">
             <button className="md-btn md-primary" onClick={this.menu}>
               Back to your battles
