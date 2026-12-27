@@ -68,7 +68,7 @@
   font-variant-numeric: lining-nums;
 }
 .tt b.tt-own {
-  color: var(--rubric);
+  color: var(--hit-ink);
 }
 /* the dice, and before them the number they need */
 .tt-dice,

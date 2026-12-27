@@ -91,10 +91,13 @@
   --ink: var(--print-ink);
   --ink-soft: #46361f;
   --faded: #43341d;
-  /* bark: filled buttons, chips and the line around what is chosen */
+  /* bark: filled buttons, chips and the line under or around what is chosen */
   --bark: var(--print-bark);
-  /* headings, what is chosen, the focus. The letters of the Shadow have the same red */
-  --rubric: var(--print-red);
+  /* Red is the Shadow (--shadow, --side-ink-1), an attack (--mark-attack) and these: what cannot be undone, as a
+     button's plate is (below) and as letters; a hit, as a die and as letters. Nothing else: style.test.ts knows where */
+  --danger-ink: var(--print-red);
+  --hit: var(--print-red);
+  --hit-ink: var(--print-red);
   /* small brown plates and rules */
   --tan: #b59b6b;
   /* a card in the hand: a unit, a command, a card that is gone */
@@ -103,6 +106,8 @@
   --card-dead: #d9cdb0;
   /* a plate that lies on top: a stamp, what is chosen */
   --lift: #fbf4de;
+  /* the shield of the cover, in a sum */
+  --plate-cover: #a0865a;
 }
 /* on a card the panel is the card itself */
 .md-root :is(.md-card, .md-open, .md-cardpile, .md-small) {
@@ -118,12 +123,11 @@
   /* the table: under the map and behind the homepage */
   --umber: #7a6244;
   --table: var(--umber);
-  /* small plates: a die at rest, one that rolls, a hex, the cover in a sum */
+  /* small plates: a die at rest, one that rolls, a hex */
   --plate: var(--print-plate);
   --die-rolling: var(--lift);
   --plate-hex: #d9c48f;
-  --plate-cover: #94794a;
-  /* what cannot be undone */
+  /* the plate of a button that cannot be undone */
   --danger: #8a1f14;
   /* the letters of a side */
   --side-ink-0: #18376a;
@@ -135,41 +139,44 @@
   --lies: 0 1px 3px #1a120a59;
   --lifted: 0 10px 34px #1a120a8c;
 }
-/* Dark: the same page by moonlight. The roles stay, the tones turn round: light ink on night-blue paper, and filled
-   chips and buttons become brass plates with dark letters. The map keeps its printed colours under a blue night, so the
-   counters and pennants on top stand out. */
+/* Dark: the same table by candlelight. The roles stay, the tones turn round: light ink on dark brown cardboard, and
+   filled chips and buttons become brass plates with dark letters. Every brown is a warm one: blue is the Alliance. The
+   map keeps its printed colours under a shade, so the counters and pennants on top stand out. */
 :root[data-theme="dark"] {
-  --vellum: #151a22;
+  --vellum: #1f1812;
   --cream: var(--vellum);
-  --paper: #1e2430;
-  --desk: #262d3a;
-  --ink: #e8e0cc;
-  --ink-soft: #d9d2c0;
-  --faded: #9aa3b2;
+  --paper: #2a2119;
+  --desk: #17110c;
+  --ink: #eadfc6;
+  --ink-soft: #d8ccb2;
+  --faded: #b3a489;
   --bark: #cfb47a;
-  --rubric: #e8806c;
-  --tan: #2c3442;
-  --card: #232a36;
-  --card-command: #2b3242;
-  --card-dead: #1b2029;
-  --lift: #384255;
-  --prompt: var(--tan);
-  --on-map: var(--tan);
-  /* a shade above the page, so a popup stands out at night */
+  --danger-ink: var(--side-ink-1);
+  --hit: #e8806c;
+  --hit-ink: var(--side-ink-1);
+  --tan: #3a2e22;
+  --card: #2f251b;
+  --card-command: #3a2e1e;
+  --card-dead: #241c14;
+  --lift: #4a3b2b;
+  --prompt: var(--paper);
+  --on-map: var(--slip);
   --pop: var(--paper);
-  --pop-dim: #05070bb3;
-  --slip: var(--tan);
-  --umber: #1b212b;
+  --pop-dim: #0a0705b3;
+  --slip: #372c21;
+  --umber: var(--desk);
   --table: #40331f;
-  --plate: #4a5568;
-  --die-rolling: #6b7890;
-  --plate-hex: #56617a;
-  --plate-cover: #4f5a70;
+  --plate: #5e4c36;
+  --die-rolling: #8a7350;
+  --plate-hex: #6a563b;
+  --plate-cover: #655236;
   --danger: #b5402e;
   --side-ink-0: #9cc0ff;
   --side-ink-1: #ff9a88;
-  --vignette: #00000099;
+  --vignette: #0000006b;
   --lifted: 0 10px 34px #000000b3;
+  /* the light of a candle on the table */
+  --table-light: radial-gradient(ellipse at 50% 42%, #7a552b52 0%, #7a552b1f 45%, transparent 78%), var(--texture);
   color-scheme: dark;
 }
 
@@ -179,11 +186,16 @@
   /* a line on a sheet, and one that only just shows */
   --line: color-mix(in srgb, var(--ink) 33%, transparent);
   --line-soft: color-mix(in srgb, var(--ink) 14%, transparent);
-  /* a row under the mouse, or picked */
-  --row-on: color-mix(in srgb, var(--ink) 8%, transparent);
-  /* a button; under the mouse; a choice that is made */
+  /* a field in a strip: a round on the timeline */
+  --field: color-mix(in srgb, var(--ink) 8%, transparent);
+  /* a button; under the mouse; the main button under the mouse */
   --plate-btn: color-mix(in srgb, var(--bark) 20%, transparent);
   --plate-btn-hover: color-mix(in srgb, var(--bark) 34%, transparent);
+  --bark-hover: color-mix(in srgb, var(--bark) 80%, var(--ink));
+  /* a choice or a row: the dashes under one to choose from, as on the map; its plate under the mouse; the plate of the
+     one that is chosen, which has a full line in bark */
+  --line-choice: color-mix(in srgb, var(--bark) 60%, transparent);
+  --row-on: color-mix(in srgb, var(--lift) 40%, transparent);
   --chosen: color-mix(in srgb, var(--lift) 70%, transparent);
 }
 
@@ -194,7 +206,7 @@
   --press: #1d1712;
   /* the edge of a printed card, and of the cards under it */
   --edge: #1d171266;
-  /* the light theme's own ink, cardboard, bark and red, for what does not turn dark with the page */
+  /* the light theme's own ink, cardboard, bark and red (the letters of the Shadow), for what does not turn dark with the page */
   --print-ink: #241a10;
   --print-sheet: #e6d6ad;
   --print-vellum: #d6c295;
@@ -248,8 +260,8 @@
   --road-edge: #8c7a48;
   /* the disc under the giants' sign */
   --giant: #4a2c14;
-  /* the night over the map's tiles in the dark theme */
-  --night: #0b1838;
+  /* the shade over the map's tiles in the dark theme */
+  --night: #1c0f04;
 
   /* the grain of the paper; the light on the table, brighter in the middle and darker at its edge */
   --texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .1 0 0 0 .1 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");

@@ -10,12 +10,8 @@
 }
 .md-camp-tabs .md-tab .md-badge {
   margin: 0;
-  color: var(--paper);
+  color: var(--cream);
   font: 700 var(--text-xs)/1 var(--book);
-}
-.md-camp-tabs .md-tab-on .md-badge {
-  background: var(--cream);
-  color: var(--bark);
 }
 .md-camp .md-tab-panel {
   padding-top: var(--space-4);
@@ -86,12 +82,11 @@
   font-size: var(--text-xs);
   background: var(--paper);
 }
-.md-field-tile-on b {
-  color: var(--rubric);
-}
+/* to choose from: dashed, as on the map */
 @media (hover: hover) {
-  .md-field-tile:hover b {
-    color: var(--rubric);
+  .md-field-tile:hover:not(.md-field-tile-on) .md-field-map {
+    outline: 2px dashed var(--bark);
+    outline-offset: 2px;
   }
 }
 .md-field-tile:focus-visible {
@@ -150,7 +145,7 @@
   }
 }
 
-/* A touch screen has no hover: a tap would leave a button red until the next tap elsewhere.
+/* A touch screen has no hover: a tap would leave a button in its hover colour until the next tap elsewhere.
    There the hover colours stay off, and a press only dims the button for a moment. */
 @media (hover: none) {
   .md-root button:active:not(:disabled) {

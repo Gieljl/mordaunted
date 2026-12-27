@@ -42,9 +42,6 @@
   margin-right: auto;
   white-space: nowrap;
 }
-.md-tutor-where b {
-  color: var(--rubric);
-}
 .md-tutor-nav {
   display: flex;
   align-items: center;
@@ -138,7 +135,6 @@
 /* the list of all steps */
 .md-steplist h3 {
   margin: var(--space-4) 0 var(--space-1);
-  color: var(--rubric);
 }
 .md-steplist ol {
   margin: 0;
@@ -147,10 +143,11 @@
 }
 .md-steplist button span {
   width: 20px;
-  color: var(--rubric);
+  color: var(--bark);
 }
 .md-root .md-steplist [aria-current] {
-  background: color-mix(in srgb, var(--rubric) 14%, transparent);
+  background: var(--chosen);
+  box-shadow: inset 3px 0 0 var(--bark);
   font-weight: 700;
 }
 .md-tutor-leave {

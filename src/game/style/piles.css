@@ -56,13 +56,13 @@
   display: none;
 }
 .md-root .md-cardpile[aria-expanded="true"] {
-  outline: 2px solid var(--rubric);
+  outline: 2px solid var(--bark);
   outline-offset: 0;
 }
 .md-cardpile-none {
   box-shadow: none;
   border-style: dashed;
-  opacity: 0.7;
+  opacity: 0.85;
 }
 .md-cardpile-none > i::after {
   display: none;
@@ -293,8 +293,8 @@
   top: -7px;
   padding: var(--space-1) var(--space-2);
   border-radius: var(--corner-card);
-  background: var(--rubric);
-  color: var(--paper);
+  background: var(--bark);
+  color: var(--cream);
   font: 700 var(--text-xs)/1.1 var(--book);
 }
 

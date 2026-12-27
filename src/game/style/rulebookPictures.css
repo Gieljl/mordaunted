@@ -89,7 +89,7 @@
   position: absolute;
   left: 12px;
   height: calc(50% - 13px);
-  border-left: 2px solid var(--rubric);
+  border-left: 2px solid var(--bark);
 }
 .md-round li::before {
   top: 0;
@@ -107,7 +107,7 @@
 }
 .md-round-more {
   font: 700 22px var(--book); /* own size: part of a drawing, in its units */
-  fill: var(--rubric);
+  fill: var(--bark);
 }
 .md-rules .md-h-ico {
   display: flex;
@@ -128,8 +128,11 @@
 }
 .md-cycle-arrow {
   fill: none;
-  stroke: var(--rubric);
+  stroke: var(--bark);
   stroke-width: 1.8;
+}
+.md-cycle-head {
+  fill: var(--bark);
 }
 /* a unit's armour and ways, in its card's head */
 .md-unit-marks {
@@ -211,7 +214,7 @@
   position: absolute;
   top: 8px;
   left: -8px;
-  color: var(--rubric);
+  color: var(--bark);
 }
 .md-flow-card {
   display: grid;
@@ -292,7 +295,7 @@
   stroke-width: 1.5;
 }
 .md-verdict-no {
-  fill: var(--mark-attack);
+  fill: var(--print-bark);
   stroke: var(--print);
   stroke-width: 1.5;
 }
@@ -304,7 +307,7 @@
   stroke-linejoin: round;
 }
 .md-control-on {
-  outline: 2px solid var(--rubric);
+  outline: 2px solid var(--bark);
 }
 /* the ground, by the cover it gives */
 .md-ground section {
@@ -373,7 +376,6 @@
 }
 .md-battlefield-name {
   font: 700 var(--text-l)/1.15 var(--display);
-  color: var(--rubric);
 }
 .md-battlefield-name::before {
   content: "▸ ";

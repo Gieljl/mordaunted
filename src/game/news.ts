@@ -48,12 +48,22 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
-    id: "2026-12-27f",
+    id: "2026-12-27g",
     title: "The end of a battle",
     date: "27 December 2026",
     items: [
       { tag: "new", text: "A battle ends with a screen of its own, in the place of your hand: your banner raised or fallen, the score, how long it took and the order that decided it. Last order in History goes back to that order." },
       { tag: "improved", text: "Close it to look at the battlefield, and tap the outcome in the bar at the top to open it again." },
+    ],
+  },
+  {
+    id: "2026-12-27f",
+    title: "Red is the Shadow",
+    date: "27 December 2026",
+    items: [
+      { tag: "improved", text: "Red now means the Shadow, a hit, or something you cannot undo. Titles are in ink, and what you have chosen has a brown line." },
+      { tag: "improved", text: "The dark theme is the same table by candlelight: warm brown in place of night blue." },
+      { tag: "fixed", text: "In the dark theme you can read the number of the cover when you attack." },
     ],
   },
   {

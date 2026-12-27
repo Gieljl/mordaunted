@@ -43,7 +43,6 @@
 .md-sheet-title {
   flex: 1;
   font: 700 var(--text-xl) var(--display);
-  color: var(--rubric);
 }
 .md-panel > header {
   display: flex;
@@ -136,7 +135,6 @@
   margin-top: var(--space-3) !important;
   font-size: var(--text-s);
   font-style: italic;
-  color: var(--rubric);
 }
 .md-confirm p {
   display: flex;
@@ -149,7 +147,6 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  color: var(--rubric);
   font: 700 var(--text-xl) var(--display);
 }
 .md-odds {
@@ -191,8 +188,8 @@
   margin: 0;
 }
 .md-blast-own {
-  border-left-color: var(--rubric);
-  background: color-mix(in srgb, var(--shadow) 8%, transparent);
+  border-left-color: var(--hit);
+  background: color-mix(in srgb, var(--hit) 10%, transparent);
 }
 .md-blast-n {
   display: inline-grid;
@@ -206,7 +203,7 @@
 }
 /* your own unit under your own Blast */
 .md-own-hit {
-  color: var(--rubric);
+  color: var(--hit-ink);
   font-weight: 800;
   font-size: var(--text-xs);
   text-transform: uppercase;
@@ -267,7 +264,6 @@
   gap: var(--space-3);
   margin-top: var(--space-3);
   font: 700 var(--text-l) var(--display);
-  color: var(--rubric);
 }
 .md-info-acts dd {
   margin: var(--space-1) 0 0;

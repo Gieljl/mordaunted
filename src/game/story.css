@@ -85,7 +85,6 @@
 .md-root .st .st-new {
   margin: 0;
   padding: var(--space-3) var(--space-2) var(--space-2);
-  color: var(--rubric);
   font: 700 var(--text-m)/1.2 var(--display);
 }
 .st-tick-old {
@@ -240,7 +239,7 @@
   top: 31px;
   bottom: 0;
   border-radius: var(--corner-plate);
-  background: linear-gradient(var(--line), var(--line)) 0 21px / 100% 1px no-repeat, var(--row-on);
+  background: linear-gradient(var(--line), var(--line)) 0 21px / 100% 1px no-repeat, var(--field);
 }
 .st-round-on {
   background-color: var(--line-soft);

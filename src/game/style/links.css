@@ -39,7 +39,7 @@
 .md-warn {
   margin-top: var(--space-4) !important;
   padding: var(--space-3) var(--space-4);
-  border-left: 3px solid var(--rubric);
+  border-left: 3px solid var(--bark);
   background: var(--paper);
   font-size: var(--text-s);
 }

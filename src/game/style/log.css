@@ -79,7 +79,7 @@
   font-weight: 500;
 }
 .bl-hit > b {
-  color: var(--rubric);
+  color: var(--hit-ink);
   font-weight: 800;
 }
 .bl-score,
