@@ -75,8 +75,8 @@ export function PrintedCard({ type, side }: { type?: CardType; side: Side }) {
       <g transform="translate(-8 -10.4) scale(0.742)" color="#f7eed6">
         <GlyphShape type={type} side={side} noTag />
       </g>
-      <path d="M-10.9 -15.4H-2.7V-8.6a2 2 0 0 1-2 2H-10.9z" fill="#f7eed6" />
-      <text x="-6.9" y="-8.4" textAnchor="middle" className="md-lost-init">
+      <path d="M-10.9 -15.4H-3.9V-9.8a1.8 1.8 0 0 1-1.8 1.8H-10.9z" fill="#f7eed6" />
+      <text x="-7.4" y="-9.5" textAnchor="middle" className="md-lost-init">
         {initiative}
       </text>
       {squad && (

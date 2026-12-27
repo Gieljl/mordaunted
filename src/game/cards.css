@@ -96,12 +96,12 @@
   left: 0;
   display: grid;
   place-items: center;
-  width: 29px;
-  height: 31px;
-  border-radius: 0 0 8px 0;
+  width: 25px;
+  height: 26px;
+  border-radius: 0 0 7px 0;
   background: var(--card);
   color: var(--press);
-  font: 700 25px/1 var(--book);
+  font: 700 21px/1 var(--book);
   font-variant-numeric: lining-nums;
 }
 .md-card-name {
@@ -147,10 +147,10 @@
   border-radius: 0 5px 2px 2px;
 }
 .md-small .md-init {
-  width: 34cqw;
-  height: 36cqw;
+  width: 29cqw;
+  height: 31cqw;
   border-radius: 0 0 5px 0;
-  font-size: 30cqw;
+  font-size: 25cqw;
 }
 .md-small .md-co {
   width: 23cqw;
@@ -274,9 +274,9 @@
   font-size: 14px;
 }
 .md-open-init {
-  width: 38px;
-  height: 41px;
-  font-size: 32px;
+  width: 32px;
+  height: 35px;
+  font-size: 27px;
 }
 :root .md-open > .md-open-top {
   gap: 6px;

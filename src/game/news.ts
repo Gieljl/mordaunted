@@ -37,7 +37,7 @@ export const RELEASES: Release[] = [
     title: "Real playing cards",
     date: "26 December 2026",
     items: [
-      { tag: "new", text: "Your hand now looks like playing cards, with rounded corners, a picture and the initiative large in the corner. They run on below the edge of the screen, which leaves more room for the map." },
+      { tag: "new", text: "Your hand now looks like playing cards, with rounded corners, a picture and the initiative in the corner. They run on below the edge of the screen, which leaves more room for the map." },
       { tag: "new", text: "Tap a card, or swipe it up out of your hand, and it opens with its actions on the card itself. Tap the cross or swipe it down and it slides back. A played card swoops to the discard pile." },
       { tag: "new", text: "Each kind of action has a new icon, the same for both sides, printed as a stamp on the card. The rulebook, the tutorial and the look into your discard pile show the same cards and stamps." },
       { tag: "improved", text: "The bar under the score now says in plain words whose turn it is, what to do and how much time is left, with a stamp in the colour of the side to act. It always keeps the same height, so the map stays where it is." },
