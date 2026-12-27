@@ -2,6 +2,9 @@
 .md-forces section + section {
   margin-top: var(--space-6);
 }
+.md-dock-body > .md-forces {
+  margin-top: var(--space-4);
+}
 .md-forces h3 {
   font-size: var(--text-xl);
 }

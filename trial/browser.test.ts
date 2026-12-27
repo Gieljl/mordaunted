@@ -200,8 +200,12 @@ describe.concurrent("the sheets of a battle", () => {
           await page.locator(opener).filter({ visible: true }).first().click();
           await expect.poll(() => open.count()).toBe(1);
           if (title !== "Details") expect(await open.locator("h2").textContent()).toContain(title);
-          // Its cross, and the field for a message, are in sight once it has slid up.
+          // Its cross, and in the chat Send, are in sight once it has slid up.
           await expect.poll(() => outOfView(page), { timeout: 3000 }).not.toContainEqual(expect.stringMatching(/^(Close|Send) /));
+          if (title === "Chat") {
+            const field = (await open.locator(".md-chat-form input, .md-chat-form textarea").first().boundingBox())!;
+            expect(field.y + field.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+          }
           heads[title] = Math.round((await open.locator("header").boundingBox())!.height);
           await open.getByRole("button", { name: "Close" }).click();
           await expect.poll(() => open.count()).toBe(0);

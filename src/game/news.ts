@@ -55,6 +55,7 @@ export const RELEASES: Release[] = [
       { tag: "improved", text: "The chat, the discard pile, the details of a card and, on a phone, Forces now slide up over the map in the same way. Close one with the cross or a tap on the map: the card you had chosen is still waiting." },
       { tag: "changed", text: "The details of a card no longer cover the whole battle, so you can read them beside the map." },
       { tag: "improved", text: "The bars, sheets and buttons are printed flat, without the grain and the dark edges." },
+      { tag: "fixed", text: "On a phone on its side the field to write a chat message no longer falls off the screen." },
     ],
   },
   {

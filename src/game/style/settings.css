@@ -54,6 +54,11 @@
   min-width: 0;
   padding-inline: var(--space-1);
 }
+/* so do three choices under it, one with a drawing before its name too */
+.md-setting-wide .md-seg button {
+  min-width: 0;
+  padding-inline: var(--space-2);
+}
 .md-setting-wide > *,
 .md-setting > :is(.md-note, .md-volume) {
   grid-column: 1 / -1;
