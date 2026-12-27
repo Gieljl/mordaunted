@@ -152,6 +152,7 @@ What the owner has decided. Do not go back on it without asking.
   them all in one grid: compare a new one there.
 - **A map button for a part of the battle has its name under the sign**, in the
   battle as in History. Only a phone narrower than 360 px has no room for it.
+  A message over the map keeps `--beside-tools` (`map.css`) free for them.
 - **The rules are shown with the pieces of the game**: its cards, hexes and
   units, not an icon with a heading and a sentence. The homepage and "The rules
   in brief" are the same strip (`InBrief.tsx`). The print on those pieces is in

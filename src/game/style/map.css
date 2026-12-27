@@ -148,6 +148,10 @@
 }
 
 /* map tools: Forces, History, Timeline, Log and Chat in one column on the right, zoom below */
+/* --beside-tools: the room they take with the space around them, which a message over the map keeps free */
+.md-game {
+  --beside-tools: 76px;
+}
 .md-tools {
   position: absolute;
   top: 8px;
@@ -171,6 +175,9 @@
   font: 600 var(--text-xs)/1 var(--book);
 }
 @media (max-width: 359px) {
+  .md-game {
+    --beside-tools: 52px;
+  }
   .md-tools button {
     width: 36px;
     height: 36px;

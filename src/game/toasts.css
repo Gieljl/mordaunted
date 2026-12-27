@@ -3,8 +3,8 @@
 .md-banner {
   position: absolute;
   top: 8px;
-  left: 62px;
-  right: 62px;
+  left: var(--beside-tools);
+  right: var(--beside-tools);
   z-index: var(--layer-message);
   display: flex;
   flex-direction: column;
@@ -118,10 +118,12 @@
   gap: var(--space-2) var(--space-4);
   min-height: 24px;
 }
+/* it grows with the screen: "Alliance goes first" and its two cards fit beside the buttons on every phone */
 .tt .tt-head {
   color: var(--ink);
-  font: 700 var(--text-xl)/1.15 var(--display);
+  font: 700 clamp(var(--text-m), 4.7vw, var(--text-xl))/1.15 var(--display);
   font-variant-numeric: lining-nums;
+  white-space: normal;
 }
 .tt b.tt-own {
   color: var(--hit-ink);
@@ -373,11 +375,11 @@
 @media (max-width: 719px) {
   .md-banner {
     left: 8px;
-    right: 52px;
+    right: var(--beside-tools);
   }
   .md-root .md-chat-toast {
-    left: calc(50% - 22px);
-    max-width: calc(100% - 60px);
+    left: calc(50% + 4px - var(--beside-tools) / 2);
+    max-width: calc(100% - 8px - var(--beside-tools));
   }
 }
 @media (max-width: 359px) {
@@ -389,9 +391,6 @@
   .tt:not(.tt-w1) > .md-stamp {
     width: 32px;
     height: 32px;
-  }
-  .tt .tt-head {
-    font-size: var(--text-m);
   }
   .tt-top {
     column-gap: var(--space-2);
