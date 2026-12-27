@@ -1,6 +1,6 @@
 import * as React from "react";
 import { CELL, Crowd, FICHE, PENNANT_CELL, crowdKey, onTile } from "./crowd";
-import { Side, TERRAIN, UnitId } from "./engine/data";
+import { SIDES, Side, TERRAIN, UnitId } from "./engine/data";
 import { GameState, strength, unitOf } from "./engine/engine";
 import { AimMark, CampMark, NoGiantsMark, PathMark } from "./Glyph";
 import { COVER_Y, PENNANT_Y } from "./hexLayout";
@@ -26,12 +26,12 @@ function Fiche({ state, side, id, size = FICHE, ...art }: { state: GameState; si
   );
 }
 
-/** The chance to hit a target: on a pennant that hangs out from under its counter, cut as those with the points of a hex. */
-const Chance = ({ children }: { children: string }) => (
+/** The chance to hit a target: on a pennant in the colour of its side that hangs out from under its counter, as those on the hexes a side holds. */
+const Chance = ({ side, children }: { side: Side; children: string }) => (
   <svg className="md-chance" viewBox="-26 0 52 39" width="52" height="39" aria-hidden="true">
     <path className="md-chance-shadow" d={PENNANT} transform="translate(2 2)" />
-    <path d={PENNANT} />
-    <text y="27.5" textAnchor="middle">
+    <path d={PENNANT} fill={SIDES[side].color} stroke={SIDES[side].dark} />
+    <text y="27.5" textAnchor="middle" fill="white">
       {children}
     </text>
   </svg>
@@ -197,7 +197,7 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
                   onClick={() => !dragged() && crowd.onPick(u.side, u.id)}
                 >
                   <Fiche state={state} side={u.side} id={u.id} immune={isImmune(u, immune)} chosen={crowd.kind === "attack" && crowd.chosen === u.id} />
-                  {crowd.kind === "attack" ? <Chance>{choice.note}</Chance> : <span>{choice.note}</span>}
+                  {crowd.kind === "attack" ? <Chance side={u.side}>{choice.note}</Chance> : <span>{choice.note}</span>}
                 </button>
               );
             })}

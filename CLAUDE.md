@@ -146,9 +146,10 @@ What the owner has decided. Do not go back on it without asking.
   the unit to lead. A tap anywhere beside it on the map puts it back. Where the
   map is zoomed in that far already, the hex stays in its place and nothing
   moves. The chance to hit a target is on a pennant that hangs out from under
-  its counter, cut as those with the points on the map: no plain box. The chosen
-  one is a little nearer, with the light edge of the large hex round it in the
-  counter's own shape: no red round a red one.
+  its counter, light letters on the colour of its side, as on a hex that a side
+  holds: no plain box and no black letters. The chosen one is a little nearer,
+  with the light edge of the large hex round it in the counter's own shape: no
+  red round a red one.
 - **A new icon is like the ones beside it.** A part of the game (an action, a
   unit, the rulebook, Settings, History, the chat, and what stands beside them
   on the map) is a woodcut: slim shapes with a shaded right half and no
