@@ -81,6 +81,7 @@ export const RELEASES: Release[] = [
       ],
     },
     items: [
+      { tag: "improved", text: "Back in an online battle, History opens at the first order you missed and plays what happened while you were away. Pause it, step through it, or tap To battle to go to your move." },
       { tag: "changed", text: "Your other online battles are in the menu now, in place of a button of their own. A number on the menu button says how many wait for you: your move, or a new chat message." },
       { tag: "improved", text: "The rulebook, the tutorial, Details and the look into your discard pile show the same cards and stamps." },
       { tag: "improved", text: "The rulebook and the tutorial say more exactly how Dread gets into your deck and what a unit in cover can still do." },
