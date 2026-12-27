@@ -17,8 +17,8 @@
 
   /* ---------- the bars, as on a narrow phone held upright */
   .md-game .md-top {
-    gap: 5px;
-    padding: 0 5px 0 calc(5px + var(--left));
+    gap: var(--space-2);
+    padding: 0 var(--space-2) 0 calc(var(--space-2) + var(--left));
   }
   .md-root.md-game .md-top .md-icon {
     position: relative;
@@ -32,11 +32,11 @@
     inset: -4px;
   }
   .md-game .md-score {
-    gap: 6px;
+    gap: var(--space-2);
   }
   .md-game .md-score-side {
     position: relative;
-    gap: 4px;
+    gap: var(--space-2);
   }
   .md-game .md-score-name,
   .md-game .md-score-btn > svg {
@@ -48,49 +48,49 @@
   }
   .md-root.md-game .md-pinned-tag {
     position: absolute;
-    z-index: 1;
+    z-index: var(--layer-over);
     top: calc(50% + 11px);
     right: 0;
-    padding: 0 6px 1px;
-    font-size: 10.5px;
+    padding: 0 var(--space-3) 1px;
+    font-size: var(--text-xs);
   }
   .md-root.md-game .md-score-side:last-child .md-pinned-tag {
     right: auto;
     left: 0;
   }
   .md-game .md-prompt {
-    padding-left: calc(10px + var(--left));
+    padding-left: calc(var(--space-3) + var(--left));
   }
   .md-game :is(.sb-half, .sb-whole) {
-    gap: 5px;
-    padding: 0 6px;
+    gap: var(--space-2);
+    padding: 0 var(--space-3);
   }
   /* its colour goes on beside the notch, its words do not */
   .md-game :is(.sb-half:first-child, .sb-whole) {
     flex-basis: var(--left);
-    padding-left: calc(6px + var(--left));
+    padding-left: calc(var(--space-3) + var(--left));
   }
   .md-game .sb-words {
-    font-size: 13px;
+    font-size: var(--text-xs);
   }
   .md-game .sb-who b {
-    font-size: 16px;
+    font-size: var(--text-m);
   }
   .md-game .sb-stamp {
     width: 30px;
     height: 30px;
   }
   .md-game .sb-time {
-    margin-left: 5px;
+    margin-left: var(--space-2);
   }
   .md-game .sb-half + .sb-half .sb-time {
-    margin: 0 5px 0 0;
+    margin: 0 var(--space-2) 0 0;
   }
   .sb-half .md-undo-btn span {
     display: none;
   }
   .md-root .sb-half .md-undo-btn {
-    padding-inline: 9px;
+    padding-inline: var(--space-3);
   }
   .sb-half:has(.md-undo-btn) {
     flex-grow: 1.4;
@@ -113,7 +113,7 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: var(--space-3);
     padding: 8px 8px max(8px, env(safe-area-inset-bottom)) calc(8px + var(--left));
     overflow: hidden;
   }
@@ -131,7 +131,7 @@
   }
   .md-game .md-piles-col {
     grid-row: 1 / -1;
-    gap: 8px;
+    gap: var(--space-3);
     margin: 0;
     padding: 0;
   }
@@ -143,7 +143,7 @@
   .md-game .md-piles-col .md-cardpile > i {
     flex: 1;
     width: auto;
-    border-radius: 5px 5px 1px 1px;
+    border-radius: var(--corner-plate) var(--corner-plate) 0 0;
   }
   .md-game .md-piles-col .md-cardpile div {
     flex: none;
@@ -151,8 +151,8 @@
   .md-game .md-hand .md-card {
     max-width: none;
     min-height: 0;
-    padding-bottom: 5px;
-    border-radius: 10px;
+    padding-bottom: var(--space-2);
+    border-radius: var(--corner-card);
   }
   .md-game .md-hand .md-card-top {
     flex: 1;
@@ -183,7 +183,7 @@
     flex-wrap: wrap;
     align-content: space-between;
     justify-content: flex-end;
-    padding: 6px 6px 6px 0;
+    padding: var(--space-3) var(--space-3) var(--space-3) 0;
   }
   :root .md-game .md-open:not(.md-panel-slim) .md-open-top > div {
     flex: 0 0 100%;
@@ -201,18 +201,16 @@
   /* all its actions beside each other: six at most */
   :root .md-game .md-open .md-opts {
     grid-template-columns: repeat(auto-fit, minmax(38px, 1fr));
-    gap: 5px;
+    gap: var(--space-2);
   }
   :root .md-game .md-open .md-opts .md-opt-name {
-    font-size: 12px;
-  }
-  :root .md-game .md-open .md-opts:has(> :nth-child(6)) .md-opt-name {
-    font-size: 11px;
+    font-size: var(--text-xs);
+    letter-spacing: -0.02em; /* "Reposition" just fits */
   }
   /* the rest of the hand sinks away under it */
   :root .md-game .md-bottom:has(> .md-risen[aria-hidden="false"]) .md-hand-area {
     visibility: hidden;
-    transition: visibility 0s 0.26s;
+    transition: visibility 0s var(--slide);
   }
   :root .md-game .md-bottom:has(> .md-risen[aria-hidden="false"]) :is(.md-card:not(.md-card-sel), .md-piles-col) {
     transform: translateY(240%);
@@ -248,8 +246,9 @@
   }
   .md-game .md-map-piles {
     flex-direction: column;
-    gap: 26px;
-  }  .md-game .md-banner {
+    gap: var(--space-6);
+  }
+  .md-game .md-banner {
     left: calc(8px + var(--beside));
     right: calc(52px + var(--right));
   }
@@ -259,7 +258,7 @@
   }
   /* what slides over it keeps clear of the notch too */
   .md-game .md-main > .md-slide > .md-panel {
-    padding-right: calc(14px + var(--right));
+    padding-right: calc(var(--space-4) + var(--right));
   }
   .md-game .md-main > .st-with-strip,
   .md-game .md-main > .st-bar {
@@ -267,24 +266,24 @@
   }
   .md-game .md-side {
     width: calc(370px + var(--left));
-    padding-left: calc(16px + var(--left));
+    padding-left: calc(var(--space-5) + var(--left));
   }
   .md-game .md-side > header {
-    margin-left: calc(-16px - var(--left));
-    padding-left: calc(16px + var(--left));
+    margin-left: calc(var(--space-5) * -1 - var(--left));
+    padding-left: calc(var(--space-5) + var(--left));
   }
 
   /* ---------- History: the log takes the place of the hand, so that the map keeps its height */
   .md-game .md-prompt {
     position: relative;
-    z-index: 26; /* over a map that is dragged aside, as the bars above and below it */
+    z-index: var(--layer-menu); /* over a map that is dragged aside, as the bars above and below it */
   }
   .md-main:has(> .st-with-log) {
     overflow: visible;
   }
   .md-game .st-with-log {
     position: absolute;
-    z-index: 26;
+    z-index: var(--layer-menu); /* over the hand */
     top: 96px;
     right: 100%;
     bottom: 0;
