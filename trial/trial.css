@@ -10,7 +10,7 @@
   padding: 0 var(--space-4);
   background: var(--ink);
   color: var(--paper);
-  font: 700 var(--text-m) var(--display);
+  font: 700 var(--text-m) var(--book);
 }
 .trial-bar select {
   flex: 1 1 0;
@@ -22,7 +22,7 @@
   border-radius: var(--corner-plate);
   background: var(--paper);
   color: var(--ink);
-  font: 700 var(--text-m) var(--display);
+  font: 700 var(--text-m) var(--book);
 }
 /* The transform makes the game's fixed layer fill this box instead of the screen. */
 .trial-game {

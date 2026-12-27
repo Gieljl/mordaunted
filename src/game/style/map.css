@@ -144,7 +144,11 @@
   font-size: 9.5px; /* own size: drawn on the map, in its units */
 }
 
-/* map tools: Forces, Analyse, Log and Chat in one column on the right, zoom below */
+/* map tools: Forces, History, Timeline, Log and Chat in one column on the right, zoom below */
+/* --beside-tools: the room they take with the space around them, which a message over the map keeps free */
+.md-game {
+  --beside-tools: 76px;
+}
 .md-tools {
   position: absolute;
   top: 8px;
@@ -154,11 +158,11 @@
   flex-direction: column;
   gap: var(--space-3);
 }
-/* Square plates: an icon, and its name while you look back or where the screen is wide enough. */
+/* A sign with its name under it, in a battle as in History. The smallest phones have no room for the names beside the map. */
 .md-tools button {
   position: relative;
-  width: 36px;
-  height: 36px;
+  width: 60px;
+  height: 44px;
   padding: 0;
   display: flex;
   flex-direction: column;
@@ -167,31 +171,17 @@
   gap: var(--space-1);
   font: 600 var(--text-xs)/1 var(--book);
 }
-.md-tools button span {
-  display: none;
-}
-.md-tools-named button {
-  width: 56px;
-  height: 46px;
-}
-.md-tools-named button span {
-  display: block;
-}
-@media (min-width: 720px) {
+@media (max-width: 359px) {
+  .md-game {
+    --beside-tools: 52px;
+  }
   .md-tools button {
-    width: 56px;
-    height: 46px;
+    width: 36px;
+    height: 36px;
   }
   .md-tools button span {
-    display: block;
+    display: none;
   }
-}
-.md-tools button svg {
-  display: block;
-  flex: none;
-  width: 20px;
-  height: 20px;
-  stroke-width: 1.9;
 }
 /* small to see, but 44px to touch */
 .md-tools button::after,

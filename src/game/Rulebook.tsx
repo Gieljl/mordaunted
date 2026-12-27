@@ -48,7 +48,7 @@ import {
 } from "./engine/data";
 import { isHit, newGame } from "./engine/engine";
 import { DefenceSum, Dice, DieFaces } from "./Dice";
-import { ActChip, AimMark, CampMark, CardIcon, DieIcon, FactionMark, FactionShape, GiantMark, GlyphShape, HexIcon, HourglassIcon, NoGiantsMark, PathMark, PennantIcon } from "./Glyph";
+import { ActChip, AimMark, CampMark, CardIcon, DieIcon, FactionMark, FactionShape, GiantMark, GlyphShape, HexIcon, HillIcon, MapMark, NoGiantsMark, PathMark, PennantIcon } from "./Glyph";
 import { ActIcon, ActIconKind, ActStamp } from "./ActIcon";
 import { PrintedCard, SmallCard } from "./CardPicture";
 import { HexTile, MapView, TokenArt } from "./MapView";
@@ -84,16 +84,10 @@ const Fine = ({ children, title = "Fine print" }: { children: React.ReactNode; t
 
 // ------------------------------------------------------------ symbols, at the size of the text
 
-/** One of the map's marks (path, target marker, camp), small enough for a line of text. */
-const Mark = ({ children, size = 20 }: { children: React.ReactNode; size?: number }) => (
-  <svg viewBox="-11 -11 22 22" width={size} height={size} aria-hidden="true" className="md-camp-ico">
-    {children}
-  </svg>
-);
 const PathIco = ({ side }: { side: Side }) => (
-  <Mark>
+  <MapMark>
     <PathMark x={0} y={0} side={side} title="path" scale={1.7} />
-  </Mark>
+  </MapMark>
 );
 /** A card type's emblem in a side's colour. */
 const Emblem = ({ type, side, size = 26, tag = false }: { type: CardType; side: Side; size?: number; tag?: boolean }) => (
@@ -124,8 +118,8 @@ function SymbolKey() {
     [<HillIcon />, "Hill"],
     [<PennantIcon value={2} size={22} />, "Objective, its points"],
     [<><PathIco side={0} /><PathIco side={1} /></>, "Paths"],
-    [<><Mark><CampMark side={0} /></Mark><Mark><CampMark side={1} /></Mark></>, "Camps"],
-    [<><Mark><AimMark side={0} /></Mark><Mark><AimMark side={1} /></Mark></>, "Target markers"],
+    [<><MapMark><CampMark side={0} /></MapMark><MapMark><CampMark side={1} /></MapMark></>, "Camps"],
+    [<><MapMark><AimMark side={0} /></MapMark><MapMark><AimMark side={1} /></MapMark></>, "Target markers"],
     [<><Emblem type="static" side={0} size={20} /><Emblem type="static" side={1} size={20} /></>, "Dread"],
   ];
   return (
@@ -455,14 +449,6 @@ function RoundSteps() {
     </ol>
   );
 }
-
-/** Hills, as a symbol. */
-const HillIcon = ({ size = 18 }: { size?: number }) => (
-  <svg viewBox="0 0 18 14" width={size} height={(size * 14) / 18} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" style={{ flex: "none" }}>
-    <path d="M1 12.5C3.4 7 5 3 7 3s3.6 4 6 9.5z" fill="currentColor" fillOpacity=".25" />
-    <path d="M10 6.8C11 5.7 11.6 5.2 12.4 5.2c1.6 0 3 3.6 4.6 7.3h-4" />
-  </svg>
-);
 
 /** The way of a card: deck, hand, discard pile and round again, with the reserve and the Dread supply feeding it. */
 function CardCycle() {
@@ -1123,7 +1109,7 @@ function Battlefield({ sc }: { sc: Scenario }) {
                 <PennantIcon key={side} value={targets[side]!} owner={side} size={24} />
               ) : sc.capWinner === side ? (
                 <span key={side} style={{ color: sideInk(side) }}>
-                  <HourglassIcon size={20} />
+                  <Sign of="hourglass" />
                 </span>
               ) : (
                 <span key={side} className="md-pinned">
@@ -1162,7 +1148,7 @@ function Battlefield({ sc }: { sc: Scenario }) {
                 The {SIDES[0].name} {sc.fronts[0]}, the {SIDES[1].name} {sc.fronts[1]}.
               </Fact>
             )}
-            <Fact icon={<Mark><CampMark side={0} /></Mark>} name="Camps.">
+            <Fact icon={<MapMark><CampMark side={0} /></MapMark>} name="Camps.">
               {sc.movingCamp ? `One for each side. The ${look("major")} or ${look("captain")} can move it to another objective you control.` : own ? "Units return at camps of their own: see the marks on the map." : "One for each side."}
             </Fact>
             <Fact icon={<PathIco side={0} />} name="Paths at the start.">
@@ -1273,10 +1259,10 @@ function GiantChapter() {
           <li>Giants never take cover, so they never have to Regroup.</li>
           <li>Giants cannot capture objectives and do not save their side from being pinned. Like any unit, they do keep enemy infantry from capturing the hex they stand on (see Control).</li>
           <li>
-            Giants cannot enter a walled town, nor a hex with this sign: <Mark><g transform="scale(1.3)"><NoGiantsMark /></g></Mark>
+            Giants cannot enter a walled town, nor a hex with this sign: <MapMark><g transform="scale(1.3)"><NoGiantsMark /></g></MapMark>
           </li>
           <li>The {look("captain")} can lead them like any other unit.</li>
-          <li>Unless the battlefield puts them on the map, they start off it and come in at your camp. Where each company has a camp of its own, the giants' camp has their mark: <Mark><CampMark side={0} camp="giants" /></Mark> <Mark><CampMark side={1} camp="giants" /></Mark></li>
+          <li>Unless the battlefield puts them on the map, they start off it and come in at your camp. Where each company has a camp of its own, the giants' camp has their mark: <MapMark><CampMark side={0} camp="giants" /></MapMark> <MapMark><CampMark side={1} camp="giants" /></MapMark></li>
           <li>The {look("major")} and the {look("captain")} can bring in giants and their {look("giantCommander")}; the {look("giantCommander")} brings in giants only.</li>
           <li>The choice holds for the whole battle.</li>
         </ul>
@@ -1330,7 +1316,7 @@ const CHAPTERS: [string, string, React.ReactNode][] = [
   ["rb-terrain", "Terrain", <HexIcon />],
   ["rb-control", "Control", <ActIcon act="capture" size={16} />],
   ["rb-end", "Winning", <PennantIcon size={14} />],
-  ["rb-camp", "Camp", <Mark size={16}><CampMark side={0} /></Mark>],
+  ["rb-camp", "Camp", <MapMark size={16}><CampMark side={0} /></MapMark>],
   ["rb-giants", "Reinforcements", <ActIcon act="fell" size={16} />],
   ["rb-buttons", "Buttons", <Sign of="menu" size={16} />],
   ["rb-maps", "Battlefields", <HexIcon />],
@@ -1348,7 +1334,7 @@ function ThisBattlefield({ sc, round, control, reinforcements }: { sc: Scenario;
         <Fact icon={<PennantIcon owner={0} size={20} />} name="Banners at the start.">
           {bannersOf(sc)}.
         </Fact>
-        <Fact icon={<HourglassIcon size={18} />} name={`Round ${round}${sc.roundCap !== undefined ? ` of ${sc.roundCap}` : ""}.`}>
+        <Fact icon={<Sign of="hourglass" />} name={`Round ${round}${sc.roundCap !== undefined ? ` of ${sc.roundCap}` : ""}.`}>
           {sc.roundCap === undefined ? "No last round." : sc.capWinner !== undefined ? `After the last, the ${SIDES[sc.capWinner].name} wins.` : "The battle ends after the last."}
         </Fact>
         {control && (
@@ -1519,7 +1505,7 @@ export function Rules({ control, battle, chapter }: { control?: ControlRule; cha
         {holdMaps.length > 0 && (
           <li>
             <span className="md-hold" aria-hidden="true">
-              <HourglassIcon size={34} />
+              <ActIcon act="wait" size={34} />
             </span>
             <span>
               <b>Hold out.</b> On {holdMaps.join(", ")} one side wins if the other misses its goal by the last round.
@@ -1543,8 +1529,8 @@ export function Rules({ control, battle, chapter }: { control?: ControlRule; cha
       <ul className="md-who">
         <li>
           <span className="md-who-ico">
-            <Mark size={26}><CampMark side={0} /></Mark>
-            <Mark size={26}><CampMark side={1} /></Mark>
+            <MapMark size={26}><CampMark side={0} /></MapMark>
+            <MapMark size={26}><CampMark side={1} /></MapMark>
           </span>
           <span>Units off the map return here when you play one of their cards or reinforce them, enemies on it or not.</span>
         </li>
@@ -1552,7 +1538,7 @@ export function Rules({ control, battle, chapter }: { control?: ControlRule; cha
           <li>
             <span className="md-who-ico md-who-wrap">
               {(["A", "B", "C", "hero", "siege", "giants"] as const).map((camp) => (
-                <Mark key={camp} size={22}><CampMark side={0} camp={camp} /></Mark>
+                <MapMark key={camp} size={22}><CampMark side={0} camp={camp} /></MapMark>
               ))}
             </span>
             <span>

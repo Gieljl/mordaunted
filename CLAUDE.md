@@ -79,8 +79,9 @@ What the owner has decided. Do not go back on it without asking.
   `yarn shots --at style`. A new kind of button, message or card gets a place
   on it (`trial/StyleSheet.tsx`); a new name in `tokens.css` shows by itself.
 - **No emoji, and no characters that a phone may draw as one.** Signs on
-  buttons are drawn: `Sign.tsx`, `ActIcon.tsx`, `Glyph.tsx`. `style.test.ts`
-  checks it.
+  buttons are drawn, all in `Sign.tsx`, `ActIcon.tsx` (actions, and the prints)
+  and `Glyph.tsx` (marks of the game). An `<svg>` anywhere else is a figure and
+  no sign. `style.test.ts` checks both.
 - **Every button is one of the six kinds** at the top of `buttons.css`. Going
   somewhere is a button too, never a link in the text.
 - **A new or changed button is explained in three places:** `ButtonGuide` in
@@ -119,10 +120,7 @@ What the owner has decided. Do not go back on it without asking.
 - **Red is the Shadow, blue the Alliance.** Besides that, red is only for what
   cannot be undone (`.md-danger`), not for a warning such as a clock running out.
 - **The style is "Uit de doos": every part belongs to one printed board game.**
-  The owner chose this on 27 December 2026 from the proof in `trial/proof/`
-  (`yarn trial`, `?proof=box`), which shows each point below on the real
-  screens. Where the game does not do so yet, a change goes this way, never
-  back:
+  The owner chose this on 27 December 2026 from a proof on the real screens:
   - Headings are in ink. Chosen is a solid brown line or frame, never red; a map
     button that is on has a brown sign in a filled frame.
   - The dark theme is the same table by candlelight: warm dark brown, no blue.
@@ -133,9 +131,14 @@ What the owner has decided. Do not go back on it without asking.
     (`--corner-card`): a playing card, a message, the card slid up from the
     hand. 4 px (`--corner-plate`): a button, a stamp, a field, a label. Round
     or eight-sided: a counter, a seal.
-  - Almendra is for titles, names and the main button. Tabs, choices, rows,
-    other buttons and all numbers of the score are in Brygada: the 1 of
-    Almendra reads as an I.
+  - Almendra (`--display`) is for titles, names (a battlefield, a card, a unit,
+    an action, a player) and the main button. Tabs, choices, rows, labels and
+    other buttons are in Brygada (`--book`) in 600. A new place for Almendra
+    goes into `TITLED` in the test.
+  - All digits are Brygada's, also in a title (`fonts.css`): the 1 of Almendra
+    reads as an I. A number that changes in its place (score, round, clock,
+    piles) has `font-variant-numeric: lining-nums tabular-nums` in the rule that
+    has its `font:`, which would put it back.
   - On a phone Forces comes from below, as the chat does. On its side, a phone
     has no height for that: there it comes from the left.
 - **On the map a dashed edge can be chosen, a solid one is chosen**
@@ -143,8 +146,13 @@ What the owner has decided. Do not go back on it without asking.
 - **A new icon is like the ones beside it.** A part of the game (an action, a
   unit, the rulebook, Settings, History, the chat, and what stands beside them
   on the map) is a woodcut: slim shapes with a shaded right half and no
-  outline. What works the screen (close, back, arrows, zoom, menu) is lines of
-  one weight. Compare them at the size they are used.
+  outline (`woodcut.tsx`; `PARTS` in `Sign.tsx`). What works the screen (close,
+  back, arrows, zoom, menu) is lines (`LINES` there). A sign has one of three
+  sizes, 16, 20 or 24, and at each its lines are as thick. The style sheet shows
+  them all in one grid: compare a new one there.
+- **A map button for a part of the battle has its name under the sign**, in the
+  battle as in History. Only a phone narrower than 360 px has no room for it.
+  A message over the map keeps `--beside-tools` (`map.css`) free for them.
 - **The rules are shown with the pieces of the game**: its cards, hexes and
   units, not an icon with a heading and a sentence. The homepage and "The rules
   in brief" are the same strip (`InBrief.tsx`). The print on those pieces is in

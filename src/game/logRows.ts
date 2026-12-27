@@ -33,6 +33,9 @@ export interface RoundLog {
   rows: Row[];
 }
 
+/** A hit or a banner raised. */
+export const isKey = (row: Row) => !!row.vp || (!!row.roll && row.roll.result !== "Miss");
+
 const NAMES = ([0, 1] as Side[])
   .flatMap((side) => CARD_TYPES.map((type) => ({ side, type, name: cardDef(type, side).name, full: `${SIDES[side].name} ${cardDef(type, side).name}` })))
   .sort((a, b) => b.full.length - a.full.length);

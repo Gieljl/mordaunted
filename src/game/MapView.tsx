@@ -9,7 +9,7 @@ import { ATTACK_END, Fight, Scene, gentle, targetSide } from "./attackAnim";
 import { AimMark, CampMark, GiantSign, NoGiantsMark, GlyphShape, PathMark, VELLUM } from "./Glyph";
 import { COVER_Y, HILL_SHIELDS, HexLayout, PENNANT_Y, WALL_RADIUS, layoutHex } from "./hexLayout";
 import { setMapLook, useMapLook } from "./mapLook";
-import { Sign } from "./Sign";
+import { Compass, Sign } from "./Sign";
 
 const S = 40;
 const HEX_W = Math.sqrt(3) * S;
@@ -1650,19 +1650,6 @@ function arrivalsOf(sc: Scenario, returns: Return[], byHex: Map<number, Unit[]>,
   });
 }
 
-/** A compass: the dark half of its needle points to the north of the map. */
-export function Compass({ turned }: { turned: boolean }) {
-  return (
-    <svg className="md-sign" viewBox="-12 -12 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
-      <circle r="9" />
-      <g className="md-compass-needle" style={{ transform: `rotate(${turned ? 180 : 0}deg)` }}>
-        <path d="M0 -5.5L2.7 0H-2.7Z" fill="currentColor" strokeWidth="1" />
-        <path d="M0 5.5L-2.7 0H2.7Z" strokeWidth="1.4" />
-      </g>
-    </svg>
-  );
-}
-
 type TableMap = typeof import("./TableMap").TableMap;
 
 /**
@@ -1718,7 +1705,7 @@ export const MapView = React.memo(function MapView(props: MapProps) {
       title={name}
       aria-busy={wanted && !Table}
     >
-      <Sign of={look.table && !failed ? "flat" : "table"} size={24} />
+      <Sign of={look.table && !failed ? "flat" : "table"} />
     </button>
   );
   const turnName = `Turn the map round (${props.turned ? "south" : "north"} is up now)`;
@@ -2274,10 +2261,10 @@ function FlatMap(props: MapScene) {
       </svg>
       {!props.still && <div className="md-zoom" data-tut="zoom">
         {props.toggle}
-        <button className="md-zoom-step" onClick={() => (takeOver(), zoomAt(centre().x, centre().y, 1.4))} aria-label="Zoom in" title="Zoom in"><Sign of="plus" size={24} /></button>
-        <button className="md-zoom-step" onClick={() => (takeOver(), zoomAt(centre().x, centre().y, 1 / 1.4))} aria-label="Zoom out" title="Zoom out"><Sign of="minus" size={24} /></button>
+        <button className="md-zoom-step" onClick={() => (takeOver(), zoomAt(centre().x, centre().y, 1.4))} aria-label="Zoom in" title="Zoom in"><Sign of="plus" /></button>
+        <button className="md-zoom-step" onClick={() => (takeOver(), zoomAt(centre().x, centre().y, 1 / 1.4))} aria-label="Zoom out" title="Zoom out"><Sign of="minus" /></button>
         <button onClick={() => (takeOver(), setView(() => ({ x: 0, y: 0, k: 1 })))} aria-label="Show whole map" title="Show the whole map" disabled={whole}>
-          <Sign of="whole" size={24} />
+          <Sign of="whole" />
         </button>
       </div>}
     </div>

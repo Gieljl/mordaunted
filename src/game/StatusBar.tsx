@@ -35,7 +35,7 @@ const Time = ({ time }: { time: TimeLeft | null }) =>
       {time.text}
     </span>
   );
-const Picture = ({ icon }: { icon: ActIconKind | "done" | "lost" }) => (icon === "done" ? <Sign of="check" size={22} /> : icon === "lost" ? <Sign of="close" size={24} /> : <ActIcon act={icon} size={28} />);
+const Picture = ({ icon }: { icon: ActIconKind | "done" | "lost" }) => (icon === "done" ? <Sign of="check" size={24} /> : icon === "lost" ? <Sign of="close" size={24} /> : <ActIcon act={icon} size={28} />);
 const inColour = (side: Side) => ({ "--side": SIDES[side].color, "--name": sideInk(side) }) as React.CSSProperties;
 
 /**

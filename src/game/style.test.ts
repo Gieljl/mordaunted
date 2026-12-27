@@ -1,5 +1,6 @@
 // How the game looks, as the owner decided it ("How the game looks" in CLAUDE.md), as far as a test can see it:
-// - no emoji on the screen;
+// - no emoji on the screen, and every sign on a button from the one set (Sign.tsx, ActIcon.tsx, Glyph.tsx);
+// - the letters of a title only on titles, names and the main button, and digits that change keep their place;
 // - every colour, size, corner, shadow, duration and layer comes from src/style/tokens.css.
 import { SIDES } from "./engine/data";
 import tokens from "../style/tokens.css?raw";
@@ -29,6 +30,31 @@ it("has no emoji on the screen", () => {
       .flatMap((line, i) => (line.match(/\p{Extended_Pictographic}/gu) ?? []).filter((c) => c !== HISTORY[file]).map((c) => `${file}:${i + 1} ${c}`)),
   );
   expect(found).toEqual([]);
+});
+
+// ---------------------------------------------------------------- the signs are one set
+
+/** Drawings that are no sign on a button: the map, a card, a chart and the figures of an explanation. */
+const FIGURES = [
+  "./AddToHome.tsx", // the phone that shows the steps
+  "./CardPicture.tsx",
+  "./Coach.tsx", // the pieces beside a step of the tutorial
+  "./InBrief.tsx",
+  "./MapView.tsx",
+  "./Rulebook.tsx", // the pieces and figures of the rules
+  "./Spotlight.tsx",
+  "./TableMap.tsx",
+  "./table3d.ts", // the print on the pieces of the 3D table
+  "../home/Home.tsx", // the emblem on a way into the game
+  "../stats/StatsPage.tsx", // the chart
+];
+
+it("draws every sign in Sign.tsx, ActIcon.tsx or Glyph.tsx", () => {
+  const drawn = Object.keys(code).filter((file) => withoutComments(code[file]).includes("<svg"));
+  expect(drawn.sort()).toEqual([...FIGURES, "./Sign.tsx", "./ActIcon.tsx", "./Glyph.tsx"].sort());
+  // Nor in a style file: there a sign would keep a size and a weight of its own.
+  const inStyle = Object.entries(styles).flatMap(([file, text]) => (withoutComments(text).includes("data:image") ? [file] : []));
+  expect(inStyle).toEqual([]);
 });
 
 // ---------------------------------------------------------------- one source for the style
@@ -116,6 +142,49 @@ describe("the style comes from src/style/tokens.css", () => {
     expect(queries.length).toBeGreaterThan(20);
     const other = queries.filter(({ query }) => query !== COMPUTER && /width|height/.test(widths.reduce((q, w) => q.replaceAll(w, ""), query)));
     expect(other.map(({ file, query }) => `${file} ${query}`)).toEqual([]);
+  });
+});
+
+/** Every place in the style files where `what` is found, with the selector of its rule. */
+const rulesWith = (what: RegExp) =>
+  Object.entries(styles).flatMap(([file, text]) => {
+    const bare = withoutComments(text);
+    return [...bare.matchAll(what)].map((m) => {
+      const rule = bare.slice(0, bare.lastIndexOf("{", m.index));
+      return { at: `${file}:${lineAt(bare, m.index)}`, found: m[0], selector: rule.slice(Math.max(...["{", "}", ";"].map((c) => rule.lastIndexOf(c))) + 1).trim().replace(/\s+/g, " ") };
+    });
+  });
+
+describe("each kind of letters has its own part", () => {
+  // Almendra (--display) is for what has a name on a printed game: the title of a page, a popup or a message, the name
+  // of a battlefield, a card, a unit, an action or a player, and the main button. All else is in Brygada (--book).
+  const TITLED = [
+    // the main button
+    /\.md-primary$/, /\.ah-install$/, /\.nv-restart$/, /\.st-btn$/, /\.hm-btn$/,
+    // titles
+    /\bh[1-4]$/, /-title$/, /-head$/, /^\.md-round-banner b$/, /^\.tt-said > b$/, /^\.md-prompt p$/, /^\.md-strip b$/, /^\.md-round b$/, /^\.md-control-steps b$/, /^\.hn-(label|continue) b$/, /^\.md-news figcaption b$/, /^\.md-open > header > div > b$/, /^\.md-inspect > b$/,
+    // names
+    /-name( b)?$/, /-who( b)?$/, /-act$/, /-acts dt$/, /^\.md-tok-band$/, /^\.md-field-tile b$/, /^\.md-pick-text b$/,
+    // the letter sizes on the style sheet
+    /^\.trial-text b$/,
+  ];
+
+  it("the letters of a title are on titles, names and the main button", () => {
+    const other = rulesWith(/var\(--display\)/g).flatMap(({ at, selector }) => selector.split(", ").filter((s) => !TITLED.some((t) => t.test(s))).map((s) => `${at} ${s}`));
+    expect(other).toEqual([]);
+  });
+
+  it("there is no third kind", () => {
+    // The letter of a company and the numbers on the map are print on a piece: too small for a letter with serifs.
+    const PRINT = /^\.md-(co|route-step text|tok-letter|lost-squad)$/;
+    const other = rulesWith(/(?<![\w-])font(?:-family)?:\s*[^;}]+/g).filter(({ found, selector }) => /serif|system-ui|mono|"/.test(found) && selector !== "@font-face" && !PRINT.test(selector));
+    expect(other.map(({ at, found }) => `${at} ${found}`)).toEqual([]);
+  });
+
+  it("digits that change under your eyes all have one width", () => {
+    // On the rule itself: `font:` puts it back to how the letters came.
+    const fixed = rulesWith(/font-variant-numeric: lining-nums tabular-nums/g).map(({ selector }) => selector);
+    for (const place of [".md-score-count", ".md-goal", ".md-step-round b", ".md-root .sb-words", ".st-looking .sb-short", ".md-cardpile b", ".md-stepper b", ".be-score"]) expect(fixed).toContain(place);
   });
 });
 

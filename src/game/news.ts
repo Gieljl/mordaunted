@@ -48,6 +48,17 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-28",
+    title: "One set of signs",
+    date: "28 December 2026",
+    items: [
+      { tag: "improved", text: "The rulebook, Settings, Forces, History and the chat have a new sign, cut like the ones on the cards, and it is the same wherever you meet it." },
+      { tag: "changed", text: "On a phone the buttons on the map have their name under the sign during a battle too, as they had in History." },
+      { tag: "improved", text: "Buttons, tabs and choices are easier to read: only titles, names and the main button keep the old letters." },
+      { tag: "fixed", text: "The clock and the score no longer shift as their digits change, and the 1 in a title no longer looks like an I." },
+    ],
+  },
+  {
     id: "2026-12-27j",
     title: "One table, one kind of sheet",
     date: "27 December 2026",
