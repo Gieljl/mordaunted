@@ -148,3 +148,11 @@ export function FeedbackForm({ details, onClose }: { details: Record<string, str
     </div>
   );
 }
+
+/** What every feedback report says about the device, besides the game. */
+export function deviceDetails(): Record<string, string> {
+  return {
+    Viewport: `${window.innerWidth}×${window.innerHeight}`,
+    Browser: navigator.userAgent,
+  };
+}

@@ -1,0 +1,49 @@
+/* ---------- tabs: the camp's three */
+.md-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 14px;
+}
+.md-tab b {
+  font: 700 22px/1.1 var(--display);
+}
+.md-tab span {
+  font-size: 13.5px;
+  font-style: italic;
+  color: var(--faded);
+}
+.md-tab-panel {
+  padding: 6px 0 0;
+}
+.md-setup .md-tab-panel h3 {
+  margin: 22px 0 8px;
+  padding: 0;
+  border: 0;
+  font-size: 20px;
+  color: var(--rubric);
+}
+/* the battlefield: a row of small maps; the chosen one large on a wide screen */
+.md-field {
+  margin-top: 22px;
+}
+.md-map-preview {
+  position: relative;
+  height: clamp(190px, 46vw, 300px);
+  margin-top: 8px;
+  border: 1px solid var(--ink);
+  background-color: var(--umber);
+  background-image: radial-gradient(ellipse at 50% 45%, #ffffff0d 0%, transparent 55%, #1a120a4d 100%), var(--texture);
+  pointer-events: none;
+  overflow: hidden;
+}
+.md-map-preview .md-zoom {
+  display: none;
+}
+.md-field-note {
+  margin-top: 8px !important;
+  font-size: 15px;
+}
+.md-choice .md-vp {
+  font-size: inherit;
+  font-weight: 700;
+}

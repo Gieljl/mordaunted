@@ -1,0 +1,42 @@
+/* in the camp on a phone: the game can stand on the Home Screen */
+.md-install {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 36em;
+  margin: 14px 0 18px;
+  padding: 10px 4px 10px 10px;
+  border-radius: 6px;
+  background: var(--paper);
+}
+.md-install-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 11px;
+  background: #d6c295;
+  box-shadow: 0 1px 4px #1d171255;
+}
+.md-root .md-install p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  line-height: 1.2;
+}
+.md-install b {
+  display: block;
+  font: 700 19px/1.1 var(--display);
+}
+.md-install p span {
+  font-size: 14px;
+}
+.md-root .md-setup .md-install .md-primary {
+  flex: none;
+  margin: 0;
+  padding-inline: 16px;
+}
+.md-install .md-icon {
+  flex: none;
+}

@@ -1,0 +1,95 @@
+/* the battle log: a round per heading, a unit per row, the result on the right */
+:root .md-panel:has(> .bl) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.md-panel > .bl {
+  min-height: 0;
+  margin: 0 -14px -14px;
+  padding: 0 14px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.bl section + section {
+  margin-top: 18px;
+}
+.md-root .bl h3 {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 -6px 4px;
+  padding: 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ink) 12%, var(--paper));
+  font-size: 17px;
+}
+.bl-vp {
+  font: 400 14px/1 "Brygada 1918", Georgia, serif;
+}
+.bl ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bl-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  font-size: 15px;
+  line-height: 1.25;
+}
+.bl-row + .bl-row {
+  border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.bl-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-self: flex-start;
+  width: 34px;
+  height: 34px;
+  border-radius: 4px;
+  color: #f7eed6;
+}
+.bl-text {
+  flex: 1;
+  min-width: 0;
+}
+.bl-icon + .bl-text > * {
+  display: block;
+}
+.bl-text small,
+.bl-roll small {
+  font-size: 13px;
+  opacity: .75;
+}
+.bl-roll {
+  flex: none;
+  text-align: right;
+}
+.bl-roll > * {
+  display: block;
+}
+.bl-roll > b {
+  font-weight: 500;
+}
+.bl-hit > b {
+  color: var(--rubric);
+  font-weight: 800;
+}
+.bl-score,
+.bl-roll > .bl-score {
+  display: inline-flex;
+  gap: 10px;
+  font-variant-numeric: lining-nums;
+}
+.bl-score span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}

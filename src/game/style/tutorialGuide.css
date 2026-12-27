@@ -1,0 +1,166 @@
+/* ---------- the tutorial's guide: a bubble beside what it is about */
+.md-tutor {
+  background-color: var(--paper);
+  background-image: var(--texture);
+}
+.md-tutor header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-right: -12px;
+}
+.md-root .md-tutor h3 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.15;
+}
+.md-tutor p {
+  margin: 0 0 6px;
+  font-size: 15px;
+  line-height: 1.42;
+}
+.md-tutor .md-coach-body > p {
+  flex-basis: 240px;
+}
+.md-tutor-text {
+  animation: md-tutor-in 0.22s ease-out;
+}
+@keyframes md-tutor-in {
+  from {
+    opacity: 0;
+  }
+}
+.md-root .md-tutor-x {
+  flex: none;
+  font-size: 17px;
+}
+.md-tutor header {
+  margin-bottom: -4px;
+}
+.md-root .md-tutor-where {
+  margin-right: auto;
+  white-space: nowrap;
+}
+.md-tutor-where b {
+  color: var(--rubric);
+}
+.md-tutor-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+/* Back, the list of steps and Next fit side by side in the bubble, on the smallest phone too. */
+.md-root .md-tutor-nav > button {
+  flex: none;
+  gap: 4px;
+  padding-inline: 8px;
+  font-size: 15px;
+}
+.md-tutor-do {
+  font-size: 14px;
+  font-style: italic;
+  text-align: right;
+}
+.md-tutor .md-tutor-extra {
+  padding-top: 6px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
+}
+/* What the tutorial does not point at rests: the round buttons fade a little, the map and the cards do not. */
+.md-guided-still .md-top > .md-icon,
+.md-guided-still .md-tools {
+  opacity: 0.4;
+}
+/* An open card: its own ways back rest too, "Back" is the guide's. */
+.md-guided .md-panel header .md-icon,
+.md-guided .md-panel .md-info-btn,
+.md-guided .md-confirm .md-btn:not(.md-primary) {
+  visibility: hidden;
+}
+/* A tap on something else: the way on flashes. */
+.md-nudge .md-tutor-next,
+.md-nudge .md-tutor-do {
+  animation: md-nudge 0.32s ease-in-out 2;
+}
+.md-nudge .md-spot-ring,
+.md-nudge .md-spot-hex {
+  animation: md-nudge-spot 0.32s ease-in-out 2;
+}
+@keyframes md-nudge {
+  50% {
+    transform: scale(1.1);
+  }
+}
+@keyframes md-nudge-spot {
+  50% {
+    stroke-width: 9;
+    border-width: 8px;
+  }
+}
+
+.md-tutor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 49;
+  width: min(350px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  overflow: visible;
+  padding: 0 14px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 0 6px 22px #0009;
+  transition: transform 0.25s ease-out;
+}
+.md-tutor .md-tutor-text {
+  max-height: 46vh;
+  overflow-y: auto;
+}
+.md-tutor-arrow {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-right: 0;
+  border-bottom: 0;
+}
+.md-tutor-arrow-top {
+  top: -11px;
+  transform: rotate(45deg);
+}
+.md-tutor-arrow-bottom {
+  bottom: -11px;
+  transform: rotate(225deg);
+}
+
+/* the list of all steps */
+.md-steplist h3 {
+  margin: 14px 0 2px;
+  color: var(--rubric);
+}
+.md-steplist ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.md-steplist button span {
+  width: 20px;
+  color: var(--rubric);
+}
+.md-root .md-steplist [aria-current] {
+  background: color-mix(in srgb, var(--rubric) 14%, transparent);
+  font-weight: 700;
+}
+.md-tutor-leave {
+  flex-wrap: wrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .md-tutor *,
+  .md-tutor {
+    animation: none !important;
+    transition: none;
+  }
+}

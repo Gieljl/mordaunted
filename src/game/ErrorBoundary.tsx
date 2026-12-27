@@ -8,7 +8,7 @@ import * as React from "react";
 import { reportError } from "./errorReport";
 import { SERVER } from "./online";
 
-/** Where the game keeps the battle in progress (as in MordauntedGame). */
+/** Where the game keeps the battle in progress (as in saved.ts). */
 const STORAGE_KEY = "mordaunted:v1";
 /** Where a battle put aside after an error is kept, for a later version to open (or to send in with a bug report). */
 export const ASIDE_KEY = "mordaunted:v1:aside";

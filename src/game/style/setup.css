@@ -1,0 +1,46 @@
+/* ---------- setup: a page like the homepage, set flush left */
+.md-setup {
+  height: 100%;
+  overflow-y: auto;
+  padding: 44px 24px 64px;
+}
+.md-setup-card {
+  max-width: 700px;
+  margin: 0 auto;
+}
+.md-setup h1 {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: -4px;
+  font-size: clamp(48px, 11vw, 84px);
+  line-height: 0.9;
+  color: var(--ink);
+}
+.md-setup h1 svg {
+  flex: none;
+  width: 0.8em;
+  height: 0.8em;
+  color: var(--rubric);
+}
+.md-setup-card > .md-muted {
+  max-width: 34em;
+  font-style: italic;
+}
+.md-setup h3 {
+  margin: 36px 0 2px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--ink);
+  font-size: 31px;
+}
+.md-choices {
+  display: flex;
+  flex-direction: column;
+}
+.md-choice span {
+  font-size: 15.5px;
+}
+.md-choice .md-muted {
+  font-size: 14px;
+  font-style: italic;
+}

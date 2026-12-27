@@ -1,0 +1,154 @@
+/* ---------- chat */
+.md-sheet-tall .md-chat {
+  display: flex;
+  flex-direction: column;
+  height: min(58vh, 480px);
+  overflow: hidden;
+}
+.md-chat > header {
+  flex: none;
+}
+.md-chat-list {
+  flex: 1 1 auto;
+  min-height: 90px;
+  margin: 0;
+  padding: 0 2px 6px;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.md-chat-line {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-top: 6px;
+}
+.md-chat-mine {
+  align-items: flex-end;
+}
+.md-chat-who {
+  margin-top: 6px;
+  font: 700 15px var(--display);
+}
+.md-chat-bubble {
+  max-width: 82%;
+  padding: 6px 10px;
+  border: 1px solid var(--ink);
+  border-left: 4px solid var(--side, var(--ink));
+  background: var(--cream);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.md-chat-mine .md-chat-bubble {
+  border-left-width: 1px;
+  border-right: 4px solid var(--side, var(--ink));
+  background: var(--paper);
+}
+.md-chat-time {
+  margin-top: 2px;
+  color: var(--faded);
+  font-size: 12px;
+}
+.md-chat-empty {
+  padding: 14px 0;
+  color: var(--faded);
+  font-style: italic;
+  text-align: center;
+}
+.md-chat-quick {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  padding: 8px 0 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.md-chat-form {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  padding-top: 8px;
+}
+.md-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+.md-input:focus-visible {
+  outline: 3px solid var(--rubric);
+  outline-offset: 1px;
+}
+.md-chat-form .md-btn {
+  flex: none;
+}
+/* With the on-screen keyboard open (keyboard.ts), the chat fills the strip above it: the message field stays in sight. */
+:root[data-keyboard] .md-chat-sheet {
+  z-index: 48; /* over the top bar */
+}
+:root[data-keyboard] .md-root .md-chat {
+  position: fixed;
+  top: var(--sight-top);
+  left: 0;
+  right: 0;
+  z-index: 48;
+  height: var(--sight-height);
+  max-height: none;
+  display: flex;
+  flex-direction: column;
+  padding: calc(6px + env(safe-area-inset-top)) 14px 8px;
+  background-color: var(--paper);
+  background-image: var(--texture);
+}
+:root[data-keyboard] .md-root .md-dock .md-chat {
+  right: auto;
+  width: 360px;
+}
+:root[data-keyboard] .md-chat-list {
+  min-height: 0;
+}
+/* The forms and dialogs keep to that strip as well, and scroll in it. */
+:root[data-keyboard] .md-setup {
+  height: calc(var(--sight-top) + var(--sight-height));
+}
+:root[data-keyboard] .md-backdrop {
+  top: var(--sight-top);
+  bottom: auto;
+  height: var(--sight-height);
+}
+:root[data-keyboard] .md-modal {
+  max-height: 100%;
+}
+/* A phone on its side leaves room for little more than the message field. */
+@media (orientation: landscape) and (max-height: 520px) {
+  :root[data-keyboard] .md-chat > header,
+  :root[data-keyboard] .md-chat-quick {
+    display: none;
+  }
+}
+.md-tools .md-chat-btn {
+  position: relative;
+}
+.md-dot {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--paper);
+  border-radius: 50%;
+  background: var(--rubric);
+}
+.md-list-chat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--rubric);
+  font-weight: 700;
+}

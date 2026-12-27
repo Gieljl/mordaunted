@@ -1,0 +1,26 @@
+/* ---------- the hand: cards laid on the desk below the map */
+.md-bottom {
+  grid-area: bottom;
+  min-width: 0;
+  border-top: 1px solid var(--ink);
+  background-color: var(--vellum);
+  background-image: var(--texture);
+}
+.md-hand {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  padding: 6px 8px 0;
+  overflow: auto hidden;
+}
+/* Analyse: the hand of that moment, to look at only (it still scrolls; the piles still open) */
+.md-hand-off .md-card {
+  opacity: 0.6;
+  pointer-events: none;
+}
+.md-root .md-hand-empty {
+  align-self: center;
+  padding: 20px 0;
+  color: var(--faded);
+  font-style: italic;
+}

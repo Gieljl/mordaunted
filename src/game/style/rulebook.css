@@ -1,0 +1,405 @@
+/* ---------- rulebook: the rules in brief and the chapters */
+.md-brief {
+  margin: 0 0 14px;
+  padding: 12px 14px 10px;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  box-shadow: 0 0 0 3px var(--paper), 0 0 0 4px #241a1033;
+}
+.md-rules .md-brief h3 {
+  margin-top: 0;
+}
+.md-brief ol {
+  margin: 6px 0 0;
+}
+.md-toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 14px;
+}
+.md-rules h3[id] {
+  scroll-margin-top: 8px;
+}
+.md-rules h4 {
+  margin: 16px 0 4px;
+  font: 700 18px var(--display);
+  color: var(--bark);
+}
+
+/* ---------- rulebook pictures: drawn with the map's own tiles, tokens and dice */
+.md-fig {
+  margin: 10px 0 8px;
+}
+.md-fig-svg {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  height: auto;
+  margin: 0 auto;
+}
+.md-fig-token {
+  max-width: 400px;
+}
+.md-fig figcaption {
+  margin: 2px 0 10px;
+  text-align: center;
+  font-size: 14.5px;
+  font-style: italic;
+  color: var(--faded);
+}
+/* a tile on the page: edged in ink, as its ground is about as light as the parchment */
+.md-tile-edge {
+  fill: none;
+  stroke: #5f4730;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+.md-fig-label {
+  font: 11px var(--book);
+  fill: var(--ink);
+}
+.md-fig-line {
+  fill: none;
+  stroke: var(--faded);
+  stroke-width: 0.8;
+}
+.md-fig-dot {
+  fill: var(--faded);
+}
+/* a hit, in the coach's picture of casualties: a red arrow; and the spot of a unit gone from the map */
+.md-fig-hit {
+  fill: none;
+  stroke: var(--rubric);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.md-fig-label.md-fig-hitlabel {
+  fill: var(--rubric);
+  font-style: italic;
+}
+.md-fig-gone {
+  fill: none;
+  stroke: var(--faded);
+  stroke-width: 1.4;
+  stroke-dasharray: 4 4;
+}
+.md-fig-ruler {
+  fill: none;
+  stroke: var(--rubric);
+  stroke-width: 1.4;
+  stroke-dasharray: 3 3;
+}
+.md-fig-count {
+  fill: var(--rubric);
+}
+.md-fig-count-n {
+  font: 700 11px var(--book);
+  fill: var(--cream);
+}
+.md-fig-arrow {
+  fill: none;
+  stroke: var(--rubric);
+  stroke-width: 2.6;
+  stroke-dasharray: 6 4;
+}
+.md-fig-arrowhead {
+  fill: var(--rubric);
+}
+
+/* an attack in three steps */
+.md-rules .md-attack-steps {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.md-rules .md-attack-steps > li {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--rubric);
+  background: var(--paper);
+}
+.md-step-no {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--rubric);
+  color: var(--cream);
+  font: 700 15px var(--book);
+}
+.md-step-title {
+  display: block;
+  font: 700 19px var(--display);
+  color: var(--rubric);
+}
+.md-attack-steps p {
+  margin: 6px 0 0;
+  font-size: 14.5px;
+}
+.md-sum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 4px 6px;
+  margin: 6px 0 0;
+}
+.md-sum-term {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 46px;
+}
+.md-sum-term small {
+  font-size: 12.5px;
+  font-style: italic;
+  color: var(--faded);
+}
+.md-sum-op {
+  padding-top: 2px;
+  font: 700 19px var(--book);
+}
+.md-sum .md-shieldbox {
+  margin: 0;
+}
+.md-coverbox {
+  background: var(--plate-cover);
+  color: var(--ink);
+}
+.md-hexbox,
+.md-needbox {
+  display: inline-grid;
+  place-items: center;
+}
+.md-hexbox {
+  width: 25px;
+  height: 27px;
+  background: var(--tan);
+  color: var(--ink);
+  font: 700 14px var(--book);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+.md-needbox {
+  width: 34px;
+  height: 30px;
+  padding-bottom: 2px;
+  background: var(--rubric);
+  color: var(--cream);
+  font: 800 14px var(--book);
+  clip-path: polygon(50% 0, 100% 42%, 50% 100%, 0 42%);
+}
+/* the same sum on one small line: in the action panel and the banner over the map */
+.md-sum-mini {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 3px;
+  margin: 0;
+}
+.md-sum-mini .md-sum-term {
+  min-width: 0;
+}
+.md-sum-mini .md-sum-op {
+  padding: 0;
+  font-size: 14px;
+}
+.md-sum-mini .md-shieldbox {
+  width: 19px;
+  height: 22px;
+  padding-bottom: 3px;
+  font-size: 12px;
+}
+.md-sum-mini .md-hexbox {
+  width: 20px;
+  height: 22px;
+  font-size: 12px;
+}
+.md-sum-mini .md-needbox {
+  width: 32px;
+  height: 27px;
+  font-size: 12px;
+}
+/* all ten faces on one line, a little smaller on a narrow phone */
+.md-faces {
+  display: flex;
+  align-items: flex-start;
+  gap: 3px;
+  margin: 8px 0 0;
+}
+.md-faces .md-die {
+  flex: 0 1 26px;
+  min-width: 0;
+  width: auto;
+  height: auto;
+  aspect-ratio: 26 / 30;
+  font-size: 13px;
+  animation: none;
+}
+.md-roll {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 6px;
+}
+
+/* the chance to hit: darker is likelier */
+.md-chance-wrap {
+  overflow-x: auto;
+}
+.md-chance {
+  width: 100%;
+  max-width: 480px;
+  margin: 6px 0 10px;
+  border-collapse: collapse;
+  font-size: 14.5px;
+}
+.md-chance caption {
+  padding-bottom: 4px;
+  text-align: left;
+  font-style: italic;
+  color: var(--faded);
+}
+.md-chance th,
+.md-chance td {
+  padding: 5px 6px;
+  border: 1px solid #b59b6b80;
+  text-align: center;
+}
+.md-chance thead th {
+  vertical-align: bottom;
+  font: 700 14px var(--book);
+}
+.md-chance thead th > span {
+  white-space: nowrap;
+}
+.md-chance thead small {
+  display: block;
+  font: italic 400 12px var(--book);
+  color: var(--faded);
+}
+.md-chance tbody th {
+  white-space: nowrap;
+  font: 700 14.5px var(--book);
+}
+.md-chance td {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* hill cover: the two sums side by side where they fit */
+.md-rules .md-hill-sums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.md-rules .md-hill-sums li {
+  margin: 0;
+}
+.md-hill-sums b {
+  display: block;
+  margin-bottom: 2px;
+}
+
+/* giants: who can hurt whom */
+.md-rules .md-giant-hits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 12px 10px;
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+}
+.md-rules .md-giant-hits li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.25;
+  text-align: center;
+}
+.md-giant-hits svg {
+  display: block;
+  width: 100%;
+  max-width: 170px;
+}
+
+/* every card and its actions */
+.md-acts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 8px;
+  margin: 6px 0 12px;
+}
+.md-actcard {
+  padding: 10px 12px 6px;
+  border: 1px solid var(--tan);
+  background: var(--paper);
+}
+.md-actcard header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 4px 10px;
+}
+.md-actcard .md-unit-marks {
+  margin-bottom: 7px;
+  grid-column: 2;
+}
+.md-actcard-glyphs {
+  grid-row: span 2;
+  margin-bottom: 8px;
+  display: inline-flex;
+  flex: none;
+  gap: 4px;
+}
+.md-actcard-name {
+  display: grid;
+  flex: 1;
+  line-height: 1.2;
+}
+.md-actcard-name b {
+  font: 700 20px var(--display);
+  color: var(--rubric);
+}
+.md-actcard-name span {
+  font-size: 14px;
+  font-style: italic;
+  color: var(--faded);
+}
+.md-rules .md-actlist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.md-rules .md-actlist li {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 10px;
+  align-items: center;
+  margin: 0;
+  padding: 5px 0;
+  border-top: 1px dotted var(--faded);
+}
+.md-actlist b {
+  font: 700 16px var(--book);
+}
+.md-actlist .md-actchip {
+  margin-left: 6px;
+  vertical-align: 1px;
+}
+.md-act-text {
+  font-size: 14px;
+  line-height: 1.4;
+}

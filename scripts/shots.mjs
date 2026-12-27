@@ -5,7 +5,8 @@
 //   yarn shots --at bid,camp --screen small     other moments and screens
 //   yarn shots --tap '[data-card]' --tap '[data-act=move]'
 //                                               first tap these, one after the other (CSS selectors)
-//   yarn shots --before                         also the version this branch started from, side by side
+//   yarn shots --before                         also the version this branch started from, side by side,
+//                                               and which pictures are the same, pixel for pixel
 //   yarn shots --before <commit>                or another version
 //
 //   --at      bid, wait, orders, foe, computer, tutorial, camp (trial/main.tsx)
@@ -41,7 +42,7 @@ const { values } = parseArgs({
   },
 });
 if (values.help) {
-  console.log(readFileSync(import.meta.filename, "utf8").split("\n").slice(1, 15).join("\n").replace(/^\/\/ ?/gm, ""));
+  console.log(readFileSync(import.meta.filename, "utf8").split("\n").slice(1, 16).join("\n").replace(/^\/\/ ?/gm, ""));
   process.exit(0);
 }
 const list = (text) => text.split(",").map((x) => x.trim());
@@ -72,7 +73,8 @@ async function take(site, suffix) {
       }
       const name = [at, screen, ...(theme === "dark" ? [theme] : [])].join("-");
       const file = join(out, `${name}${suffix}.png`);
-      await page.screenshot({ path: file });
+      // Animations at their end: a message that is only just fading would make two pictures of the same screen differ.
+      await page.screenshot({ path: file, animations: "disabled" });
       await page.context().close();
       return { name, file };
     }),
@@ -104,6 +106,9 @@ try {
     sites.push(await serve(tree));
     const before = await take(sites[1], "-before");
     for (const [i, { name, file }] of now.entries()) await sideBySide(before[i].file, file, join(out, `${name}-before-after.png`));
+    const same = now.filter(({ file }, i) => readFileSync(file).equals(readFileSync(before[i].file)));
+    console.log(`The same, pixel for pixel: ${same.length} of ${now.length}`);
+    for (const s of now) if (!same.includes(s)) console.log(`Different: ${s.name}`);
   }
   console.log(`${now.map((s) => s.name).join(", ")}: in ${out}`);
 } catch (e) {

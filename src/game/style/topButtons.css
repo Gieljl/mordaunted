@@ -1,0 +1,39 @@
+/* ---------- top bar: rulebook and settings */
+.md-root .md-top-btn {
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border-color: #241a1066;
+  color: var(--ink);
+}
+@media (hover: hover) {
+  .md-root .md-top-btn:hover {
+    color: var(--rubric);
+    border-color: var(--rubric);
+  }
+}
+@media (max-width: 380px) {
+  .md-top {
+    gap: 5px;
+    padding-inline: 5px;
+  }
+  .md-round-long {
+    display: none;
+  }
+  .md-round-short {
+    display: inline;
+  }
+}
+/* the narrowest phones: with the button to your battles there too, the scores need the room; still 44px to touch */
+@media (max-width: 350px) {
+  .md-root .md-top .md-icon {
+    position: relative;
+    width: 36px;
+    height: 36px;
+  }
+  .md-root .md-top .md-icon::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+  }
+}
