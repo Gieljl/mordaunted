@@ -48,13 +48,23 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
-    id: "2026-12-27c",
+    id: "2026-12-27d",
     title: "Start a battle in one tap",
     date: "27 December 2026",
     items: [
       { tag: "improved", text: "In Camp the button that starts a battle is always in sight, with the battlefield, your army and the opponent beside it." },
       { tag: "new", text: "Camp remembers what you picked for the last battle, so the next one is one tap away." },
       { tag: "changed", text: "Skirmish and Online ask the same things in the same order: battlefield, army, opponent." },
+    ],
+  },
+  {
+    id: "2026-12-27c",
+    title: "Shorter settings",
+    date: "27 December 2026",
+    items: [
+      { tag: "improved", text: "Settings has a tab for each kind: Look, Sound and Online, and during a battle its control rule under Battle. What a setting or a choice in the camp does is said in one sentence." },
+      { tag: "improved", text: "The guide to the buttons, in Settings and in the rulebook, has one sentence for each button." },
+      { tag: "changed", text: "Back up your battles is in the camp now, under Battles. Open a link is there too, and Add to Home Screen is in the menu." },
     ],
   },
   {

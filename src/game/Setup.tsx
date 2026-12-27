@@ -97,6 +97,7 @@ export function Setup({
   onOpenOnline,
   onForgetOnline,
   onOpenLink,
+  onBackup,
   onTake,
   busy,
   error,
@@ -130,6 +131,8 @@ export function Setup({
   onForgetOnline: (e: OnlineEntry) => void;
   /** Paste an invite, seat or backup link. */
   onOpenLink: () => void;
+  /** One link with every online battle on this device. */
+  onBackup: () => void;
   /** Take a battle from the waiting room. */
   onTake: (g: OpenBattle) => void;
   busy: boolean;
@@ -181,12 +184,12 @@ export function Setup({
     onStart({ scenario, mode, clock, side: mode === "online" ? side : army, level, control, reinforcements, open });
   };
   // Both forms ask the same things in the same order; only the opponent differs.
-  const lastOptions = (controlNote: string) => (
+  const lastOptions = (
     <>
       <ReinforcementsPicker value={reinforcements} set={setReinforcements} always={!!getScenario(scenario).giants} onRules={onGiantRules} />
       <ControlOption control={control}>
         <h3>Control rule</h3>
-        <ControlRulePicker value={control} set={setControl} note={controlNote} />
+        <ControlRulePicker value={control} set={setControl} />
       </ControlOption>
     </>
   );
@@ -202,7 +205,7 @@ export function Setup({
               <button className="md-icon md-top-btn" onClick={onRules} aria-label="Rulebook" title="Rulebook">
                 <BookIcon size={20} />
               </button>
-              <button className="md-icon md-top-btn" onClick={onSettings} aria-label="Settings" title="Settings: view, music and sound">
+              <button className="md-icon md-top-btn" onClick={onSettings} aria-label="Settings" title="Settings: look, sound and online">
                 <GearIcon size={20} />
               </button>
               <button className="md-icon md-top-btn" onClick={() => setMenu((m) => !m)} aria-label="Menu" aria-expanded={menu} title="Menu">
@@ -243,7 +246,7 @@ export function Setup({
                 <p>
                   {tutorialOn
                     ? "Pick up the guided battle where you left it, or start it again."
-                    : "Learn the game in a short battle against the computer. A coach explains each step and points at what to tap."}
+                    : "Learn the game in a short battle against the computer, with a coach who explains each step."}
                 </p>
                 <div className="md-tut-acts">
                   {tutorialOn ? (
@@ -294,6 +297,11 @@ export function Setup({
                       <button className="md-btn" onClick={onOpenLink}>
                         Open a link
                       </button>
+                      {online.some((e) => !e.gone) && (
+                        <button className="md-btn" onClick={onBackup}>
+                          Back up your battles
+                        </button>
+                      )}
                     </div>
                   )
                 ) : (
@@ -303,6 +311,11 @@ export function Setup({
                     <button className={tutorialCard ? "md-btn" : "md-btn md-primary"} onClick={() => setTab("skirmish")}>
                       New skirmish
                     </button>
+                    {onlineAvailable && (
+                      <button className="md-btn" onClick={onOpenLink}>
+                        Open a link
+                      </button>
+                    )}
                   </div>
                 )}
               </>
@@ -334,7 +347,7 @@ export function Setup({
                     <p className="md-muted md-note">{LEVEL_INFO[level].note}</p>
                   </>
                 )}
-                {lastOptions("You can change it during the battle, in Settings.")}
+                {lastOptions}
               </div>
             )}
             {tab === "online" && (
@@ -355,13 +368,13 @@ export function Setup({
                   </div>
                   <p className="md-muted md-note">
                     {open
-                      ? "Your battle goes on the board of the waiting room, with your name. The first player to take it is your opponent."
-                      : "You get a link to send to your opponent. Only whoever has the link can join."}
+                      ? "Your battle stands in the waiting room until someone takes it."
+                      : "You get a link to send to your opponent."}
                   </p>
-                  <NameField name={name} setName={setName} once />
+                  <NameField name={name} setName={setName} />
                   <h3>Time per turn</h3>
                   <ClockPicker clock={clock} setClock={setClock} />
-                  {lastOptions("It holds for the whole battle: your opponent sees it before joining.")}
+                  {lastOptions}
                 </div>
               </>
             )}

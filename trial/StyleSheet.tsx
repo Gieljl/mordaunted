@@ -10,6 +10,7 @@ import { CardBack, SmallCard } from "../src/game/CardPicture";
 import { Modal } from "../src/game/Modal";
 import { DeckPile, DiscardPile } from "../src/game/Piles";
 import { OpenCard } from "../src/game/RisenCard";
+import { OnOff, Setting } from "../src/game/Settings";
 import { SIGNS, Sign } from "../src/game/Sign";
 import { StartBar } from "../src/game/StartBar";
 import { StatusBar } from "../src/game/StatusBar";
@@ -72,6 +73,7 @@ function Colours() {
 function Choices() {
   const theme = useThemeChoice();
   const [tab, setTab] = React.useState(0);
+  const [on, setOn] = React.useState(true);
   return (
     <>
       <div className="md-seg" role="group" aria-label="Appearance">
@@ -106,6 +108,9 @@ function Choices() {
           </button>
         </li>
       </ul>
+      <Setting name="A setting" note="What it does, in one sentence, where its name does not say enough.">
+        <OnOff label="A setting" on={on} set={setOn} />
+      </Setting>
     </>
   );
 }
