@@ -1,4 +1,4 @@
-import type { Side, UnitId } from "./engine/data";
+import type { ActionId, Side, UnitId } from "./engine/data";
 
 /**
  * The units of one hex at a size to read and to tap: those of a hex you look at, the targets of an attack, or the
@@ -9,6 +9,8 @@ export interface Crowd {
   /** In drawing order; `note` is printed under the counter: the unit's name, or the chance to hit it. */
   units: { side: Side; id: UnitId; name: string; note: string }[];
   kind: "look" | "attack" | "lead";
+  /** The action, in an attack. */
+  act?: ActionId;
   /** The target that is chosen, in an attack. */
   chosen: UnitId | null;
   onPick: (side: Side, id: UnitId) => void;

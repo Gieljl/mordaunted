@@ -31,3 +31,22 @@
   transform: translateZ(0);
   overflow: hidden;
 }
+/* A choice between proposals, instead of the moments. */
+.trial-choice.md-root {
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+}
+.trial-choice button {
+  flex: 1 1 auto;
+  height: 40px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--corner-plate);
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.trial-choice button[aria-pressed="true"] {
+  background: var(--paper);
+  color: var(--ink);
+}

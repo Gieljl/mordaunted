@@ -1,10 +1,12 @@
 import * as React from "react";
+import { ActStamp } from "./ActIcon";
+import { usePickLook } from "./pickLook";
 import { Crowd, FICHE, crowdKey, onTile } from "./crowd";
 import { Side, TERRAIN, UnitId } from "./engine/data";
 import { GameState, strength, unitOf } from "./engine/engine";
 import { AimMark, CampMark, NoGiantsMark, PathMark } from "./Glyph";
 import { COVER_Y, PENNANT_Y } from "./hexLayout";
-import { Board, FRONT, MapScene, Pennant, TileShield, TokenArt, campMarks, coveredTop, hexCenter, hexPoints, isImmune, openHeight } from "./MapView";
+import { Board, MapScene, Pennant, TileShield, TokenArt, campMarks, coveredTop, hexCenter, hexPoints, isImmune, openHeight } from "./MapView";
 
 /** The middle to a corner of a hex on the map, in its units, and of the tile that is drawn in it. */
 const [S, TILE] = [40, 38.8];
@@ -16,11 +18,11 @@ const EDGE = 4;
 const GROWS = 1.5;
 
 /** One unit's counter on its own, `size` px across: the same drawing as on the map. */
-function Fiche({ state, side, id, size = FICHE, ...art }: { state: GameState; side: Side; id: UnitId; immune?: boolean; front?: string; chosen?: boolean; size?: number }) {
+function Fiche({ state, side, id, size = FICHE, ...art }: { state: GameState; side: Side; id: UnitId; immune?: boolean; size?: number }) {
   const u = unitOf(state, side, id);
-  const height = art.front === undefined ? 46 : 46 + FRONT;
+  const px = (size * 46) / 40;
   return (
-    <svg className="md-fiche" viewBox={`-23 -21.5 46 ${height}`} width={(size * 46) / 40} height={(size * height) / 40} aria-hidden="true">
+    <svg className="md-fiche" viewBox="-23 -21.5 46 46" width={px} height={px} aria-hidden="true">
       <TokenArt side={side} id={id} cards={strength(state, side, id)} takingCover={u.takingCover} routed={!!u.routed} {...art} />
     </svg>
   );
@@ -38,6 +40,8 @@ interface Plan {
   /** How far the units stand from its middle then, to be in sight all of them. */
   ux: number;
   uy: number;
+  /** How many times as large it is then as it had to be. */
+  zoom: number;
   spots: { x: number; y: number }[];
 }
 
@@ -50,6 +54,7 @@ interface Plan {
 export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapScene; where: () => { x: number; y: number; r: number } | null; dragged: () => boolean }>(function BigHex({ crowd, map, where, dragged }, ref) {
   const { state, scenario: sc, aims, byHex, immune } = map;
   const { hex } = crowd;
+  const pick = usePickLook();
   const [plan, setPlan] = React.useState<Plan | null>(null);
   const layer = React.useRef<HTMLDivElement | null>(null);
   const here = byHex.get(hex) ?? [];
@@ -94,8 +99,8 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
       const by = Math.min(GROWS, Math.max(1, zoomed));
       const units = to(best.units.w * by, best.units.h * by);
       // As large on the map already: there it stays, unless too little of it is in sight for its units.
-      if (zoomed > 0.95 && Math.hypot(units.dx, units.dy) < at.r * 0.45) setPlan({ key, r, spots, dx: 0, dy: 0, from: null, ux: units.dx, uy: units.dy });
-      else setPlan({ key, r, spots, ...to(w * Math.max(1, zoomed), h * Math.max(1, zoomed)), from: zoomed, ux: 0, uy: 0 });
+      if (zoomed > 0.95 && Math.hypot(units.dx, units.dy) < at.r * 0.45) setPlan({ key, r, spots, dx: 0, dy: 0, from: null, ux: units.dx, uy: units.dy, zoom: Math.max(1, zoomed) });
+      else setPlan({ key, r, spots, ...to(w * Math.max(1, zoomed), h * Math.max(1, zoomed)), from: zoomed, ux: 0, uy: 0, zoom: Math.max(1, zoomed) });
     };
     // Two frames on, so that a panel or a note opening at the same moment is measured.
     const first = requestAnimationFrame(() => {
@@ -114,6 +119,9 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
   const column = (i: number, n: number, side: 1 | -1) => `translate(${(side * ((p!.r * TILE) / S) * 0.866 - side * 15).toFixed(1)} ${((i - (n - 1) / 2) * 24).toFixed(1)}) scale(${PRINT * 0.85})`;
   const left = [...aimed.map((side) => <AimMark key={`aim-${side}`} side={side} />), ...camps.map((m, i) => <CampMark key={`camp-${i}`} side={m.side} camp={m.key} />)];
   const right = [...paths].sort((a, b) => (sc.turned ? a - b : b - a));
+  /** Where the chosen target stands. */
+  const at = p && crowd.chosen ? p.spots[here.findIndex((u) => u.id === crowd.chosen && crowd.units.some((v) => v.side === u.side && v.id === u.id))] : undefined;
+  const by = p ? Math.min(GROWS, p.zoom) : 1;
   const rim = p ? hexPoints(0, 0, (p.r * TILE) / S) : "";
   return (
     <div
@@ -125,7 +133,7 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
       }}
     >
       {p && (
-        <div key={key} className={`md-lift md-lift-${crowd.kind}${p.from === null ? " md-lift-stays" : ""}`} style={{ "--dx": `${p.dx.toFixed(1)}px`, "--dy": `${p.dy.toFixed(1)}px`, "--least": p.r.toFixed(1), "--from": (p.from ?? 1).toFixed(3), "--ux": `${p.ux.toFixed(1)}px`, "--uy": `${p.uy.toFixed(1)}px` } as React.CSSProperties}>
+        <div key={key} className={`md-lift md-lift-${crowd.kind} md-pick-${pick}${p.from === null ? " md-lift-stays" : ""}`} style={{ "--dx": `${p.dx.toFixed(1)}px`, "--dy": `${p.dy.toFixed(1)}px`, "--least": p.r.toFixed(1), "--from": (p.from ?? 1).toFixed(3), "--ux": `${p.ux.toFixed(1)}px`, "--uy": `${p.uy.toFixed(1)}px` } as React.CSSProperties}>
           <svg className="md-lift-tile" width="1" height="1" aria-hidden="true">
             <polygon className="md-lift-shadow" points={rim} transform="translate(0 7)" />
             <clipPath id="md-lift-clip">
@@ -161,6 +169,15 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
                 <PathMark x={0} y={0} side={side} title="" scale={1.3} />
               </g>
             ))}
+            {pick === "light" && at && (
+              <g className="md-pick-shade">
+                <mask id="md-pick-light" maskUnits="userSpaceOnUse" x="-600" y="-600" width="1200" height="1200">
+                  <polygon points={rim} transform="scale(0.972)" fill="white" />
+                  <circle cx={(p.ux + at.x * by) / p.zoom} cy={(p.uy + (at.y + 1) * by) / p.zoom} r={(47 * by) / p.zoom} fill="black" />
+                </mask>
+                <polygon points={rim} mask="url(#md-pick-light)" />
+              </g>
+            )}
             <polygon className="md-lift-ground" points={rim} onClick={() => !dragged() && crowd.onClose()} />
           </svg>
           <div className="md-lift-units">
@@ -183,9 +200,9 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
                   aria-label={crowd.kind !== "attack" ? choice.name : `${choice.name}, ${choice.note}`}
                   onClick={() => !dragged() && crowd.onPick(u.side, u.id)}
                 >
-                  {/* The chance to hit it stands on the counter itself, a name under it. */}
-                  <Fiche state={state} side={u.side} id={u.id} chosen={crowd.chosen === u.id} immune={isImmune(u, immune)} front={crowd.kind === "attack" ? choice.note : undefined} />
-                  {crowd.kind !== "attack" && <span>{choice.note}</span>}
+                  <Fiche state={state} side={u.side} id={u.id} immune={isImmune(u, immune)} />
+                  {crowd.chosen === u.id && pick === "stamp" && <ActStamp act={crowd.act ?? "shoot"} />}
+                  <span>{choice.note}</span>
                 </button>
               );
             })}

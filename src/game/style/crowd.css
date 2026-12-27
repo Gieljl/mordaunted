@@ -39,15 +39,51 @@
   font: 600 var(--text-xs) / 1.3 var(--book);
   white-space: nowrap;
 }
-/* The target that is chosen is picked up: a little nearer, over the others. */
-.md-lift-unit[aria-pressed="true"] {
-  z-index: var(--layer-over);
+/* The chance to hit a target: printed on the ground, without a box. */
+.md-lift-attack .md-lift-unit span:last-child {
+  margin-top: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--print-ink);
+  font: 700 var(--text-l) / 1 var(--book);
+  paint-order: stroke;
+  -webkit-text-stroke: 2.5px var(--print);
 }
 .md-lift-unit .md-fiche {
   transition: transform var(--quick) ease;
 }
-.md-lift-unit[aria-pressed="true"] .md-fiche {
-  transform: translateY(-3px) scale(1.12);
+.md-lift-unit[aria-pressed="true"] {
+  z-index: var(--layer-over);
+}
+/* lift */
+.md-pick-lift .md-lift-unit[aria-pressed="true"] .md-fiche {
+  transform: translateY(-10px) scale(1.18);
+  filter: drop-shadow(3px 12px 3px color-mix(in srgb, var(--print-ink) 50%, transparent)); /* own size: the shadow of the counter, in its shape */
+}
+/* stamp */
+.md-pick-stamp .md-stamp {
+  position: absolute;
+  top: -11px;
+  right: -1px;
+  width: 30px;
+  height: 30px;
+  outline: 2px solid var(--print);
+  border-radius: var(--corner-round);
+  background: var(--print-bark);
+  box-shadow: var(--lies);
+}
+.md-map .md-pick-stamp .md-stamp svg { position: static; width: 20px; height: 20px; will-change: auto; }
+/* light */
+.md-pick-shade {
+  fill: var(--print-ink);
+  opacity: 0.5;
+}
+.md-pick-light .md-lift-unit[aria-pressed="false"] .md-fiche {
+  filter: brightness(0.62);
+}
+.md-pick-light .md-lift-unit[aria-pressed="false"] span:last-child {
+  color: var(--print);
+  -webkit-text-stroke: 0;
 }
 
 /* The hex itself: it grows out of its own place, unless the map is zoomed in that far already. --r: how large the hex
@@ -97,12 +133,8 @@
   stroke: var(--print);
   stroke-width: 5;
 }
-.md-lift-attack .md-lift-rim-edge,
 .md-lift-lead .md-lift-rim-edge {
   stroke: var(--mark);
-}
-.md-lift-attack .md-lift-rim {
-  stroke: var(--mark-attack);
 }
 .md-lift-lead .md-lift-rim {
   stroke: var(--mark-pick);
