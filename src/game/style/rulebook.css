@@ -7,8 +7,12 @@
 .md-rules .md-brief h3 {
   margin-top: 0;
 }
-.md-brief ol {
-  margin: var(--space-3) 0 0;
+.md-brief .md-strip {
+  margin-top: var(--space-2);
+  font-size: var(--text-s);
+}
+.md-brief .md-strip b {
+  font-size: var(--text-l);
 }
 .md-toc {
   display: flex;
@@ -44,13 +48,6 @@
   font-size: var(--text-s);
   font-style: italic;
   color: var(--faded);
-}
-/* a tile on the page: edged in ink, as its ground is about as light as the parchment */
-.md-tile-edge {
-  fill: none;
-  stroke: var(--print-bark);
-  stroke-width: 1.8;
-  stroke-linejoin: round;
 }
 .md-fig-label {
   font: 11px var(--book); /* own size: part of a drawing, in its units */

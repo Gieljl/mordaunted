@@ -71,6 +71,12 @@ export async function openPage(browser, { screen = "phone", theme = "light", sca
   return context.newPage();
 }
 
+/** Opens the homepage, with its picture and its fonts. */
+export async function openHome(page, url) {
+  await page.goto(url);
+  await page.waitForFunction(() => document.querySelector(".hn-board")?.complete && document.fonts.ready.then(() => true), null, { timeout: 30_000 });
+}
+
 /** Opens the trial version at `query` ("at=orders&map=wold") and waits until it is there. */
 export async function openTrial(page, url, query) {
   await page.goto(`${url}trial/?${query}`);

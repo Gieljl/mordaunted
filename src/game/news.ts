@@ -48,13 +48,23 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
-    id: "2026-12-27d",
+    id: "2026-12-27e",
     title: "Red is the Shadow",
     date: "27 December 2026",
     items: [
       { tag: "improved", text: "Red now means the Shadow, a hit, or something you cannot undo. Titles are in ink, and what you have chosen has a brown line." },
       { tag: "improved", text: "The dark theme is the same table by candlelight: warm brown in place of night blue." },
-      { tag: "fixed", text: "In the dark theme you can read the letter of its company on every unit, and the number of the cover when you attack." },
+      { tag: "fixed", text: "In the dark theme you can read the number of the cover when you attack." },
+    ],
+  },
+  {
+    id: "2026-12-27d",
+    title: "The rules in four pictures",
+    date: "27 December 2026",
+    items: [
+      { tag: "improved", text: "The homepage and the rulebook show the rules in one strip of real cards, hexes and units: bid, give orders, lose cards, raise banners." },
+      { tag: "improved", text: "On a computer the homepage has a larger board and larger cards." },
+      { tag: "fixed", text: "In the dark theme you can read the letter of its company on every unit and camp." },
     ],
   },
   {
