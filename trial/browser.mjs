@@ -82,5 +82,5 @@ export async function openHome(page, url) {
 export async function openTrial(page, url, query) {
   await page.goto(`${url}trial/?${query}`);
   const at = new URLSearchParams(query).get("at");
-  await page.waitForSelector(at === "camp" ? ".md-tab" : at === "style" ? ".trial-sheet" : ".md-game .md-hex", { timeout: 30_000 });
+  await page.waitForSelector(at === "camp" || at === "settings" ? ".md-tab" : at === "style" ? ".trial-sheet" : ".md-game .md-hex", { timeout: 30_000 });
 }
