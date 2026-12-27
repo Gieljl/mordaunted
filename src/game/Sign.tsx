@@ -1,5 +1,5 @@
 /** The drawn signs on buttons: a character would turn into an emoji on some phones. */
-const SIGNS = {
+export const SIGNS = {
   close: "M5.5 5.5l13 13M18.5 5.5l-13 13",
   menu: "M4 6.5h16M4 12h16M4 17.5h16",
   back: "M20 12H4.5M10.5 5.5L4 12l6.5 6.5",

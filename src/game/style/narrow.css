@@ -1,21 +1,21 @@
 /* ---------- narrow screens */
-@media (max-width: 520px) {
+@media (max-width: 719px) {
   .md-score {
-    gap: 8px;
+    gap: var(--space-3);
   }
   .md-score-side {
     position: relative;
-    gap: 4px;
-    font-size: 20px;
+    gap: var(--space-2);
+    font-size: var(--text-xl);
   }
   /* under the score: beside it there is no room */
   .md-root .md-pinned-tag {
     position: absolute;
-    z-index: 1;
+    z-index: var(--layer-over);
     top: calc(50% + 11px);
     right: 0;
-    padding: 0 6px 1px;
-    font-size: 10.5px;
+    padding: 0 var(--space-2) 1px;
+    font-size: var(--text-xs);
   }
   .md-root .md-score-side:last-child .md-pinned-tag {
     right: auto;
@@ -25,21 +25,17 @@
     display: none;
   }
   .md-prompt p {
-    font-size: 16.5px;
+    font-size: var(--text-m);
   }
   .md-hand {
-    gap: 6px;
-    padding-inline: 6px;
-  }
-  .md-panel {
-    border-inline: 0;
-    box-shadow: 0 -1px 0 var(--ink), 0 -10px 30px #3b2a1455;
+    gap: var(--space-2);
+    padding-inline: var(--space-2);
   }
   .md-setup {
-    padding: 26px 18px 44px;
+    padding: var(--space-6) var(--space-5) var(--space-8);
   }
   .md-setup h3 {
-    font-size: 27px;
+    font-size: var(--text-2xl);
   }
 }
 @media (prefers-reduced-motion: reduce) {
