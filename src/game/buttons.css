@@ -1,6 +1,6 @@
 /* Every button in the game, in one place. There are six kinds, and each has one look:
    - main button (.md-primary): a brown plate, one per screen or dialog; red when what it does cannot be undone (.md-danger)
-   - button (.md-btn): a light plate; the small ones in a bar or a text are 36px high, the rest 44px
+   - button (.md-btn): a light plate; the small ones in a bar or a text are 36px high (28px for what folds open a text of the tutorial), the rest 44px
    - icon button (.md-icon, .md-tools, .md-zoom): a square of 44px; on the map 36px, in brown, with a brown frame and a red icon when it is on
    - choice (.md-seg, .md-tabs, .md-choices, ...): no plate; the chosen one is lighter with a red line under it
    - row (.md-menu, .md-online-list, .md-more, .md-fine): a line under it, and an arrow: right goes there, down folds open
@@ -94,6 +94,23 @@
 }
 .md-root .md-chat-quick button {
   flex: none;
+}
+/* folds open the rest of a text: smaller than the buttons under it, and clear of them */
+.md-root .md-tutor-more {
+  position: relative;
+  display: flex;
+  width: fit-content;
+  gap: 5px;
+  min-height: 28px;
+  margin: 4px 0 12px;
+  padding: 2px 9px 3px;
+  font-size: 14px;
+}
+/* a finger may land a little beside it */
+.md-root .md-tutor-more::after {
+  content: "";
+  position: absolute;
+  inset: -6px -8px -10px;
 }
 .md-settings p + .md-btn {
   margin-top: 8px;
