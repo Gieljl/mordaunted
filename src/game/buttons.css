@@ -375,6 +375,10 @@
   top: 50%;
   transform: translateY(-50%) rotate(45deg);
 }
+/* the way back has its own arrow, before its name */
+.md-root .md-menu .md-menu-back::after {
+  content: none;
+}
 .md-more summary::after,
 .md-fine > summary::after {
   margin: -4px 4px 0 6px;

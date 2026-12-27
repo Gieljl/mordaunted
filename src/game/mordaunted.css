@@ -711,6 +711,21 @@ body {
     display: none;
   }
 }
+/* A phone on its side: the map is wide but too low for two columns. The tools stand in a row along its top and the
+   zoom in a row along its bottom; the tools keep their names only while you look back. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .md-tools,
+  .md-zoom {
+    flex-direction: row;
+  }
+  .md-tools:not(.md-tools-named) button {
+    width: 36px;
+    height: 36px;
+  }
+  .md-tools:not(.md-tools-named) button span {
+    display: none;
+  }
+}
 /* A panel over the bottom of the map: the zoom makes way rather than lie half under it. */
 .md-main:has(> .md-slide-bottom.md-slide-open) .md-zoom {
   visibility: hidden;
@@ -993,10 +1008,8 @@ body {
   color: var(--ink);
   font-size: 14.5px;
 }
-.md-inspect-rule {
-  flex: 1 0 100%;
-  padding-left: 33px;
-  text-align: left;
+.md-root .md-inspect-rule {
+  margin-top: 8px;
 }
 /* actions: cut-corner plates, a number chip where it matters */
 .md-actchip {

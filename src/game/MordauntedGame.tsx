@@ -578,8 +578,8 @@ function ForcesTable({ game, viewer, when, onInfo }: { game: GameState; viewer: 
               {SIDES[side].name} {mine ? "(you)" : "(enemy)"}
             </h3>
             <p className="md-muted">
-              Controls {p.vp} VP · {goalOf(sc, side) !== null ? `goal ${goalOf(sc, side)}` : sc.roundCap !== undefined ? `holds out for ${sc.roundCap} rounds` : "wins by pinning"}
-              {mine ? ` · deck ${p.deck.length} · discard ${p.discard.length} · played ${p.played.length}` : ` · ${p.hand.length} in hand`}
+              {mine ? `Deck ${p.deck.length}, discard ${p.discard.length}.` : `${p.hand.length} card${p.hand.length === 1 ? "" : "s"} in hand.`}
+              {goalOf(sc, side) === null && (sc.roundCap !== undefined ? ` Holds out for ${sc.roundCap} rounds.` : " Wins by pinning.")}
             </p>
             <table>
               <thead>
@@ -736,7 +736,7 @@ function ReinforceDialog({
   const types = fixed ? [...new Set(fixed)] : open;
   const count = (t: CardType) => picks.filter((x) => x === t).length;
   return (
-    <Modal title={`${title}: pick up to ${max}`} onClose={onClose} wide>
+    <Modal title={`${title}: pick ${max === 1 ? "1 card" : `up to ${max} cards`}`} onClose={onClose} wide>
       {fixed && <p className="md-why">Tutorial: the coach has picked these cards for you. Press Add.</p>}
       <p className="md-muted">
         Picked cards go to your discard pile and join your deck at the next reshuffle. More cards of a unit means it acts more often and survives more hits. A unit that is off the board returns at your camp (the tent mark).
@@ -784,7 +784,7 @@ function ReinforceDialog({
           Back
         </button>
         <button className="md-btn md-primary" disabled={!picks.length} onClick={() => onConfirm(picks)}>
-          Add {picks.length} card{picks.length === 1 ? "" : "s"}
+          {max === 1 ? "Add card" : !picks.length ? "Add cards" : `Add ${picks.length} card${picks.length === 1 ? "" : "s"}`}
         </button>
       </div>
     </Modal>
@@ -1138,7 +1138,7 @@ function Setup({
               <div className="md-camp-opts">
                 <WaitingRoom own={online} busy={busy} onTake={onTake} />
                 <button className="md-btn md-block" onClick={onOpenLink}>
-                  Have a link? Open it
+                  Open a link
                 </button>
                 <h3>New online battle</h3>
                 <div className="md-seg" role="group" aria-label="Your opponent">
@@ -1175,7 +1175,7 @@ function Setup({
         <Modal title="Menu" onClose={() => setMenu(false)}>
           <div className="md-menu" onClick={() => setMenu(false)}>
             {!tutorialOn && (tutorialDone || inProgress) && <button onClick={onTutorial}>{tutorialDone ? "Play the tutorial again" : "Play the tutorial"}</button>}
-            <button onClick={() => setFeedback(true)}>Feedback or a bug</button>
+            <button onClick={() => setFeedback(true)}>Send feedback</button>
             {!isStandalone() && <button onClick={onInstall}>Add to Home Screen</button>}
             <button onClick={onNews}>What's new</button>
             <button onClick={onAbout}>About Mordaunted</button>
@@ -1759,6 +1759,26 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     setReinforce(null);
     setWhy(null);
   };
+  /** Begin a battle on this device. */
+  const begin = (battle: Pick<Saved, "mode" | "start" | "ai" | "me">) => {
+    setSaved({ ...battle, actions: [], game: battle.start, startedAt: Date.now(), times: [] });
+    setReplay(null);
+    setHandover(0);
+    setOverSeen(false);
+    setSel(null);
+    setInspect(null);
+    setDrawer(false);
+    clearChoice();
+    setInSetup(false);
+  };
+  /** The battle that has just ended, from the start: the same battlefield, rules, opponent and army, with new cards and dice. */
+  const playAgain = ({ mode, start, game, ai, me }: Saved) =>
+    begin({
+      mode,
+      start: newGame(start.scenarioId, (Math.random() * 2 ** 31) | 0, { control: controlRule(game), reinforcements: !!start.reinforcements }),
+      ...(ai !== undefined ? { ai } : {}),
+      ...(me !== undefined ? { me } : {}),
+    });
   // Keys on a keyboard: 1 to 9 pick a card of the hand, Enter carries out the order (or the bid), F Forces,
   // L History (on a wide screen the log beside the map), U takes back the last order, ? the rulebook. They go through the same buttons as a tap, so they follow the same rules.
   React.useEffect(() => {
@@ -2383,13 +2403,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
                 /* not remembered: the next battle offers the default again */
               }
             }
-            setSaved({ mode: m, start, actions: [], game: start, startedAt: Date.now(), times: [], ...(m === "ai" ? { ai: level, me: side === "random" ? (Math.random() < 0.5 ? 0 : 1) : side } : {}) });
-            setReplay(null);
-            setHandover(0);
-            setOverSeen(false);
-            setSel(null);
-            clearChoice();
-            setInSetup(false);
+            begin({ mode: m, start, ...(m === "ai" ? { ai: level, me: side === "random" ? (Math.random() < 0.5 ? 0 : 1) : side } : {}) });
           }}
         />
         {sharedDialogs}
@@ -2707,12 +2721,13 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               {strength(shown, unit.side, unit.id)} <CardIcon />
             </span>
             <UnitState unit={unit} />
-            {isGiant(unit.id) && (
-              <span className="md-giant-rule md-inspect-rule">
-                <GiantMark /> {giantRule(unit.side)}
-              </span>
-            )}
           </button>
+        ))}
+        {/* What can hurt a giant: once for each side with giants here, not under every one of them. */}
+        {[...new Set(here.filter((u) => isGiant(u.id)).map((u) => u.side))].map((side) => (
+          <p key={`giants-${side}`} className="md-giant-rule md-inspect-rule">
+            <GiantMark /> {giantRule(side)}
+          </p>
         ))}
       </div>
     );
@@ -3480,11 +3495,11 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <button onClick={openNews}>What's new</button>
             <button onClick={() => setDialog("about")}>About Mordaunted</button>
             {net ? (
-              net.view.status === "playing" && <button className="md-menu-danger" onClick={() => setDialog("resign")}>Yield the field (resign)</button>
+              net.view.status === "playing" && <button className="md-menu-danger" onClick={() => setDialog("resign")}>Resign</button>
             ) : (
               <button className="md-menu-danger" onClick={() => setDialog("new")}>{saved?.tutorial ? "End the tutorial battle" : "End this battle"}</button>
             )}
-            <button onClick={() => backToCamp()}><Sign of="back" /> Back to camp</button>
+            <button className="md-menu-back" onClick={() => backToCamp()}><Sign of="back" /> Back to camp</button>
           </div>
         </Modal>
       )}
@@ -3567,10 +3582,10 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         </Modal>
       )}
       {dialog === "resign" && net && (
-        <Modal title="Yield the field?" onClose={() => setDialog(null)}>
+        <Modal title="Resign this battle?" onClose={() => setDialog(null)}>
           <p>Your opponent wins the battle at once.</p>
           <div className="md-row">
-            <button className="md-btn" onClick={() => setDialog(null)}>Fight on</button>
+            <button className="md-btn" onClick={() => setDialog(null)}>Keep playing</button>
             <button
               className="md-btn md-primary md-danger"
               onClick={() => {
@@ -3622,12 +3637,18 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               </>
             ) : (
               <>
-                <button className="md-btn" onClick={() => backToCamp()}>
+                <button className="md-btn" onClick={() => backToCamp(hasOthers ? "battles" : "skirmish")}>
                   Back to camp
                 </button>
-                <button className="md-btn md-primary" onClick={() => { setSaved(null); localStorage.removeItem(STORAGE_KEY); backToCamp("skirmish"); }}>
-                  New battle
-                </button>
+                {saved?.tutorial ? (
+                  <button className="md-btn md-primary" onClick={() => { setSaved(null); localStorage.removeItem(STORAGE_KEY); backToCamp("skirmish"); }}>
+                    New battle
+                  </button>
+                ) : (
+                  <button className="md-btn md-primary" onClick={() => playAgain(saved!)}>
+                    Play again
+                  </button>
+                )}
               </>
             )}
           </div>
