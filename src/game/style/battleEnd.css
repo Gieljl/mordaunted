@@ -267,7 +267,10 @@
     right: 16px;
   }
 }
-/* a computer: one strip under the map */
+/* a computer: one strip under the map and the column beside it */
+.md-game-wide.md-ended {
+  grid-template-areas: "top top" "prompt prompt" "dock main" "bottom bottom";
+}
 .md-game-wide .be {
   grid-template: "stamp head move acts close" auto "stamp head more acts close" auto / auto auto minmax(0, 1fr) auto auto;
   align-items: center;

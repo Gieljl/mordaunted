@@ -13,6 +13,28 @@
   padding: var(--space-2) var(--space-3) 0;
   overflow: auto hidden;
 }
+/* a tablet or a computer: in the middle under the map, and the others make room beside the card that opens in its place */
+@media (min-width: 720px) {
+  .md-bottom {
+    --in-hand: 104px;
+    --opened: 460px;
+  }
+  /* what is left of the width, on both sides of the cards */
+  .md-hand::before,
+  .md-hand::after {
+    content: "";
+    margin: auto;
+  }
+  .md-hand .md-card {
+    flex: 0 1 auto;
+    width: var(--in-hand);
+    min-width: 62px;
+  }
+  .md-hand .md-card-sel {
+    flex-shrink: 0;
+    margin-right: calc(var(--opened) - var(--in-hand));
+  }
+}
 /* Analyse: the hand of that moment, to look at only (it still scrolls; the piles still open) */
 .md-hand-off .md-card {
   opacity: 0.6;

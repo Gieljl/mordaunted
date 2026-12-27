@@ -4,6 +4,7 @@
 // - the homepage opens on phones and on a computer, by day and by night;
 // - every moment of a battle opens on phones and on a computer, without an
 //   error, with its cards and buttons in view and none on top of another;
+// - on a phone on its side the map has the height, on a computer nothing lies over it;
 // - an order can be given on every screen, and a whole round played;
 // - a battle that an older version saved opens, and the player plays on in it.
 import type { Browser, Page } from "playwright-core";
@@ -199,6 +200,56 @@ describe.concurrent("a phone on its side leaves the height to the map", () => {
           expect(covered).toBe(false);
           // Every action of the card can be tapped without scrolling it.
           expect(await outOfView(page)).toEqual([]);
+        }));
+});
+
+/** On a computer: the hexes that are not whole in sight on the map, and what lies over the map or beside it that should not. */
+const onTheDesk = (page: Page) =>
+  page.evaluate(() => {
+    const box = (e: Element) => e.getBoundingClientRect();
+    const map = box(document.querySelector(".md-main")!);
+    const inMap = (r: DOMRect) => r.left > map.left - 1 && r.right < map.right + 1 && r.top > map.top - 1 && r.bottom < map.bottom + 1;
+    const cards = [...document.querySelectorAll(".md-hand .md-card")].map(box);
+    const open = document.querySelector('.md-risen[aria-hidden="false"]');
+    return {
+      messages: document.querySelectorAll(".md-banner .tt").length,
+      overMap: [...document.querySelectorAll(".md-banner .tt")].filter((t) => box(t).bottom > map.top + 1).length,
+      hidden: [...document.querySelectorAll(".md-map .md-hex polygon")].filter((h) => !inMap(box(h))).length,
+      /** How far the middle of the hand is from that of the map. */
+      aside: Math.abs((cards[0].left + cards.at(-1)!.right) / 2 - (map.left + map.right) / 2),
+      open: open && { left: box(open).left - map.left, right: map.right - box(open).right },
+      /** The cards of the hand that the open one lies over. */
+      covered: open ? [...document.querySelectorAll(".md-hand .md-card:not(.md-card-sel)")].map(box).filter((c) => c.right > box(open).left + 1 && c.left < box(open).right - 1).length : 0,
+    };
+  });
+
+// A computer has the room: nothing has to lie over anything else.
+describe.concurrent("a computer has a place for everything", () => {
+  for (const screen of screens.filter((s) => s.startsWith("desktop")))
+    for (const map of ["osgiliath", "crossroads", "helmsdeep"])
+      it(`${map}, ${screen}`, ({ expect }) =>
+        onPage({ screen }, async (page) => {
+          await openTrial(page, site.url, `at=computer&map=${map}`);
+          // The message of the last order is above the map, and the hand in the middle under it.
+          const first = await onTheDesk(page);
+          expect(first).toMatchObject({ overMap: 0, hidden: 0 });
+          expect(first.messages).toBeGreaterThan(0);
+          expect(first.aside).toBeLessThan(2);
+          for (const card of await page.locator(".md-hand [data-card]").all()) {
+            await card.click();
+            await page.locator(".md-risen-up .md-opt").first().waitFor();
+            // The open card stays over the map's column, and every other card can still be tapped.
+            const { open, covered } = await onTheDesk(page);
+            expect(open!.left).toBeGreaterThanOrEqual(0);
+            expect(open!.right).toBeGreaterThanOrEqual(0);
+            expect(covered).toBe(0);
+          }
+          // Back in the hand, or played: the map lies again where it was.
+          await page.keyboard.press("Escape");
+          await expect.poll(async () => (await onTheDesk(page)).hidden, { timeout: 3000 }).toBe(0);
+          await giveOrder(page);
+          await expect.poll(async () => (await onTheDesk(page)).hidden, { timeout: 5000 }).toBe(0);
+          expect((await onTheDesk(page)).overMap).toBe(0);
         }));
 });
 
