@@ -272,7 +272,7 @@ export function ButtonGuide() {
         All the rules, opened at this battlefield.
       </Row>
       <Row icon={<ActStamp act="orders" side={0} size={30} />} name="The status bar.">
-        What each side is doing, and online the time left.
+        What each side does, and online its time; tap the outcome for the end screen.
       </Row>
       <Row icon={<span className="md-guide-plate"><UndoIcon size={17} /></span>} name="Undo.">
         Takes back your last order, until dice roll, a card is drawn or your turn ends.

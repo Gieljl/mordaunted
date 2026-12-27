@@ -1,0 +1,291 @@
+/* ================ the end of a battle: in the place of the hand, so that nothing lies over the battlefield ================ */
+.md-ended .md-bottom,
+.md-ended .md-map-piles {
+  display: none;
+}
+/* the map is low here on a phone: only what looks at the battle stays on it */
+.md-ended:not(.md-game-wide) .md-zoom {
+  visibility: hidden;
+}
+.be {
+  position: relative;
+  grid-area: bottom;
+  display: grid;
+  grid-template: "stamp head" auto "move move" auto "acts acts" auto "more more" auto / auto minmax(0, 1fr);
+  gap: var(--space-4);
+  min-width: 0;
+  max-height: 66vh;
+  padding: var(--space-5) var(--space-5) var(--space-3);
+  overflow-y: auto;
+  border-top: 1px solid var(--ink);
+  background-color: var(--pop);
+  background-image: var(--texture);
+}
+/* the banner of the winner goes up, or your own comes down */
+.be > .md-stamp {
+  grid-area: stamp;
+  width: 104px;
+  height: 104px;
+  overflow: hidden;
+}
+.be > .md-stamp > svg {
+  width: 90%;
+  height: 90%;
+  animation: be-raise var(--slow) cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards;
+}
+@keyframes be-raise {
+  from {
+    transform: translateY(100%);
+  }
+}
+.be-head {
+  grid-area: head;
+  align-self: center;
+}
+.md-root .be h2 {
+  color: var(--ink);
+  font-size: var(--text-3xl);
+}
+.be-score {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3) !important;
+  font: 700 var(--text-2xl)/1 var(--book);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.be-score i {
+  font-style: normal;
+}
+.be-side {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.be-side:last-child {
+  flex-direction: row-reverse;
+}
+.be-seal {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--corner-round);
+  color: var(--print);
+}
+.be-when {
+  margin-top: var(--space-3) !important;
+  color: var(--faded);
+  font-size: var(--text-s);
+}
+.md-root .be-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+.be-move {
+  grid-area: move;
+  line-height: 1.35;
+}
+.be-move b {
+  font-weight: 700;
+}
+.be-acts {
+  grid-area: acts;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.be-acts .md-btn {
+  flex: 1 1 0;
+  white-space: nowrap;
+}
+.be-acts p {
+  flex-basis: 100%;
+  font-size: var(--text-s);
+}
+.be-more {
+  grid-area: more;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--line);
+}
+/* beside another button its arrow follows the words */
+.md-root .be-row:not(:only-child) {
+  justify-content: flex-start;
+}
+.md-root .be-row {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 48px;
+  padding: var(--space-2) var(--space-1);
+  border: 0;
+  background: none;
+  font: 700 var(--text-l)/1.2 var(--display);
+  text-align: left;
+  white-space: nowrap;
+}
+.be-row .md-sign {
+  opacity: 0.65;
+}
+.md-root .be-more .md-note {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 !important;
+}
+.md-root .be-more .md-link-btn {
+  white-space: nowrap;
+}
+/* the record itself, where copying is not allowed */
+.be-more .md-note > :not(button) {
+  flex: 1 0 100%;
+}
+@media (max-width: 359px) {
+  .be {
+    gap: var(--space-3) var(--space-4);
+    padding: var(--space-4) var(--space-4) var(--space-2);
+  }
+  .be > .md-stamp {
+    width: 80px;
+    height: 80px;
+  }
+  .md-root .be h2 {
+    font-size: var(--text-2xl);
+  }
+  .be-score {
+    font-size: var(--text-xl);
+  }
+  .be-seal {
+    width: 24px;
+    height: 24px;
+  }
+  .be-when {
+    font-size: var(--text-s);
+  }
+  .be-more {
+    gap: var(--space-2) var(--space-3);
+  }
+  .md-root .be-row {
+    min-height: 44px;
+    font-size: var(--text-s);
+  }
+  .md-root .be-more .md-link-btn {
+    padding-inline: var(--space-3);
+    font-size: var(--text-s);
+  }
+}
+/* a phone on its side: under the bars in the column beside the map (landscape.css), as wide as a narrow phone and less high */
+@media (orientation: landscape) and (max-height: 520px) {
+  .be {
+    align-content: start;
+    gap: var(--space-3) var(--space-4);
+    max-height: none;
+    padding: var(--space-3) var(--space-3) max(var(--space-1), env(safe-area-inset-bottom)) calc(var(--space-3) + var(--left));
+    border-top: 0;
+    border-right: 1px solid var(--ink);
+  }
+  .be > .md-stamp {
+    width: 64px;
+    height: 64px;
+  }
+  .md-root .be h2 {
+    font-size: var(--text-2xl);
+  }
+  .be-score {
+    margin-top: var(--space-1) !important;
+    font-size: var(--text-l);
+  }
+  .be-seal {
+    width: 22px;
+    height: 22px;
+  }
+  .be-when {
+    margin-top: var(--space-1) !important;
+  }
+  .md-root .be-close {
+    top: 8px;
+    right: 8px;
+  }
+  .be-move,
+  .be-acts p {
+    font-size: var(--text-s);
+    line-height: 1.3;
+  }
+  .be-acts {
+    gap: var(--space-2) var(--space-3);
+  }
+  .be-more {
+    gap: 0 var(--space-2);
+  }
+  .md-root .be-row {
+    gap: var(--space-2);
+    min-height: 40px;
+    padding-inline: 0;
+    font-size: var(--text-s);
+  }
+  .md-root .be-more .md-link-btn {
+    padding-inline: var(--space-2);
+    font-size: var(--text-s);
+  }
+}
+/* a tablet upright: the buttons in one line */
+@media (min-width: 720px) and (min-height: 600px) {
+  .be {
+    grid-template: "stamp head head" auto "stamp move move" auto "more more acts" auto / auto minmax(0, 1fr) auto;
+    gap: var(--space-3) var(--space-6);
+    padding: var(--space-5) var(--space-6) var(--space-4);
+  }
+  .be-move {
+    font-size: var(--text-l);
+  }
+  .be-acts {
+    align-content: center;
+    max-width: 330px;
+    margin-top: var(--space-3);
+  }
+  .be-acts .md-btn {
+    min-width: 150px;
+  }
+  .be-more {
+    justify-content: flex-start;
+    gap: var(--space-5);
+    margin-top: var(--space-3);
+    border-top: 0;
+  }
+  .md-root .be-row {
+    flex: none;
+    padding-left: 0;
+  }
+  .md-root .be-close {
+    top: 16px;
+    right: 16px;
+  }
+}
+/* a computer: one strip under the map */
+.md-game-wide .be {
+  grid-template: "stamp head move acts close" auto "stamp head more acts close" auto / auto auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-7);
+  padding: var(--space-5) var(--space-5) var(--space-5) var(--space-6);
+}
+.md-game-wide .be-close {
+  position: static;
+  grid-area: close;
+  align-self: start;
+}
+.md-game-wide .be-move {
+  align-self: end;
+}
+.md-game-wide .be-more {
+  align-self: start;
+}
+.md-game-wide .be-acts,
+.md-game-wide .be-more {
+  margin-top: 0;
+}

@@ -48,6 +48,15 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-27g",
+    title: "The end of a battle",
+    date: "27 December 2026",
+    items: [
+      { tag: "new", text: "A battle ends with a screen of its own, in the place of your hand: your banner raised or fallen, the score, how long it took and the order that decided it. Last order in History goes back to that order." },
+      { tag: "improved", text: "Close it to look at the battlefield, and tap the outcome in the bar at the top to open it again." },
+    ],
+  },
+  {
     id: "2026-12-27f",
     title: "Red is the Shadow",
     date: "27 December 2026",
