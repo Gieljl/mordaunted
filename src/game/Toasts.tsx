@@ -49,8 +49,6 @@ interface Ctx {
   again?: boolean;
   /** Against the computer: "You" is the viewer. */
   you?: boolean;
-  /** The beginner's view: a tie is explained. */
-  easy?: boolean;
 }
 /** One message. `weight`: 1 in passing, 2 worth a look, 3 changes the battle. */
 export interface Note {
@@ -108,7 +106,7 @@ export function toastNotes(events: Ev[], c: Ctx): Note[] {
       put({ key: ev.n, weight, side: ev.side, head, icon: icon ?? attackAct(ev), dull: ev.result === "miss", roll: ev, line: <><N type={ev.unit} side={ev.side} /> at {ts === ev.side && <b className="tt-own">its own </b>}<N type={ev.target} side={ts} /></> }, ev.unit);
     } else if (ev.kind === "bid") {
       const v = ([0, 1] as Side[]).map((s) => (ev.types[s] ? cardDef(ev.types[s]!, s).initiative : 0));
-      put({ key: ev.n, weight: 2, side: ev.winner, icon: "bid", cards: ([0, 1] as Side[]).flatMap((s) => (ev.types[s] ? [{ type: ev.types[s]!, side: s, dim: s !== ev.winner }] : [])), head: c.you && ev.winner === c.viewer ? "You go first" : `${SIDES[ev.winner].name} goes first`, line: ev.tie ? <>Both bid {v[0]}: {c.easy ? "the initiative holder goes first" : "a tie"}</> : <>{Math.max(v[0]!, v[1]!)} beats {Math.min(v[0]!, v[1]!)}</> });
+      put({ key: ev.n, weight: 2, side: ev.winner, icon: "bid", cards: ([0, 1] as Side[]).flatMap((s) => (ev.types[s] ? [{ type: ev.types[s]!, side: s, dim: s !== ev.winner }] : [])), head: c.you && ev.winner === c.viewer ? "You go first" : `${SIDES[ev.winner].name} goes first`, line: ev.tie ? <>Both bid {v[0]}: the initiative holder goes first</> : <>{Math.max(v[0]!, v[1]!)} beats {Math.min(v[0]!, v[1]!)}</> });
     } else if (ev.kind === "score") {
       put({ key: ev.n, weight: 1, icon: "capture", line: <>End of round: <S side={0} /> <b>{ev.held[0]}</b>, <S side={1} /> <b>{ev.held[1]}</b></> });
     } else if (ev.kind === "move") {

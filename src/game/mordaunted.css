@@ -588,7 +588,7 @@ body {
   flex-direction: column;
   gap: 8px;
 }
-/* Square plates: an icon in the advanced view, icon and name in the beginner view. */
+/* Square plates: an icon, and its name while you look back or where the screen is wide enough. */
 .md-tools button {
   position: relative;
   width: 36px;
@@ -601,15 +601,14 @@ body {
   gap: 3px;
   font: 600 11px/1 var(--book);
 }
-/* The name under the icon: in the beginner view, and wherever the screen is wide enough to spare it. */
 .md-tools button span {
   display: none;
 }
-.md-tools-easy button {
+.md-tools-named button {
   width: 56px;
   height: 46px;
 }
-.md-tools-easy button span {
+.md-tools-named button span {
   display: block;
 }
 @media (min-width: 700px) {
@@ -829,13 +828,6 @@ body {
 .md-inspect-unit svg {
   vertical-align: -1px;
 }
-.md-inspect-acts {
-  flex: 1 0 100%;
-  padding-left: 33px;
-  color: var(--faded);
-  font-size: 13px;
-  font-style: italic;
-}
 /* Why a unit is greyed out (taking cover, routed) and what brings it back. */
 .md-unit-state {
   flex: 1 0 100%;
@@ -1021,13 +1013,6 @@ body {
   font-style: italic;
   color: var(--rubric);
 }
-/* beginner view: each action with its rule spelled out */
-.md-explain {
-  margin: 10px 0 4px !important;
-  font-size: 14.5px;
-  font-style: italic;
-  color: var(--faded);
-}
 .md-confirm p {
   display: flex;
   flex-wrap: wrap;
@@ -1053,40 +1038,13 @@ body {
   align-items: center;
   gap: 4px;
 }
-/* beginner view: the sum with its names, then the faces that hit */
-.md-odds-long {
-  flex-basis: 100%;
-  align-items: flex-end;
-  margin-top: 2px;
-}
-.md-odds-long .md-sum {
-  margin: 0;
-}
-.md-odds-long .md-odds-roll {
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  font-size: 14.5px;
-}
-.md-odds-long .md-faces {
-  flex: 0 1 260px;
-  gap: 2px;
-  margin: 0;
-}
-.md-odds-long .md-faces .md-die {
-  font-size: 12px;
-}
 .md-confirm .md-row {
   margin-top: 8px;
 }
-.md-dread-cost {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 1px 7px;
-  border-radius: 10px;
-  border: 1px solid var(--ink);
-  font-size: 13px;
-  font-weight: 800;
+/* what the order brings with it, in a sentence of its own under it */
+.md-confirm-note {
+  flex-basis: 100%;
+  color: var(--faded);
 }
 /* a siege engine's Blast: one attack per unit on its hex, the enemy's first, then your own */
 .md-blast-list {
@@ -3599,9 +3557,6 @@ body {
   display: none;
   font: 600 11px/1 var(--book);
 }
-.md-piles-easy .md-cardpile > div > span {
-  display: block;
-}
 .md-root .md-cardpile[aria-expanded="true"] {
   outline: 2px solid var(--rubric);
   outline-offset: 0;
@@ -3741,9 +3696,6 @@ body {
   font-size: 9px;
   letter-spacing: -0.03em;
 }
-.md-piles-easy .md-piles-col .md-cardpile {
-  width: 66px;
-}
 
 /* on the map: its lower left corner */
 .md-map-piles {
@@ -3833,9 +3785,6 @@ body {
   grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
   gap: 8px;
 }
-.md-cardpile-cards-easy {
-  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
-}
 .md-root .md-minicard {
   position: relative;
   display: flex;
@@ -3849,12 +3798,6 @@ body {
 }
 .md-minicard .md-small {
   --w: 100%;
-}
-.md-minicard small {
-  font-size: 11px;
-  line-height: 1.2;
-  font-style: italic;
-  color: var(--faded);
 }
 .md-minicard-n {
   position: absolute;

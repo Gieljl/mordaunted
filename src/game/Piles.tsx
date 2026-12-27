@@ -63,15 +63,14 @@ export function PileBar({ deck, cards, side, open, onOpen }: { deck: number; car
   );
 }
 
-function PileCards({ cards, side, easy, onInfo }: { cards: Card[]; side: Side; easy: boolean; onInfo: (t: CardType) => void }) {
+function PileCards({ cards, side, onInfo }: { cards: Card[]; side: Side; onInfo: (t: CardType) => void }) {
   return (
-    <div className={`md-cardpile-cards${easy ? " md-cardpile-cards-easy" : ""}`}>
+    <div className="md-cardpile-cards">
       {grouped(cards).map(({ type, n }) => {
         const def = cardDef(type, side);
         return (
           <button key={type} className="md-minicard" onClick={() => onInfo(type)} aria-label={`${n} × ${def.name}: what the card does`}>
             <SmallCard type={type} side={side} />
-            {easy && <small>{def.actions.map((a) => a.name).join(" · ") || "No action"}</small>}
             {n > 1 && <span className="md-minicard-n">×{n}</span>}
           </button>
         );
@@ -81,20 +80,18 @@ function PileCards({ cards, side, easy, onInfo }: { cards: Card[]; side: Side; e
 }
 
 /** What lies in the discard pile, and what joins it when the round ends. */
-export function PileView({ discard, played, deck, side, easy, onInfo, onClose }: { discard: Card[]; played: Card[]; deck: number; side: Side; easy: boolean; onInfo: (t: CardType) => void; onClose: () => void }) {
+export function PileView({ discard, played, side, onInfo, onClose }: { discard: Card[]; played: Card[]; side: Side; onInfo: (t: CardType) => void; onClose: () => void }) {
   return (
     <div className="md-panel md-cardpile-view">
       <header>
         <b className="md-sheet-title">Discard pile · {discard.length}</b>
         <button className="md-icon" onClick={onClose} aria-label="Close discard pile" title="Close"><Sign of="close" /></button>
       </header>
-      {easy && <p className="md-muted">When your draw pile ({deck} left) runs out, these cards are shuffled into a new one. Tap a card to see what it does.</p>}
-      {discard.length ? <PileCards cards={discard} side={side} easy={easy} onInfo={onInfo} /> : <p className="md-muted">Nothing here yet.</p>}
+      {discard.length ? <PileCards cards={discard} side={side} onInfo={onInfo} /> : <p className="md-muted">Nothing here yet.</p>}
       {played.length > 0 && (
         <>
           <h4>Played this round · {played.length}</h4>
-          {easy && <p className="md-muted">These join the discard pile when the round ends.</p>}
-          <PileCards cards={played} side={side} easy={easy} onInfo={onInfo} />
+          <PileCards cards={played} side={side} onInfo={onInfo} />
         </>
       )}
     </div>

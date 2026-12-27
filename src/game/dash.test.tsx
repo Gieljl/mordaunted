@@ -69,7 +69,7 @@ describe("a Dash over two hexes next to the scouts", () => {
   it("enters the hex tapped first, then the second, and opens both", async () => {
     await click(hex(first));
     await click(hex(second));
-    expect(panel()).toContain("+2");
+    expect(panel()).toContain("New paths put 2 Dread");
     await click(button(/^Confirm/));
     expect(unitOf(saved(), 0, "pathA").hex).toBe(second);
     expect(saved().paths[0]).toEqual([scouts.hex, first, second]);
@@ -79,7 +79,7 @@ describe("a Dash over two hexes next to the scouts", () => {
     await click(hex(first));
     await click(hex(second));
     await click(hex(second));
-    expect(panel()).toContain("+1");
+    expect(panel()).toContain("A new path puts 1 Dread");
     await click(button(/^Confirm/));
     expect(saved().paths[0]).toEqual([scouts.hex, second]);
   });

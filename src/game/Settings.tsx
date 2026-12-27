@@ -18,9 +18,6 @@ import { DeckPile } from "./Piles";
 import { Sign } from "./Sign";
 import { TimelineSign } from "./logSigns";
 
-/** Advanced: short labels, details on demand. Beginner: every action and rule spelled out. */
-export type View = "advanced" | "beginner";
-
 /** An open book: the rulebook. */
 export const BookIcon = ({ size = 20 }: { size?: number }) => (
   <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -67,22 +64,16 @@ function Volume({ label, value, disabled, set }: { label: string; value: number;
   );
 }
 
-/** The settings: player view, music and sound effects. */
+/** The settings: appearance, music and sound effects. */
 export function SettingsPanel({
-  view,
-  setView,
   onGuide,
   onInstall,
-  held,
   rules,
   online,
 }: {
-  view: View;
-  setView: (v: View) => void;
   onGuide?: () => void;
   /** How to put the game on the Home Screen. */
   onInstall?: () => void;
-  held?: boolean;
   /** The control rule of the battle in progress: shown, and changed where the battle allows. */
   rules?: React.ReactNode;
   /** Online play on this device: name, notifications, links and backup. */
@@ -110,20 +101,6 @@ export function SettingsPanel({
   ];
   return (
     <div className="md-settings">
-      <section>
-        <h3>Player view</h3>
-        <div className="md-seg" role="group" aria-label="Player view">
-          <button aria-pressed={view === "beginner"} className={view === "beginner" ? "md-seg-on" : undefined} onClick={() => setView("beginner")}>
-            Beginner
-          </button>
-          <button aria-pressed={view === "advanced"} className={view === "advanced" ? "md-seg-on" : undefined} onClick={() => setView("advanced")}>
-            Advanced
-          </button>
-        </div>
-        {held && view === "beginner" && (
-          <p className="md-muted md-note">On this small screen the tutorial uses the advanced view, to leave room for the map. Your choice returns when the tutorial ends.</p>
-        )}
-      </section>
       <section>
         <h3>Appearance</h3>
         <div className="md-seg" role="group" aria-label="Appearance">

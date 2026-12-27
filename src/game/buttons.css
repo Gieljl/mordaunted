@@ -394,7 +394,7 @@
   }
 }
 
-/* ---------- the actions of a card: tiles side by side, or rows with what each does (the beginner view) */
+/* ---------- the actions of a card: tiles side by side */
 .md-opts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(52px, 1fr));
@@ -433,31 +433,9 @@
 }
 /* five tiles beside each other on the narrowest phones too */
 @media (max-width: 350px) {
-  .md-opts:not(.md-opts-long) .md-opt-name {
+  .md-opts .md-opt-name {
     font-size: 13px;
   }
-}
-.md-opts-long {
-  grid-template-columns: 1fr;
-}
-.md-root .md-opts-long .md-opt {
-  align-items: flex-start;
-  justify-content: center;
-  min-height: 64px;
-  padding: 8px 12px 8px 66px;
-  text-align: left;
-}
-.md-opts-long .md-opt-name {
-  flex-direction: row;
-  font-size: 18px;
-}
-.md-opt-text {
-  font-size: 13.5px;
-  line-height: 1.3;
-}
-.md-opt-reason {
-  font-size: 13px;
-  color: var(--rubric);
 }
 
 /* ---------- not now */
