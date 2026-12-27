@@ -48,6 +48,15 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-27e",
+    title: "Play with the phone on its side",
+    date: "27 December 2026",
+    items: [
+      { tag: "improved", text: "With the phone on its side the map has the whole height of the screen: its hexes are twice as wide. The scores and your hand stand beside it, and a card you choose opens there too, not over the map." },
+      { tag: "improved", text: "In History the log also stands beside the map with the phone on its side." },
+    ],
+  },
+  {
     id: "2026-12-27d",
     title: "The rules in four pictures",
     date: "27 December 2026",
