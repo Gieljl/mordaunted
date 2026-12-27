@@ -15,6 +15,62 @@
   pointer-events: none;
   animation: md-drop var(--slide) ease-out, md-fade var(--slow) ease-in 7s forwards; /* own time: as long as it takes to read */
 }
+/* on a computer: in the middle of the bar under the score, between the words of the two sides, and beside each other; the map stays clear */
+.md-messages {
+  grid-area: prompt;
+  align-self: center;
+  z-index: var(--layer-message);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  width: calc(100% - 320px);
+  /* whatever it holds, the bar keeps its height */
+  height: 0;
+  margin: 0 auto;
+  pointer-events: none;
+}
+.md-root .md-messages > :is(.md-banner, .md-chat-toast, .md-net-error) {
+  position: static;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  transform: none;
+}
+.md-root .md-messages > :is(.md-chat-toast, .md-net-error) {
+  max-width: 520px;
+}
+.md-messages > .md-banner {
+  flex-direction: row;
+  gap: var(--space-3);
+  margin: 0;
+}
+.md-messages > :is(button, .md-net-error) {
+  pointer-events: auto;
+}
+.md-root .md-messages .md-chat-toast {
+  animation-name: md-drop;
+}
+.md-messages :is(.tt, .md-chat-toast, .md-net-error) {
+  min-width: 0;
+  padding-block: var(--space-1);
+}
+.md-messages .tt-top {
+  flex-wrap: nowrap;
+}
+.md-messages :is(.tt p, .tt-head, .tt-said > span) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* an attack on a hex full of units: up to six of them */
+.md-messages .md-banner:has(> :nth-child(4)) :is(.md-stamp, small) {
+  display: none;
+}
+.md-messages .md-banner:has(> :nth-child(4)) .tt-head {
+  font-size: var(--text-m);
+}
 .tt {
   display: flex;
   align-items: center;

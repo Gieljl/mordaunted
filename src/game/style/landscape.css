@@ -117,6 +117,10 @@
     padding: 8px 8px max(8px, env(safe-area-inset-bottom)) calc(8px + var(--left));
     overflow: hidden;
   }
+  .md-game .md-hand::before,
+  .md-game .md-hand::after {
+    content: none;
+  }
   .md-game .md-hand:has(> .md-card:nth-last-child(n + 5)) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -149,7 +153,10 @@
     flex: none;
   }
   .md-game .md-hand .md-card {
+    width: auto;
+    min-width: 0;
     max-width: none;
+    margin: 0;
     min-height: 0;
     padding-bottom: var(--space-2);
     border-radius: var(--corner-card);
