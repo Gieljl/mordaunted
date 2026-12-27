@@ -104,7 +104,6 @@ import {
 } from "./online";
 import { FeedbackForm, deviceDetails } from "./Feedback";
 import { drawing } from "./errorReport";
-import { useDialogFocus } from "./dialogFocus";
 import { ChatPanel, chatName } from "./Chat";
 import { BackupLink, BackupScreen, BattleLinks, JoinBox, JoinScreen, Lobby, OnlineSettings, SeatScreen } from "./OnlineScreens";
 import { BookIcon, ButtonGuide, SettingsPanel } from "./Settings";
@@ -143,6 +142,7 @@ import { ReinforceDialog } from "./ReinforceDialog";
 import { STORAGE_KEY, Saved, commit, withoutLast } from "./saved";
 import { ScoreInfo } from "./ScoreInfo";
 import { type CampTab, Setup, type StartChoice } from "./Setup";
+import { Sheet } from "./Sheet";
 import { Slide } from "./Slide";
 import { InitiativeInfo, PinnedInfo } from "./TopBarInfo";
 import { UnitState } from "./UnitState";
@@ -247,14 +247,34 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const [logOpen, setLogOpen] = React.useState(false);
   /** On a wide screen: which tab the column beside the map shows. */
   const wide = useMedia(WIDE);
-  const forcesBox = React.useRef<HTMLElement>(null);
-  useDialogFocus(forcesBox, drawer);
   const handBox = React.useRef<HTMLDivElement>(null);
   useHandGlide(handBox);
   useCardSwipe(handBox);
   const [chatOpen, setChatOpen] = React.useState(false);
   /** The discard pile laid open over the map. */
   const [pileOpen, setPileOpen] = React.useState(false);
+  /**
+   * The sheet over the map (Sheet.tsx): one at a time, and a card's details over the one they were opened from.
+   * On a wide screen Forces, the log and the chat have a column of their own beside the map.
+   */
+  const sheet = info ? "details" : pileOpen ? "pile" : wide ? null : chatOpen ? "chat" : drawer ? "forces" : null;
+  const closeSheets = () => {
+    setInfo(null);
+    setPileOpen(false);
+    setDrawer(false);
+    if (wide) return;
+    setLogOpen(false);
+    setChatOpen(false);
+  };
+  /** The button of a sheet opens it, and closes it again. What was chosen for an order stays chosen under it. */
+  const toggleSheet = (to: "pile" | "chat" | "forces") => {
+    setInspect(null);
+    closeSheets();
+    if (sheet === to) return;
+    if (to === "pile") setPileOpen(true);
+    else if (to === "chat") setChatOpen(true);
+    else setDrawer(true);
+  };
   const piles = usePileStyle();
   /** The opponent's newest line, shown briefly over the map while the chat is closed. */
   const [chatToast, setChatToast] = React.useState<ChatMessage | null>(null);
@@ -375,7 +395,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const backToCamp = (tab: CampTab = "battles") => {
     setStartTab(tab);
     setMenu(false);
-    setDrawer(false);
+    closeSheets();
     if (net) leaveOnline();
     else setInSetup(true);
   };
@@ -759,7 +779,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     setOverSeen(false);
     setSel(null);
     setInspect(null);
-    setDrawer(false);
+    closeSheets();
     clearChoice();
     setInSetup(false);
   };
@@ -774,8 +794,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   useBattleKeys();
   // Escape, once no dialog (the menu is one too) is open: a panel, the log or chat, the choice on the map, then the chosen card.
   useEscape(() => {
-    if (drawer) setDrawer(false);
-    else if (pileOpen) setPileOpen(false);
+    if (sheet === "details") setInfo(null);
+    else if (sheet) closeSheets();
     else if (logOpen) setLogOpen(false);
     else if (chatOpen) setChatOpen(false);
     else if (inspect !== null) setInspect(null);
@@ -1126,11 +1146,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       {dialog === "about" && (
         <Modal title="About Mordaunted" onClose={() => setDialog(null)}>
           <About />
-          <div className="md-row">
-            <button className="md-btn md-primary" onClick={() => setDialog(null)}>
-              Close
-            </button>
-          </div>
         </Modal>
       )}
       {dialog === "install" && (
@@ -1357,19 +1372,12 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const rematchAsked = canRematch && !!net!.view.rematch && !net!.view.rematch.mine;
   const rematchText = rematchAsked ? "Accept the rematch" : canRematch && net!.view.rematch ? "To the rematch" : "Rematch";
   const over = game.phase === "over";
-  /** The end screen is there, in the place of the hand, once the last attack has played out; it makes way for History, and on a phone for the chat and the discard pile. */
-  const ended = over && !overSeen && !settling && !catching && !inReplay && (wide || (!chatOpen && !pileOpen));
+  /** The end screen is there, in the place of the hand, once the last attack has played out; it makes way for History, and on a phone for a sheet. */
+  const ended = over && !overSeen && !settling && !catching && !inReplay && (wide || !sheet);
   /** The opponent: their name online, else their army. */
   const foeName = net?.view.names?.[foe] ?? SIDES[foe].name;
   const hand = me.hand;
-  const togglePile = () => {
-    setSel(null);
-    clearChoice();
-    setInspect(null);
-    setLogOpen(false);
-    setChatOpen(false);
-    setPileOpen((o) => !o);
-  };
+  const togglePile = () => toggleSheet("pile");
   const deckPile = <DeckPile count={myTable.deck.length} side={viewer} whole={piles === "map"} />;
   const discardPile = <DiscardPile cards={myTable.discard} side={viewer} open={pileOpen} whole={piles === "map"} onOpen={togglePile} />;
   const selCard = hand.find((c) => c.id === sel) ?? null;
@@ -1506,8 +1514,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const targetsAt = (hex: number) =>
     pending?.units ? unitsAt(game, hex).filter((u) => u.side === foe && pending.units!.includes(u.id)) : [];
 
-  const onHexTap = (hex: number) => {
-    setPileOpen(false);
+  const onHexTap = (hex: number | null) => {
+    closeSheets();
+    if (hex === null) return;
     if (inReplay) {
       setInspect(hex === inspect ? null : hex);
       return;
@@ -2007,7 +2016,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
 
   /** Tutorial: what the coach points at right now, as a CSS selector (null: nothing). */
   const spot = ((): string | null => {
-    if (!tutStep || inReplay || menu || drawer || logOpen || chatOpen || pileOpen || dialog !== null || info || reinforce) return null;
+    if (!tutStep || inReplay || menu || sheet || logOpen || chatOpen || dialog !== null || reinforce) return null;
     const ui = (names: string[]) => names.map((x) => `[data-tut="${x}"]`);
     const hexes = (list: number[]) => list.map((h) => `.md-hex[data-hex="${h}"]`);
     let parts: string[];
@@ -2076,6 +2085,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           name={chatName(net!.view, chatToast.side)}
           text={chatToast.text}
           onOpen={() => {
+            closeSheets();
             setLogOpen(false);
             setChatOpen(true);
           }}
@@ -2140,7 +2150,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           )}
         </div>
       ) : (
-        <StatusBar status={status} onOpen={over && overSeen ? () => (setChatOpen(false), setPileOpen(false), setOverSeen(false)) : undefined}>
+        <StatusBar status={status} onOpen={over && overSeen ? () => (closeSheets(), setOverSeen(false)) : undefined}>
           {canUndo && (
             <button className="md-prompt-btn md-undo-btn" onClick={undoLast} aria-label="Undo" title="Take back your last order">
               <UndoIcon /> <span>Undo</span>
@@ -2189,7 +2199,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         {!wide && messages}
         {inspect !== null && <HexNote hex={inspect} sc={sc} state={shown} onInfo={(type, side) => setInfo({ type, side })} onClose={() => setInspect(null)} />}
         <div className={`md-tools${lookingBack ? " md-tools-named" : ""}`} data-tut={wide ? undefined : "tools"}>
-          {!wide && <button className="md-forces-btn" onClick={() => setDrawer(true)} aria-label="Forces" title="Forces: every unit's cards, in play, in reserve and lost" data-tut="forces">
+          {!wide && <button className="md-forces-btn" onClick={() => toggleSheet("forces")} aria-pressed={sheet === "forces"} aria-label="Forces" title="Forces: every unit's cards, in play, in reserve and lost" data-tut="forces">
             <Sign of="helm" size={24} />
             <span>Forces</span>
           </button>}
@@ -2225,9 +2235,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
                 setSel(null);
                 clearChoice();
                 setInspect(null);
-                setPileOpen(false);
-                setLogOpen(false);
-                setChatOpen(false);
+                closeSheets();
                 void startAnalyse();
               }}
               className="md-log-btn"
@@ -2244,14 +2252,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           {net && (
             <button
               className="md-chat-btn"
-              onClick={() => {
-                setSel(null);
-                clearChoice();
-                setLogOpen(false);
-                setPileOpen(false);
-                setChatOpen((o) => !o);
-              }}
-              aria-pressed={chatOpen}
+              onClick={() => toggleSheet("chat")}
+              aria-pressed={sheet === "chat"}
               aria-label={chatUnread ? "Chat: new message" : "Chat"}
               title="Chat with your opponent"
             >
@@ -2262,24 +2264,38 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           )}
         </div>
 
-        <Slide show={!!panel && !inReplay && !pileOpen && (wide || (!logOpen && !chatOpen))} from="bottom">
+        <Slide show={!!panel && !inReplay && !sheet && (wide || !logOpen)} from="bottom">
           {panel}
         </Slide>
-        <Slide show={pileOpen && !needHandover} from="bottom" className="md-sheet-tall md-cardpile-sheet" dialog="Discard pile">
+        <Slide show={sheet === "pile" && !needHandover} from="bottom" dialog="Discard pile">
           <PileView discard={myTable.discard} played={myTable.played} side={viewer} onInfo={(type) => setInfo({ type, side: viewer })} onClose={() => setPileOpen(false)} />
         </Slide>
         {piles === "map" && (
-          <div className={`md-map-piles${inReplay ? " md-map-piles-replay" : ""}${tutStep?.hexes ? " md-map-piles-away" : ""}`}>
+          <div className={`md-map-piles${tutStep?.hexes ? " md-map-piles-away" : ""}`}>
             {deckPile}
             {discardPile}
           </div>
         )}
         {net && (
-          <Slide show={chatOpen && !wide} from="bottom" className="md-sheet-tall md-chat-sheet" dialog="Chat">
+          <Slide show={sheet === "chat"} from="bottom" className="md-chat-sheet" dialog="Chat">
             {chatPanel}
           </Slide>
         )}
-        {lookingBack && !pileOpen && !chatOpen && (wide ? !logOpen && <div className="st-over">{storyPanel(true)}</div> : storyPanel(true))}
+        {!wide && (
+          <Slide show={sheet === "forces"} from="bottom" className="md-forces-sheet" dialog="Forces">
+            <Sheet title="Forces" onClose={closeSheets}>
+              <Forces game={table} viewer={viewer} when={tableWhen} onInfo={(type, side) => setInfo({ type, side })} />
+            </Sheet>
+          </Slide>
+        )}
+        <Slide show={sheet === "details"} from="bottom" dialog={info ? cardDef(info.type, info.side).name : "Details"}>
+          {info && (
+            <Sheet title={`${SIDES[info.side].name} ${cardDef(info.type, info.side).name}`} onClose={() => setInfo(null)}>
+              <CardInfo type={info.type} side={info.side} />
+            </Sheet>
+          )}
+        </Slide>
+        {lookingBack && !sheet && (wide ? !logOpen && <div className="st-over">{storyPanel(true)}</div> : storyPanel(true))}
       </main>
 
       <footer className="md-bottom">
@@ -2303,7 +2319,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
                 key={card.id}
                 card={card}
                 side={viewer}
-                selected={card.id === sel}
+                // Under a sheet it waits in the hand, and a tap brings it back.
+                selected={card.id === sel && !sheet}
                 deal={inReplay ? undefined : cues.dealt.get(card.id)}
                 dim={!tutAllows(card)}
                 onClick={() => {
@@ -2312,15 +2329,15 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
                   setInspect(null);
                   setLogOpen(false);
                   setChatOpen(false);
-                  setPileOpen(false);
-                  setSel(card.id === sel ? null : card.id);
+                  closeSheets();
+                  setSel(card.id === sel && !sheet ? null : card.id);
                 }}
               />
             ))}
             {!myTable.hand.length && !bidCard && <p className="md-muted md-hand-empty">No cards in hand.</p>}
           </div>
         </div>
-        <RisenCard show={!!openCard && !inReplay && !pileOpen && (wide || (!logOpen && !chatOpen))} id={sel} fate={(id) => {
+        <RisenCard show={!!openCard && !inReplay && !sheet && (wide || !logOpen)} id={sel} fate={(id) => {
           const me = game.players[viewer];
           if (game.bids[viewer]?.id === id || me.hand.some((c) => c.id === id)) return "hand";
           return [...me.played, ...me.discard].some((c) => c.id === id) ? "pile" : "reserve";
@@ -2329,7 +2346,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         </RisenCard>
       </footer>
 
-      {wide ? (
+      {wide && (
         // A wide screen: a column of its own beside the map, with Forces, the log and (online) the chat as tabs.
         <aside className="md-dock" aria-label="Forces, log and chat">
           <div className="md-dock-tabs" role="tablist" data-tut="tools">
@@ -2349,17 +2366,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             {chatOpen && chatPanel ? chatPanel : logOpen ? storyPanel(false) : <Forces game={table} viewer={viewer} when={tableWhen} onInfo={(type, side) => setInfo({ type, side })} />}
           </div>
         </aside>
-      ) : (
-        <>
-          <aside ref={forcesBox} className={drawer ? "md-side md-side-open" : "md-side"} aria-hidden={!drawer} role="dialog" aria-modal="true" aria-label="Forces" tabIndex={-1}>
-            <header>
-              <h2>Forces</h2>
-              <button className="md-icon md-side-close" onClick={() => setDrawer(false)} aria-label="Close" title="Close Forces"><Sign of="close" /></button>
-            </header>
-            <Forces game={table} viewer={viewer} when={tableWhen} onInfo={(type, side) => setInfo({ type, side })} />
-          </aside>
-          <div className={drawer ? "md-scrim md-scrim-on" : "md-scrim"} onClick={() => setDrawer(false)} />
-        </>
       )}
       {spot && <Spotlight selector={spot} />}
       {guide}
@@ -2387,11 +2393,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           onCamp={() => backToCamp()}
           onClose={() => setMenu(false)}
         />
-      )}
-      {info && (
-        <Modal title={`${SIDES[info.side].name} ${cardDef(info.type, info.side).name}`} onClose={() => setInfo(null)}>
-          <CardInfo type={info.type} side={info.side} />
-        </Modal>
       )}
       {dialog !== null && typeof dialog === "object" && "score" in dialog && (
         <Modal title="Victory points" onClose={() => setDialog(null)}>
@@ -2461,7 +2462,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           hasOthers={hasOthers}
           foeName={foeName}
           rematch={canRematch ? { asked: rematchAsked, text: rematchText, busy: netBusy, onRematch: () => void rematch() } : null}
-          covered={drawer || inspect !== null}
+          covered={!!sheet || inspect !== null}
           onCamp={backToCamp}
           onNew={() => { setSaved(null); localStorage.removeItem(STORAGE_KEY); backToCamp("skirmish"); }}
           onPlayAgain={playAgain}

@@ -144,7 +144,11 @@ export function useDialogFocus(box: React.RefObject<HTMLElement | null>, open = 
     const layer: Layer = { el, back: back.current };
     layers.push(layer);
     // Unless a field in it has asked for the focus (autoFocus).
-    if (!el.contains(document.activeElement)) el.focus({ preventScroll: true });
+    if (!el.contains(document.activeElement)) {
+      // Forces comes back when the details of a card in it close: on to that card again.
+      const again = layer.back.find((b) => el.contains(b) && canFocus(b));
+      if (!again || !focusOn(again)) el.focus({ preventScroll: true });
+    }
     return () => {
       layers.splice(layers.indexOf(layer), 1);
       goBack(layer);

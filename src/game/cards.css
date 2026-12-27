@@ -98,6 +98,7 @@
 .md-card-tag {
   position: absolute;
   inset: 36px 3px auto;
+  border-radius: var(--corner-plate);
   background: var(--bark);
   color: var(--cream);
   font-size: var(--text-xs);
@@ -249,7 +250,7 @@
   position: relative;
   display: block;
   overflow: hidden;
-  border-radius: 0 var(--corner-card) var(--corner-card) var(--corner-card);
+  border-radius: 0 var(--corner-plate) var(--corner-plate) var(--corner-plate);
 }
 .md-open .md-co {
   right: 6px;

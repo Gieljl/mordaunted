@@ -48,12 +48,23 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
-    id: "2026-12-27j",
+    id: "2026-12-28",
     title: "Play with the keyboard",
-    date: "27 December 2026",
+    date: "28 December 2026",
     items: [
       { tag: "new", text: "The whole game can be played with a keyboard: Tab goes to the next button, the arrow keys go from hex to hex, Enter confirms and Esc goes back. A clear line shows where you are, and a screen reader reads out each hex and what stands on it." },
       { tag: "new", text: "An order that goes to a hex shows those hexes as buttons too, with their terrain and the units there: easier to tap on a small screen." },
+    ],
+  },
+  {
+    id: "2026-12-27j",
+    title: "One table, one kind of sheet",
+    date: "27 December 2026",
+    items: [
+      { tag: "improved", text: "The chat, the discard pile, the details of a card and, on a phone, Forces now slide up over the map in the same way. Close one with the cross or a tap on the map: the card you had chosen is still waiting." },
+      { tag: "changed", text: "The details of a card no longer cover the whole battle, so you can read them beside the map." },
+      { tag: "improved", text: "The bars, sheets and buttons are printed flat, without the grain and the dark edges." },
+      { tag: "fixed", text: "On a phone on its side the field to write a chat message no longer falls off the screen." },
     ],
   },
   {

@@ -80,25 +80,35 @@ describe("Analyse", () => {
       s = applyAction(s, a as Action);
       if (s.events.length) steps.push(s);
     }
-    const shows = (state: GameState) => {
+    /** Forces, opened and put away again: over the map it hides the steps. */
+    const forces = async () => {
+      const button = root.querySelector<HTMLElement>(".md-forces-btn")!;
+      await click(button);
+      const text = root.querySelector(".md-slide-open .md-forces")!.textContent!;
+      const when = root.querySelector(".md-forces-when")?.textContent ?? null;
+      await click(button);
+      expect(root.querySelector(".md-slide-open .md-forces")).toBeNull();
+      return { text, when };
+    };
+    const shows = async (state: GameState, when: string | null) => {
       const me = state.players[0];
-      expect(root.querySelector(".md-forces")!.textContent).toContain(`Deck ${me.deck.length}, discard ${me.discard.length}.`);
+      const open = await forces();
+      expect(open.text).toContain(`Deck ${me.deck.length}, discard ${me.discard.length}.`);
+      if (when === null) expect(open.when).toBeNull();
+      else expect(open.when).toContain(when);
       expect(root.querySelector('[data-pile="deck"] b')!.textContent).toBe(String(me.deck.length));
       expect(root.querySelector('[data-pile="discard"] b')!.textContent).toBe(String(me.discard.length));
       expect([...root.querySelectorAll<HTMLElement>(".md-hand .md-card[aria-pressed]")].map((c) => c.dataset.card)).toEqual(me.hand.map((c) => c.type));
     };
     const live = save.game as unknown as GameState;
-    shows(live);
-    expect(root.querySelector(".md-forces-when")).toBeNull();
+    await shows(live, null);
     await click(analyse());
     const back = () => root.querySelector<HTMLButtonElement>('[aria-label="Previous order"]')!;
     while (!back().disabled) await click(back());
-    shows(steps[0]);
-    expect(root.querySelector(".md-forces-when")!.textContent).toContain(`step 1 of ${steps.length}`);
+    await shows(steps[0], `step 1 of ${steps.length}`);
     await click(root.querySelector('[aria-label="Next order"]'));
-    shows(steps[1]);
+    await shows(steps[1], `step 2 of ${steps.length}`);
     await click(root.querySelector<HTMLElement>('[aria-label="Back to battle"]') ?? undefined);
-    shows(live);
-    expect(root.querySelector(".md-forces-when")).toBeNull();
+    await shows(live, null);
   });
 });

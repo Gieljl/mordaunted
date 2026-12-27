@@ -244,8 +244,7 @@ export function TableMap(props: MapScene & { onFail: () => void }) {
   const onUp = (e: React.PointerEvent) => {
     if (!down.current.delete(e.pointerId) || e.type !== "pointerup" || e.button !== 0 || travel.current > 8) return;
     const at = table.current?.pick(inBox(e));
-    const hex = at ? hexAt(sc, at.x, at.y) : null;
-    if (hex !== null) tap.current(hex);
+    tap.current(at ? hexAt(sc, at.x, at.y) : null);
   };
   React.useEffect(() => {
     const el = canvasRef.current!;

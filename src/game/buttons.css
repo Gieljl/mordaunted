@@ -179,7 +179,7 @@
   min-height: 44px;
   border: 0;
   border-bottom: 4px solid transparent;
-  border-radius: var(--corner-sheet);
+  border-radius: var(--corner-plate) var(--corner-plate) 0 0;
   background: none;
   color: var(--ink);
 }

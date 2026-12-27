@@ -1,7 +1,6 @@
 /* ---------- the tutorial's guide: a bubble beside what it is about */
 .md-tutor {
   background-color: var(--paper);
-  background-image: var(--texture);
 }
 .md-tutor header {
   display: flex;
@@ -73,8 +72,8 @@
   opacity: 0.8;
 }
 /* An open card: its own ways back rest too, "Back" is the guide's. */
-.md-guided .md-panel header .md-icon,
-.md-guided .md-panel .md-info-btn,
+.md-guided .md-open header .md-icon,
+.md-guided .md-open .md-info-btn,
 .md-guided .md-confirm .md-btn:not(.md-primary) {
   visibility: hidden;
 }

@@ -38,7 +38,8 @@
   --space-8: 48px;
 
   /* corners: a sheet (a bar, a popup, a panel) is straight, a plate (a button, a stamp, a label, a field) a little
-     round, a card rounder, and a counter (a seal, a dot, a number) a circle */
+     round, a card (a playing card, a message, a note on the map) rounder, and a counter (a seal, a dot, a number) a
+     circle. A picture inside a card has the corners of a plate */
   --corner-sheet: 0;
   --corner-plate: 4px;
   --corner-card: 9px;
@@ -60,12 +61,10 @@
   --layer-message: 6;
   --layer-round: 7;
   --layer-note: 10; /* the note on a hex */
-  --layer-sheet: 20; /* what slides up over the map */
+  --layer-sheet: 20; /* what slides up over the map, from behind the hand */
   --layer-hand: 25;
   --layer-menu: 30;
   --layer-bar: 45; /* the bar at the top */
-  --layer-scrim: 46;
-  --layer-side: 47; /* Forces: over the bar, so that its title stays in reach */
   --layer-spot: 48;
   --layer-guide: 49;
   --layer-popup: 50;
@@ -140,8 +139,6 @@
   /* the letters of a side */
   --side-ink-0: #18376a;
   --side-ink-1: var(--print-red);
-  /* the page's darker edges */
-  --vignette: #9c7a4238;
 
   /* two shadows: a piece that lies on another, and one that is lifted off it (a popup, a sheet, a card in the air) */
   --lies: 0 1px 3px #1a120a59;
@@ -181,10 +178,9 @@
   --danger: #b5402e;
   --side-ink-0: #9cc0ff;
   --side-ink-1: #ff9a88;
-  --vignette: #0000006b;
   --lifted: 0 10px 34px #000000b3;
   /* the light of a candle on the table */
-  --table-light: radial-gradient(ellipse at 50% 42%, #7a552b52 0%, #7a552b1f 45%, transparent 78%), var(--texture);
+  --table-light: radial-gradient(ellipse at 50% 42%, #7a552b52 0%, #7a552b1f 45%, transparent 78%);
   color-scheme: dark;
 }
 
@@ -271,8 +267,6 @@
   /* the shade over the map's tiles in the dark theme */
   --night: #1c0f04;
 
-  /* the grain of the paper; the light on the table, brighter in the middle and darker at its edge */
-  --texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .1 0 0 0 .1 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
-  --table-light: radial-gradient(ellipse at 50% 45%, #ffffff0d 0%, transparent 55%, #1a120a4d 100%), var(--texture);
-  --table-edge: inset 0 0 40px #1a120a66;
+  /* the light on the table under the map: all else is printed on plain board, without grain or darker edges */
+  --table-light: radial-gradient(ellipse at 50% 45%, #ffffff0d 0%, transparent 55%, #1a120a4d 100%);
 }
