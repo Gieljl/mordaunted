@@ -1984,7 +1984,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     return steps;
   }, [analysing, session, net, netHistory]);
   /** The log in the order it happened, each line with the position it led to. */
-  const story = React.useMemo(() => (session && analysing ? retell(replaySteps, session.game, !!net) : []), [session, analysing, replaySteps, net]);
+  const story = React.useMemo(() => (session && analysing ? retell(replaySteps, session.game, net ? null : session.start) : []), [session, analysing, replaySteps, net]);
 
   /** Online the server has the earlier positions: fetch them, again only when the battle has moved on. */
   const loadHistory = async () => {

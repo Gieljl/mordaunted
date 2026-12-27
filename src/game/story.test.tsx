@@ -13,7 +13,8 @@ import { battleLog, retell } from "./logRows";
 
 test("every line of a long battle is told once, in order, with its own step", () => {
   for (const sc of SCENARIOS) {
-    let s = newGame(sc.id, 11);
+    const start = newGame(sc.id, 11);
+    let s = start;
     const steps: GameState[] = [];
     let attacks = 0;
     for (let n = 0; n < 500 && s.phase !== "over"; n++) {
@@ -22,9 +23,9 @@ test("every line of a long battle is told once, in order, with its own step", ()
       if (s.events.length) steps.push(s);
       attacks += s.events.filter((e) => e.kind === "attack").length;
     }
-    const lines = retell(steps, s);
+    const lines = retell(steps, s, start);
     // Online each step brings only its own lines: that tells the same battle.
-    expect(retell(steps.map((x, i) => ({ ...x, log: newLines(steps[i - 1]?.log ?? [], x.log) })), s, true)).toEqual(lines);
+    expect(retell(steps.map((x, i) => ({ ...x, log: newLines(steps[i - 1]?.log ?? [], x.log) })), s, null)).toEqual(lines);
     expect(lines.filter((l) => l.text.includes("needing")).length).toBe(attacks);
     // Every banner raised is told with the points it brought.
     expect(battleLog(lines).flatMap((r) => r.rows).filter((r) => r.vp).length).toBe(steps.flatMap((x) => x.events).filter((e) => e.kind === "capture").length);
@@ -33,6 +34,22 @@ test("every line of a long battle is told once, in order, with its own step", ()
     // Each attack belongs to a position in which that attack has just happened.
     for (const { rows } of battleLog(lines)) for (const r of rows) if (r.roll) expect(steps[r.step!].events.some((e) => e.kind === "attack" && e.side === r.side && `${e.rolls}` === `${r.roll!.dice}`)).toBe(true);
   }
+});
+
+test("lines from before the first step belong to no step, so that they are not marked with it", () => {
+  const play = (s: GameState) => applyAction(s, aiAction(s, s.phase === "bid" ? (s.bidReady[0] ? 1 : 0) : s.active)!);
+  let start = newGame("osgiliath", 11);
+  while (start.round < 3) start = play(start);
+  let s = start;
+  const steps: GameState[] = [];
+  while (s.round < 5 && s.phase !== "over") if ((s = play(s)).events.length) steps.push(s);
+  const lines = retell(steps, s, start);
+  expect(lines.map(({ step: _, ...line }) => line)).toEqual(s.log);
+  expect(lines.slice(0, start.log.length).every((l) => l.step === undefined)).toBe(true);
+  expect(lines[start.log.length].step).toBe(0);
+  // In a battle from its opening on that is the line that tells what it is about.
+  const opening = newGame("osgiliath", 11);
+  expect(opening.log.length).toBe(1);
 });
 
 describe("the log on screen", () => {
