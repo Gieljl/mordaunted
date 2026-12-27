@@ -13,6 +13,7 @@ export const SCREENS = {
   phone: { width: 390, height: 760, touch: true },
   small: { width: 320, height: 568, touch: true },
   landscape: { width: 780, height: 360, touch: true },
+  landscapeLarge: { width: 844, height: 390, touch: true },
   desktop: { width: 1280, height: 800, touch: false },
 };
 
