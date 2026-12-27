@@ -1572,7 +1572,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         onClose: () => (setChosenHex(null), setChosenTarget(null)),
         hex: chosenHex,
         kind: "attack",
-        act: pendingAct,
         chosen: chosenTarget ?? choices[0].id,
         units: choices.map((u) => ({ side: foe, id: u.id, name: cardDef(u.id, foe).name, note: pct(attackOdds(game, actor, u, pendingAct as "shoot" | "suppress" | "fell").chance) })),
         onPick: (_, id) => setChosenTarget(id),

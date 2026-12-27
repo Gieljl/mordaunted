@@ -960,6 +960,8 @@ export interface TokenProps {
   routed?: boolean;
   /** A giant that the attack being aimed cannot hurt: faded, its sign barred. */
   immune?: boolean;
+  /** Picked: a light edge round the whole of it. */
+  chosen?: boolean;
 }
 
 /** The sides of a raised counter, lit from the left: light, plain and dark of its side's colour. */
@@ -972,12 +974,23 @@ const GREY_WOOD = ["#bdb7ab", "#a39d92", "#77726a"];
 const RAISE = 4;
 const SLANT = 0.85;
 
+/** The outline of a round counter as it is seen: the far edge of its face, the near edge of its foot. */
+const round = (r: number, slant: number, top: number, bottom: number) => `M${-r} ${top}A${r} ${r * slant} 0 0 1 ${r} ${top}V${bottom}A${r} ${r * slant} 0 0 1 ${-r} ${bottom}Z`;
+/** Round the counter that is chosen: the light edge of cardboard that the large hex has, in the counter's own shape. */
+const ChosenEdge = ({ d }: { d: string }) => (
+  <>
+    <path className="md-tok-chosen-edge" d={d} />
+    <path className="md-tok-chosen" d={d} />
+    <path className="md-tok-chosen-line" d={d} />
+  </>
+);
+
 /**
  * A unit counter: cut from wood, about as thick as a poker chip, or flat where the player chose so.
  * Taking cover greys the whole of it out, rim and dots too; routed also puts a ROUTED band across it.
  */
 export function TokenArt(props: TokenProps) {
-  const { side, id, takingCover, routed } = props;
+  const { side, id, takingCover, routed, chosen } = props;
   const { raised } = useMapLook();
   const wood = `md-wood-${React.useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const title = <title>{`${SIDES[side].name} ${cardDef(id, side).name}${routed ? " (routed)" : ""}${takingCover ? " (taking cover)" : ""}`}</title>;
@@ -990,6 +1003,7 @@ export function TokenArt(props: TokenProps) {
         ) : (
           <path d={chamfer(TOKEN_H + RIM / 2 + 0.5, 5.4)} transform="translate(0 1.8)" fill="#241a10" fillOpacity="0.3" />
         )}
+        {chosen && <ChosenEdge d={side === 0 ? round(TOKEN_R + RIM / 2, 1, 0, 0) : chamfer(TOKEN_H + RIM / 2, 5)} />}
         <TokenFace {...props} />
         {title}
       </>
@@ -1011,6 +1025,9 @@ export function TokenArt(props: TokenProps) {
         <ellipse cx="3" cy="6" rx="20.5" ry="15.5" fill="#1a1008" fillOpacity="0.32" />
       ) : (
         <path d={chamfer(w, 5)} transform={`translate(2.6 ${bottom + 2.6}) scale(1 ${SLANT})`} fill="#1a1008" fillOpacity="0.32" />
+      )}
+      {chosen && (
+        <ChosenEdge d={side === 0 ? round(r, SLANT, top, bottom) : `M${-w} ${top - cut}L${-w + 5} ${top - low}H${w - 5}L${w} ${top - cut}V${bottom + cut}L${w - 5} ${bottom + low}H${-w + 5}L${-w} ${bottom + cut}Z`} />
       )}
       <path
         d={side === 0 ? `M${-r} ${top}V${bottom}A${r} ${r * SLANT} 0 0 0 ${r} ${bottom}V${top}Z` : `M${-w} ${top}V${bottom + cut}L${-w + 5} ${bottom + low}H${w - 5}L${w} ${bottom + cut}V${top}Z`}

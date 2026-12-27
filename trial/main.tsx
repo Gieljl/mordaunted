@@ -16,7 +16,6 @@ import { aiAction } from "../src/game/engine/ai";
 import { type Side, other } from "../src/game/engine/data";
 import { type Action, applyAction, newGame } from "../src/game/engine/engine";
 import { RELEASES } from "../src/game/news";
-import { type PickLook, setPickLook, usePickLook } from "../src/game/pickLook";
 import { useThemeChoice } from "../src/game/theme";
 import { Proof } from "./proof/Proof";
 import { SCREENS, wear } from "./proof/choices";
@@ -48,10 +47,6 @@ const side: Side = q.get("side") === "1" ? 1 : 0;
 /** The battlefield; at the end of a battle one that both sides win now and then. */
 const mapAt = (at: Moment) => q.get("map") ?? (at === "end" || at === "lost" || at === "rematch" ? "crossroads" : "osgiliath");
 const round = Number(q.get("round") ?? 3);
-
-const PICKS: Record<PickLook, string> = { lift: "Opgetild", stamp: "Zegel", light: "Licht" };
-const picks = Object.keys(PICKS) as PickLook[];
-setPickLook(picks.find((p) => p === q.get("pick")) ?? "lift");
 
 /** A page without storage (an artifact, say) keeps the battle in memory. */
 function storage(): Storage {
@@ -219,23 +214,9 @@ async function start() {
       // First the waiting itself; then Thoran gets going.
       if (to === "wait" || to === "foe") server.letFoeMove(12_000);
     };
-    const pick = usePickLook();
     const game = at === "style" ? <StyleSheet /> : <Game key={n} at={at} taps={taps} onExit={() => go(at)} />;
     if (proof !== null && q.has("bar")) return <Proof wearing={proof} screen={screen?.id} go={go}>{game}</Proof>;
     if (!q.has("bar")) return game;
-    if (q.has("pick"))
-      return (
-        <>
-          <div className="trial-bar trial-choice md-root" role="group" aria-label="Voorstel">
-            {picks.map((p) => (
-              <button key={p} aria-pressed={pick === p} onClick={() => setPickLook(p)}>
-                {PICKS[p]}
-              </button>
-            ))}
-          </div>
-          <div className="trial-game">{game}</div>
-        </>
-      );
     return (
       <>
         <div className="trial-bar md-root">

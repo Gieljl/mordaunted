@@ -69,6 +69,22 @@
   /* printed on the company's colour, which is the same in both themes */
   fill: var(--print-ink);
 }
+/* round the counter that is chosen, as round the large hex: a light edge between two thin lines of ink */
+.md-tok-chosen-edge,
+.md-tok-chosen,
+.md-tok-chosen-line {
+  fill: none;
+  stroke: var(--print-ink);
+  stroke-width: 8.2;
+  stroke-linejoin: round;
+}
+.md-tok-chosen {
+  stroke: var(--print);
+  stroke-width: 6.6;
+}
+.md-tok-chosen-line {
+  stroke-width: 1.6;
+}
 .md-tok-armor {
   font: 700 5.2px var(--book); /* own size: drawn on the map, in its units */
 }
