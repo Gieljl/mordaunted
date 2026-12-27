@@ -2804,7 +2804,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
                 </>
               )}
             </span>
-            <span className="md-confirm-note">A later {actName("mortar", "blast", viewer)} hits every unit there, yours too.</span>
+            <span className="md-confirm-note">A later {actName("mortar", "blast", viewer)} attacks every unit there, yours too.</span>
           </>
         );
       } else if (chosenHex !== null && pendingAct === "camp") {
