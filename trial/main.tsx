@@ -8,6 +8,8 @@
 //          style is no moment but the style sheet: everything the screen is made of (StyleSheet.tsx)
 //   map    the battlefield's id          side   0 the Alliance, 1 the Shadow
 //   round  how far the battle is         bar    a bar on top to go to another moment
+//   tap    what to tap once it is open: a CSS selector, more than once for one after the other
+//   proof  the proof of the style "Uit de doos" over the game, with its own bar (proof/choices.ts)
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 import { aiAction } from "../src/game/engine/ai";
@@ -15,6 +17,8 @@ import { type Side, other } from "../src/game/engine/data";
 import { type Action, applyAction, newGame } from "../src/game/engine/engine";
 import { RELEASES } from "../src/game/news";
 import { useThemeChoice } from "../src/game/theme";
+import { Proof } from "./proof/Proof";
+import { SCREENS, wear } from "./proof/choices";
 import * as server from "./server";
 import "./trial.css";
 
@@ -31,14 +35,17 @@ const MOMENTS = {
   rematch: "The end, online",
   style: "The style sheet",
 };
-type Moment = keyof typeof MOMENTS;
+export type Moment = keyof typeof MOMENTS;
 
 const q = new URLSearchParams(location.search.length > 1 ? location.search : ((import.meta.env.VITE_TRIAL as string | undefined) ?? ""));
-const asked = q.get("at") as Moment | null;
-const first: Moment = asked && asked in MOMENTS ? asked : "orders";
+const asked = q.get("at");
+const proof = q.get("proof");
+// Beside the moments the screens of the proof have a name too: battle (with a card open), settings, forces, history.
+const screen = SCREENS.find((s) => s.id === asked);
+const first: Moment = screen?.at ?? (asked && asked in MOMENTS ? (asked as Moment) : "orders");
+const side: Side = q.get("side") === "1" ? 1 : 0;
 /** The battlefield; at the end of a battle one that both sides win now and then. */
 const mapAt = (at: Moment) => q.get("map") ?? (at === "end" || at === "lost" || at === "rematch" ? "crossroads" : "osgiliath");
-const side: Side = q.get("side") === "1" ? 1 : 0;
 const round = Number(q.get("round") ?? 3);
 
 /** A page without storage (an artifact, say) keeps the battle in memory. */
@@ -149,25 +156,48 @@ function enter(at: Moment) {
   else press(".md-choice", new RegExp(`vs ${server.FOE}`)) || press(".md-tab", /^Battles/);
 }
 
+/** Taps these one after the other, each as soon as it is there. Returns how to stop. */
+function tapAll(selectors: string[]): () => void {
+  const left = [...selectors];
+  let tries = 0;
+  const t = window.setInterval(() => {
+    const target = left[0] && [...document.querySelectorAll<HTMLElement>(left[0])].find((e) => e.checkVisibility({ visibilityProperty: true }));
+    if (target) {
+      left.shift();
+      target.click();
+    }
+    if (!left.length || ++tries > 100) window.clearInterval(t);
+  }, 80);
+  return () => window.clearInterval(t);
+}
+
 async function start() {
   server.install();
   prepare(first);
+  if (proof !== null) wear(proof);
   // Only now: the game reads its storage and the server's address as it loads.
   const [{ MordauntedGame }, { ErrorBoundary }] = await Promise.all([import("../src/game/MordauntedGame"), import("../src/game/ErrorBoundary")]);
   // After the game, whose styles it shows.
   const { StyleSheet } = await import("./StyleSheet");
 
-  function Game({ at, onExit }: { at: Moment; onExit: () => void }) {
+  function Game({ at, taps, onExit }: { at: Moment; taps: string[]; onExit: () => void }) {
     React.useEffect(() => {
-      if (at === "camp") return;
+      if (at === "camp") return tapAll(taps);
       let tries = 0;
+      let stop: (() => void) | undefined;
       const t = window.setInterval(() => {
         if (++tries > 100) window.clearInterval(t);
         else if (!document.querySelector(".md-game")) enter(at);
-        else if (at !== "end" || finish(tries)) window.clearInterval(t);
+        else if (at !== "end" || finish(tries)) {
+          window.clearInterval(t);
+          stop = tapAll(taps);
+        }
       }, 50);
-      return () => window.clearInterval(t);
-    }, [at]);
+      return () => {
+        window.clearInterval(t);
+        stop?.();
+      };
+    }, [at, taps]);
     return (
       <ErrorBoundary>
         <MordauntedGame onExit={onExit} />
@@ -177,14 +207,15 @@ async function start() {
 
   function Trial() {
     useThemeChoice();
-    const [{ at, n }, setAt] = React.useState({ at: first, n: 0 });
-    const go = (to: Moment) => {
+    const [{ at, taps, n }, setAt] = React.useState({ at: first, taps: screen?.taps ?? q.getAll("tap"), n: 0 });
+    const go = (to: Moment, taps: string[] = []) => {
       prepare(to);
-      setAt({ at: to, n: n + 1 });
+      setAt({ at: to, taps, n: n + 1 });
       // First the waiting itself; then Thoran gets going.
       if (to === "wait" || to === "foe") server.letFoeMove(12_000);
     };
-    const game = at === "style" ? <StyleSheet /> : <Game key={n} at={at} onExit={() => go(at)} />;
+    const game = at === "style" ? <StyleSheet /> : <Game key={n} at={at} taps={taps} onExit={() => go(at)} />;
+    if (proof !== null && q.has("bar")) return <Proof wearing={proof} screen={screen?.id} go={go}>{game}</Proof>;
     if (!q.has("bar")) return game;
     return (
       <>
