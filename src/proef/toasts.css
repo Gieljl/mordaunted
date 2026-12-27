@@ -58,3 +58,10 @@
 :root[data-theme="dark"] .md-root .md-banner.tx-over{background:none}
 .md-root .tt-round>b{white-space:nowrap}
 @media(max-width:359px){.tx{font-size:13.5px}.tx:not(.tx-w1)>.md-stamp{width:36px;height:36px}.md-root .md-banner.tx-over>div{gap:7px;padding-right:8px}.tx .tx-head{font-size:17px}.tx-top{column-gap:6px}.tx .md-die{width:20px;height:23px}.tx-cards{gap:2px}}
+.tt-sign>svg{width:66%;height:66%}
+/* even groot en op dezelfde plek als de andere toasts */
+.md-root .md-chat-toast.tt-flat{box-sizing:border-box;top:8px;font:14.5px/1.25 var(--book)}
+.tt-flat .md-stamp{width:44px;height:44px}
+.tt-flat .tt-chat>b{margin:0;font-size:20px}
+.tt-flat .tt-chat>span{color:var(--ink-soft)}
+@media(max-width:700px){.md-root .md-chat-toast.tt-flat{left:calc(50% - 22px);max-width:calc(100% - 60px)}}
