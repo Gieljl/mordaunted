@@ -4,8 +4,6 @@
     /* the notch and the rounded corners of the phone */
     --left: env(safe-area-inset-left, 0px);
     --right: env(safe-area-inset-right, 0px);
-    /* what the right side of the map keeps clear of */
-    --edge: var(--right);
     --column: clamp(290px, (100vw - var(--left) - var(--right)) * 0.385, 320px);
     /* room beside the drawing for the piles and the buttons, where the screen has it */
     --beside: clamp(0px, (100vw - var(--left) - var(--right) - 600px) * 0.4, 48px);
@@ -223,17 +221,17 @@
   /* ---------- on the map: the buttons down its right side, the piles above each other on its left */
   .md-game .md-map:not(.md-table) {
     width: auto;
-    margin: 0 calc(var(--beside) + var(--edge)) 0 var(--beside);
+    margin: 0 calc(var(--beside) + var(--right)) 0 var(--beside);
     overflow: visible;
   }
   /* a finger can drag from beside the drawing too */
   .md-game .md-map:not(.md-table)::before {
     content: "";
     position: absolute;
-    inset: 0 calc(0px - var(--beside) - var(--edge)) 0 calc(0px - var(--beside));
+    inset: 0 calc(0px - var(--beside) - var(--right)) 0 calc(0px - var(--beside));
   }
   .md-game .md-tools {
-    right: calc(8px + var(--edge));
+    right: calc(8px + var(--right));
   }
   .md-game .md-tools:not(.md-tools-named) button {
     width: 36px;
@@ -243,7 +241,7 @@
     display: none;
   }
   .md-game .md-zoom {
-    right: calc(8px + var(--edge));
+    right: calc(8px + var(--right));
   }
   .md-game .md-map:not(.md-table) .md-zoom {
     right: calc(8px - var(--beside));
@@ -253,19 +251,19 @@
     gap: 26px;
   }  .md-game .md-banner {
     left: calc(8px + var(--beside));
-    right: calc(52px + var(--edge));
+    right: calc(52px + var(--right));
   }
   .md-root.md-game .md-chat-toast {
-    left: calc(50% - 22px - var(--edge) / 2);
-    max-width: calc(100% - 60px - var(--edge));
+    left: calc(50% - 22px - var(--right) / 2);
+    max-width: calc(100% - 60px - var(--right));
   }
   /* what slides over it keeps clear of the notch too */
   .md-game .md-main > .md-slide > .md-panel {
-    padding-right: calc(14px + var(--edge));
+    padding-right: calc(14px + var(--right));
   }
   .md-game .md-main > .st-with-strip,
   .md-game .md-main > .st-bar {
-    padding-right: var(--edge);
+    padding-right: var(--right);
   }
   .md-game .md-side {
     width: calc(370px + var(--left));

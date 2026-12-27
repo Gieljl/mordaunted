@@ -6,8 +6,6 @@
 //   at     bid, wait, orders, foe (online, against a computer called Thoran), computer, tutorial or camp
 //   map    the battlefield's id          side   0 the Alliance, 1 the Shadow
 //   round  how far the battle is         bar    a bar on top to go to another moment
-//   hand   on a phone on its side: "left" the hand under the bars, "right" a column of its own right of the map;
-//          "left,right" with a button to go from one to the other
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 import { aiAction } from "../src/game/engine/ai";
@@ -17,7 +15,6 @@ import { RELEASES } from "../src/game/news";
 import { useThemeChoice } from "../src/game/theme";
 import * as server from "./server";
 import "./trial.css";
-import "./landscapeRight.css";
 
 const MOMENTS = {
   bid: "Your bid",
@@ -93,19 +90,6 @@ function prepare(at: Moment) {
   store.setItem("mordaunted:online", JSON.stringify([server.entry()]));
 }
 
-/** Two proposals for a phone on its side: where the hand lies. */
-const hands = (q.get("hand") ?? "left").split(",");
-document.documentElement.dataset.hand = hands[0];
-function HandSwitch() {
-  const [hand, setHand] = React.useState(hands[0]);
-  React.useEffect(() => void (document.documentElement.dataset.hand = hand), [hand]);
-  return (
-    <button className="trial-hand" onClick={() => setHand(hands[(hands.indexOf(hand) + 1) % hands.length])}>
-      Hand {hand}
-    </button>
-  );
-}
-
 function press(selector: string, text: RegExp): boolean {
   const button = [...document.querySelectorAll<HTMLElement>(selector)].find((b) => text.test(b.textContent!.trim()));
   button?.click();
@@ -152,13 +136,7 @@ async function start() {
       if (to === "wait" || to === "foe") server.letFoeMove(12_000);
     };
     const game = <Game key={n} at={at} onExit={() => go(at)} />;
-    if (!q.has("bar"))
-      return (
-        <>
-          {game}
-          {hands.length > 1 && <HandSwitch />}
-        </>
-      );
+    if (!q.has("bar")) return game;
     return (
       <>
         <div className="trial-bar md-root">
