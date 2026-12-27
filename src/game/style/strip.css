@@ -1,0 +1,55 @@
+/* ---------- the game in one strip (InBrief.tsx), on the homepage and in the rulebook. Narrow: a row for each picture, its words beside it. */
+.md-strip {
+  container-type: inline-size;
+}
+.md-strip ol {
+  display: grid;
+  gap: 8px 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.md-strip li {
+  display: grid;
+  grid-template-columns: clamp(96px, 37%, 200px) minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+}
+.md-strip svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.md-strip p {
+  margin: 0;
+  line-height: 1.35;
+}
+.md-strip b {
+  display: block;
+  font: 700 1.3em/1.15 var(--display);
+}
+/* on the hexes, which are the same in both themes */
+.md-strip-move {
+  fill: #18376a;
+  stroke: #18376a;
+}
+.md-strip-attack {
+  fill: #962b1f;
+  stroke: #962b1f;
+}
+/* wide enough: the pictures beside each other as one row of hexes, their words under them */
+@container (min-width: 500px) {
+  .md-strip ol {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .md-strip li {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 0.5em;
+  }
+  .md-strip p {
+    padding-right: 1em;
+  }
+}

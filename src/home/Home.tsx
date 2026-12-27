@@ -5,6 +5,7 @@ import { GlyphShape } from "../game/Glyph";
 import { CardType, SIDES, Side, getScenario } from "../game/engine/data";
 import { About } from "../game/About";
 import { AddToHome } from "../game/AddToHome";
+import { InBrief } from "../game/InBrief";
 import { isStandalone } from "../game/device";
 import { useThemeChoice } from "../game/theme";
 import { Sign } from "../game/Sign";
@@ -102,7 +103,7 @@ export function Home() {
           <h1>Mordaunted</h1>
           <p>Elves and Men against the armies of the Shadow</p>
         </div>
-        <img className="hn-board" src={`${import.meta.env.BASE_URL}battlefield.webp`} width={1480} height={1167} alt="The Battle for Bree in progress: the Shadow in red holds the walled town, the Alliance in blue waits in the woods below" />
+        <img className="hn-board" src={`${import.meta.env.BASE_URL}battlefield.webp`} width={1325} height={1101} alt="The Battle for Bree in progress: the Shadow in red holds the walled town, the Alliance in blue waits in the woods below" />
         <nav className="hn-play" aria-label="Play">
           <div className="hn-hand">
             <Way href={`${CAMP}?tab=skirmish`} color={SIDES[0].color} emblem={["riflesA", 0]} name="Skirmish" note="Against the computer" />
@@ -118,27 +119,16 @@ export function Home() {
       </header>
       <div className="hm">
         <section className="hn-how" aria-label="How it plays">
-          <div>
-            <h2>Bid</h2>
-            <p>Draw four cards and secretly bid one. The higher number moves first, but you cannot give orders with that card.</p>
-          </div>
-          <div>
-            <h2>Give orders</h2>
-            <p>Each other card moves, scouts or attacks with the unit that is printed on it.</p>
-          </div>
-          <div>
-            <h2>Lose cards</h2>
-            <p>A unit that is hit loses one of its cards for good. Hold enough banners and you win.</p>
-          </div>
+          <InBrief />
         </section>
         <section className="hm-about" aria-labelledby="hm-about">
           <h2 id="hm-about">About</h2>
           <About />
         </section>
         {!isStandalone() && (
-          <p className="hn-install">
+          <div className="hn-install">
             <InstallGuide />
-          </p>
+          </div>
         )}
       </div>
     </div>

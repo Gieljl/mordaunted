@@ -1,0 +1,87 @@
+/* ---------- the print on the pieces: tiles, tokens and drawn cards, on the map and in the pictures of the rules. The homepage reads this file too. */
+/* The ground of the tiles: the greens and browns of the land, clearly apart from the parchment of the page and the menus. */
+.md-t-plains {
+  fill: #a6b56c;
+}
+.md-t-woods {
+  fill: #7f9e55;
+}
+.md-t-ridge {
+  fill: #bd8a4d;
+}
+.md-t-ruins {
+  fill: #a4a89c;
+}
+.md-t-summit {
+  fill: #bd8a4d;
+}
+.md-t-fort {
+  fill: #bd8a4d;
+}
+.md-t-water,
+.md-t-bridge {
+  fill: #a6b56c;
+}
+.md-t-forest {
+  fill: #6d9150;
+}
+.md-t-village,
+.md-t-hall,
+.md-t-town {
+  fill: #b9bd82;
+}
+.md-t-orchard {
+  fill: #97ad5c;
+}
+.md-t-farm {
+  fill: #b3b069;
+}
+.md-t-grain {
+  fill: #d9b850;
+}
+.md-t-hedges {
+  fill: #93ab58;
+}
+.md-art {
+  /* stroke-opacity, not opacity: a group opacity costs an extra drawing pass per tile */
+  stroke-opacity: 0.8;
+  pointer-events: none;
+}
+.md-cover {
+  font: 700 7.5px var(--book);
+  fill: #2b1f12;
+  fill-opacity: 0.8;
+  pointer-events: none;
+}
+.md-obj {
+  font: 700 9px var(--book);
+  pointer-events: none;
+}
+/* a tile on the page: edged in ink, as its ground is about as light as the parchment */
+.md-tile-edge {
+  fill: none;
+  stroke: #5f4730;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+.md-tok-letter {
+  font: 800 5.85px system-ui, sans-serif;
+  /* printed on the company's colour, which is the same in both themes */
+  fill: #241a10;
+}
+.md-tok-armor {
+  font: 700 5.2px var(--book);
+}
+/* A card as a drawing (PrintedCard): one a unit loses, those in the pictures of the rules. */
+.md-lost-name {
+  font: 700 4.4px var(--display);
+  fill: #241a10;
+}
+.md-lost-init {
+  font: 700 6.2px var(--book);
+  fill: #1d1712;
+}
+.md-lost-squad {
+  font: 800 4.4px system-ui, sans-serif;
+  fill: #241a10;
+}
