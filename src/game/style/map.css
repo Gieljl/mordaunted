@@ -66,13 +66,14 @@
 .md-hl {
   fill: none;
   pointer-events: none;
-  stroke-width: 4 !important;
 }
-/* Can be chosen: a tint and a dashed line. Brown a unit (Lead), green a hex to go to, red an attack. */
+/* Can be chosen: a tint and a thin dashed line, four dashes to a side, with one round each corner. Brown a unit (Lead), green a hex to go to, red an attack. */
 .md-hl-pick,
 .md-hl-move,
 .md-hl-attack {
-  stroke-dasharray: 8 5;
+  stroke-width: 2.25 !important;
+  stroke-dasharray: 5.25 4;
+  stroke-dashoffset: 2.625;
 }
 .md-hl-pick {
   stroke: var(--mark-pick) !important;
@@ -85,7 +86,7 @@
 }
 .md-hl-tint {
   stroke: none;
-  fill-opacity: 0.25;
+  fill-opacity: 0.2;
   pointer-events: none;
 }
 .md-hl-tint-pick {
@@ -103,13 +104,9 @@
   stroke-width: 3 !important;
   stroke-dasharray: 3 4;
 }
-/* Chosen: one thick line in the same colour, between two thin white ones. */
-.md-hl-done-edge {
-  stroke: var(--mark) !important;
-  stroke-width: 7.5 !important;
-}
+/* Chosen: one solid line in the same colour. */
 .md-hl-done {
-  stroke-width: 5.5 !important;
+  stroke-width: 3.5 !important;
 }
 .md-hl-done-move {
   stroke: var(--mark-move) !important;

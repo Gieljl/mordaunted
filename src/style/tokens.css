@@ -233,11 +233,12 @@
   --chart-online: #2f6aa8;
   --chart-offline: #c0701e;
 
-  /* on the map: a unit to pick, a hex to go to, an attack; each with its tint */
+  /* on the map: a unit to pick, a hex to go to, an attack; each with its tint. The inks are dark enough for a thin line on
+     every ground, without white beside it (at least 3 to 1) */
   --mark: #fff;
-  --mark-pick: #8a5220;
-  --mark-move: #0b6b5e;
-  --mark-attack: #962b1f;
+  --mark-pick: #54300f;
+  --mark-move: #06423a;
+  --mark-attack: #741409;
   --mark-pick-tint: #b07130;
   --mark-move-tint: #18a996;
   --mark-attack-tint: #c0221f;
