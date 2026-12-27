@@ -14,7 +14,7 @@ export const CHOICES = [
   { id: "knob", name: "Kaartknop bruin", advised: true, screen: "history", says: "Een kaartknop die aan staat: een bruin teken in een gevuld kader. Nu is het teken rood, dat koos je op 26 december." },
   { id: "warm", name: "Warm donker", advised: true, screen: "camp", dark: true, says: "Het donkere thema wordt dezelfde tafel bij kaarslicht: donkerbruin in plaats van nachtblauw." },
   { id: "flat", name: "Vlak karton", advised: true, screen: "camp", says: "Geen ruis en geen vignet. Alles heeft een van vier vormen: recht, 4 pixels, 9 pixels of rond." },
-  { id: "letters", name: "Almendra voor namen", advised: true, screen: "camp", says: "Almendra voor titels, namen, de score en de hoofdknop. Tabs, keuzes, rijen en gewone knoppen, nu ook Almendra, gaan naar Brygada." },
+  { id: "letters", name: "Almendra voor namen", advised: true, screen: "camp", says: "Almendra voor titels, namen en de hoofdknop. Tabs, keuzes, rijen en gewone knoppen, nu ook Almendra, gaan naar Brygada. De cijfers van de score blijven Brygada: de 1 van Almendra leest als een I." },
   { id: "sheet", name: "Forces van onder", advised: true, screen: "forces", says: "Op de telefoon schuift Forces van onder in beeld, net als de chat en de aflegstapel. Nu komt het van links; op een liggende telefoon blijft dat zo." },
   { id: "signs", name: "Eigen tekens", advised: false, screen: "battle", says: "Regelboek, Settings, History en chat als houtsnede. Mijn advies is: later. De lijntekens koos je op 26 december." },
 ] as const;
