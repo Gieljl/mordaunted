@@ -140,8 +140,6 @@ import { AddToHome } from "./AddToHome";
 import { InstallHint } from "./InstallHint";
 import { BattleToasts, ChatToast, NoHistoryToast, NoLink, RoundToast } from "../proef/Toasts";
 import { useLook } from "../proef/look";
-import { RoundMark, type Status, StatusBar } from "../proef/StatusBar";
-import { useStatusLook } from "../proef/statusLook";
 import { isStandalone } from "./device";
 import { resumeAt } from "./versionCheck";
 import { About } from "./About";
@@ -1360,8 +1358,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   /** Counts the taps on Analyse while there is nothing to look back on yet: the note about it shows, 0 when it is away. */
   const [noHistory, setNoHistory] = React.useState(0);
   const look = useLook();
-  const barLook = useStatusLook();
-  const lastStatus = React.useRef<Status | null>(null);
   React.useEffect(() => {
     if (!noHistory) return;
     const t = window.setTimeout(() => setNoHistory(0), 5000);
@@ -3185,10 +3181,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       `${SIDES[side].name}: ${vp} victory point${vp === 1 ? "" : "s"}` +
       (goal !== null ? ` of ${goal}` : roundsLeft !== null ? `, holds out ${roundsLeft} more round${roundsLeft === 1 ? "" : "s"}` : "") +
       ". About victory points";
-    // Voorstel: het zegel van het initiatief ligt bij wie het heeft, en het bolletje van de tegenstander bij zijn teken.
-    const seal = barLook === "scorebord" && holder === side;
-    const dotted = (barLook === "spoor" || barLook === "hand") && net && side === foe && foeOnline !== null;
-    const mark = seal ? null : dotted ? <span className="sb-marked"><FactionMark side={side} size={16} /><i className={foeOnline ? "sb-dot sb-on" : "sb-dot"} role="img" aria-label={`${foeName} is ${foeOnline ? "online" : "offline"}`} /></span> : <FactionMark side={side} size={16} />;
+    const mark = <FactionMark side={side} size={16} />;
     const name = <span className="md-score-name">{SIDES[side].name}</span>;
     const count = (
       <span className="md-score-count">
@@ -3219,12 +3212,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       </button>
     );
   };
-  const firstMark = (side: Side) =>
-    barLook === "scorebord" && holder === side ? (
-      <button className="md-init-btn sb-seal" data-tut="init" style={{ background: SIDES[side].color }} onClick={() => setDialog("init")} aria-label={`Initiative: ${SIDES[side].name}. About initiative`} title={`${SIDES[side].name} holds the initiative`}>
-        <FactionMark side={side} size={17} />
-      </button>
-    ) : null;
   const chatPanel = net ? (
     <ChatPanel
                 view={net.view}
@@ -3246,52 +3233,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
                 onClose={() => setChatOpen(false)}
               />
   ) : null;
-  /** Voorstel: alles wat de statusbalk vertelt, op een plek. */
-  const statusNow = ((): Status => {
-    const foeCap = net?.view.names?.[foe] ?? `The ${SIDES[foe].name}`;
-    const n = hand.length;
-    const foeLeft = game.players[foe].hand.length;
-    const cards = (k: number) => `${k} card${k === 1 ? "" : "s"} to go`;
-    const bidIds = new Set(game.bidIds);
-    const say = (icon: Status["icon"], title: string, detail: string, brief = title): Pick<Status, "icon" | "title" | "detail" | "brief"> => ({ icon, title, detail, brief });
-    const mineNow = game.phase === "bid" ? !game.bidReady[viewer] : game.phase === "play" && game.active === viewer;
-    const lost = net && link !== "live" && link !== "connecting" ? (link === "taken" ? "Open on another device" : "Trying again") : null;
-    const words =
-      lost && net!.view.status === "playing" ? say("wait", "No connection", lost)
-      : catching && inReplay ? say("wait", "While you were away", "What the enemy did")
-      : game.phase === "over" ? say("capture", `${SIDES[game.winner!].name} wins`, `After round ${game.round}`)
-      : game.phase === "bid"
-        ? mineNow
-          ? say("bid", "Your bid", easy ? "Pick a card for initiative" : game.bidReady[foe] ? `${foeCap} has bid` : "Pick a card", "Pick a card to bid")
-          : say("wait", `${foeCap}'s bid`, "Your bid is in")
-      : !mineNow ? say("wait", retreat ? `${foeCap} drives you back` : `${foeCap}'s orders`, cards(foeLeft))
-      : driving ? say("fallback", "Drive back", chosenHex === null ? "Tap a hex, or leave them" : "Confirm")
-      : leading && !pending ? say("guide", leadSpec!.name, "Tap a unit", `${leadSpec!.name}: tap a unit`)
-      : pending
-        ? (() => {
-            const what = chosenHex === null ? (isAttack || isAim || isBlast ? "Tap a target" : dash ? "Tap the first hex" : "Tap a hex") : !canConfirm ? "Tap the second hex" : dashGoesOn ? "Second hex, or confirm" : "Confirm";
-            return say(pending.act, pending.spec.name, what, what);
-          })()
-      : selCard ? say("orders", "Your orders", "Choose an action", "Choose an action")
-      : say("orders", "Your orders", n > 1 ? "Play a card" : "Play your last card", n > 1 ? "Play a card" : "Play your last card");
-    const turn: Side | null = game.phase === "over" ? null : mineNow ? viewer : foe;
-    const d = net && !lost && net.view.status === "playing" && turn !== null ? net.view.deadlines[turn] : null;
-    return {
-      viewer, turn, over: game.phase === "over", ...words,
-      round: shown.round, cap: sc.roundCap ?? null, phase: game.phase, bidIn: game.bidReady,
-      played: [0, 1].map((side) => game.players[side].played.filter((c) => !bidIds.has(c.id)).length) as [number, number],
-      left: [game.players[0].hand.length, game.players[1].hand.length],
-      first: game.phase === "play" ? game.initiative : null,
-      initiative: game.phase === "over" ? game.winner! : shown.initiative,
-      foeName, foeOnline: net ? foeOnline : null,
-      time: d !== null ? { text: timeLeft(d, now), short: d - now < (net!.view.clock === "realtime" ? 60_000 : 3_600_000) } : null,
-      link: lost,
-      buttons: null,
-    };
-  })();
-  // Terwijl een zet onderweg is naar de server blijft staan wat er stond: geen flits "Sending".
-  const status: Status = net && netBusy && lastStatus.current ? lastStatus.current : statusNow;
-  lastStatus.current = status;
   const exitReplay = () => (catching ? caughtUp() : setReplay(null));
   /** Step back through earlier positions. */
   const startAnalyse = async () => {
@@ -3374,13 +3315,12 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     <div className={`md-root md-game${lookingBack ? " st-history" : ""}${lookingBack && !wide && back.log ? " st-half" : ""}${wide ? " md-game-wide" : ""}${tutStep ? ` md-guided${tutStep.spot?.includes("tools") ? "" : " md-guided-still"}${nudge ? " md-nudge" : ""}` : ""}`}>
       <header className="md-top">
         <button className="md-icon md-menu-btn" onClick={() => setMenu((m) => !m)} aria-label="Menu" aria-expanded={menu} title="Menu" data-tut="menu"><Sign of="menu" size={20} /></button>
-        <div className={`md-score${barLook === "scorebord" ? " sb-scores" : ""}`} aria-label="Victory points" data-tut="score">
+        <div className="md-score" aria-label="Victory points" data-tut="score">
           <span className="md-score-side">
-            {firstMark(0)}
             {scoreBtn(0)}
             {pinnedTag(0)}
           </span>
-          {barLook === "scorebord" ? <RoundMark s={status} look={barLook} /> : <button
+          <button
             className="md-init-btn"
             data-tut="init"
             style={{ background: SIDES[holder].color }}
@@ -3389,14 +3329,12 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             title={`${SIDES[holder].name} holds the initiative`}
           >
             <FactionMark side={holder} size={22} />
-          </button>}
+          </button>
           <span className="md-score-side">
             {pinnedTag(1)}
             {scoreBtn(1)}
-            {firstMark(1)}
           </span>
         </div>
-        {!lookingBack && barLook === "hand" && <RoundMark s={status} look={barLook} />}
         <button className="md-icon md-top-btn" onClick={() => { setMenu(false); setDialog("rules"); }} aria-label="Rulebook" title="Rulebook" data-tut="rulebook">
           <BookIcon size={20} />
         </button>
@@ -3412,25 +3350,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         )}
       </header>
 
-      {!lookingBack && barLook !== "nu" && (
-        <StatusBar
-          look={barLook}
-          s={{
-            ...status,
-            buttons: (
-              <>
-                {canUndo && (
-                  <button className="md-prompt-btn md-undo-btn" onClick={undoLast} aria-label="Undo" title="Take back your last order">
-                    <UndoIcon /> <span>Undo</span>
-                  </button>
-                )}
-                {canRematch && overSeen && <button className="md-prompt-btn" disabled={netBusy} onClick={() => void rematch()}>{rematchText}</button>}
-              </>
-            ),
-          }}
-        />
-      )}
-      {(lookingBack || barLook === "nu") && <div className={`md-prompt${lookingBack ? " st-looking" : ""}${myTurn && !inReplay ? " md-prompt-me" : ""}`} style={{ "--side": SIDES[viewer].color } as React.CSSProperties} data-tut="prompt">
+      <div className={`md-prompt${lookingBack ? " st-looking" : ""}${myTurn && !inReplay ? " md-prompt-me" : ""}`} style={{ "--side": SIDES[viewer].color } as React.CSSProperties} data-tut="prompt">
         <ol className="md-steps">
           <li
             className={`md-step-round${roundsLeft !== null && roundsLeft <= 3 && shown.phase !== "over" ? " md-step-late" : ""}`}
@@ -3497,7 +3417,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             })}
           </div>
         )}
-      </div>}
+      </div>
 
       <main className="md-main">
         <MapView
