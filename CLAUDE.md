@@ -83,6 +83,11 @@ What the owner has decided. Do not go back on it without asking.
   `--pop-dim`, with the shadow `--lifted`.
 - **An explanation is a plain sentence on a line of its own**, such as
   `.md-confirm-note`: not in a chip, and no longer than it must be.
+- **In the camp and in Settings an explanation is one sentence of at most 25
+  words**, or none where the name says enough; the rulebook has the rest.
+  `settings.test.tsx` checks it.
+- **A setting is a `Setting`** (`Settings.tsx`) in the tab of its kind: its name
+  on the left and the choice on the right, a choice out of three under the name.
 - **Red is the Shadow, blue the Alliance.** Besides that, red is only for what
   cannot be undone (`.md-danger`), not for a warning such as a clock running out.
 - **On the map a dashed edge can be chosen, a solid one is chosen**
