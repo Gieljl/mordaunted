@@ -142,6 +142,40 @@ describe.concurrent("every moment of a battle opens", () => {
         }));
 });
 
+describe.concurrent("the camp", () => {
+  for (const screen of screens)
+    it(`has the start of a battle in sight without scrolling, ${screen}`, () =>
+      onPage({ screen }, async (page) => {
+        await openTrial(page, site.url, "at=camp");
+        const asked: string[][] = [];
+        for (const [tab, name] of [["skirmish", "Start skirmish"], ["online", "Create invite"]]) {
+          await page.locator(`#md-camp-${tab}`).click();
+          const button = (await page.getByRole("button", { name }).boundingBox())!;
+          const { width, height } = page.viewportSize()!;
+          expect(button.x).toBeGreaterThanOrEqual(0);
+          expect(button.x + button.width).toBeLessThanOrEqual(width);
+          expect(button.y + button.height).toBeLessThanOrEqual(height);
+          // Nothing is wider than the screen, and the line above the button is whole.
+          expect(await page.evaluate(() => [".md-camp-page", ".md-start-line span"].filter((s) => document.querySelector(s)!.scrollWidth > document.querySelector(s)!.clientWidth))).toEqual([]);
+          asked.push(await page.locator(".md-camp-opts h3").allTextContents());
+        }
+        // Both tabs ask the same things in the same order.
+        const both = ["Battlefield", "Your army", "Opponent", "Reinforcements", "Control rule"];
+        for (const heads of asked) expect(heads.filter((h) => both.includes(h))).toEqual(both);
+      }));
+
+  it("starts an online battle, and remembers how", () =>
+    onPage({}, async (page) => {
+      await openTrial(page, site.url, "at=camp");
+      await page.locator("#md-camp-online").click();
+      for (const pick of ["Async", "Anyone", "Shadow"]) await page.getByRole("button", { name: pick, exact: true }).click();
+      await page.getByRole("button", { name: "To the waiting room" }).click();
+      await page.getByRole("button", { name: "Back to your battles" }).click();
+      await page.locator("#md-camp-online").click();
+      expect(await page.locator(".md-start").innerText()).toMatch(/Shadow · Async\s+To the waiting room/);
+    }));
+});
+
 describe.concurrent("a player gives orders", () => {
   for (const screen of screens)
     it(`against the computer, ${screen}`, () =>

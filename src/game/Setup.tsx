@@ -1,18 +1,21 @@
 import * as React from "react";
+import { ActStamp } from "./ActIcon";
 import { BattlefieldPicker } from "./BattlefieldPicker";
 import { ControlRulePicker, storedControl } from "./ControlRulePicker";
 import { FeedbackForm, deviceDetails } from "./Feedback";
 import { MordauntedLogo } from "./Glyph";
 import { InstallHint } from "./InstallHint";
 import { Modal } from "./Modal";
-import { ArmyPicker, OnlineList, OnlineOptions, WaitingRoom } from "./OnlineScreens";
+import { ArmyPicker, ClockPicker, NameField, OnlineList, WaitingRoom } from "./OnlineScreens";
 import { ReinforcementsPicker, storedReinforcements } from "./ReinforcementsPicker";
 import { BookIcon, GearIcon } from "./Settings";
 import { Sign } from "./Sign";
+import { StartBar } from "./StartBar";
 import { Level } from "./ai/index";
+import { storeCampChoice, storedCampChoice } from "./campChoice";
 import { isStandalone } from "./device";
-import { CONTROL_RULES, ControlRule, SCENARIOS, SIDES, Side, getScenario } from "./engine/data";
-import { Clock, OnlineEntry, OpenBattle, badgeCount, badgeGames, onlineAvailable } from "./online";
+import { CONTROL_RULES, ControlRule, SIDES, Side, getScenario } from "./engine/data";
+import { CLOCKS, Clock, OnlineEntry, OpenBattle, badgeCount, badgeGames, onlineAvailable } from "./online";
 import { LEVEL_INFO, LEVEL_ORDER, storedArmy, storedLevel } from "./opponent";
 import { Mode } from "./saved";
 import { sideInk } from "./theme";
@@ -137,14 +140,15 @@ export function Setup({
   /** The tab the camp opens on; by default the battles in progress if there are any, else a new skirmish. */
   initialTab: CampTab | null;
 }) {
-  const [scenario, setScenario] = React.useState(() => (SCENARIOS.find((s) => s.status === "tested") ?? SCENARIOS[0]).id);
-  const [opponent, setOpponent] = React.useState<"ai" | "hotseat">("ai");
+  const [last] = React.useState(storedCampChoice);
+  const [scenario, setScenario] = React.useState(last.scenario);
+  const [opponent, setOpponent] = React.useState(last.opponent);
   const [level, setLevel] = React.useState<Level>(storedLevel);
   const [army, setArmy] = React.useState<Side | "random">(storedArmy);
   /** Online: a friend gets a link, or anyone takes the battle from the waiting room. */
-  const [open, setOpen] = React.useState(false);
-  const [clock, setClock] = React.useState<Clock>("realtime");
-  const [side, setSide] = React.useState<Side | "random">("random");
+  const [open, setOpen] = React.useState(last.open);
+  const [clock, setClock] = React.useState(last.clock);
+  const [side, setSide] = React.useState(last.side);
   const [control, setControl] = React.useState<ControlRule>(storedControl);
   const [reinforcements, setReinforcements] = React.useState(storedReinforcements);
   const [feedback, setFeedback] = React.useState(false);
@@ -156,129 +160,158 @@ export function Setup({
   const inProgress = !!skirmish || online.length > 0;
   const currentSc = skirmish ? getScenario(skirmish.scenarioId) : null;
   const [tab, setTab] = React.useState<CampTab>(() => {
-    const t = initialTab ?? (inProgress ? "battles" : "skirmish");
-    return t === "online" && !onlineAvailable ? "skirmish" : t;
+    const t = initialTab ?? "battles";
+    // Nothing to go on with (the battle just played is over): straight to the next one.
+    return (t === "battles" && !inProgress) || (t === "online" && !onlineAvailable) ? "skirmish" : t;
   });
+  // Another tab starts at its top.
+  const page = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    if (page.current) page.current.scrollTop = 0;
+  }, [tab]);
   const tabs: { id: CampTab; name: string; disabled?: boolean }[] = [
     { id: "battles", name: "Battles" },
     { id: "skirmish", name: "Skirmish" },
     { id: "online", name: "Online", disabled: !onlineAvailable },
   ];
+  /** The tutorial stands at the top: then that is the main button, not the start of a battle. */
+  const tutorialCard = tutorialOn || (!tutorialDone && !inProgress);
+  const start = (mode: Mode) => {
+    storeCampChoice({ scenario, opponent, clock, side, open });
+    onStart({ scenario, mode, clock, side: mode === "online" ? side : army, level, control, reinforcements, open });
+  };
+  // Both forms ask the same things in the same order; only the opponent differs.
+  const lastOptions = (controlNote: string) => (
+    <>
+      <ReinforcementsPicker value={reinforcements} set={setReinforcements} always={!!getScenario(scenario).giants} onRules={onGiantRules} />
+      <ControlOption control={control}>
+        <h3>Control rule</h3>
+        <ControlRulePicker value={control} set={setControl} note={controlNote} />
+      </ControlOption>
+    </>
+  );
   return (
     <div className="md-setup md-camp">
-      <div className="md-setup-card">
-        <div className="md-setup-tools">
-          <button className="md-icon md-top-btn" onClick={onRules} aria-label="Rulebook" title="Rulebook">
-            <BookIcon size={20} />
-          </button>
-          <button className="md-icon md-top-btn" onClick={onSettings} aria-label="Settings" title="Settings: view, music and sound">
-            <GearIcon size={20} />
-          </button>
-          <button className="md-icon md-top-btn" onClick={() => setMenu((m) => !m)} aria-label="Menu" aria-expanded={menu} title="Menu">
-            <Sign of="menu" size={20} />
-          </button>
-        </div>
-        <h1>
-          <MordauntedLogo size={44} /> Camp
-        </h1>
-
-        {(tutorialOn || (!tutorialDone && !inProgress)) && (
-          <section className="md-tut-card" aria-labelledby="md-tut">
-            <TutorialIcon />
-            <div>
-              <h2 id="md-tut">{tutorialOn ? "Your tutorial" : "New to Mordaunted?"}</h2>
-              <p>
-                {tutorialOn
-                  ? "Pick up the guided battle where you left it, or start it again."
-                  : "Learn the game in a short battle against the computer. A coach explains each step and points at what to tap."}
-              </p>
-              <div className="md-tut-acts">
-                {tutorialOn ? (
-                  <>
-                    <button className="md-btn md-primary md-tut-go" onClick={onResume}>
-                      Continue the tutorial
-                    </button>
-                    <button className="md-btn" onClick={onTutorial}>
-                      Start again
-                    </button>
-                  </>
-                ) : (
-                  <button className="md-btn md-primary md-tut-go" onClick={onTutorial}>
-                    Start the tutorial
-                  </button>
-                )}
-              </div>
+      <div className="md-camp-page" ref={page}>
+        <div className="md-setup-card">
+          <div className="md-camp-top">
+            <h1>
+              <MordauntedLogo size={44} /> Camp
+            </h1>
+            <div className="md-setup-tools">
+              <button className="md-icon md-top-btn" onClick={onRules} aria-label="Rulebook" title="Rulebook">
+                <BookIcon size={20} />
+              </button>
+              <button className="md-icon md-top-btn" onClick={onSettings} aria-label="Settings" title="Settings: view, music and sound">
+                <GearIcon size={20} />
+              </button>
+              <button className="md-icon md-top-btn" onClick={() => setMenu((m) => !m)} aria-label="Menu" aria-expanded={menu} title="Menu">
+                <Sign of="menu" size={20} />
+              </button>
             </div>
-          </section>
-        )}
-
-        {!tutorialOn && (tutorialDone || inProgress) && <InstallHint onShow={onInstall} />}
-        <div className="md-tabs md-camp-tabs" role="tablist" aria-label="Camp">
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              role="tab"
-              id={`md-camp-${t.id}`}
-              aria-selected={tab === t.id}
-              aria-controls="md-camp-panel"
-              className={tab === t.id ? "md-tab md-tab-on" : "md-tab"}
-              onClick={() => setTab(t.id)}
-              disabled={t.disabled}
-              title={t.disabled ? "Online play needs the Mordaunted server, which is not set up for this site." : undefined}
-            >
-              <b>
-                {t.name}
-                {t.id === "battles" && waiting > 0 && (
-                  <span className="md-badge" aria-label={`${waiting} waiting for you`}>
-                    {waiting}
-                  </span>
-                )}
-              </b>
-            </button>
-          ))}
-        </div>
-
-        <div className="md-tab-panel" role="tabpanel" id="md-camp-panel" aria-labelledby={`md-camp-${tab}`}>
-          {tab === "battles" && (
-            <>
-              {skirmish && currentSc && (
-                <ul className="md-online-list">
-                  <li>
-                    <button className="md-choice md-choice-on" onClick={onResume}>
-                      <b>{skirmish.mode === "hotseat" ? "Skirmish · pass and play" : `Skirmish vs computer · ${LEVEL_INFO[skirmish.level].name}`}</b>
-                      <span>
-                        {currentSc.name} · {skirmish.me !== null && `you lead the ${SIDES[skirmish.me].name} · `}round {skirmish.round} ·{" "}
-                        <span className="md-vp" style={{ color: sideInk(0) }}>{SIDES[0].name} {skirmish.vp[0]}</span> : <span className="md-vp" style={{ color: sideInk(1) }}>{skirmish.vp[1]} {SIDES[1].name}</span>
+            <div className="md-tabs md-camp-tabs" role="tablist" aria-label="Camp">
+              {tabs.map((t) => (
+                <button
+                  key={t.id}
+                  role="tab"
+                  id={`md-camp-${t.id}`}
+                  aria-selected={tab === t.id}
+                  aria-controls="md-camp-panel"
+                  className={tab === t.id ? "md-tab md-tab-on" : "md-tab"}
+                  onClick={() => setTab(t.id)}
+                  disabled={t.disabled}
+                  title={t.disabled ? "Online play needs the Mordaunted server, which is not set up for this site." : undefined}
+                >
+                  <b>
+                    {t.name}
+                    {t.id === "battles" && waiting > 0 && (
+                      <span className="md-badge" aria-label={`${waiting} waiting for you`}>
+                        {waiting}
                       </span>
-                      <span className="md-list-move">Continue</span>
+                    )}
+                  </b>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {tutorialCard && (
+            <section className="md-tut-card" aria-labelledby="md-tut">
+              <TutorialIcon />
+              <div>
+                <h2 id="md-tut">{tutorialOn ? "Your tutorial" : "New to Mordaunted?"}</h2>
+                <p>
+                  {tutorialOn
+                    ? "Pick up the guided battle where you left it, or start it again."
+                    : "Learn the game in a short battle against the computer. A coach explains each step and points at what to tap."}
+                </p>
+                <div className="md-tut-acts">
+                  {tutorialOn ? (
+                    <>
+                      <button className="md-btn md-primary md-tut-go" onClick={onResume}>
+                        Continue the tutorial
+                      </button>
+                      <button className="md-btn" onClick={onTutorial}>
+                        Start again
+                      </button>
+                    </>
+                  ) : (
+                    <button className="md-btn md-primary md-tut-go" onClick={onTutorial}>
+                      Start the tutorial
                     </button>
-                  </li>
-                </ul>
-              )}
-              <OnlineList games={online} now={now} title="" onOpen={onOpenOnline} onForget={onForgetOnline} />
-              {!inProgress && <p className="md-muted md-camp-empty">No battles in progress. Start one under Skirmish or Online.</p>}
-              <div className="md-camp-acts">
-                {!inProgress && (
-                  <button className="md-btn md-primary" onClick={() => setTab("skirmish")}>
-                    New skirmish
-                  </button>
-                )}
-                {onlineAvailable && (
-                  <>
-                    <button className="md-btn" onClick={() => setTab("online")}>
-                      New online battle
-                    </button>
-                    <button className="md-btn" onClick={onOpenLink}>
-                      Open a link
-                    </button>
-                  </>
-                )}
+                  )}
+                </div>
               </div>
-            </>
+            </section>
           )}
-          {tab === "skirmish" && (
-            <div className="md-camp-form">
+
+          {!tutorialOn && (tutorialDone || inProgress) && <InstallHint onShow={onInstall} />}
+
+          <div className="md-tab-panel" role="tabpanel" id="md-camp-panel" aria-labelledby={`md-camp-${tab}`}>
+            {tab === "battles" && (
+              <>
+                {skirmish && currentSc && (
+                  <ul className="md-online-list">
+                    <li>
+                      <button className="md-choice md-choice-on" onClick={onResume}>
+                        <b>{skirmish.mode === "hotseat" ? "Skirmish · pass and play" : `Skirmish vs computer · ${LEVEL_INFO[skirmish.level].name}`}</b>
+                        <span>
+                          {currentSc.name} · {skirmish.me !== null && `you lead the ${SIDES[skirmish.me].name} · `}round {skirmish.round} ·{" "}
+                          <span className="md-vp" style={{ color: sideInk(0) }}>{SIDES[0].name} {skirmish.vp[0]}</span> : <span className="md-vp" style={{ color: sideInk(1) }}>{skirmish.vp[1]} {SIDES[1].name}</span>
+                        </span>
+                        <span className="md-list-move">Continue</span>
+                      </button>
+                    </li>
+                  </ul>
+                )}
+                <OnlineList games={online} now={now} title="" onOpen={onOpenOnline} onForget={onForgetOnline} />
+                {inProgress ? (
+                  onlineAvailable && (
+                    <div className="md-camp-acts">
+                      <button className="md-btn" onClick={() => setTab("online")}>
+                        New online battle
+                      </button>
+                      <button className="md-btn" onClick={onOpenLink}>
+                        Open a link
+                      </button>
+                    </div>
+                  )
+                ) : (
+                  <div className="md-camp-empty">
+                    <ActStamp act="tent" size={96} />
+                    <p>{tutorialOn ? "No battles in progress besides your tutorial." : "No battles in progress."}</p>
+                    <button className={tutorialCard ? "md-btn" : "md-btn md-primary"} onClick={() => setTab("skirmish")}>
+                      New skirmish
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+            {tab === "skirmish" && (
               <div className="md-camp-opts">
+                <BattlefieldPicker scenario={scenario} setScenario={setScenario} />
+                <h3>Your army</h3>
+                {opponent === "ai" ? <ArmyPicker side={army} setSide={setArmy} /> : <p className="md-muted md-camp-both">You each lead an army, and pass the device to each other.</p>}
                 <h3>Opponent</h3>
                 <div className="md-seg" role="group" aria-label="Opponent">
                   <button aria-pressed={opponent === "ai"} className={opponent === "ai" ? "md-seg-on" : undefined} onClick={() => setOpponent("ai")}>
@@ -290,8 +323,6 @@ export function Setup({
                 </div>
                 {opponent === "ai" && (
                   <>
-                    <h3>Your army</h3>
-                    <ArmyPicker side={army} setSide={setArmy} />
                     <h3>Difficulty</h3>
                     <div className="md-seg" role="group" aria-label="Difficulty">
                       {LEVEL_ORDER.map((l) => (
@@ -303,58 +334,59 @@ export function Setup({
                     <p className="md-muted md-note">{LEVEL_INFO[level].note}</p>
                   </>
                 )}
-                <BattlefieldPicker scenario={scenario} setScenario={setScenario} />
-                <ReinforcementsPicker value={reinforcements} set={setReinforcements} always={!!getScenario(scenario).giants} onRules={onGiantRules} />
-                <ControlOption control={control}>
-                  <h3>Control rule</h3>
-                  <ControlRulePicker value={control} set={setControl} note="You can change it during the battle, in Settings." />
-                </ControlOption>
-                <button className="md-btn md-primary md-block" onClick={() => onStart({ scenario, mode: opponent, clock, side: army, level, control, reinforcements })}>
-                  Start skirmish
-                </button>
-                {current && <p className="md-muted md-note">This replaces your {current.tutorial ? "tutorial" : "skirmish"} in progress.</p>}
-                {error && <p className="md-error">{error}</p>}
+                {lastOptions("You can change it during the battle, in Settings.")}
               </div>
-            </div>
-          )}
-          {tab === "online" && (
-            <div className="md-camp-form">
-              <div className="md-camp-opts">
-                <WaitingRoom own={online} busy={busy} onTake={onTake} />
-                <button className="md-btn md-block" onClick={onOpenLink}>
-                  Open a link
-                </button>
-                <h3>New online battle</h3>
-                <div className="md-seg" role="group" aria-label="Your opponent">
-                  <button aria-pressed={!open} className={open ? undefined : "md-seg-on"} onClick={() => setOpen(false)}>
-                    A friend
-                  </button>
-                  <button aria-pressed={open} className={open ? "md-seg-on" : undefined} onClick={() => setOpen(true)}>
-                    Anyone
-                  </button>
+            )}
+            {tab === "online" && (
+              <>
+                <WaitingRoom own={online} busy={busy} onTake={onTake} onOpenLink={onOpenLink} />
+                <div className="md-camp-opts">
+                  <BattlefieldPicker scenario={scenario} setScenario={setScenario} />
+                  <h3>Your army</h3>
+                  <ArmyPicker side={side} setSide={setSide} />
+                  <h3>Opponent</h3>
+                  <div className="md-seg" role="group" aria-label="Your opponent">
+                    <button aria-pressed={!open} className={open ? undefined : "md-seg-on"} onClick={() => setOpen(false)}>
+                      A friend
+                    </button>
+                    <button aria-pressed={open} className={open ? "md-seg-on" : undefined} onClick={() => setOpen(true)}>
+                      Anyone
+                    </button>
+                  </div>
+                  <p className="md-muted md-note">
+                    {open
+                      ? "Your battle goes on the board of the waiting room, with your name. The first player to take it is your opponent."
+                      : "You get a link to send to your opponent. Only whoever has the link can join."}
+                  </p>
+                  <NameField name={name} setName={setName} once />
+                  <h3>Time per turn</h3>
+                  <ClockPicker clock={clock} setClock={setClock} />
+                  {lastOptions("It holds for the whole battle: your opponent sees it before joining.")}
                 </div>
-                <p className="md-muted md-note">
-                  {open
-                    ? "Your battle goes on the board of the waiting room, with your name. The first player to take it is your opponent."
-                    : "You get a link to send to your opponent. Only whoever has the link can join."}
-                </p>
-                <OnlineOptions clock={clock} setClock={setClock} side={side} setSide={setSide} name={name} setName={setName} />
-                <BattlefieldPicker scenario={scenario} setScenario={setScenario} />
-                <ReinforcementsPicker value={reinforcements} set={setReinforcements} always={!!getScenario(scenario).giants} onRules={onGiantRules} />
-                <ControlOption control={control}>
-                  <h3>Control rule</h3>
-                  <ControlRulePicker value={control} set={setControl} note="It holds for the whole battle: your opponent sees it before joining." />
-                </ControlOption>
-                {error && <p className="md-error">{error}</p>}
-                <button className="md-btn md-primary md-block" disabled={busy} onClick={() => onStart({ scenario, mode: "online", clock, side, level, control, reinforcements, open })}>
-                  {busy ? "Creating…" : open ? "To the waiting room" : "Create invite"}
-                </button>
-              </div>
-            </div>
-          )}
+              </>
+            )}
+          </div>
         </div>
-
       </div>
+      {tab === "skirmish" && (
+        <StartBar
+          scenario={scenario}
+          // Pass and play: nobody leads one side only.
+          army={opponent === "ai" ? army : null}
+          rest={opponent === "ai" ? LEVEL_INFO[level].name : "Pass and play"}
+          note={current && `This replaces your ${current.tutorial ? "tutorial" : "skirmish"} in progress.`}
+          error={error}
+          main={!tutorialCard}
+          onStart={() => start(opponent)}
+        >
+          Start skirmish
+        </StartBar>
+      )}
+      {tab === "online" && (
+        <StartBar scenario={scenario} army={side} rest={CLOCKS[clock].name} error={error} main={!tutorialCard} disabled={busy} onStart={() => start("online")}>
+          {busy ? "Creating…" : open ? "To the waiting room" : "Create invite"}
+        </StartBar>
+      )}
       {menu && (
         <Modal title="Menu" onClose={() => setMenu(false)}>
           <div className="md-menu" onClick={() => setMenu(false)}>

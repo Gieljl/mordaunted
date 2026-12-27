@@ -2,7 +2,8 @@
    - main button (.md-primary): a brown plate, one per screen or dialog; red when what it does cannot be undone (.md-danger)
    - button (.md-btn): a light plate; the small ones in a bar or a text are 36px high (28px for what folds open a text of the tutorial), the rest 44px
    - icon button (.md-icon, .md-tools, .md-zoom): a square of 44px; on the map 36px, in brown, with a brown frame and a red icon when it is on
-   - choice (.md-seg, .md-tabs, .md-choices, ...): no plate; the chosen one is lighter with a red line under it
+   - choice (.md-seg, .md-tabs, .md-unit-pick, ...): no plate; the chosen one is lighter with a red line under it.
+     Tabs (.md-tabs) go to another page, so they look like the tabs of one: the open one is part of the page under it
    - row (.md-menu, .md-online-list, .md-more, .md-fine): a line under it, and an arrow: right goes there, down folds open
    - action of a card (.md-opt): a stamp in the colour of the side (cards.css), so it never looks like a button
    What you cannot use now is faded the same way everywhere. */
@@ -54,6 +55,7 @@
 }
 /* the start of a battle or the tutorial */
 .md-root .md-tut-go,
+.md-root .md-start-btn,
 .md-root .md-setup .md-primary.md-block {
   min-height: 52px;
   font-size: 21px;
@@ -181,19 +183,13 @@
 }
 
 /* ---------- choices */
-.md-seg,
-.md-tabs {
+.md-seg {
   display: flex;
   box-shadow: inset 0 -1px 0 var(--ink);
 }
-.md-tabs {
-  display: grid;
-}
 .md-root .md-seg button,
-.md-root .md-tab,
 .md-root .md-dock-tabs button,
-.md-root .md-unit-pick button,
-.md-root .md-choices .md-choice {
+.md-root .md-unit-pick button {
   position: relative;
   min-height: 44px;
   border: 0;
@@ -207,48 +203,63 @@
   flex: 1;
   font: 700 17px var(--display);
 }
-.md-root .md-tab {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 8px 6px;
-}
 .md-root .md-unit-pick button {
   padding: 5px 10px;
   box-shadow: inset 0 -1px 0 var(--line);
   text-align: left;
 }
-.md-root .md-choices .md-choice {
-  padding: 10px 14px 11px;
-  box-shadow: inset 0 -1px 0 var(--line);
-}
-.md-root .md-choices .md-choice b {
-  font-size: 18px;
-}
 .md-root .md-seg button[aria-pressed="true"],
-.md-root .md-tab[aria-selected="true"],
 .md-root .md-dock-tabs button[aria-selected="true"],
-.md-root .md-unit-pick button[aria-pressed="true"],
-.md-root .md-choices .md-choice[aria-pressed="true"] {
+.md-root .md-unit-pick button[aria-pressed="true"] {
   border-bottom-color: var(--rubric);
   background: color-mix(in srgb, var(--lift) 70%, transparent);
   box-shadow: none;
   color: var(--rubric);
-}
-.md-root .md-choices .md-choice span {
-  color: var(--ink);
 }
 .md-field-tile-on .md-field-map {
   box-shadow: 0 5px 0 0 var(--rubric);
 }
 @media (hover: hover) {
   .md-root .md-seg button:hover:not(:disabled),
-  .md-root .md-tab:hover:not(:disabled),
   .md-root .md-dock-tabs button:hover,
-  .md-root .md-unit-pick button:hover,
-  .md-root .md-choices .md-choice:hover {
+  .md-root .md-unit-pick button:hover {
     color: var(--rubric);
+  }
+}
+
+/* ---------- tabs: the leaves of a register. The line under them is the edge of the page; the open one has none, so
+   it runs on into the page under it. --tabs-edge: how far that line goes on past the first and the last tab. */
+.md-tabs {
+  display: flex;
+  align-items: flex-end;
+}
+.md-tabs::before,
+.md-tabs::after {
+  content: "";
+  flex: none;
+  width: var(--tabs-edge, 0px);
+  border-bottom: 1px solid var(--ink);
+}
+.md-root .md-tab {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 6px 4px 7px;
+  border: 1px solid transparent;
+  border-bottom-color: var(--ink);
+  border-radius: 4px 4px 0 0;
+  background: var(--plate-btn) padding-box;
+  color: var(--ink);
+}
+.md-root .md-tab[aria-selected="true"] {
+  min-height: 50px;
+  border-color: var(--ink);
+  border-bottom-color: transparent;
+  background: none;
+}
+@media (hover: hover) {
+  .md-root .md-tab:hover:not(:disabled):not([aria-selected="true"]) {
+    background: var(--plate-btn-hover) padding-box;
   }
 }
 .md-check {

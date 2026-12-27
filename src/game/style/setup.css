@@ -33,10 +33,6 @@
   border-bottom: 1px solid var(--ink);
   font-size: 31px;
 }
-.md-choices {
-  display: flex;
-  flex-direction: column;
-}
 .md-choice span {
   font-size: 15.5px;
 }

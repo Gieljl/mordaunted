@@ -62,6 +62,16 @@ What the owner has decided. Do not go back on it without asking.
 - **A new or changed button is explained in three places:** `ButtonGuide` in
   `Settings.tsx` (the rulebook shows it too), and the steps "The buttons" and
   "You are ready" in `tutorial.ts`.
+- **Tabs and choices look different.** Tabs (`.md-tabs`) go to another page and
+  look like the tabs of a register: the open one runs on into the page under it.
+  A choice (`.md-seg`) sets something and has a line under the chosen one.
+- **What starts a battle is always in sight in Camp** (`StartBar.tsx`), with one
+  line on what it starts. Skirmish and Online ask the same things in the same
+  order: battlefield, army, opponent, Reinforcements, Control rule.
+- **One main button (`.md-primary`) per screen.** Where the tutorial is offered,
+  that is the one.
+- **A moment without anything to show has a print**: a stamp in `PRINTS`
+  (`ActIcon.tsx`) of 96 px, or 48 px beside its sentence.
 - **Every popup is a `Modal`** (`Modal.tsx`) in the colours `--pop`,
   `--pop-shadow` and `--pop-dim`. The homepage and `newVersion.css` have copies
   of those colours.

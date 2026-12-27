@@ -48,6 +48,16 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-27c",
+    title: "Start a battle in one tap",
+    date: "27 December 2026",
+    items: [
+      { tag: "improved", text: "In Camp the button that starts a battle is always in sight, with the battlefield, your army and the opponent beside it." },
+      { tag: "new", text: "Camp remembers what you picked for the last battle, so the next one is one tap away." },
+      { tag: "changed", text: "Skirmish and Online ask the same things in the same order: battlefield, army, opponent." },
+    ],
+  },
+  {
     id: "2026-12-27b",
     title: "Play without a connection",
     date: "27 December 2026",

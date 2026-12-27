@@ -69,9 +69,7 @@
   border-color: transparent;
 }
 :root .md-news h3 small,
-:root .md-goal,
-:root .md-camp-empty,
-:root .md-tab span {
+:root .md-goal {
   font-style: normal;
 }
 /* less to read: a row per setting */
@@ -92,11 +90,6 @@
 :root[data-theme="dark"] .md-tools button,
 :root[data-theme="dark"] .md-zoom button {
   background: #2c3442;
-}
-/* the camp's menu: what you rarely need, behind one button */
-.md-setup-tools {
-  position: relative;
-  z-index: 30;
 }
 /* the control rule: one filled row like the other choices, that opens in place */
 :root .md-more summary .md-muted {
