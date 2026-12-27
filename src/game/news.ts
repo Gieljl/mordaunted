@@ -48,6 +48,16 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-27i",
+    title: "More room on a computer",
+    date: "27 December 2026",
+    items: [
+      { tag: "improved", text: "On a computer the messages of a battle stand in the bar above the map, so they no longer cover hexes." },
+      { tag: "improved", text: "On a wide screen your hand lies in the middle under the map. The other cards make room for the one you choose, and you can still tap them." },
+      { tag: "improved", text: "On a computer the map goes back to its place after it made room for a card or an attack, and Forces has the whole height of the screen." },
+    ],
+  },
+  {
     id: "2026-12-27h",
     title: "Start a battle in one tap",
     date: "27 December 2026",

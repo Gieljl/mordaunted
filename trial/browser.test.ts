@@ -4,6 +4,7 @@
 // - the homepage opens on phones and on a computer, by day and by night;
 // - every moment of a battle opens on phones and on a computer, without an
 //   error, with its cards and buttons in view and none on top of another;
+// - on a phone on its side the map has the height, on a computer nothing lies over it;
 // - an order can be given on every screen, and a whole round played;
 // - units that share a hex can each be tapped, on a screen of 320 px too;
 // - a battle that an older version saved opens, and the player plays on in it.
@@ -203,6 +204,56 @@ describe.concurrent("a phone on its side leaves the height to the map", () => {
         }));
 });
 
+/** On a computer: the hexes that are not whole in sight on the map, and what lies over the map or beside it that should not. */
+const onTheDesk = (page: Page) =>
+  page.evaluate(() => {
+    const box = (e: Element) => e.getBoundingClientRect();
+    const map = box(document.querySelector(".md-main")!);
+    const inMap = (r: DOMRect) => r.left > map.left - 1 && r.right < map.right + 1 && r.top > map.top - 1 && r.bottom < map.bottom + 1;
+    const cards = [...document.querySelectorAll(".md-hand .md-card")].map(box);
+    const open = document.querySelector('.md-risen[aria-hidden="false"]');
+    return {
+      messages: document.querySelectorAll(".md-banner .tt").length,
+      overMap: [...document.querySelectorAll(".md-banner .tt")].filter((t) => box(t).bottom > map.top + 1).length,
+      hidden: [...document.querySelectorAll(".md-map .md-hex polygon")].filter((h) => !inMap(box(h))).length,
+      /** How far the middle of the hand is from that of the map. */
+      aside: Math.abs((cards[0].left + cards.at(-1)!.right) / 2 - (map.left + map.right) / 2),
+      open: open && { left: box(open).left - map.left, right: map.right - box(open).right },
+      /** The cards of the hand that the open one lies over. */
+      covered: open ? [...document.querySelectorAll(".md-hand .md-card:not(.md-card-sel)")].map(box).filter((c) => c.right > box(open).left + 1 && c.left < box(open).right - 1).length : 0,
+    };
+  });
+
+// A computer has the room: nothing has to lie over anything else.
+describe.concurrent("a computer has a place for everything", () => {
+  for (const screen of screens.filter((s) => s.startsWith("desktop")))
+    for (const map of ["osgiliath", "crossroads", "helmsdeep"])
+      it(`${map}, ${screen}`, ({ expect }) =>
+        onPage({ screen }, async (page) => {
+          await openTrial(page, site.url, `at=computer&map=${map}`);
+          // The message of the last order is above the map, and the hand in the middle under it.
+          const first = await onTheDesk(page);
+          expect(first).toMatchObject({ overMap: 0, hidden: 0 });
+          expect(first.messages).toBeGreaterThan(0);
+          expect(first.aside).toBeLessThan(2);
+          for (const card of await page.locator(".md-hand [data-card]").all()) {
+            await card.click();
+            await page.locator(".md-risen-up .md-opt").first().waitFor();
+            // The open card stays over the map's column, and every other card can still be tapped.
+            const { open, covered } = await onTheDesk(page);
+            expect(open!.left).toBeGreaterThanOrEqual(0);
+            expect(open!.right).toBeGreaterThanOrEqual(0);
+            expect(covered).toBe(0);
+          }
+          // Back in the hand, or played: the map lies again where it was.
+          await page.keyboard.press("Escape");
+          await expect.poll(async () => (await onTheDesk(page)).hidden, { timeout: 3000 }).toBe(0);
+          await giveOrder(page);
+          await expect.poll(async () => (await onTheDesk(page)).hidden, { timeout: 5000 }).toBe(0);
+          expect((await onTheDesk(page)).overMap).toBe(0);
+        }));
+});
+
 describe.concurrent("the homepage opens", () => {
   for (const screen of screens)
     for (const theme of ["light", "dark"] as const)
@@ -335,6 +386,50 @@ describe.concurrent("units on one hex can be tapped", () => {
             await expect.poll(() => page.locator(".md-fan-unit").count()).toBe(0);
           }
         }));
+
+  for (const screen of ["small", "phone", "landscape", "desktop"] as const)
+    it(`a tap beside the large hex puts it back, ${screen}`, ({ expect }) =>
+      onPage({ screen }, async (page) => {
+        await openTrial(page, site.url, "at=computer&map=entwash&round=2&crowd=tile");
+        /** A place on the map that shows, beside every hex or on another one. */
+        const spot = (what: "beside" | "hex") =>
+          page.evaluate((what) => {
+            const box = document.querySelector(".md-map")!.getBoundingClientRect();
+            for (let y = box.bottom - 6; y > box.top; y -= 7)
+              for (let x = box.left + 6; x < box.right; x += 7) {
+                const at = document.elementFromPoint(x, y);
+                if (!at?.closest(".md-map") || at.closest("button, .md-fan")) continue;
+                if (what === "hex" ? at.closest(".md-hex") : !at.closest(".md-hex")) return { x, y };
+              }
+            throw new Error(`Nothing on the map to tap: ${what}`);
+          }, what);
+        const large = page.locator(".md-lift");
+        for (const what of ["beside", "hex", "ground"] as const) {
+          await page.locator('.md-hex[data-hex="1"]').dispatchEvent("click");
+          await expect.poll(() => large.count()).toBe(1);
+          if (what === "ground") await page.locator(".md-lift-ground").dispatchEvent("click");
+          else {
+            const { x, y } = await spot(what);
+            await page.mouse.click(x, y);
+          }
+          await expect.poll(() => large.count(), { message: what }).toBe(0);
+          expect(await page.locator(".md-inspect").count()).toBe(0);
+        }
+        // In an attack too: then no hex is chosen, and a tap on another target chooses that at once.
+        await page.locator('.md-hand [data-card="pathB"]').click();
+        await page.locator('.md-opt[data-act="shoot"]').click();
+        await page.locator('.md-hex[data-hex="0"]').dispatchEvent("click");
+        await expect.poll(() => large.count()).toBe(1);
+        const { x, y } = await spot("beside");
+        await page.mouse.click(x, y);
+        await expect.poll(() => large.count()).toBe(0);
+        expect(await page.locator('[data-tut="confirm"]').isEnabled()).toBe(false);
+        await page.locator('.md-hex[data-hex="0"]').dispatchEvent("click");
+        await expect.poll(() => large.count()).toBe(1);
+        await page.locator('.md-hex[data-hex="1"]').dispatchEvent("click");
+        await expect.poll(() => page.locator(".md-confirm").textContent()).toContain("Warg Riders C");
+        expect(await page.locator('[data-tut="confirm"]').isEnabled()).toBe(true);
+      }));
 
   it("the target of an attack, small", ({ expect }) =>
     onPage({ screen: "small" }, async (page) => {

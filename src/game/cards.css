@@ -218,7 +218,7 @@
   z-index: var(--layer-corner);
   bottom: 0;
   left: var(--rise-x, 8px);
-  width: min(460px, calc(100% - 16px));
+  width: min(var(--opened, 460px), calc(100% - 16px));
   /* a layer of its own all the time: made one only while it moves, it flickers on an iPhone */
   will-change: transform;
 }

@@ -1108,7 +1108,8 @@ export interface MapProps {
   /** Bring the focus hex into view when it changes and lies out of sight or under a panel (on the player's own turn). */
   followFocus?: boolean;
   inspectHex: number | null;
-  onHexTap: (hex: number) => void;
+  /** A tap on the map: on this hex, or beside the board (null). */
+  onHexTap: (hex: number | null) => void;
   /** The units of one hex, shown large enough to read and to tap. */
   crowd?: Crowd | null;
   /** The tutorial: whenever this changes, the map shows the whole battlefield again. */
@@ -1124,6 +1125,8 @@ export interface MapProps {
   previous?: GameState | null;
   /** The battle is over: the line of its last order stays on the map. */
   lineStays?: boolean;
+  /** On a computer: made room for a card or an attack, the map goes back to where it lay when that is over. */
+  settles?: boolean;
   /** Draw the battlefield turned half round, the south at the top. */
   turned?: boolean;
   /** Offers a compass on the map that turns it round. */
@@ -1146,6 +1149,21 @@ export interface MapScene extends MapProps {
   layouts: Map<number, HexLayout>;
   /** The button that switches between the flat map and the 3D table. */
   toggle: React.ReactNode;
+}
+
+/**
+ * On a computer (`settles`) the map goes back to where it lay before it made room, by `back`: once no unit, hex or
+ * target is chosen any more, and an attack has played out.
+ */
+export function useSettle({ settles, focusHex, picks, targets, clash }: MapScene, back: () => void) {
+  const idle = !!settles && (focusHex === null || focusHex < 0) && !picks?.length && !targets.length;
+  React.useEffect(() => {
+    if (!idle) return;
+    // Not at once: the order just given may bring an attack.
+    const t = window.setTimeout(back, Math.max(100, clash ? clash.start + ATTACK_END * 1000 - performance.now() : 0));
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idle, clash?.id]);
 }
 
 /** What the line on the map shows: the events it is looked up in, and for an attack how it goes away. */
@@ -1260,6 +1278,9 @@ const GLIDE_MS = 325;
 /** until it is slower than this (px per ms); never thrown faster than GLIDE_MAX. */
 const GLIDE_MIN = 0.05;
 const GLIDE_MAX = 4;
+
+/** Quick at first, and then to rest. */
+const settleDown = (p: number) => 1 - Math.pow(1 - p, 3);
 
 const NO_TARGETS: number[] = [];
 
@@ -1598,6 +1619,7 @@ const sameMap = (a: MapProps, b: MapProps) =>
   a.wholeAt === b.wholeAt &&
   a.inspectHex === b.inspectHex &&
   a.table === b.table &&
+  a.settles === b.settles &&
   a.turned === b.turned &&
   !a.onTurn === !b.onTurn &&
   a.previous === b.previous &&
@@ -1796,6 +1818,8 @@ function FlatMap(props: MapScene) {
   const free = React.useRef(Infinity);
   /** Zoomed in on a crowded hex the map may be larger than 4 times its box. */
   const most = React.useRef(4);
+  /** Where the map lay before it made room for a card or an attack, to go back to (props.settles); null once the player moves it. */
+  const rest = React.useRef<View | null>(null);
 
   /** Measure the free part of the box: panels that slide up from below cover the rest (measured without their slide). */
   const measureFree = React.useCallback(() => {
@@ -1887,6 +1911,36 @@ function FlatMap(props: MapScene) {
     return true;
   }, []);
 
+  /** The player moves the map: from here on it stays where they leave it. */
+  const takeOver = React.useCallback(() => {
+    rest.current = null;
+    stopGlide();
+  }, [stopGlide]);
+
+  /** Glide the map to a view in so many ms; at once without movement on the device. */
+  const glideTo = React.useCallback(
+    (goal: View, ms: number, ease: (p: number) => number, then?: () => void) => {
+      stopGlide();
+      const from = { ...view.current };
+      const start = performance.now();
+      const step = (now: number) => {
+        const p = ms ? Math.min(1, Math.max(0, now - start) / ms) : 1;
+        const e = ease(p);
+        view.current = p === 1 ? goal : { k: from.k + (goal.k - from.k) * e, x: from.x + (goal.x - from.x) * e, y: from.y + (goal.y - from.y) * e };
+        cancelAnimationFrame(frame.current);
+        place();
+        glide.current = p < 1 ? requestAnimationFrame(step) : 0;
+        if (p < 1) return;
+        // At rest: draw the map sharp at its new zoom.
+        setView((at) => at);
+        then?.();
+      };
+      if (ms) glide.current = requestAnimationFrame(step);
+      else step(start);
+    },
+    [place, setView, stopGlide],
+  );
+
   /** Let the map glide on after a quick swipe (speed in px per ms), slowing down, until it stops or meets its limits. */
   const glideOn = React.useCallback(
     (vx: number, vy: number) => {
@@ -1950,7 +2004,7 @@ function FlatMap(props: MapScene) {
     const el = boxRef.current!;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      stopGlide();
+      takeOver();
       const p = inBox(e.clientX, e.clientY);
       // Zoom as far as the wheel turns: a notch of a mouse wheel (about 100 px) zooms by about 1.2, a touchpad
       // in many small steps, and a pinch on a touchpad (a wheel with Ctrl held, in most browsers) as the fingers do.
@@ -1960,7 +2014,7 @@ function FlatMap(props: MapScene) {
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-  }, [zoomAt, stopGlide]);
+  }, [zoomAt, takeOver]);
 
   // One set of gesture steps for every kind of input: a finger (touch events), a mouse or a pen (pointer events).
   /** A finger, mouse button or pen comes down at (x, y) at time t (ms). */
@@ -1995,6 +2049,7 @@ function FlatMap(props: MapScene) {
         }
       }
       if (dragged.current) {
+        rest.current = null;
         setView((v) => ({ ...v, x: v.x + dx, y: v.y + dy }));
         const tr = trail.current;
         tr.push({ t, x, y });
@@ -2002,6 +2057,7 @@ function FlatMap(props: MapScene) {
       }
     } else if (all.size === 2) {
       dragged.current = true;
+      rest.current = null;
       const [a, b] = [...all.entries()].map(([key, p]) => ({ key, ...p }));
       const o = a.key === id ? b : a;
       const before = Math.hypot(prev.x - o.x, prev.y - o.y);
@@ -2098,7 +2154,7 @@ function FlatMap(props: MapScene) {
     const tapped = unitId && crowd?.units.find((u) => `${u.side}${u.id}` === unitId);
     if (tapped) return crowd!.onPick(tapped.side, tapped.id);
     const tile = (e.target as Element).closest?.("[data-hex]");
-    if (tile) tapRef.current(Number(tile.getAttribute("data-hex")));
+    tapRef.current(tile ? Number(tile.getAttribute("data-hex")) : null);
   };
 
   /**
@@ -2134,25 +2190,12 @@ function FlatMap(props: MapScene) {
         const m = how === "show" ? (bottom - top) / 2 : 0;
         const [first, last] = [at(0, 0), at(W, H)];
         const dx = first.x >= -1 && last.x <= w + 1 ? 0 : shift(left - m, right + m, PAD_OPEN, w - PAD_OPEN);
-        const dy = first.y >= -1 && last.y <= open + 1 ? 0 : shift(top - m, bottom + m, PAD_OPEN, open - PAD_OPEN);
+        let dy = first.y >= -1 && last.y <= open + 1 ? 0 : shift(top - m, bottom + m, PAD_OPEN, open - PAD_OPEN);
+        // On a computer no further than its own edge: the other side goes out of sight for nothing.
+        if (props.settles) dy = dy < 0 ? Math.max(dy, Math.min(0, open - last.y)) : Math.min(dy, Math.max(0, -first.y));
         if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
-        stopGlide();
-        const from = { ...v };
-        const to = clamp({ k: v.k, x: v.x + dx, y: v.y + dy });
-        if (reduceMotion()) {
-          setView(() => to);
-          return;
-        }
-        const start = performance.now();
-        const step = (now: number) => {
-          const p = Math.min(1, (now - start) / 320);
-          const e = 1 - Math.pow(1 - p, 3);
-          view.current = clamp({ k: from.k, x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e });
-          cancelAnimationFrame(frame.current);
-          place();
-          glide.current = p < 1 ? requestAnimationFrame(step) : 0;
-        };
-        glide.current = requestAnimationFrame(step);
+        if (props.settles) rest.current ??= { ...v };
+        glideTo(clamp({ k: v.k, x: v.x + dx, y: v.y + dy }), reduceMotion() ? 0 : 320, settleDown);
       });
     });
     return () => {
@@ -2198,24 +2241,8 @@ function FlatMap(props: MapScene) {
         const goal = clamp({ k, x: along(v.x, left, right, EDGE, w - EDGE), y: along(v.y, top, bottom, high, low) }, LEAST);
         stopGlide();
         if (Math.abs(goal.x - v.x) < 1 && Math.abs(goal.y - v.y) < 1 && goal.k === v.k) return;
-        if (reduceMotion()) {
-          view.current = goal;
-          setView((at) => at);
-          return;
-        }
-        const from = { ...v };
-        const start = performance.now();
-        const step = (now: number) => {
-          const p = Math.min(1, Math.max(0, now - start) / CLASH_MS);
-          const e = gentle(p);
-          view.current = { k: from.k + (goal.k - from.k) * e, x: from.x + (goal.x - from.x) * e, y: from.y + (goal.y - from.y) * e };
-          cancelAnimationFrame(frame.current);
-          place();
-          glide.current = p < 1 ? requestAnimationFrame(step) : 0;
-          // At rest: draw the map sharp at its new zoom.
-          if (p === 1) setView((at) => at);
-        };
-        glide.current = requestAnimationFrame(step);
+        if (props.settles) rest.current ??= { ...v };
+        glideTo(goal, reduceMotion() ? 0 : CLASH_MS, gentle);
       });
     });
     return () => {
@@ -2305,25 +2332,33 @@ function FlatMap(props: MapScene) {
     // Only another hex moves the map.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [zoomHex]);
+  useSettle(props, () => {
+    const home = rest.current;
+    if (home && !pointers.current.size) glideTo(home, reduceMotion() ? 0 : 320, settleDown, () => (rest.current = null));
+  });
 
   React.useEffect(() => {
     if (props.wholeAt === undefined) return;
-    stopGlide();
+    takeOver();
     setView(() => ({ x: 0, y: 0, k: 1 }));
-  }, [props.wholeAt, stopGlide]);
+  }, [props.wholeAt, takeOver]);
 
   // The map turned round: what lay in the middle of the box stays there.
   const wasTurned = React.useRef(!!sc.turned);
   React.useLayoutEffect(() => {
     if (wasTurned.current === !!sc.turned) return;
     wasTurned.current = !!sc.turned;
-    stopGlide();
+    takeOver();
     setView((v) => ({ k: v.k, x: box.current.w * (1 - v.k) - v.x, y: box.current.h * (1 - v.k) - v.y }));
-  }, [sc.turned, stopGlide, setView]);
+  }, [sc.turned, takeOver, setView]);
 
   const centre = () => ({ x: box.current.w / 2, y: box.current.h / 2 });
   return (
-    <div className={`md-map${crowd?.look === "zoom" ? " md-map-near" : ""}`} ref={boxRef}>
+    <div className={`md-map${crowd?.look === "zoom" ? " md-map-near" : ""}`} ref={boxRef}
+      // Beside the drawing, once the map has been slid: a tap there is one beside the board.
+      onPointerDown={(e) => e.target === e.currentTarget && (dragged.current = caught.current = false)}
+      onClick={(e) => e.target === e.currentTarget && onClick(e)}
+    >
       <svg
         ref={svgRef}
         viewBox={`0 0 ${W} ${H}`}
@@ -2357,9 +2392,9 @@ function FlatMap(props: MapScene) {
       {crowd?.look === "fan" && <UnitFan ref={fanRef} crowd={crowd} state={state} immune={props.immune} turned={!!sc.turned} where={() => fanAt.current && pointOf(fanAt.current)} dragged={() => dragged.current || caught.current} />}
       {!props.still && <div className="md-zoom" data-tut="zoom">
         {props.toggle}
-        <button className="md-zoom-step" onClick={() => (stopGlide(), zoomAt(centre().x, centre().y, 1.4))} aria-label="Zoom in" title="Zoom in"><Sign of="plus" size={24} /></button>
-        <button className="md-zoom-step" onClick={() => (stopGlide(), zoomAt(centre().x, centre().y, 1 / 1.4))} aria-label="Zoom out" title="Zoom out"><Sign of="minus" size={24} /></button>
-        <button onClick={() => (stopGlide(), setView(() => ({ x: 0, y: 0, k: 1 })))} aria-label="Show whole map" title="Show the whole map" disabled={whole}>
+        <button className="md-zoom-step" onClick={() => (takeOver(), zoomAt(centre().x, centre().y, 1.4))} aria-label="Zoom in" title="Zoom in"><Sign of="plus" size={24} /></button>
+        <button className="md-zoom-step" onClick={() => (takeOver(), zoomAt(centre().x, centre().y, 1 / 1.4))} aria-label="Zoom out" title="Zoom out"><Sign of="minus" size={24} /></button>
+        <button onClick={() => (takeOver(), setView(() => ({ x: 0, y: 0, k: 1 })))} aria-label="Show whole map" title="Show the whole map" disabled={whole}>
           <Sign of="whole" size={24} />
         </button>
       </div>}

@@ -1590,6 +1590,16 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     };
   })();
 
+  /** A tap on the map. One beside the large hex puts that back; on a hex that can be chosen it chooses that one too. */
+  const onMapTap = (hex: number | null) => {
+    if (crowd && crowd.look !== "fan") {
+      const choice = hex !== null && hex !== crowd.hex && (driving ? retreat!.hexes : [...pendingTargets, ...leadPicks]).includes(hex);
+      if (!choice || crowd.kind === "look") crowd.onClose();
+      if (!choice) return setPileOpen(false);
+    }
+    if (hex !== null) onHexTap(hex);
+  };
+
   const confirmHex = () => {
     if (!selCard || !pending || chosenHex === null || !canConfirm) return;
     const base = { t: "play" as const, side: viewer, cardId: selCard.id, act: pending.act, mover: pending.mover, movers: pending.movers };
@@ -2093,10 +2103,11 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   tutorialOpen.current = tutStep?.expect ? spot : null;
   // While the coach points at hexes, the bar of what just happened makes way: it could cover them. Nor does it
   // come back after: shown again later, it would look as if it happened then.
-  // So does it while you pick a hex on the map: it lies over the top rows of hexes.
+  // So does it while you pick a hex on the map: it lies over the top rows of hexes. (Not on a computer: it is clear of the map.)
   const picking = !inReplay && (!!pending || leading || driving);
-  if (notes.length > 0 && (spot?.includes(".md-hex") || picking)) bannerGone.current = shown.events;
-  const barAway = !!spot?.includes(".md-hex") || picking || bannerGone.current === shown.events;
+  const inTheWay = !wide && (!!spot?.includes(".md-hex") || picking);
+  if (notes.length > 0 && inTheWay) bannerGone.current = shown.events;
+  const barAway = inTheWay || bannerGone.current === shown.events;
 
   const guide = tutStep && (
     <TutorialGuide
@@ -2118,6 +2129,32 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       onLeave={() => setDialog("leave")}
       onList={() => setDialog("steps")}
     />
+  );
+
+  /** What comes and goes: what just happened, a line of the chat, no connection. */
+  const messages = (
+    <>
+      {notes.length > 0 && !barAway && !lookingBack && !(over && !settling) && <BattleToasts key={bannerKey} notes={notes} again={inReplay} />}
+      {net && netError && (
+        <div className="md-net-error" role="alert">
+          <ActStamp act="nolink" />
+          <span>{netError}</span>
+          <button className="md-icon" onClick={() => setNetError(null)} aria-label="Dismiss" title="Dismiss"><Sign of="close" /></button>
+        </div>
+      )}
+      {noHistory > 0 && !chatToast && <NoHistoryToast key={noHistory} />}
+      {chatToast && !chatOpen && (
+        <ChatToast
+          side={chatToast.side}
+          name={chatName(net!.view, chatToast.side)}
+          text={chatToast.text}
+          onOpen={() => {
+            setLogOpen(false);
+            setChatOpen(true);
+          }}
+        />
+      )}
+    </>
   );
 
   return (
@@ -2190,6 +2227,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         </StatusBar>
       )}
 
+      {/* A computer has room for them in the middle of the bar, clear of the map; elsewhere they lie over the map. */}
+      {wide && <div className="md-messages">{messages}</div>}
+
       <main className="md-main">
         <MapView
           state={shown}
@@ -2204,27 +2244,21 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           // In the tutorial the coach's spotlight shows the way: the map holds still under it.
           followFocus={myTurn && !tutStep}
           inspectHex={inspect}
-          onHexTap={onHexTap}
+          onHexTap={onMapTap}
           crowd={crowd}
           // Each step of the tutorial begins with the whole map, however the player left it, and so does the end of the battle.
           wholeAt={tutStep ? tutIndex : ended ? -1 : undefined}
           lineStays={over}
           // The tutorial's spotlight points at places on the flat map.
           table={!tutStep}
+          settles={wide}
           turned={mapTurned}
           onTurn={!tutStep ? turnMap : undefined}
           previous={inReplay ? (replaySteps[replayIndex - 1] ?? null) : undefined}
         />
         {cues.banner && <RoundToast key={cues.banner.n} {...cues.banner} side={viewer} />}
-        {notes.length > 0 && !barAway && !lookingBack && !(over && !settling) && <BattleToasts key={bannerKey} notes={notes} again={inReplay} />}
+        {!wide && messages}
         {inspect !== null && <HexNote hex={inspect} sc={sc} state={shown} look={crowdLook} onInfo={(type, side) => setInfo({ type, side })} onClose={() => setInspect(null)} />}
-        {net && netError && (
-          <div className="md-net-error" role="alert">
-            <ActStamp act="nolink" />
-            <span>{netError}</span>
-            <button className="md-icon" onClick={() => setNetError(null)} aria-label="Dismiss" title="Dismiss"><Sign of="close" /></button>
-          </div>
-        )}
         <div className={`md-tools${lookingBack ? " md-tools-named" : ""}`} data-tut={wide ? undefined : "tools"}>
           {!wide && <button className="md-forces-btn" onClick={() => setDrawer(true)} aria-label="Forces" title="Forces: every unit's cards, in play, in reserve and lost" data-tut="forces">
             <Sign of="helm" size={24} />
@@ -2315,18 +2349,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           <Slide show={chatOpen && !wide} from="bottom" className="md-sheet-tall md-chat-sheet">
             {chatPanel}
           </Slide>
-        )}
-        {noHistory > 0 && !chatToast && <NoHistoryToast key={noHistory} />}
-        {chatToast && !chatOpen && (
-          <ChatToast
-            side={chatToast.side}
-            name={chatName(net!.view, chatToast.side)}
-            text={chatToast.text}
-            onOpen={() => {
-              setLogOpen(false);
-              setChatOpen(true);
-            }}
-          />
         )}
         {lookingBack && !pileOpen && !chatOpen && (wide ? !logOpen && <div className="st-over">{storyPanel(true)}</div> : storyPanel(true))}
       </main>
