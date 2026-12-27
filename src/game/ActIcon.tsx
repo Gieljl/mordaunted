@@ -7,7 +7,7 @@ import { type ActionId, SIDES, type Side } from "./engine/data";
  * side, the shaded side and the cuts, through which the ground shows. An action has the picture of its own name:
  * footprints for Range Ahead, paws for Prowl.
  */
-export type ActIconKind = ActionId | "bid";
+export type ActIconKind = ActionId | "bid" | "wait" | "orders";
 type Op = [kind: "l" | "m" | "h" | "x" | "k" | "xk", d: string, w?: number, tf?: string];
 const L = (d: string, tf?: string): Op => ["l", d, 0, tf]; // the lit side
 const M = (d: string, tf?: string): Op => ["m", d, 0, tf]; // the shaded side
@@ -46,6 +46,9 @@ const KIND: Record<ActIconKind, Op[]> = {
   guide: pointing,
   push: [K("M40 17A18 18 0 1 0 42 26", 4.500), L("M44 5v16H29z"), ...at(blade, "translate(12 11) scale(.5) ")],
   bid: [...at(card, "translate(3 0)"), X("M14 8h12v14H14z"), L("M18.500 19v-8l-2 1v-2l4-1.500h1V19z"), M("M14 28h20v11H14z")],
+  // Voor de statusbalk: wachten op de ander, en een kaart spelen.
+  wait: [L("M9 2h30v7H9zM9 39h30v7H9z"), L("M13 9h22c0 8-7 11-8 15 1 4 8 7 8 15H13c0-8 7-11 8-15-1-4-8-7-8-15z"), M("M24 9h11c0 8-7 11-8 15 1 4 8 7 8 15H24z"), X("M17 12h14c-1 4-5 6-7 10-2-4-6-6-7-10z")],
+  orders: [...at(card, "rotate(-14 24 24) translate(-2 3) scale(.84)"), H("M29 1l13 14h-8v14H24V15h-8z", "translate(4 2)")],
   hold: [...at(card, "rotate(-14 24 24) translate(-1 -1) scale(.84)"), H("M31 22h8v12h7L35 47 24 34h7z")],
   fallback: [L("M2 17L18 3v9h10c12 0 18 7 18 16S40 45 28 45H14v-9h14c6 0 9-3 9-8s-3-7-9-7H18v10z"), M("M37 28c0-5-3-7-9-7h-4l8-8c9 1 14 7 14 15 0 9-6 17-18 17h-6l6-9h4c6 0 9-3 9-8z")],
   aim: aimRing,

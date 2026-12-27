@@ -1,12 +1,14 @@
-// Schermvullende proef: het echte spel van deze branch op een pagina, zonder iets eromheen.
+// Voorstellen voor de statusbalk: het overzicht, en het echte spel om elk voorstel in te proberen.
 import * as React from "react";
-import "./pick.css";
 import { createRoot } from "react-dom/client";
+import * as server from "./fakeServer";
 import saves from "../game/fixtures/battles-before-reinforcements.json";
-import shadow from "./shadow.json";
-import { CardStyle, setCardStyle } from "../game/cardStyle";
+import { setCardStyle } from "../game/cardStyle";
 import { RELEASES } from "../game/news";
 import { useThemeChoice } from "../game/theme";
+import { setLook } from "./look";
+import { LOOKS, Overview } from "./Overview";
+import { type StatusLook, setStatusLook, useStatusLook } from "./statusLook";
 
 let store: Storage | null = null;
 try {
@@ -29,88 +31,79 @@ if (!store) {
   };
   Object.defineProperty(window, "localStorage", { configurable: true, value: store });
 }
-const store2 = store;
-const STYLES: [CardStyle, string][] = [["vlak", "1 Houtsnede"], ["toon", "2 Toon op toon"], ["inkt", "3 Inkt"], ["nu", "Nu"]];
-setCardStyle((store.getItem("proef-stijl") as CardStyle) || "vlak");
-/** Een lopende slag, met de kaarten met de meeste acties in de hand. */
-function begin(side: number) {
-  store2.setItem("proef-kant", String(side));
-  const save = JSON.parse(JSON.stringify(side ? shadow : saves.osgiliath));
-  if (!side) {
-    const me = save.game.players[0];
-    me.reserve.static += 1;
-    for (const t of ["pathB", "heavyA"]) me.reserve[t] -= 1;
-    me.hand = [{ id: 901, type: "pathB" }, { id: 902, type: "heavyA" }, me.hand[1], { id: 903, type: "major" }];
-    save.start = save.game;
-    save.actions = [];
-    save.times = [];
-  }
-  store2.setItem("mordaunted:v1", JSON.stringify(save));
-}
-if (store.getItem("proef-versie") !== "stijlen-1") {
-  store.setItem("proef-versie", "stijlen-1");
-  store.setItem("mordaunted:tutorial-done", "1");
-  store.setItem("mordaunted:news-seen", RELEASES[0].id);
-  store.removeItem("mordaunted:piles");
-  begin(0);
-}
-function Pick({ again }: { again: () => void }) {
-  const [side, setSide] = React.useState(store2.getItem("proef-kant") ?? "0");
-  return (
-    <div className="px-pick">
-      <select aria-label="Stijl" defaultValue={store2.getItem("proef-stijl") ?? "vlak"} onChange={(e) => (store2.setItem("proef-stijl", e.target.value), setCardStyle(e.target.value as CardStyle))}>
-        {STYLES.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-      </select>
-      <select aria-label="Kant" value={side} onChange={(e) => (setSide(e.target.value), begin(+e.target.value), again())}>
-        <option value="0">Alliance</option>
-        <option value="1">Shadow</option>
-      </select>
-    </div>
-  );
-}
+const kept = store;
+kept.setItem("mordaunted:tutorial-done", "1");
+kept.setItem("mordaunted:news-seen", RELEASES[0].id);
+setCardStyle("vlak");
+setLook("gewicht");
+
 const press = (sel: string, re: RegExp) => {
-  const b = [...document.querySelectorAll<HTMLElement>(sel)].find((x) => re.test(`${x.textContent} ${x.getAttribute("aria-label") ?? ""}`.trim()));
+  const b = [...document.querySelectorAll<HTMLElement>(sel)].find((x) => re.test(`${x.textContent}`.trim()));
   b?.click();
   return !!b;
 };
-const later = (ms: number, f: () => void) => setTimeout(f, ms);
+export type Where = "bid" | "wait" | "orders" | "foe" | "ai";
+/** Klaarzetten: een online slag tegen Thoran op dit moment van de ronde, of een slag tegen de computer. */
+function ready(where: Where) {
+  kept.removeItem("mordaunted:online");
+  if (where === "ai") return kept.setItem("mordaunted:v1", JSON.stringify(saves.osgiliath));
+  const q = new URLSearchParams(location.search);
+  server.begin(where, (+(q.get("k") ?? 0)) as 0 | 1, q.get("sc") ?? "wold", +(q.get("r") ?? 8));
+  kept.setItem("mordaunted:online", JSON.stringify([server.entry()]));
+}
 
 async function start() {
-  const [{ Home }, { MordauntedGame }, { ErrorBoundary }] = await Promise.all([import("../home/Home"), import("../game/MordauntedGame"), import("../game/ErrorBoundary")]);
+  const [{ MordauntedGame }, { ErrorBoundary }] = await Promise.all([import("../game/MordauntedGame"), import("../game/ErrorBoundary")]);
+  function Game({ where, n, exit }: { where: Where; n: number; exit: () => void }) {
+    React.useEffect(() => {
+      let tries = 0;
+      const t = window.setInterval(() => {
+        if (document.querySelector(".md-game") || ++tries > 60) return window.clearInterval(t);
+        if (where === "ai") press(".md-choice", /Continue/);
+        else press(".md-choice", /vs Thoran/) || press(".md-tab", /^Battles/);
+      }, 50);
+      return () => window.clearInterval(t);
+    }, [where, n]);
+    return <ErrorBoundary key={`${where}${n}`}><MordauntedGame onExit={exit} /></ErrorBoundary>;
+  }
+  /** Voor schermfoto's: ?w=moment&l=voorstel opent meteen het spel, zonder iets eromheen. */
+  const only = new URLSearchParams(location.search);
+  const shot = only.get("w") as Where | null;
+  if (shot) {
+    setStatusLook((only.get("l") ?? "nu") as StatusLook);
+    ready(shot);
+  }
+  const WHERE: [Where, string][] = [["wait", "Wachten op bod"], ["bid", "Jouw bod"], ["orders", "Jouw orders"], ["foe", "Orders van Thoran"], ["ai", "Computer"]];
   function App() {
     useThemeChoice();
-    const [at, setAt] = React.useState({ s: "battle", n: 0 });
-    React.useEffect(() => {
-      if (at.s === "camp") later(30, () => press(".md-tab", /^Skirmish/));
-      if (at.s === "battle") {
-        later(30, () => press(".md-choice", /Continue/));
-      }
-    }, [at]);
-    const onClick = (e: React.MouseEvent) => {
-      const a = (e.target as Element).closest<HTMLAnchorElement>("a[href]");
-      if (!a || !/\/play\//.test(a.getAttribute("href")!)) return;
-      e.preventDefault();
-      const to = a.getAttribute("href")!;
-      setAt((x) => ({ s: to.includes("continue") ? "battle" : to.includes("skirmish") ? "camp" : "start", n: x.n + 1 }));
-      if (to.includes("online")) later(60, () => press(".md-tab", /^Online/));
-      if (to.includes("tutorial")) later(60, () => (press("button", /Menu$/), later(60, () => press("button", /^Play the tutorial/))));
+    const look = useStatusLook();
+    const [at, setAt] = React.useState<{ where: Where; n: number } | null>(shot ? { where: shot, n: 0 } : null);
+    const go = (where: Where) => {
+      ready(where);
+      setAt((x) => ({ where, n: (x?.n ?? 0) + 1 }));
+      // Laat eerst zien dat je wacht; daarna komt Thoran in beweging.
+      if (where === "wait" || where === "foe") server.letFoeMove(12_000);
     };
+    if (!at) return <Overview play={(l) => (setStatusLook(l), go("bid"))} />;
+    const game = <Game where={at.where} n={at.n} exit={() => go(at.where)} />;
+    if (shot) return game;
     return (
-      <div onClickCapture={onClick}>
-        {at.s === "battle" && <Pick again={() => setAt((x) => ({ s: "battle", n: x.n + 1 }))} />}
-        {at.s === "home" ? (
-          // de opmaak van het spel zet het scrollen van de pagina uit
-          <div style={{ height: "100dvh", overflowY: "auto" }}>
-            <Home />
-          </div>
-        ) : (
-          <ErrorBoundary key={at.n}>
-            <MordauntedGame onExit={() => setAt((x) => ({ s: "home", n: x.n + 1 }))} />
-          </ErrorBoundary>
-        )}
-      </div>
+      <>
+        <div className="px-bar md-root">
+          <button onClick={() => (server.stop(), setAt(null))}>Uitleg</button>
+          <select id="optie" aria-label="Optie" value={look} onChange={(e) => setStatusLook(e.target.value as StatusLook)}>
+            {LOOKS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+            <option value="nu">Zoals nu</option>
+          </select>
+          <select id="moment" aria-label="Moment" value={at.where} onChange={(e) => go(e.target.value as Where)}>
+            {WHERE.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        </div>
+        <div className="px-game">{game}</div>
+      </>
     );
   }
   createRoot(document.getElementById("root")!).render(<App />);
 }
+(window as any).proef = { server, setStatusLook };
 void start();

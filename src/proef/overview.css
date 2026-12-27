@@ -1,0 +1,46 @@
+.ov.md-root{overflow:hidden auto;-webkit-overflow-scrolling:touch;font-size:17px;line-height:1.5}
+.ov-in{max-width:1160px;margin:0 auto;padding:28px 16px 72px}
+.ov .ov-in h1{max-width:16ch;font:700 clamp(36px,7vw,52px)/1.03 var(--display)}
+.ov .ov-in h2{margin:48px 0 8px;color:var(--ink);font:700 29px/1.08 var(--display);scroll-margin-top:12px}
+.ov .ov-in h3{margin:0 0 4px;color:var(--ink);font:700 20px/1.2 var(--display)}
+.ov .ov-in p{margin:8px 0;max-width:66ch}
+.ov .ov-go{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.ov-now{position:relative;container-type:inline-size;max-width:640px;margin:18px 0 26px;padding:34px 0}
+.ov-now img{display:block;width:100%;border-radius:6px;box-shadow:0 6px 22px #3b2a1447}
+.ov-pin{display:inline-grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--vellum);font:700 15px/1 var(--book);font-variant-numeric:lining-nums}
+.ov-now .ov-pin{position:absolute;margin-left:-13px}
+.ov-now .ov-pin::after{content:"";position:absolute;left:12px;top:26px;width:2px;height:calc(8px + var(--deep)/375*100cqw);background:var(--ink)}
+.ov-now .ov-pin[data-from=bottom]::after{top:auto;bottom:26px}
+.ov ol,.ov ul{margin:0;padding:0;list-style:none}
+.ov-parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:26px 32px}
+.ov-parts h3{display:flex;align-items:center;gap:9px}
+.ov .ov-parts p{margin:4px 0}
+.ov-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px 40px;margin-top:16px}
+.ov-bars li{margin:0 0 10px;font-size:16px}
+.ov-bars i{display:block;height:28px;padding-right:8px;border-radius:3px;background:var(--rubric);color:var(--cream);font-style:normal;text-align:right;line-height:28px}
+.ov-new i{background:var(--bark)}
+.ov-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 16px}
+.ov .ov-tabs button{min-height:44px;padding:6px 14px;border:0;border-radius:4px;background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink);font:700 17px var(--display)}
+.ov .ov-tabs button[aria-pressed=true]{background:var(--bark);color:var(--cream)}
+.ov-head{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px 56px;align-items:center}
+.ov-pair h3+.ov-crop{margin-bottom:16px}
+.ov-crop{max-width:480px;overflow:hidden;border-radius:8px;box-shadow:0 4px 16px #3b2a1447}
+.ov-crop img{display:block;width:100%;object-fit:cover;object-position:top}
+.ov-crop .ov-low{margin-top:5px;aspect-ratio:375/136;object-position:bottom}
+.ov-looks article{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px 40px;align-items:center;padding:26px 0}
+.ov-looks article+article{border-top:1px solid color-mix(in srgb,var(--ink) 22%,transparent)}
+.ov .ov-looks h3{display:flex;align-items:center;gap:10px;font-size:25px}
+.ov-looks small{padding:1px 8px 2px;border-radius:3px;background:var(--bark);color:var(--cream);font:600 14px var(--book)}
+.ov-looks .md-btn{margin-top:6px}
+.ov .ov-full{margin:26px 0 10px}
+.ov-phones{display:flex;gap:16px;margin:0 -16px;padding:0 16px 14px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding:16px}
+.ov-phones figure{flex:1 0 min(66vw,210px);min-width:0;margin:0;scroll-snap-align:start}
+.ov-phones figcaption{margin-bottom:6px;font:700 19px/1.2 var(--display)}
+.ov-phones img{display:block;width:100%;height:auto;border-radius:10px;box-shadow:0 4px 16px #3b2a1447}
+.ov .ov-list{max-width:66ch;padding-left:1.2em;list-style:disc}
+.ov-list li{margin:6px 0}
+/* de balk boven de proef, en het spel eronder: transform houdt ook de vaste onderdelen erbinnen */
+.px-bar.md-root{position:fixed;z-index:50;inset:0 0 auto;height:48px;display:flex;align-items:center;gap:6px;padding:0 6px;background:var(--ink)}
+.px-bar button,.px-bar select{height:40px;min-width:0;padding:0 9px;border:0;border-radius:4px;background:var(--paper);color:var(--ink);font:700 16px var(--display)}
+.px-bar select{flex:1 1 0;max-width:260px}
+.px-game{position:fixed;inset:48px 0 0;transform:translateZ(0);overflow:hidden}
