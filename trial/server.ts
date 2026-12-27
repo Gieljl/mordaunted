@@ -13,8 +13,8 @@ const HOST = (import.meta.env.VITE_ONLINE_SERVER as string).replace(/\/+$/, "");
 const HOUR = 3_600_000;
 export const FOE = "Thoran";
 
-/** Where the battle stands: my bid, waiting for Thoran's bid, my orders, or Thoran's. */
-export type Stage = "bid" | "wait" | "orders" | "foe";
+/** Where the battle stands: my bid, waiting for Thoran's bid, my orders, Thoran's, or over: won by me, on a battlefield where that can be. */
+export type Stage = "bid" | "wait" | "orders" | "foe" | "end";
 
 let match: Match;
 let me: Side = 0;
@@ -23,9 +23,11 @@ let timer = 0;
 const sockets = new Set<FakeSocket>();
 
 /** Is the battle at this stage now, with me to be shown it? */
-function reached(m: Match, stage: Stage): boolean {
+function reached(m: Match, stage: Stage, seed: number): boolean {
   const s = m.state;
   const foe = other(me);
+  // The simple computer that plays both sides here cannot win every battlefield as every side: then a battle I lost.
+  if (stage === "end") return s.phase === "over" && (s.winner === me || seed >= 40);
   if (s.phase === "bid") return (stage === "bid" && !s.bidReady[me] && !s.bidReady[foe]) || (stage === "wait" && s.bidReady[me] && !s.bidReady[foe]);
   if (s.retreat?.length) return false;
   if (stage === "orders") return s.active === me && s.players[me].hand.length === 3;
@@ -41,14 +43,15 @@ export function begin(stage: Stage, side: Side, scenarioId: string, round: numbe
     let clock = Date.now() - 80 * HOUR;
     const m = createMatch({ id: `trial-${stage}-${side}`, scenarioId, clock: "async", hostSide: me, hostToken: "me", invite: "invite", seed, now: clock - 10 * HOUR });
     joinMatch(m, "invite", "foe", clock, FOE);
-    for (let n = 0; n < 400 && m.state.phase !== "over"; n++) {
+    for (let n = 0; n < 400; n++) {
       const s = m.state;
-      if (s.round >= round && reached(m, stage)) {
+      if (s.round >= round && reached(m, stage, seed)) {
         // The clocks began in the past; what is left of them is shown.
         m.deadlines = m.deadlines.map((d) => (d === null ? null : Date.now() + 21.5 * HOUR)) as Match["deadlines"];
         match = m;
         return;
       }
+      if (s.phase === "over") break;
       // I bid first, so that a battle can stand at waiting for Thoran's bid.
       const who: Side = s.phase !== "bid" ? s.active : s.bidReady[me] ? foe : me;
       const action = aiAction(s, who);

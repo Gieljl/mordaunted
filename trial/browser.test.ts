@@ -130,15 +130,15 @@ async function playOn(page: Page, n: number): Promise<string[]> {
 
 // Tests that run at the same time: expect.poll has to come from the test itself.
 describe.concurrent("every moment of a battle opens", () => {
-  for (const at of ["bid", "wait", "orders", "foe", "computer", "tutorial"])
+  for (const at of ["bid", "wait", "orders", "foe", "end", "computer", "tutorial"])
     for (const screen of screens)
       it(`${at}, ${screen}`, ({ expect }) =>
         onPage({ screen }, async (page) => {
           await openTrial(page, site.url, `at=${at}`);
           // Cards that are being dealt come from outside the screen.
           await expect.poll(() => outOfView(page), { timeout: 5000 }).toEqual([]);
-          // The guide of the tutorial lies over the battle.
-          if (at !== "tutorial") expect(await overlapping(page)).toEqual([]);
+          // The guide of the tutorial and the outcome lie over the battle.
+          if (at !== "tutorial" && at !== "end") expect(await overlapping(page)).toEqual([]);
         }));
 });
 
