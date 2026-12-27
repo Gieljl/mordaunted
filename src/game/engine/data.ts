@@ -1446,7 +1446,7 @@ export const STATIC_TOTAL = (START_DECK.static ?? 0) + (START_RESERVE.static ?? 
 /** The battlefields by status, tested first: for pickers that group them. */
 export const MAP_GROUPS: { status: MapStatus; label: string; note: string }[] = [
   { status: "tested", label: "Balanced and tested", note: "" },
-  { status: "beta", label: "Beta: new battlefields", note: "This battlefield is new and still being balanced. Tell us how it plays with Send feedback." },
+  { status: "beta", label: "Beta: new battlefields", note: "New and still being balanced: tell us how it plays with Send feedback." },
 ];
 
 export const getScenario = (id: string): Scenario => SCENARIOS.find((s) => s.id === id) ?? SCENARIOS[0];

@@ -48,13 +48,23 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
-    id: "2026-12-27c",
+    id: "2026-12-27d",
     title: "Red is the Shadow",
     date: "27 December 2026",
     items: [
       { tag: "improved", text: "Red now means the Shadow, a hit, or something you cannot undo. Titles are in ink, and what you have chosen has a brown line." },
       { tag: "improved", text: "The dark theme is the same table by candlelight: warm brown in place of night blue." },
       { tag: "fixed", text: "In the dark theme you can read the letter of its company on every unit, and the number of the cover when you attack." },
+    ],
+  },
+  {
+    id: "2026-12-27c",
+    title: "Shorter settings",
+    date: "27 December 2026",
+    items: [
+      { tag: "improved", text: "Settings has a tab for each kind: Look, Sound and Online, and during a battle its control rule under Battle. What a setting or a choice in the camp does is said in one sentence." },
+      { tag: "improved", text: "The guide to the buttons, in Settings and in the rulebook, has one sentence for each button." },
+      { tag: "changed", text: "Back up your battles is in the camp now, under Battles. Open a link is there too, and Add to Home Screen is in the menu." },
     ],
   },
   {
