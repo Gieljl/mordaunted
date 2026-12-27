@@ -114,7 +114,7 @@
 .md-hl-done-attack {
   stroke: var(--mark-attack) !important;
 }
-/* The way a move goes: the line and the numbered steps. */
+/* The way a move goes: the line and the numbered steps. Each has its own class: the 3D table draws only what has one. */
 .md-route-line {
   fill: none;
   stroke: var(--mark);
@@ -125,12 +125,12 @@
   stroke-linejoin: round;
   filter: drop-shadow(0 0 1.5px var(--print-ink)); /* own size: drawn on the map, in its units */
 }
-.md-route-step circle {
+.md-route-disc {
   fill: var(--mark-move);
   stroke: var(--mark);
   stroke-width: 1.6;
 }
-.md-route-step text {
+.md-route-number {
   font: 800 9.5px system-ui, sans-serif; /* own size: drawn on the map, in its units */
   fill: var(--mark);
 }
