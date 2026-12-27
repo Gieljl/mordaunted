@@ -102,7 +102,9 @@ What the owner has decided. Do not go back on it without asking.
   units, not an icon with a heading and a sentence. The homepage and "The rules
   in brief" are the same strip (`InBrief.tsx`). The print on those pieces is in
   `style/pieces.css`, which the homepage reads too.
-- **The map gets the room.** Nothing new takes height from it on a phone.
+- **The map gets the room.** Nothing new takes height from it on a phone. On a
+  phone on its side the bars, the hand and the chosen card stand in one column
+  left of the map (`style/landscape.css`), and the map keeps the whole height.
 - It has to fit a phone of 320 px wide, a phone on its side and a computer, in
   the light and the dark theme.
 

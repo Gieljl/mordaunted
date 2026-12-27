@@ -1,0 +1,295 @@
+/* ================ a phone on its side: the bars and the hand in a column beside the map, which gets the whole height ================ */
+@media (orientation: landscape) and (max-height: 520px) {
+  .md-game {
+    /* the notch and the rounded corners of the phone */
+    --left: env(safe-area-inset-left, 0px);
+    --right: env(safe-area-inset-right, 0px);
+    --column: clamp(290px, (100vw - var(--left) - var(--right)) * 0.385, 320px);
+    /* room beside the drawing for the piles and the buttons, where the screen has it */
+    --beside: clamp(0px, (100vw - var(--left) - var(--right) - 600px) * 0.4, 48px);
+    grid-template-columns: calc(var(--column) + var(--left)) minmax(0, 1fr);
+    grid-template-rows: 46px 50px minmax(0, 1fr);
+    grid-template-areas: "top main" "prompt main" "bottom main";
+  }
+  .md-game :is(.md-top, .md-prompt, .md-bottom) {
+    border-right: 1px solid var(--ink);
+  }
+
+  /* ---------- the bars, as on a narrow phone held upright */
+  .md-game .md-top {
+    gap: var(--space-2);
+    padding: 0 var(--space-2) 0 calc(var(--space-2) + var(--left));
+  }
+  .md-root.md-game .md-top .md-icon {
+    position: relative;
+    width: 36px;
+    height: 36px;
+    min-height: 36px;
+  }
+  .md-game .md-top .md-icon::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+  }
+  .md-game .md-score {
+    gap: var(--space-2);
+  }
+  .md-game .md-score-side {
+    position: relative;
+    gap: var(--space-2);
+  }
+  .md-game .md-score-name,
+  .md-game .md-score-btn > svg {
+    display: none;
+  }
+  .md-root.md-game .md-score .md-init-btn {
+    width: 28px;
+    height: 28px;
+  }
+  .md-root.md-game .md-pinned-tag {
+    position: absolute;
+    z-index: var(--layer-over);
+    top: calc(50% + 11px);
+    right: 0;
+    padding: 0 var(--space-3) 1px;
+    font-size: var(--text-xs);
+  }
+  .md-root.md-game .md-score-side:last-child .md-pinned-tag {
+    right: auto;
+    left: 0;
+  }
+  .md-game .md-prompt {
+    padding-left: calc(var(--space-3) + var(--left));
+  }
+  .md-game :is(.sb-half, .sb-whole) {
+    gap: var(--space-2);
+    padding: 0 var(--space-3);
+  }
+  /* its colour goes on beside the notch, its words do not */
+  .md-game :is(.sb-half:first-child, .sb-whole) {
+    flex-basis: var(--left);
+    padding-left: calc(var(--space-3) + var(--left));
+  }
+  .md-game .sb-words {
+    font-size: var(--text-xs);
+  }
+  .md-game .sb-who b {
+    font-size: var(--text-m);
+  }
+  .md-game .sb-stamp {
+    width: 30px;
+    height: 30px;
+  }
+  .md-game .sb-time {
+    margin-left: var(--space-2);
+  }
+  .md-game .sb-half + .sb-half .sb-time {
+    margin: 0 var(--space-2) 0 0;
+  }
+  .sb-half .md-undo-btn span {
+    display: none;
+  }
+  .md-root .sb-half .md-undo-btn {
+    padding-inline: var(--space-3);
+  }
+  .sb-half:has(.md-undo-btn) {
+    flex-grow: 1.4;
+  }
+
+  /* ---------- the hand: whole cards, in two rows */
+  .md-game .md-bottom {
+    border-top: 0;
+    min-height: 0;
+  }
+  .md-game .md-hand-area {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .md-game .md-hand {
+    --deal-from: 240%;
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    padding: 8px 8px max(8px, env(safe-area-inset-bottom)) calc(8px + var(--left));
+    overflow: hidden;
+  }
+  .md-game .md-hand:has(> .md-card:nth-last-child(n + 5)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .md-game .md-hand:has(> .md-card:nth-last-child(n + 7)) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .md-game .md-piles-hand .md-hand {
+    grid-template-columns: 60px repeat(2, minmax(0, 1fr));
+  }
+  .md-game .md-piles-hand .md-hand:has(> .md-card:nth-last-child(n + 5)) {
+    grid-template-columns: 60px repeat(3, minmax(0, 1fr));
+  }
+  .md-game .md-piles-col {
+    grid-row: 1 / -1;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+  }
+  .md-game .md-piles-col .md-cardpile {
+    flex: 1;
+    flex-direction: column;
+    width: auto;
+  }
+  .md-game .md-piles-col .md-cardpile > i {
+    flex: 1;
+    width: auto;
+    border-radius: var(--corner-plate) var(--corner-plate) 0 0;
+  }
+  .md-game .md-piles-col .md-cardpile div {
+    flex: none;
+  }
+  .md-game .md-hand .md-card {
+    max-width: none;
+    min-height: 0;
+    padding-bottom: var(--space-2);
+    border-radius: var(--corner-card);
+  }
+  .md-game .md-hand .md-card-top {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+  }
+  .md-game .md-hand-empty {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+
+  /* ---------- the chosen card: over the hand, beside the map */
+  .md-game .md-risen {
+    left: var(--left);
+    width: calc(100% - var(--left));
+  }
+  :root .md-root.md-game .md-open {
+    max-height: calc(100vh - 104px);
+    max-height: calc(100dvh - 104px);
+  }
+  /* a higher picture: the name has a line of its own under the buttons */
+  :root .md-game .md-open-pic {
+    height: 86px;
+  }
+  :root .md-game .md-open:not(.md-panel-slim) .md-open-top {
+    inset: 5px 5px auto 124px;
+    height: 86px;
+    flex-wrap: wrap;
+    align-content: space-between;
+    justify-content: flex-end;
+    padding: var(--space-3) var(--space-3) var(--space-3) 0;
+  }
+  :root .md-game .md-open:not(.md-panel-slim) .md-open-top > div {
+    flex: 0 0 100%;
+    order: 1;
+    flex-direction: row;
+    align-items: baseline;
+  }
+  :root .md-game .md-open:not(.md-panel-slim) .md-open-top > div > b {
+    font-size: min(22px, 165cqw / var(--chars));
+  }
+  .md-root.md-game .md-open-top button {
+    min-height: 34px;
+    height: 34px;
+  }
+  /* all its actions beside each other: six at most */
+  :root .md-game .md-open .md-opts {
+    grid-template-columns: repeat(auto-fit, minmax(38px, 1fr));
+    gap: var(--space-2);
+  }
+  :root .md-game .md-open .md-opts .md-opt-name {
+    font-size: var(--text-xs);
+    letter-spacing: -0.02em; /* "Reposition" just fits */
+  }
+  /* the rest of the hand sinks away under it */
+  :root .md-game .md-bottom:has(> .md-risen[aria-hidden="false"]) .md-hand-area {
+    visibility: hidden;
+    transition: visibility 0s var(--slide);
+  }
+  :root .md-game .md-bottom:has(> .md-risen[aria-hidden="false"]) :is(.md-card:not(.md-card-sel), .md-piles-col) {
+    transform: translateY(240%);
+  }
+
+  /* ---------- on the map: the buttons down its right side, the piles above each other on its left */
+  .md-game .md-map:not(.md-table) {
+    width: auto;
+    margin: 0 calc(var(--beside) + var(--right)) 0 var(--beside);
+    overflow: visible;
+  }
+  /* a finger can drag from beside the drawing too */
+  .md-game .md-map:not(.md-table)::before {
+    content: "";
+    position: absolute;
+    inset: 0 calc(0px - var(--beside) - var(--right)) 0 calc(0px - var(--beside));
+  }
+  .md-game .md-tools {
+    right: calc(8px + var(--right));
+  }
+  .md-game .md-tools:not(.md-tools-named) button {
+    width: 36px;
+    height: 36px;
+  }
+  .md-game .md-tools:not(.md-tools-named) button span {
+    display: none;
+  }
+  .md-game .md-zoom {
+    right: calc(8px + var(--right));
+  }
+  .md-game .md-map:not(.md-table) .md-zoom {
+    right: calc(8px - var(--beside));
+  }
+  .md-game .md-map-piles {
+    flex-direction: column;
+    gap: var(--space-6);
+  }
+  .md-game .md-banner {
+    left: calc(8px + var(--beside));
+    right: calc(52px + var(--right));
+  }
+  .md-root.md-game .md-chat-toast {
+    left: calc(50% - 22px - var(--right) / 2);
+    max-width: calc(100% - 60px - var(--right));
+  }
+  /* what slides over it keeps clear of the notch too */
+  .md-game .md-main > .md-slide > .md-panel {
+    padding-right: calc(var(--space-4) + var(--right));
+  }
+  .md-game .md-main > .st-with-strip,
+  .md-game .md-main > .st-bar {
+    padding-right: var(--right);
+  }
+  .md-game .md-side {
+    width: calc(370px + var(--left));
+    padding-left: calc(var(--space-5) + var(--left));
+  }
+  .md-game .md-side > header {
+    margin-left: calc(var(--space-5) * -1 - var(--left));
+    padding-left: calc(var(--space-5) + var(--left));
+  }
+
+  /* ---------- History: the log takes the place of the hand, so that the map keeps its height */
+  .md-game .md-prompt {
+    position: relative;
+    z-index: var(--layer-menu); /* over a map that is dragged aside, as the bars above and below it */
+  }
+  .md-main:has(> .st-with-log) {
+    overflow: visible;
+  }
+  .md-game .st-with-log {
+    position: absolute;
+    z-index: var(--layer-menu); /* over the hand */
+    top: 96px;
+    right: 100%;
+    bottom: 0;
+    width: calc(var(--column) + var(--left));
+    height: auto;
+    padding: 0 0 0 var(--left);
+    border-right: 1px solid var(--ink);
+  }
+}
