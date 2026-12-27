@@ -49,6 +49,11 @@ body {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
+/* The browser's own grey is too faint on paper. */
+.md-root ::placeholder {
+  color: var(--faded);
+  opacity: 1;
+}
 .md-root h1,
 .md-root h2,
 .md-root h3,
