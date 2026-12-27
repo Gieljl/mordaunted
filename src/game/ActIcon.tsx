@@ -30,17 +30,30 @@ const aimRing: Op[] = [K(o(24, 24, 14), 4.500), XK("M24 0v18M24 30v18M0 24h18M30
 const card: Op[] = [L("M10 3h22a4 4 0 0 1 4 4v34a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4z")];
 const pointing: Op[] = [L("M2 15h11v22H2z"), L("M15 16l9-3h19a3.500 3.500 0 0 1 0 7H31v0h3a3.200 3.200 0 0 1 0 6h-1a3.200 3.200 0 0 1-1 6h-1a3 3 0 0 1-2 6H20l-5-2z"), M("M15 28h15c2 1 2 3 1 4h0a3 3 0 0 1-2 6H20l-5-2z"), XK("M24 20.500h8M25 26.500h8M25 32h6", 1.800)];
 const tent: Op[] = [L("M24 5l22 37H2z"), M("M24 5l22 37H30z"), X("M24 20l8 23H16z"), K("M24 7l-3-5M24 7l3-5", 2.600)];
-const post = (x: number) => `M${x} 7h4v34h-4z`;
-/** An hourglass in a wooden frame: glass with the sand half run through, a post on each side, a plank over and under. */
+/** An hourglass, built like the boot: a light plank over and under, and between them the glass, half in shade, with the sand in it. */
 const hourglass: Op[] = [
-  L("M14 7h20c0 9-6.500 11-7.500 17C27.500 30 34 32 34 41H14c0-9 6.500-11 7.500-17C20.500 18 14 16 14 7z"),
-  M("M24 7h10c0 9-6.500 11-7.500 17C27.500 30 34 32 34 41H24z"),
-  X("M17.500 7h13c-.3 3.300-1.400 5.600-3.300 7.600h-6.400C18.900 12.600 17.800 10.300 17.500 7z"),
-  X("M24 26c1.500 4 6.200 5.800 6.700 11.500C28.800 35 26.600 34 24 34s-4.800 1-6.700 3.500C17.800 31.800 22.500 30 24 26z"),
-  L(post(6)),
-  M(post(38)),
-  L("M4.500 1h39A1.500 1.500 0 0 1 45 2.500v4A1.500 1.500 0 0 1 43.500 8h-39A1.500 1.500 0 0 1 3 6.500v-4A1.500 1.500 0 0 1 4.500 1zM4.500 40h39a1.500 1.500 0 0 1 1.500 1.500v4a1.500 1.500 0 0 1-1.500 1.500h-39A1.500 1.500 0 0 1 3 45.500v-4A1.500 1.500 0 0 1 4.500 40z"),
-  M("M24 1h19.500A1.500 1.500 0 0 1 45 2.500v4A1.500 1.500 0 0 1 43.500 8H24zM24 40h19.500a1.500 1.500 0 0 1 1.500 1.500v4a1.500 1.500 0 0 1-1.500 1.500H24z"),
+  L("M13 8h22c0 8.500-2.500 12-8.800 16 6.300 4 8.800 7.500 8.800 16H13c0-8.500 2.500-12 8.800-16C15.500 20 13 16.500 13 8z"),
+  M("M24 8h11c0 8.500-2.500 12-8.800 16 6.300 4 8.800 7.500 8.800 16H24z"),
+  L("M9 3h30v5H9zM9 40h30v5H9z"),
+  X("M16 8h16c-.1 2.800-.6 5-1.600 7H17.600c-1-2-1.500-4.200-1.600-7z"),
+  X("M24 26.500c5 3 7.600 6 8 11C29.500 34.500 27 33 24 33s-5.500 1.500-8 4.500c.4-5 3-8 8-11z"),
+];
+/** A hand of three cards, the middle one up: the card you bid. */
+const slim = "M18 6h12a1.800 1.800 0 0 1 1.800 1.800v24.400A1.800 1.800 0 0 1 30 34H18a1.800 1.800 0 0 1-1.800-1.800V7.800A1.800 1.800 0 0 1 18 6z";
+const handOfCards: Op[] = [
+  L(slim, "translate(-3 8) rotate(-24 24 34)"),
+  L(slim, "translate(3 8) rotate(24 24 34)"),
+  M(slim, "translate(3 8) rotate(24 24 34)"),
+  H(slim, "translate(0 -1)", 3),
+  M("M24 5h6a1.800 1.800 0 0 1 1.800 1.800v24.400A1.800 1.800 0 0 1 30 33h-6z"),
+  X("M24 13l3.600 6-3.600 6-3.600-6z"),
+];
+/** One card, on its way up out of the hand. */
+const cardUp: Op[] = [
+  L("M12 9h16a2 2 0 0 1 2 2v28a2 2 0 0 1-2 2H12a2 2 0 0 1-2-2V11a2 2 0 0 1 2-2z", "rotate(-12 20 25)"),
+  X("M18 18l4 7-4 7-4-7z", "rotate(-12 20 25)"),
+  H("M33 3l8.500 10.500h-6V31h-5V13.500h-6z", undefined, 3),
+  M("M33 3l8.500 10.500h-6V31H33z"),
 ];
 const R45 = "rotate(45 24 24)";
 
@@ -56,9 +69,9 @@ const KIND: Record<ActIconKind, Op[]> = {
   rally: [...horn, K("M43 5l-4 5M47 13h-5M35 3l-1 5", 2.600)],
   guide: pointing,
   push: [K("M40 17A18 18 0 1 0 42 26", 4.500), L("M44 5v16H29z"), ...at(blade, "translate(12 11) scale(.5) ")],
-  bid: [...at(card, "translate(3 0)"), X("M14 8h12v14H14z"), L("M18.500 19v-8l-2 1v-2l4-1.500h1V19z"), M("M14 28h20v11H14z")],
+  bid: handOfCards,
   // Only in the status bar: a card to play, and the other side is at it.
-  orders: [...at(card, "rotate(-14 24 24) translate(-2 3) scale(.84)"), H("M29 1l13 14h-8v14H24V15h-8z", "translate(4 2)"), M("M29 1l13 14h-8v14h-5z", "translate(4 2)")],
+  orders: cardUp,
   wait: hourglass,
   // Voor de toasts: wat ervan kwam. Van het bord (een gebroken schild), op de vlucht (een geknakte banier), in dekking.
   gone: [L("M4 6q9 3 17 0l-4 10 6 7-7 9 4 13C10 40 4 33 4 23z", "rotate(-7 14 26)"), M("M27 5q9 3 17 0v18c0 10-6 17-15 22l-4-12 7-9-7-8z", "rotate(7 34 26)")],
