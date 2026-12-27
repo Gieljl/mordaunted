@@ -1,0 +1,118 @@
+#!/usr/bin/env node
+// Screenshots of the game at chosen moments (the trial version, trial/):
+//
+//   yarn shots                                  your orders, on a phone and on a computer
+//   yarn shots --at bid,camp --screen small     other moments and screens
+//   yarn shots --tap '[data-card]' --tap '[data-act=move]'
+//                                               first tap these, one after the other (CSS selectors)
+//   yarn shots --before                         also the version this branch started from, side by side
+//   yarn shots --before <commit>                or another version
+//
+//   --at      bid, wait, orders, foe, computer, tutorial, camp (trial/main.tsx)
+//   --map, --side, --round                      the battlefield, your side (0 or 1) and how far the battle is
+//   --screen  phone, small, landscape, desktop (trial/browser.mjs)
+//   --theme   light, dark
+//   --out     the folder for the pictures (default: shots/, not in git)
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { parseArgs } from "node:util";
+import { SCREENS, launch, openPage, openTrial, serve } from "../trial/browser.mjs";
+import { ROOT, checkOut, commitBefore, git, removeTree } from "./version-before.mjs";
+
+const args = process.argv.slice(2);
+// --before may stand alone: then it is the version this branch started from.
+const alone = args.findIndex((a, i) => a === "--before" && (args[i + 1] === undefined || args[i + 1].startsWith("--")));
+if (alone >= 0) args[alone] = "--before=";
+
+const { values } = parseArgs({
+  args,
+  options: {
+    at: { type: "string", default: "orders" },
+    screen: { type: "string", default: "phone,desktop" },
+    theme: { type: "string", default: "light" },
+    map: { type: "string" },
+    side: { type: "string" },
+    round: { type: "string" },
+    tap: { type: "string", multiple: true, default: [] },
+    before: { type: "string" },
+    out: { type: "string", default: "shots" },
+    help: { type: "boolean", short: "h" },
+  },
+});
+if (values.help) {
+  console.log(readFileSync(import.meta.filename, "utf8").split("\n").slice(1, 15).join("\n").replace(/^\/\/ ?/gm, ""));
+  process.exit(0);
+}
+const list = (text) => text.split(",").map((x) => x.trim());
+for (const screen of list(values.screen))
+  if (!(screen in SCREENS)) {
+    console.error(`Unknown screen: ${screen}. Choose from ${Object.keys(SCREENS).join(", ")}.`);
+    process.exit(2);
+  }
+
+const out = resolve(ROOT, values.out);
+mkdirSync(out, { recursive: true });
+const browser = await launch();
+
+/** Every picture that was asked for, of the version `site` serves. */
+async function take(site, suffix) {
+  const jobs = list(values.at).flatMap((at) => list(values.screen).flatMap((screen) => list(values.theme).map((theme) => ({ at, screen, theme }))));
+  return Promise.all(
+    jobs.map(async ({ at, screen, theme }) => {
+      const page = await openPage(browser, { screen, theme, scale: 2 });
+      const query = new URLSearchParams({ at, ...Object.fromEntries(["map", "side", "round"].flatMap((k) => (values[k] ? [[k, values[k]]] : []))) });
+      await openTrial(page, site.url, String(query));
+      await page.evaluate(() => document.fonts.ready);
+      // The messages of the last order come and go; the pictures are of the battle under them.
+      await page.waitForTimeout(6000);
+      for (const selector of values.tap) {
+        await page.locator(selector).locator("visible=true").first().click({ timeout: 5000 });
+        await page.waitForTimeout(700);
+      }
+      const name = [at, screen, ...(theme === "dark" ? [theme] : [])].join("-");
+      const file = join(out, `${name}${suffix}.png`);
+      await page.screenshot({ path: file });
+      await page.context().close();
+      return { name, file };
+    }),
+  );
+}
+
+/** Two pictures side by side, each under its title. */
+async function sideBySide(left, right, file) {
+  const page = await browser.newPage({ deviceScaleFactor: 1 });
+  const img = (f) => `<img src="data:image/png;base64,${readFileSync(f).toString("base64")}">`;
+  await page.setContent(`<body style="margin:0"><style>main{display:inline-flex;gap:32px;padding:32px;background:#fff;font:700 40px sans-serif}figure{margin:0}figcaption{margin-bottom:16px}img{display:block}</style><main><figure><figcaption>Before</figcaption>${img(left)}</figure><figure><figcaption>After</figcaption>${img(right)}</figure></main>`);
+  await page.locator("main").screenshot({ path: file });
+  await page.close();
+}
+
+const sites = [];
+const work = mkdtempSync(join(tmpdir(), "mordaunted-shots-"));
+const tree = join(work, "tree");
+let status = 0;
+try {
+  sites.push(await serve());
+  const now = await take(sites[0], "");
+  if (values.before !== undefined) {
+    const commit = commitBefore(values.before || undefined);
+    console.log(`Before: ${git("log", "-1", "--format=%h %cs %s", commit)}`);
+    checkOut(commit, tree);
+    // A version from before the trial version is shown with this one's.
+    if (!existsSync(join(tree, "trial"))) cpSync(join(ROOT, "trial"), join(tree, "trial"), { recursive: true });
+    sites.push(await serve(tree));
+    const before = await take(sites[1], "-before");
+    for (const [i, { name, file }] of now.entries()) await sideBySide(before[i].file, file, join(out, `${name}-before-after.png`));
+  }
+  console.log(`${now.map((s) => s.name).join(", ")}: in ${out}`);
+} catch (e) {
+  console.error(e instanceof Error ? e.message : e);
+  status = 1;
+} finally {
+  await browser.close();
+  await Promise.all(sites.map((s) => s.close()));
+  if (existsSync(tree)) removeTree(tree);
+  rmSync(work, { recursive: true, force: true });
+}
+process.exit(status);

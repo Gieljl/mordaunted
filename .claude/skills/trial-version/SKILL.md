@@ -1,0 +1,57 @@
+---
+name: trial-version
+description: Make a playable trial version or screenshots of a change to the game, before it ships. Use when the owner wants to try, see or compare a change to the screen, or when you want to look at your own change.
+---
+
+# A trial version and screenshots
+
+The trial version (`trial/`) is the real game from `src/`, opened at a chosen
+moment of a battle. Do not write a new test page or screenshot script: extend
+this one, so that the next change has it too.
+
+## Look at it yourself first
+
+```sh
+yarn trial                                    # http://localhost:5173/mordaunted/trial/?at=orders
+yarn shots --before                           # your orders on a phone and a computer, before and after
+yarn shots --at bid,foe --screen small,landscape --theme light,dark
+yarn shots --tap '[data-card]' --tap '[data-act=move]'   # with a card chosen and its action
+```
+
+- The moments (`at`) are at the top of `trial/main.tsx`: `bid`, `wait`,
+  `orders`, `foe`, `computer`, `tutorial`, `camp`. The online ones play against
+  a computer called Thoran, on a server inside the page (`trial/server.ts`).
+- Others in the address: `map`, `side` (1 leads the Shadow), `round`, and
+  `bar` for a bar on top to go from one moment to another.
+- Pictures go to `shots/` (not in git), with `--before` side by side. **Look at
+  every picture before you show it**: cut-off text, buttons over each other, a
+  message still on screen.
+- A moment that is missing (the end of a battle, a full reserve): add it to
+  `trial/main.tsx` and to `MOMENTS` in `trial/browser.test.ts`.
+
+## Something to try on a phone
+
+1. Build it, opened where the change shows:
+   `VITE_TRIAL="at=orders&map=osgiliath" yarn trial:build`. The result is in
+   `dist-trial/`, with relative addresses, so it works from any folder.
+2. Open that build once yourself (`python3 -m http.server` in `dist-trial/`).
+3. Publish the folder as an artifact, `index.html` and everything in `assets/`
+   under the same paths. It needs no server and no storage.
+
+What the owner wants of a trial version:
+
+- **The game fills the whole screen.** No page around it, no phone frame, no
+  explanation above it. Explain in the message.
+- **A battle that is under way**, with its start and every order from the
+  opening on, so that History and Undo work: `againstComputer` in
+  `trial/main.tsx` plays one like that.
+- **Several proposals:** each its own trial version, or one with a switch in
+  the bar (`bar`). Name a proposal by what it looks like, and show them beside
+  each other in one picture too.
+- The question with it is short: what is different, and what to choose.
+
+## After the choice
+
+Put what was chosen in `src/`, and leave the proposals that lost out of the
+branch. If the choice is a rule for later changes, add it to "How the game
+looks" in `CLAUDE.md`.

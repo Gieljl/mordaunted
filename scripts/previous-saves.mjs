@@ -14,13 +14,16 @@
 // oldBattle.test.tsx (the whole game on screen), and checks that a change to
 // what a battle stores comes with a fixture. CI runs this on every pull request
 // and before every deploy.
-import { execFileSync, spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+//
+// It also stops at a fixture that is not as the version before had it: those
+// are history, and only new ones may come (CLAUDE.md).
+import { spawnSync } from "node:child_process";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
+import { ROOT, checkOut, commitBefore, git, removeTree, run } from "./version-before.mjs";
 
-const ROOT = resolve(import.meta.dirname, "..");
 const GENERATOR = ["src/game/fixtures/play.ts", "src/game/fixtures/save.test.ts"];
 const VITEST = join(ROOT, "node_modules", ".bin", process.platform === "win32" ? "vitest.cmd" : "vitest");
 
@@ -32,7 +35,7 @@ const { values } = parseArgs({
   },
 });
 if (values.help) {
-  console.log(readFileSync(import.meta.filename, "utf8").split("\n").slice(1, 17).join("\n").replace(/^\/\/ ?/gm, ""));
+  console.log(readFileSync(import.meta.filename, "utf8").split("\n").slice(1, 19).join("\n").replace(/^\/\/ ?/gm, ""));
   process.exit(0);
 }
 if (values.fixture !== undefined && !/^[a-z0-9][a-z0-9-]*$/.test(values.fixture)) {
@@ -40,36 +43,23 @@ if (values.fixture !== undefined && !/^[a-z0-9][a-z0-9-]*$/.test(values.fixture)
   process.exit(2);
 }
 
-const git = (...args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8" }).trim();
-const tryGit = (...args) => {
-  try {
-    return git(...args);
-  } catch {
-    return null;
-  }
-};
-
-// The version before this change: by default where this branch left main.
-const ref = values.ref ?? tryGit("merge-base", "HEAD", "origin/main") ?? tryGit("merge-base", "HEAD", "main") ?? "HEAD";
-const commit = tryGit("rev-parse", "--verify", `${ref}^{commit}`);
-if (!commit) {
-  console.error(`Unknown version: ${ref}. Fetch it first (git fetch origin main), or name another with --ref.`);
-  process.exit(2);
-}
+const commit = commitBefore(values.ref);
 const from = git("log", "-1", "--format=%h %cs %s", commit);
 console.log(`Battles saved by ${from}`);
+
+// Compared with the files as they are here, committed or not.
+const touched = git("diff", "--name-only", "--no-renames", "--diff-filter=a", commit, "--", "src/game/fixtures/*.json");
+if (touched) {
+  console.error(`\nThese fixtures are not as that version had them:\n${touched.replace(/^/gm, "  ")}\nThey are battles that players had, so they never change. Put them back (git checkout ${commit.slice(0, 7)} -- <file>); for new battles, save a new one with yarn fixture:save.`);
+  process.exit(1);
+}
 
 const work = mkdtempSync(join(tmpdir(), "mordaunted-previous-"));
 const tree = join(work, "tree");
 const saves = values.fixture ? join(ROOT, "src/game/fixtures", `${values.fixture}.json`) : join(work, "saves.json");
 let status = 1;
 try {
-  git("worktree", "add", "--detach", "--force", tree, commit);
-
-  // Its packages: this version's when they are the same, else its own.
-  const lock = tryGit("show", `${commit}:yarn.lock`);
-  if (lock !== null && lock === readFileSync(join(ROOT, "yarn.lock"), "utf8").trim()) symlinkSync(join(ROOT, "node_modules"), join(tree, "node_modules"), "junction");
-  else run("yarn", ["install", "--frozen-lockfile", "--prefer-offline", "--ignore-scripts"], tree, "Installing its packages");
+  checkOut(commit, tree);
 
   // A version from before play.ts plays with this version's.
   for (const file of GENERATOR)
@@ -96,14 +86,7 @@ try {
 } catch (e) {
   console.error(e instanceof Error ? e.message : e);
 } finally {
-  tryGit("worktree", "remove", "--force", tree);
-  tryGit("worktree", "prune");
+  removeTree(tree);
   rmSync(work, { recursive: true, force: true });
 }
 process.exit(status);
-
-function run(cmd, args, cwd, what, env = {}) {
-  console.log(`\n${what} (${cmd.replace(ROOT, ".")} ${args.join(" ")})`);
-  const r = spawnSync(cmd, args, { cwd, stdio: "inherit", env: { ...process.env, ...env } });
-  if (r.status !== 0) throw new Error(`${what} failed.`);
-}

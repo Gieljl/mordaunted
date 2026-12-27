@@ -1,0 +1,157 @@
+// An online server inside the page: a real match (server/src/match.ts) against
+// "Thoran", whom the simple computer plays. It answers the calls the battle
+// screen makes to the server, so an online battle can be shown and played
+// without one. What it does not know (creating a battle, the waiting room)
+// gets an error, as a server that is out of reach would give.
+import { aiAction } from "../src/game/engine/ai";
+import { type Side, other } from "../src/game/engine/data";
+import { mustAct } from "../src/game/engine/engine";
+import type { OnlineEntry } from "../src/game/online";
+import { type Match, act, createMatch, joinMatch, replayOf, resign, say, setMuted, undo, viewOf } from "../server/src/match";
+
+const HOST = (import.meta.env.VITE_ONLINE_SERVER as string).replace(/\/+$/, "");
+const HOUR = 3_600_000;
+export const FOE = "Thoran";
+
+/** Where the battle stands: my bid, waiting for Thoran's bid, my orders, or Thoran's. */
+export type Stage = "bid" | "wait" | "orders" | "foe";
+
+let match: Match;
+let me: Side = 0;
+let foeOnline = false;
+let timer = 0;
+const sockets = new Set<FakeSocket>();
+
+/** Is the battle at this stage now, with me to be shown it? */
+function reached(m: Match, stage: Stage): boolean {
+  const s = m.state;
+  const foe = other(me);
+  if (s.phase === "bid") return (stage === "bid" && !s.bidReady[me] && !s.bidReady[foe]) || (stage === "wait" && s.bidReady[me] && !s.bidReady[foe]);
+  if (s.retreat?.length) return false;
+  if (stage === "orders") return s.active === me && s.players[me].hand.length === 3;
+  return stage === "foe" && s.active === foe && s.players[foe].hand.length === 2;
+}
+
+/** A battle against Thoran, played from its opening to `stage` in round `round` (or the first later round that gets there). */
+export function begin(stage: Stage, side: Side, scenarioId: string, round: number): void {
+  me = side;
+  stop();
+  const foe = other(me);
+  for (let seed = 7; seed < 80; seed++) {
+    let clock = Date.now() - 80 * HOUR;
+    const m = createMatch({ id: `trial-${stage}-${side}`, scenarioId, clock: "async", hostSide: me, hostToken: "me", invite: "invite", seed, now: clock - 10 * HOUR });
+    joinMatch(m, "invite", "foe", clock, FOE);
+    for (let n = 0; n < 400 && m.state.phase !== "over"; n++) {
+      const s = m.state;
+      if (s.round >= round && reached(m, stage)) {
+        // The clocks began in the past; what is left of them is shown.
+        m.deadlines = m.deadlines.map((d) => (d === null ? null : Date.now() + 21.5 * HOUR)) as Match["deadlines"];
+        match = m;
+        return;
+      }
+      // I bid first, so that a battle can stand at waiting for Thoran's bid.
+      const who: Side = s.phase !== "bid" ? s.active : s.bidReady[me] ? foe : me;
+      const action = aiAction(s, who);
+      if (!action) break;
+      act(m, who, action, (clock += HOUR / 6));
+    }
+  }
+  throw new Error(`No battle on ${scenarioId} gets to "${stage}" in round ${round}.`);
+}
+
+/** The battle as the app keeps it in its list ("mordaunted:online"). */
+export const entry = (): OnlineEntry => ({ id: match.id, token: "me", side: me, scenarioId: match.scenarioId, clock: "async", createdAt: Date.now() - 90 * HOUR, status: "playing", opponent: FOE, seen: match.actions.length });
+
+const view = () => JSON.parse(JSON.stringify(viewOf(match, me)));
+const push = () => sockets.forEach((s) => s.tell({ type: "view", view: view() }));
+
+/** Thoran opens the battle, or closes it: the dot before the name. */
+export function setFoeOnline(on: boolean): void {
+  foeOnline = on;
+  sockets.forEach((s) => s.tell({ type: "presence", foe: on }));
+}
+/** The time left for the current move (ms). */
+export function setTime(ms: number): void {
+  match.deadlines = match.deadlines.map((d) => (d === null ? null : Date.now() + ms)) as Match["deadlines"];
+  push();
+}
+/** Thoran thinks for a while and then acts, for as long as it is Thoran's move. */
+export function letFoeMove(wait = 3500): void {
+  stop();
+  if (match.result || !mustAct(match.state, other(me))) return;
+  timer = window.setTimeout(() => {
+    const action = aiAction(match.state, other(me));
+    if (action) act(match, other(me), action, Date.now());
+    push();
+    letFoeMove(2600);
+  }, wait);
+}
+export const stop = (): void => window.clearTimeout(timer);
+/** Thoran gives up: the battle is over. */
+export function foeResigns(): void {
+  resign(match, other(me), Date.now());
+  push();
+}
+/** The connection drops. */
+export const drop = (): void => [...sockets].forEach((s) => s.close(1006));
+
+function answer(path: string, body: { action?: never; text?: string; muted?: boolean }): [status: number, data: unknown] {
+  const now = Date.now();
+  try {
+    if (path.endsWith("/action")) {
+      act(match, me, body.action!, now);
+      setFoeOnline(true);
+      letFoeMove();
+    } else if (path.endsWith("/undo")) undo(match, me, now);
+    else if (path.endsWith("/chat")) say(match, me, body.text, now);
+    else if (path.endsWith("/mute")) setMuted(match, me, !!body.muted);
+    else if (path.endsWith("/history")) return [200, { version: view().version, ...replayOf(match, me) }];
+    else if (path === "/waiting") return [200, { games: [] }];
+    else if (path === "/vapid") return [200, { publicKey: null }];
+    else if (!/^\/games\/[^/]+$/.test(path)) return [404, { error: "The trial version has no server for this." }];
+    return [200, view()];
+  } catch (e) {
+    return [409, { error: (e as Error).message }];
+  }
+}
+
+/** Puts the server in the page: its address goes to `answer`, everything else out as before. */
+export function install(): void {
+  const realFetch = window.fetch.bind(window);
+  window.fetch = async (input, init) => {
+    const url = String(input instanceof Request ? input.url : input);
+    if (!url.startsWith(HOST)) return realFetch(input, init);
+    const [status, data] = answer(url.slice(HOST.length), init?.body ? JSON.parse(String(init.body)) : {});
+    return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
+  };
+  (window as { WebSocket: unknown }).WebSocket = FakeSocket;
+}
+
+class FakeSocket {
+  static CONNECTING = 0;
+  static OPEN = 1;
+  static CLOSING = 2;
+  static CLOSED = 3;
+  readyState = 0;
+  onopen: (() => void) | null = null;
+  onmessage: ((e: { data: string }) => void) | null = null;
+  onclose: ((e: { code: number; reason: string }) => void) | null = null;
+  constructor() {
+    window.setTimeout(() => {
+      if (this.readyState) return;
+      this.readyState = 1;
+      sockets.add(this);
+      this.onopen?.();
+      this.tell({ type: "presence", foe: foeOnline });
+    }, 20);
+  }
+  tell(msg: unknown) {
+    this.onmessage?.({ data: JSON.stringify(msg) });
+  }
+  send() {}
+  close(code = 1000) {
+    this.readyState = 3;
+    sockets.delete(this);
+    this.onclose?.({ code, reason: "" });
+  }
+}
