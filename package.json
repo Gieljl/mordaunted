@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "trace": "node scripts/trace.mjs",
     "preview": "vite preview",
     "test": "vitest",
     "test:saves": "node scripts/previous-saves.mjs",

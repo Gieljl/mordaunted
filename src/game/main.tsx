@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { MordauntedGame } from "./MordauntedGame";
 import { NewVersion } from "./NewVersion";
+import { watchErrors } from "./errorReport";
 import { watchKeyboard } from "./keyboard";
 
 // "Back to the homepage" leaves the game for the site's front page.
@@ -24,6 +25,7 @@ window.addEventListener("resize", afterTurn);
 window.visualViewport?.addEventListener("resize", afterTurn);
 window.addEventListener("scroll", settle, { passive: true });
 watchKeyboard();
+watchErrors();
 
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

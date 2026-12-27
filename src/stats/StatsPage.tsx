@@ -6,6 +6,7 @@
 
 import * as React from "react";
 import "./stats.css";
+import type { ErrorPlace, ErrorRecord } from "../../server/src/errors";
 import type { ModeKey, StatsSummary } from "../../server/src/stats";
 import { SCENARIOS, SIDES } from "../game/engine/data";
 import { SERVER } from "../game/online";
@@ -198,7 +199,12 @@ function SignIn({ error, onSignIn }: { error: string | null; onSignIn: (token: s
 function Report({ data }: { data: StatsSummary }) {
   const t = data.totals;
   if (!t.games && !data.online.invites) {
-    return <p className="st-msg">No battles recorded yet. Battles count from the moment this version of the server and the game is live.</p>;
+    return (
+      <>
+        <p className="st-msg">No battles recorded yet. Battles count from the moment this version of the server and the game is live.</p>
+        <Errors errors={data.errors} />
+      </>
+    );
   }
   return (
     <>
@@ -348,11 +354,69 @@ function Report({ data }: { data: StatsSummary }) {
 
       <Countries data={data} />
 
+      <Errors errors={data.errors} />
+
       <p className="st-note">
         Updated {new Date(data.generatedAt).toLocaleString("en-GB")}. No player data is kept for these figures: no names, chat or addresses, only the country a battle was
         played from.
       </p>
     </>
+  );
+}
+
+// ------------------------------------------------------------------ errors
+
+const PLACES: Record<ErrorPlace, string> = {
+  screen: "The player saw “Something went wrong”",
+  page: "The game went on",
+  server: "On the server",
+};
+
+/** An error as text, to paste into a bug report or a conversation with Claude. */
+export const errorText = (e: ErrorRecord) =>
+  [
+    `${e.message}`,
+    `${PLACES[e.place]}. Seen ${e.count} time${e.count === 1 ? "" : "s"}, first ${new Date(e.first).toISOString()}, last ${new Date(e.last).toISOString()}.`,
+    e.battle && `Battle: ${e.battle}`,
+    e.browser && `Browser: ${e.browser}`,
+    e.version && `Version: ${e.version}`,
+    e.stack && `\n${e.stack}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+function Errors({ errors }: { errors: ErrorRecord[] | undefined }) {
+  const [copied, setCopied] = React.useState<string | null>(null);
+  // A server from before errors were counted.
+  if (!errors) return null;
+  const copy = (e: ErrorRecord) => navigator.clipboard.writeText(errorText(e)).then(() => setCopied(e.id));
+  return (
+    <section className="st-card">
+      <h2>Errors</h2>
+      {errors.length === 0 ? (
+        <p className="st-faded">No errors in the last 30 days.</p>
+      ) : (
+        <ul className="st-errors">
+          {errors.map((e) => (
+            <li key={e.id}>
+              <details>
+                <summary>
+                  <b>{e.message}</b>
+                  <span className="st-faded">
+                    {PLACES[e.place]} · {n(e.count)} time{e.count === 1 ? "" : "s"}, last {new Date(e.last).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                  </span>
+                </summary>
+                <pre>{errorText(e)}</pre>
+                <button className="st-btn st-btn-alt" onClick={() => void copy(e)}>
+                  {copied === e.id ? "Copied" : "Copy"}
+                </button>
+              </details>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="st-note">What went wrong at players and on the server. An error goes from this list when it has not come back for 30 days.</p>
+    </section>
   );
 }
 

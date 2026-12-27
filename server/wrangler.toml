@@ -17,6 +17,15 @@ VAPID_SUBJECT = "https://mordaunted.yasat.nl/"
 FEEDBACK_REPO = "Gieljl/mordaunted"
 # VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, FEEDBACK_GITHUB_TOKEN and STATS_TOKEN are secrets: `wrangler secret put …`.
 
+# Keeps what the server itself logs (errors) for some days: Cloudflare dashboard > Workers > mordaunted > Observability.
+# Not a line for each request: those hold addresses, and links with an invite or a token.
+[observability]
+enabled = true
+
+[observability.logs]
+enabled = true
+invocation_logs = false
+
 [[durable_objects.bindings]]
 name = "GAMES"
 class_name = "GameRoom"
