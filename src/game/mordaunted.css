@@ -1136,28 +1136,6 @@ body {
   margin-top: 6px;
   width: 100%;
 }
-.md-replay {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-/* coming back to an online battle: what is being played, and Skip beside it */
-.md-replay.md-missed {
-  flex-wrap: nowrap;
-  justify-content: space-between;
-  gap: 12px;
-}
-.md-root .md-missed p {
-  flex: 0 1 auto;
-  margin: 0;
-  text-align: left;
-}
-.md-missed .md-btn {
-  flex: none;
-  width: auto;
-}
 .md-waiting {
   margin-bottom: 20px;
 }
@@ -1167,11 +1145,6 @@ body {
 .md-root .md-forces-when {
   margin: 0 0 8px;
   font-style: italic;
-}
-.md-replay p {
-  flex: 1 0 100%;
-  text-align: center;
-  font: 600 17px var(--book);
 }
 
 /* card info and short explanations */

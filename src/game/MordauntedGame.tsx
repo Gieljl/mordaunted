@@ -129,7 +129,7 @@ import { ArmyPicker, WaitingRoom, BackupScreen, BattleLinks, JoinBox, JoinScreen
 import { BookIcon, ButtonGuide, GearIcon, SettingsPanel, View } from "./Settings";
 import { Rules } from "./Rulebook";
 import { NEWS_TAG_NAME, Release, latestReleases, markNewsSeen, newsOnOpening } from "./news";
-import { retell } from "./logRows";
+import { battleLog, retell, stopsOf } from "./logRows";
 import { setBackView, useBackView } from "./lookBack";
 import { TimelineSign } from "./logSigns";
 import { useCardSwipe, useHandGlide } from "./cardMotion";
@@ -1315,8 +1315,10 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   // A backup link: every battle of another device (or of this one before a reinstall).
   const [backup, setBackup] = React.useState(() => (openedLink?.kind === "backup" ? openedLink.seats : null));
   const [now, setNow] = React.useState(Date.now);
-  /** What the opponent did while this player was away is played, step by step, up to where the battle is now. */
-  const [catching, setCatching] = React.useState(false);
+  /** Back after being away: History opens at the first of the opponent's orders this device has not shown (its step), and plays from there. */
+  const [missed, setMissed] = React.useState<number | null>(null);
+  const [playing, setPlaying] = React.useState(false);
+  const catching = missed !== null;
   /** The battle was off the screen: what came in meanwhile does not count as seen yet. */
   const away = React.useRef(false);
   const errText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
@@ -1341,7 +1343,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     if (first < 0) return false;
     setNetHistory({ id: entry.id, version: h.version, steps: h.steps, moves: h.at.at(-1)! });
     setReplay(first);
-    setCatching(true);
+    setMissed(first);
+    setPlaying(true);
     return true;
   }, []);
 
@@ -1351,7 +1354,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       setNetError(null);
       try {
         const view = await api.get(entry);
-        const missed = await playMissed(entry, view);
+        const behind = await playMissed(entry, view);
         noteView(view);
         setOnlineList(sortGames(listGames()));
         setNet({ entry, view });
@@ -1363,9 +1366,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         setChosenVia(null);
         setChosenTarget(null);
         setReinforce(null);
-        if (!missed) {
+        if (!behind) {
           setReplay(null);
-          setCatching(false);
+          setMissed(null);
         }
         setInSetup(false);
       } catch (e) {
@@ -1380,7 +1383,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const leaveOnline = () => {
     setNet(null);
     setReplay(null);
-    setCatching(false);
+    setMissed(null);
     setNetError(null);
     setInSetup(true);
     setOnlineList(sortGames(listGames()));
@@ -1510,8 +1513,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         if (!live) return;
         takeView(view);
         // Not while the player looks back in Analyse.
-        const missed = !looking.current && (await playMissed(entry, view));
-        if (live && !missed && view.moves !== undefined) markSeen(entry.id, view.moves);
+        const behind = !looking.current && (await playMissed(entry, view));
+        if (live && !behind && view.moves !== undefined) markSeen(entry.id, view.moves);
       } catch {
         /* no connection yet: the live link brings the battle up to date */
       } finally {
@@ -1641,7 +1644,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     setSel(null);
     clearChoice();
     setReplay(null);
-    setCatching(false);
+    setMissed(null);
     setInSetup(false);
   };
 
@@ -2007,25 +2010,34 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     if (logLive) void loadHistory();
   }, [logLive, net?.entry.id, net?.view.version]);
 
-  // Coming back to an online battle: the missed orders follow each other by themselves.
-  const stepsLeft = catching && replay !== null ? replaySteps.length - 1 - replay : 0;
-  const caughtUp = React.useCallback(() => {
-    setReplay(null);
-    setCatching(false);
-    // The last of them just played: its bar does not come up again over the live battle.
-    if (net) bannerGone.current = net.view.game.events;
-    // What came in while they played is played too.
-    if (!net || netHistory?.id !== net.entry.id || netHistory.moves === undefined) return;
-    markSeen(net.entry.id, netHistory.moves);
-    if ((net.view.moves ?? 0) > netHistory.moves) void playMissed(net.entry, net.view);
-  }, [net, netHistory, playMissed]);
+  // Coming back to an online battle: the missed orders follow each other by themselves, until the player takes over or the last one is there.
+  const stops = React.useMemo(() => (catching ? stopsOf(battleLog(story), replaySteps.length) : []), [catching, story, replaySteps]);
+  const nextStop = catching && replay !== null ? stops.find((s) => s > replay) : undefined;
   React.useEffect(() => {
-    if (!catching || replay === null || !replaySteps.length) return;
+    if (!catching || !playing || replay === null || !replaySteps.length) return;
     const attacks = replaySteps[Math.min(replay, replaySteps.length - 1)].events.filter((e) => e.kind === "attack").length;
-    const wait = attacks ? ATTACK_END * 1000 + 600 : 1700;
-    const t = window.setTimeout(() => (stepsLeft > 0 ? setReplay(replay + 1) : caughtUp()), wait);
+    const wait = attacks ? ATTACK_END * 1000 + 900 : 2200;
+    const t = window.setTimeout(() => (nextStop === undefined ? setPlaying(false) : setReplay(nextStop)), wait);
     return () => window.clearTimeout(t);
-  }, [catching, replay, replaySteps, stepsLeft, caughtUp]);
+  }, [catching, playing, replay, replaySteps, nextStop]);
+  // What the opponent does meanwhile follows on it.
+  React.useEffect(() => {
+    if (!catching || !net || netHistory?.id !== net.entry.id || (net.view.moves ?? 0) <= (netHistory.moves ?? 0)) return;
+    let live = true;
+    const { entry } = net;
+    api.history(entry).then(
+      (h) => {
+        if (!live || !h.at) return;
+        setNetHistory({ id: entry.id, version: h.version, steps: h.steps, moves: h.at.at(-1)! });
+        if (nextStop === undefined) setPlaying(true);
+      },
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [catching, net?.entry.id, net?.view.moves]);
 
   // ---- sound and round cues (hooks: before any early return)
   useAudioUnlock();
@@ -2637,7 +2649,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   };
   const statusNow = ((): Status => {
     if (lost) return { kind: "whole", icon: "lost", side: null, title: "No connection", detail: link === "taken" ? "Open on another device" : "Trying again", time: null };
-    if (catching && inReplay) return { kind: "whole", icon: "wait", side: foe, title: "While you were away", detail: "What the enemy did", time: timeOf(viewer)?.short ? timeOf(viewer) : null };
     if (game.phase === "over") return { kind: "whole", icon: "capture", side: game.winner!, title: `${SIDES[game.winner!].name} wins`, detail: `After round ${game.round}`, time: null };
     const bids = game.phase === "bid";
     const yours = bids ? !game.bidReady[viewer] : game.active === viewer;
@@ -3148,7 +3159,13 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
                 onClose={() => setChatOpen(false)}
               />
   ) : null;
-  const exitReplay = () => (catching ? caughtUp() : setReplay(null));
+  /** Out of History, to the battle as it is now. What was missed then counts as seen. */
+  const exitReplay = () => {
+    // The last of the missed orders was just on the map: its message does not come up again over the live battle.
+    if (missed !== null) bannerGone.current = game.events;
+    setMissed(null);
+    setReplay(null);
+  };
   /** Step back through earlier positions. */
   const startAnalyse = async () => {
     if (nothingYet) setNoHistory((n) => n + 1);
@@ -3165,15 +3182,21 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       docked={wide}
       onGo={(step) => {
         setInspect(null);
-        setReplay(step);
+        setPlaying(false);
+        if (step === null) exitReplay();
+        else setReplay(step);
       }}
+      missed={missed}
       dice={(n) => {
         const ev = shown.events.filter((e) => e.kind === "attack")[n];
         return ev && ev.kind === "attack" ? <AttackRoll key={ev.n} ev={ev} sc={sc} again /> : null;
       }}
     />
   );
-  const lookingBack = inReplay && !catching;
+  const lookingBack = inReplay;
+  /** Which of the missed orders is on the map, of how many. */
+  const missedStops = stops.filter((s) => s >= missed!);
+  const missedAt = missedStops.filter((s) => s <= replayIndex).length;
 
   /** Tutorial: what the coach points at right now, as a CSS selector (null: nothing). */
   const spot = ((): string | null => {
@@ -3261,12 +3284,25 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       {lookingBack ? (
         <div className="md-prompt st-looking" data-tut="prompt">
           <p aria-live="polite">
-            <Sign of="history" size={22} /> History <span>round {shown.round} of {game.round}</span>
+            <Sign of="history" size={22} />{" "}
+            {missedAt ? (
+              <>
+                While you were away <span>{missedAt} of {missedStops.length}</span>
+              </>
+            ) : (
+              <>
+                History <span>round {shown.round} of {game.round}</span>
+              </>
+            )}
           </p>
           {timeOf(viewer)?.short && <span className="sb-short">{timeOf(viewer)!.text} left</span>}
-          <button className="md-prompt-btn st-leave" onClick={exitReplay} aria-label="Back to battle" title="Back to the live battle">
-            <Sign of="close" size={20} />
-          </button>
+          {catching ? (
+            <button className="md-prompt-btn st-to-battle" onClick={exitReplay} title="To the battle as it is now">To battle</button>
+          ) : (
+            <button className="md-prompt-btn st-leave" onClick={exitReplay} aria-label="Back to battle" title="Back to the live battle">
+              <Sign of="close" size={20} />
+            </button>
+          )}
         </div>
       ) : (
         <StatusBar status={status}>
@@ -3332,6 +3368,20 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
                 <span>Log</span>
               </button>
             </>
+          )}
+          {catching && (
+            <button
+              onClick={() => {
+                // From the last one it begins again at the first.
+                if (!playing && nextStop === undefined) setReplay(missed);
+                setPlaying(!playing);
+              }}
+              aria-label={playing ? "Pause" : "Play"}
+              title={playing ? "Stop at this order" : "Play what happened while you were away"}
+            >
+              <Sign of={playing ? "pause" : "play"} size={24} />
+              <span>{playing ? "Pause" : "Play"}</span>
+            </button>
           )}
           {!lookingBack && (
             <button
@@ -3406,14 +3456,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           />
         )}
         {lookingBack && !pileOpen && !chatOpen && (wide ? !logOpen && <div className="st-over">{storyPanel(true)}</div> : storyPanel(true))}
-        <Slide show={catching && inReplay && !pileOpen} from="bottom">
-          <div className="md-panel md-replay md-missed">
-            <p>
-              <b>While you were away</b> <span className="md-muted">· round {shown.round} · {stepsLeft ? `${stepsLeft} more` : "the last one"}</span>
-            </p>
-            <button className="md-btn md-primary" onClick={caughtUp} title="To the battle as it is now">Skip</button>
-          </div>
-        </Slide>
       </main>
 
       <footer className="md-bottom">
