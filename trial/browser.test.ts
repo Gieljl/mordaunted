@@ -237,6 +237,41 @@ describe.concurrent("a phone on its side leaves the height to the map", () => {
         }));
 });
 
+/** The buttons on the map: how many show their name, and whether a name is cut off or a message lies over them. */
+const mapButtons = (page: Page) =>
+  page.evaluate(() => {
+    const box = (e: Element) => e.getBoundingClientRect();
+    const buttons = [...document.querySelectorAll(".md-tools button")];
+    const names = buttons.map((b) => b.querySelector("span:last-of-type")!).filter((n) => box(n).width > 0);
+    const messages = [...document.querySelectorAll(".md-banner .tt")].map(box);
+    return {
+      buttons: buttons.length,
+      names: names.length,
+      cut: names.filter((n) => box(n).left < box(n.parentElement!).left + 3 || box(n).right > box(n.parentElement!).right - 3).length,
+      messages: messages.length,
+      under: buttons.map(box).filter((b) => messages.some((m) => m.right > b.left && m.left < b.right && m.bottom > b.top && m.top < b.bottom)).length,
+    };
+  });
+
+describe.concurrent("the buttons on the map have their name, in a battle as in History", () => {
+  // From the narrowest phone that has room for the names.
+  const PHONES: [name: string, width: number, height: number, names: boolean][] = [["320", 320, 568, false], ["360", 360, 640, true], ["390", 390, 760, true], ["780 on its side", 780, 360, true]];
+  for (const [name, width, height, named] of PHONES)
+    it(name, ({ expect }) =>
+      onPage({ screen: "phone" }, async (page) => {
+        await page.setViewportSize({ width, height });
+        await openTrial(page, site.url, "at=orders");
+        // The message on who goes first, with its two cards, is the widest there is.
+        await page.locator(".md-banner .tt-cards").first().waitFor();
+        const battle = await mapButtons(page);
+        expect(battle).toMatchObject({ buttons: 3, names: named ? 3 : 0, cut: 0, under: 0 });
+        expect(battle.messages).toBeGreaterThan(0);
+        await page.getByRole("button", { name: "History" }).click();
+        await page.getByRole("button", { name: "Timeline" }).waitFor();
+        expect(await mapButtons(page)).toMatchObject({ buttons: 4, names: named ? 4 : 0, cut: 0, under: 0 });
+      }));
+});
+
 /** On a computer: the hexes that are not whole in sight on the map, and what lies over the map or beside it that should not. */
 const onTheDesk = (page: Page) =>
   page.evaluate(() => {

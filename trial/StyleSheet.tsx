@@ -13,11 +13,10 @@ import { DeckPile, DiscardPile } from "../src/game/Piles";
 import { OpenCard } from "../src/game/RisenCard";
 import { OnOff, Setting } from "../src/game/Settings";
 import { Sheet } from "../src/game/Sheet";
-import { SIGNS, Sign } from "../src/game/Sign";
+import { Compass, LINES, PARTS, Sign, type SignName, type SignSize } from "../src/game/Sign";
 import { StartBar } from "../src/game/StartBar";
 import { StatusBar } from "../src/game/StatusBar";
 import { BattleToasts, ChatToast, NoHistoryToast, RoundToast } from "../src/game/Toasts";
-import { UndoIcon } from "../src/game/Glyph";
 import { type CardType, type UnitId, cardDef, getScenario } from "../src/game/engine/data";
 import { newGame, unitsAt } from "../src/game/engine/engine";
 import { type ThemeChoice, setThemeChoice, useThemeChoice } from "../src/game/theme";
@@ -26,6 +25,8 @@ import "./styleSheet.css";
 
 const NAMES = [...new Set([...tokens.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/^\s*(--[\w-]+):/gm)].map((m) => m[1]))];
 const named = (start: string) => NAMES.filter((n) => n.startsWith(start));
+
+const SIZES: SignSize[] = [24, 20, 16];
 
 const none = () => {};
 const card = (type: CardType, id: number) => ({ type, id });
@@ -156,13 +157,13 @@ export function StyleSheet() {
         </div>
         <Frame name="on the map: icon buttons, one of them on, one not now" height={288} table>
           <div className="md-tools">
-            <button aria-label="Forces"><Sign of="helm" size={24} /><span>Forces</span></button>
-            <button aria-label="History" aria-pressed="true"><Sign of="history" size={24} /><span>History</span></button>
-            <button aria-label="Chat"><Sign of="chat" size={24} /><span>Chat</span></button>
+            <button aria-label="Forces"><Sign of="helm" /><span>Forces</span></button>
+            <button aria-label="History" aria-pressed="true"><Sign of="history" /><span>History</span></button>
+            <button aria-label="Chat"><Sign of="chat" /><span>Chat</span></button>
           </div>
           <div className="md-zoom trial-zoom">
-            <button aria-label="Zoom in"><Sign of="plus" size={24} /></button>
-            <button aria-label="Show whole map" disabled><Sign of="whole" size={24} /></button>
+            <button aria-label="Zoom in"><Sign of="plus" /></button>
+            <button aria-label="Show whole map" disabled><Sign of="whole" /></button>
           </div>
         </Frame>
       </Part>
@@ -205,7 +206,7 @@ export function StyleSheet() {
             ],
           }}
         >
-          <button className="md-prompt-btn md-undo-btn"><UndoIcon /> <span>Undo</span></button>
+          <button className="md-prompt-btn md-undo-btn"><Sign of="undo" /> <span>Undo</span></button>
         </StatusBar>
         <Frame name="the camp: a print where there is nothing yet, and the start of a battle under the page" height={320}>
           <div className="md-setup md-camp">
@@ -306,11 +307,12 @@ export function StyleSheet() {
         </div>
       </Part>
 
-      <Part title="Signs">
+      <Part title="Signs" note="A part of the game is a woodcut; what works the screen is a line, always as thick. Each in three sizes.">
         <div className="trial-row trial-signs">
-          {(Object.keys(SIGNS) as (keyof typeof SIGNS)[]).map((of) => (
-            <One key={of} name={of}><Sign of={of} size={24} /></One>
+          {([...Object.keys(PARTS), ...Object.keys(LINES)] as SignName[]).map((of) => (
+            <One key={of} name={of}><span>{SIZES.map((size) => <Sign key={size} of={of} size={size} />)}</span></One>
           ))}
+          <One name="compass"><span>{SIZES.map((size) => <Compass key={size} size={size} />)}</span></One>
         </div>
       </Part>
 

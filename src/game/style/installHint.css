@@ -27,7 +27,7 @@
 }
 .md-install b {
   display: block;
-  font: 700 var(--text-l)/1.1 var(--display);
+  font: 600 var(--text-m)/1.2 var(--book);
 }
 .md-install p span {
   font-size: var(--text-s);

@@ -9,3 +9,13 @@
 @import "@fontsource/brygada-1918/latin-ext-400.css";
 @import "@fontsource/brygada-1918/latin-ext-400-italic.css";
 @import "@fontsource/brygada-1918/latin-ext-600.css";
+
+/* The 1 of Almendra reads as an I: in its lines the digits are those of Brygada (--display in tokens.css). */
+@font-face {
+  font-family: "Brygada digits";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url("@fontsource/brygada-1918/files/brygada-1918-latin-600-normal.woff2") format("woff2");
+  unicode-range: U+30-39;
+}

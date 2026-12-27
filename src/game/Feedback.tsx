@@ -27,16 +27,6 @@ function githubUrl(kind: Kind, message: string, details: Record<string, string |
   return `https://github.com/${FEEDBACK_REPO}/issues/new?${q}`;
 }
 
-/** A speech bubble with a pen stroke. */
-export function FeedbackIcon({ size = 16 }: { size?: number }) {
-  return (
-    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ flex: "none", verticalAlign: "-0.2em" }}>
-      <path d="M4 5.5h16v10H10l-4.5 4v-4H4z" />
-      <path d="M8 9.5h8M8 12.5h5" strokeWidth="1.5" />
-    </svg>
-  );
-}
-
 /** The server's names for the details shown to the player. */
 const CONTEXT_KEYS: Record<string, string> = {
   Screen: "screen",
