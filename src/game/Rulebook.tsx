@@ -52,6 +52,7 @@ import { ActChip, AimMark, CampMark, CardIcon, DieIcon, FactionMark, FactionShap
 import { ActIcon, ActIconKind, ActStamp } from "./ActIcon";
 import { PrintedCard, SmallCard } from "./CardPicture";
 import { HexTile, MapView, TokenArt } from "./MapView";
+import { InBrief } from "./InBrief";
 import { ButtonGuide } from "./Settings";
 import { Sign } from "./Sign";
 
@@ -431,7 +432,7 @@ function RoundSteps() {
             <RoundCard key={t} x={i * 9} side={0} type={t} faded={i < 2} />
           ))}
           <path d="M52 22H74" className="md-cycle-arrow" />
-          <path d="M80 22l-8 -4.5v9z" className="md-fig-arrowhead" />
+          <path d="M80 22l-8 -4.5v9z" className="md-cycle-head" />
           <RoundCard x={90} y={2} side={0} />
           <RoundCard x={87} y={5} side={0} />
         </>
@@ -495,7 +496,7 @@ function CardCycle() {
       >
         <defs>
           <marker id="rb-arrow" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
-            <path d="M0 0.5L8 4L0 7.5z" className="md-fig-arrowhead" />
+            <path d="M0 0.5L8 4L0 7.5z" className="md-cycle-head" />
           </marker>
         </defs>
         {pile(42, 56, "Deck")}
@@ -690,7 +691,7 @@ function ChanceTable() {
                 const c = hitChance(need, d);
                 return (
                   // Darker is likelier; at most a mid red, so the ink stays readable on every cell.
-                  <td key={d} style={{ background: `rgba(150, 43, 31, ${(c * 0.58).toFixed(2)})` }}>
+                  <td key={d} style={{ background: `color-mix(in srgb, var(--mark-attack) ${Math.round(c * 55)}%, transparent)` }}>
                     {pct(c)}
                   </td>
                 );
@@ -996,8 +997,8 @@ function PathGuide() {
         {xs.map((x) => (
           <PathMark key={x} x={x - 14} y={cy + 23} side={0} title="path" scale={1.2} />
         ))}
-        <path d={`M${xs[0]} ${cy - 9}H${xs[2] - 31}`} className="md-fig-arrow" />
-        <path d={`M${xs[2] - 23} ${cy - 9}l-9 -5.5v11z`} className="md-fig-arrowhead" />
+        <path d={`M${xs[0]} ${cy - 9}H${xs[2] - 31}`} className="md-fig-arrow md-fig-way" />
+        <path d={`M${xs[2] - 23} ${cy - 9}l-9 -5.5v11z`} className="md-fig-arrowhead md-fig-way" />
         <g transform={`translate(${xs[2]} ${cy - 9})`}>
           <TokenArt side={0} id="pathA" cards={2} />
         </g>
@@ -1378,23 +1379,7 @@ export function Rules({ control, battle, chapter }: { control?: ControlRule; cha
       {battle && <ThisBattlefield sc={battle.sc} round={battle.round} control={control} reinforcements={battle.reinforcements} />}
       <section className="md-brief" aria-labelledby="rb-brief">
         <h3 id="rb-brief">The rules in brief</h3>
-        <ol className="md-trio">
-          <li>
-            <ActStamp act="bid" size={44} />
-            <b>Bid</b>
-            <span>Draw 4 cards, secretly bid 1. The higher initiative goes first.</span>
-          </li>
-          <li>
-            <ActStamp act="move" size={44} />
-            <b>Orders</b>
-            <span>Play your other cards one by one: march, attack, reinforce.</span>
-          </li>
-          <li>
-            <ActStamp act="capture" size={44} />
-            <b>Win</b>
-            <span>Capture objectives with infantry. Reach the goal in points and you win at once.</span>
-          </li>
-        </ol>
+        <InBrief />
       </section>
       <nav className="md-toc" aria-label="Chapters">
         {CHAPTERS.map(([id, name, icon]) => (

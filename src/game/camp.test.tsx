@@ -28,6 +28,16 @@ const click = async (b: HTMLElement | undefined) => {
   await act(async () => new Promise((r) => setTimeout(r, 30)));
 };
 
+/** The game opened anew, with what this device has kept. */
+const reopen = async () => {
+  await act(async () => app.unmount());
+  app = createRoot(root);
+  await act(async () => app.render(<MordauntedGame onExit={() => {}} />));
+};
+const picked = (group: string) => root.querySelector(`[aria-label="${group}"] [aria-pressed="true"]`)?.textContent;
+const field = () => root.querySelector('.md-field-tile[aria-checked="true"] b')?.textContent;
+const startLine = () => root.querySelector(".md-start-line")?.textContent;
+
 beforeEach(async () => {
   localStorage.clear();
   localStorage.setItem("mordaunted:tutorial-done", "1");
@@ -68,6 +78,59 @@ describe("the camp", () => {
     expect(at).toContain("rb-giants");
   });
 
+  it("says beside the start button which battle starts", async () => {
+    expect(startLine()).toBe("The Battle for Bree · Alliance · Veteran");
+    await click([...root.querySelectorAll<HTMLElement>(".md-field-tile")].find((t) => /Weathertop/.test(t.textContent!)));
+    await click(button("Shadow"));
+    await click(button("Recruit"));
+    expect(startLine()).toBe("Amon Sûl · Shadow · Recruit");
+    await click(button("Pass and play"));
+    expect(startLine()).toBe("Amon Sûl · Pass and play");
+    expect(root.querySelector('[aria-label="Your army"]')).toBeNull();
+  });
+
+  it("remembers what the last battle was started with, so that the next one is one tap", async () => {
+    await click([...root.querySelectorAll<HTMLElement>(".md-field-tile")].find((t) => /Osgiliath/.test(t.textContent!)));
+    await click(button("Random"));
+    await click(button("Commander"));
+    await click(button("Start skirmish"));
+    localStorage.removeItem("mordaunted:v1");
+    await reopen();
+    expect([field(), picked("Your army"), picked("Opponent"), picked("Difficulty")]).toEqual(["Osgiliath", "Random", "Computer", "Commander"]);
+    await click(button("Pass and play"));
+    await click(button("Start skirmish"));
+    localStorage.removeItem("mordaunted:v1");
+    await reopen();
+    expect([field(), picked("Opponent")]).toEqual(["Osgiliath", "Pass and play"]);
+  });
+
+  it("opens with the defaults when what it remembers is of no use", async () => {
+    for (const kept of ["{", "null", "[]", '{"scenario":"gone","opponent":"gone","clock":"gone","side":7,"open":"yes"}']) {
+      localStorage.setItem("mordaunted:camp", kept);
+      await reopen();
+      expect(startLine()).toBe("The Battle for Bree · Alliance · Veteran");
+    }
+  });
+
+  it("shows a tent and the way to a new skirmish while there are no battles", async () => {
+    await click(button("Battles"));
+    expect(root.querySelector(".md-start")).toBeNull();
+    const panel = root.querySelector(".md-tab-panel")!;
+    expect(panel.querySelector(".md-stamp")).not.toBeNull();
+    expect([...panel.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["New skirmish"]);
+    await click(button("New skirmish"));
+    expect(selectedTab()).toBe("Skirmish");
+  });
+
+  it("has one main button: the tutorial for a new player, else the start of a battle", async () => {
+    const main = () => [...root.querySelectorAll(".md-camp .md-primary")].map((b) => b.textContent);
+    expect(main()).toEqual(["Start skirmish"]);
+    localStorage.removeItem("mordaunted:tutorial-done");
+    await reopen();
+    expect(main()).toEqual(["Start the tutorial"]);
+    expect(button("Start skirmish")).toBeDefined();
+  });
+
   it("leads back from a battle to its Battles tab, where the battle goes on", async () => {
     await click(button("Start skirmish"));
     expect(root.querySelector(".md-menu-btn")).not.toBeNull();
@@ -75,6 +138,9 @@ describe("the camp", () => {
     expect(button(/homepage/i)).toBeUndefined();
     await click(button(/Back to camp/));
     expect(selectedTab()).toBe("Battles");
+    await click(button("Skirmish"));
+    expect(root.querySelector(".md-start")?.textContent).toContain("This replaces your skirmish in progress.");
+    await click(button("Battles"));
     await click(button(/Continue/));
     expect(root.querySelector(".md-menu-btn")).not.toBeNull();
   });
@@ -109,15 +175,10 @@ describe("the camp", () => {
 
   it("offers the Home Screen on a phone until it is closed", async () => {
     const agent = vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)");
-    const open = async () => {
-      await act(async () => app.unmount());
-      app = createRoot(root);
-      await act(async () => app.render(<MordauntedGame onExit={() => {}} />));
-    };
-    await open();
+    await reopen();
     await click(root.querySelector<HTMLElement>('.md-install [aria-label="Close"]')!);
     expect(root.querySelector(".md-install")).toBeNull();
-    await open();
+    await reopen();
     expect(root.querySelector(".md-install")).toBeNull();
     agent.mockRestore();
   });

@@ -1,34 +1,200 @@
 /* ---------- the camp: battles in progress, a new skirmish, online play; one tab at a time */
+/* the page scrolls; the bar that starts a battle stays under it */
+.md-setup.md-camp {
+  --margin: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+.md-camp-page {
+  flex: 1;
+  min-height: 0;
+  padding: var(--space-5) var(--margin) var(--space-7);
+  overflow-y: auto;
+}
+/* the name, the three buttons and the tabs: two rows, and one on a phone on its side */
+.md-camp-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  row-gap: var(--space-4);
+}
+.md-camp h1 {
+  gap: var(--space-3);
+  margin: 0;
+}
+.md-setup-tools {
+  display: flex;
+  gap: var(--space-3);
+}
 .md-camp-tabs {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin-top: 26px;
+  --tabs-edge: var(--margin);
+  grid-column: 1 / -1;
+  margin-inline: calc(-1 * var(--margin));
 }
 .md-camp-tabs .md-tab b {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-3);
 }
-.md-camp-tabs .md-tab .md-badge {
+.md-camp-tabs .md-badge {
   margin: 0;
-  color: var(--paper);
-  font: 700 12px/1 var(--book);
 }
-.md-camp-tabs .md-tab-on .md-badge {
-  background: var(--cream);
-  color: var(--bark);
+@media (max-width: 719px) {
+  .md-setup.md-camp {
+    --margin: var(--space-5);
+  }
+  .md-camp-page {
+    padding-top: var(--space-4);
+  }
+  .md-camp-top {
+    row-gap: var(--space-3);
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .md-camp-page {
+    padding-top: var(--space-3);
+  }
+  .md-camp-top {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: var(--space-5);
+    align-items: end;
+  }
+  .md-camp h1,
+  .md-setup-tools {
+    padding-bottom: var(--space-2);
+  }
+  .md-camp h1 {
+    font-size: var(--text-3xl);
+  }
+  .md-camp-tabs {
+    grid-area: 1 / 2;
+  }
 }
 .md-camp .md-tab-panel {
-  padding-top: 10px;
+  padding: 0;
 }
+.md-camp .md-tab-panel > *,
+.md-camp .md-camp-opts > .md-field {
+  margin-top: var(--space-5);
+}
+.md-camp .md-field h3 {
+  margin-top: 0;
+}
+/* no battles yet: the tent, one sentence and the way to the first one */
 .md-camp-empty {
-  margin: 14px 0 0;
-  font-style: italic;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  padding-block: var(--space-5);
+  text-align: center;
+}
+/* pass and play: a line in place of the choice of an army, so that nothing under it moves */
+.md-camp-both {
+  display: grid;
+  align-content: center;
+  min-height: 44px;
+  font-size: var(--text-s);
+}
+/* the battles that wait for an opponent, and the way in with a link */
+.md-waiting header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-3);
+}
+.md-camp .md-waiting h3 {
+  margin: 0;
+}
+/* a print beside what it is about */
+.md-picture-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.md-root .md-picture-row .md-note {
+  margin: 0 !important;
+}
+.md-lobby-wait {
+  gap: var(--space-5);
+  margin-block: var(--space-5);
+}
+.md-lobby-wait .md-tagline {
+  margin: 0 0 var(--space-3) !important;
+}
+/* one main button per screen: the start of the battle, in a bar that is always in sight */
+.md-start {
+  flex: none;
+  padding: var(--space-3) var(--margin) max(var(--space-3), env(safe-area-inset-bottom));
+  border-top: 1px solid var(--ink);
+  background-color: var(--prompt);
+  background-image: var(--texture);
+}
+.md-start-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  max-width: 700px;
+  margin: 0 auto;
+}
+.md-root .md-start-btn {
+  width: 100%;
+}
+.md-start-line {
+  display: flex;
+  justify-content: center;
+  font-size: var(--text-m);
+  line-height: 1.3;
+  white-space: pre;
+}
+@media (max-width: 359px) {
+  .md-start-line {
+    font-size: var(--text-s);
+  }
+}
+/* no room: the name of the battlefield gives way */
+.md-start-line span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.md-start-note {
+  font-size: var(--text-s);
+  line-height: 1.3;
+  text-align: center;
+}
+.md-start .md-error {
+  margin-top: var(--space-3) !important;
+}
+/* room beside each other: what starts on the left, the button on the right */
+@media (min-width: 720px) {
+  .md-camp-tabs {
+    --tabs-edge: 0px;
+    margin-inline: 0;
+  }
+  .md-start-in {
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 40%);
+    align-items: center;
+    gap: var(--space-6);
+  }
+  .md-start-line {
+    justify-content: flex-start;
+  }
+  .md-start-note {
+    text-align: left;
+  }
+}
+/* typing a name: the strip above the keyboard is for the form */
+:root[data-keyboard] .md-start {
+  display: none;
 }
 .md-camp-acts {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 18px;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
 }
 .md-root .md-setup .md-camp-acts .md-btn {
   margin: 0;
@@ -36,19 +202,19 @@
 /* the battlefields: a row of small maps, swiped sideways */
 .md-fields {
   display: flex;
-  gap: 14px;
+  gap: var(--space-4);
   overflow-x: auto;
   scroll-snap-type: x mandatory;
-  scroll-padding-inline: 6px;
-  padding: 6px 6px 8px;
-  margin-top: 4px;
+  scroll-padding-inline: var(--space-3);
+  padding: var(--space-3);
+  margin-top: var(--space-2);
 }
 .md-field-tile {
   flex: none;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 12px;
+  gap: var(--space-4);
   width: 176px;
   padding: 0;
   border: 0;
@@ -64,7 +230,7 @@
   height: 136px;
   border: 1px solid var(--ink);
   background-color: var(--umber);
-  background-image: radial-gradient(ellipse at 50% 45%, #ffffff0d 0%, transparent 55%, #1a120a4d 100%), var(--texture);
+  background-image: var(--table-light);
   pointer-events: none;
   overflow: hidden;
 }
@@ -72,7 +238,7 @@
   display: none;
 }
 .md-field-tile b {
-  font: 700 15px/1.15 var(--display);
+  font: 700 var(--text-m)/1.15 var(--display);
 }
 .md-field-tile {
   position: relative;
@@ -83,15 +249,14 @@
   top: 6px;
   left: 6px;
   margin: 0;
-  font-size: 11px;
+  font-size: var(--text-xs);
   background: var(--paper);
 }
-.md-field-tile-on b {
-  color: var(--rubric);
-}
+/* to choose from: dashed, as on the map */
 @media (hover: hover) {
-  .md-field-tile:hover b {
-    color: var(--rubric);
+  .md-field-tile:hover:not(.md-field-tile-on) .md-field-map {
+    outline: 2px dashed var(--bark);
+    outline-offset: 2px;
   }
 }
 .md-field-tile:focus-visible {
@@ -110,23 +275,24 @@
 /* More options: the control rule, folded away */
 .md-more summary .md-muted {
   margin-left: auto;
-  font: italic 15px var(--book);
+  font: italic var(--text-s) var(--book);
 }
 .md-more[open] {
-  padding-bottom: 12px;
+  padding-bottom: var(--space-4);
 }
 .md-setup .md-tab-panel .md-more h3 {
-  margin-top: 4px;
+  margin-top: var(--space-2);
 }
-/* a wide screen: the form on the left, the chosen battlefield large on the right */
-@media (min-width: 900px) {
-  .md-camp .md-setup-card {
+/* a wide screen that is high enough: the form on the left, the chosen battlefield large on the right */
+@media (min-width: 720px) and (min-height: 600px) {
+  .md-camp .md-setup-card,
+  .md-start-in {
     max-width: 1040px;
   }
   .md-camp-opts {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    column-gap: 40px;
+    column-gap: var(--space-7);
     grid-auto-flow: row dense;
     align-items: start;
   }
@@ -143,14 +309,14 @@
     grid-row: 1 / span 40;
     position: sticky;
     top: 0;
-    padding-top: 22px;
+    padding-top: var(--space-6);
   }
   .md-field-big .md-map-preview {
     height: 340px;
   }
 }
 
-/* A touch screen has no hover: a tap would leave a button red until the next tap elsewhere.
+/* A touch screen has no hover: a tap would leave a button in its hover colour until the next tap elsewhere.
    There the hover colours stay off, and a press only dims the button for a moment. */
 @media (hover: none) {
   .md-root button:active:not(:disabled) {
@@ -161,5 +327,5 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--space-3);
 }

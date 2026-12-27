@@ -1,6 +1,7 @@
 import * as React from "react";
 import { sideInk, useThemeChoice } from "./theme";
 import "../fonts.css";
+import "../style/tokens.css";
 import "./mordaunted.css";
 import "./buttons.css";
 import { DeckPile, DiscardPile, PileBar, PileView } from "./Piles";
@@ -103,7 +104,7 @@ import {
 import { FeedbackForm, deviceDetails } from "./Feedback";
 import { drawing } from "./errorReport";
 import { ChatPanel, chatName } from "./Chat";
-import { BackupScreen, BattleLinks, JoinBox, JoinScreen, Lobby, OnlineSettings, SeatScreen } from "./OnlineScreens";
+import { BackupLink, BackupScreen, BattleLinks, JoinBox, JoinScreen, Lobby, OnlineSettings, SeatScreen } from "./OnlineScreens";
 import { BookIcon, ButtonGuide, SettingsPanel } from "./Settings";
 import { Rules } from "./Rulebook";
 import { Release, latestReleases, markNewsSeen, newsOnOpening } from "./news";
@@ -132,6 +133,7 @@ import type { Crowd } from "./crowd";
 import { Forces } from "./ForcesTable";
 import { Handover } from "./Handover";
 import { HexNote } from "./HexNote";
+import { lastMove } from "./lastMove";
 import { Modal, useEscape } from "./Modal";
 import { NewsDialog } from "./NewsDialog";
 import { OPENED_FOR_TUTORIAL, OPENED_ON_TAB, OPENED_TO_CONTINUE, SHARED_NO_LINK, TUTORIAL_DONE_KEY, inTutorial, loadTutorialDone, newTutorialSave, opening } from "./opening";
@@ -222,7 +224,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   // What's new since this device last opened the game: shown once, on the start screen.
   const [news, setNews] = React.useState<Release[]>(() => newsOnOpening(OPENED_FOR_TUTORIAL || open.askTutorial));
   const [dialog, setDialog] = React.useState<
-    null | "rules" | "giants" | "settings" | "guide" | "tutorial" | "steps" | "leave" | "news" | "about" | "install" | "new" | "init" | "resign" | "links" | "feedback" | "open" | { pinned: Side } | { score: Side }
+    null | "rules" | "giants" | "settings" | "guide" | "tutorial" | "steps" | "leave" | "news" | "about" | "install" | "new" | "init" | "resign" | "links" | "feedback" | "open" | "backup" | { pinned: Side } | { score: Side }
   >(open.askTutorial ? "tutorial" : news.length ? "news" : null);
   const openNews = () => {
     setNews(latestReleases());
@@ -642,7 +644,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       }
     } catch (e) {
       setNetError(errText(e));
-      setOverSeen(true);
     } finally {
       setNetBusy(false);
     }
@@ -699,7 +700,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     setInSetup(false);
   };
 
-  /** A link pasted in Settings or under Open a link: leave the battle on screen for it. */
+  /** A link pasted under Open a link: leave the battle on screen for it. */
   const openLinkHere = (code: LinkCode) => {
     setDialog(null);
     setMenu(false);
@@ -1068,22 +1069,19 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         : prev,
     );
   const rulesSetting = liveRule && (
-    <section>
-      <h3>Control rule</h3>
-      <ControlRulePicker
-        value={liveRule}
-        set={ruleFixed ? undefined : changeRule}
-        note={
-          net
-            ? "Chosen when the battle was created: it holds for both players to the end."
-            : tutorialBattle
-              ? "The tutorial is played by the Normandy rule."
-              : game?.phase === "over"
-                ? "The battle is over."
-                : "A change holds from the next order on, for both sides, and shows in the log."
-        }
-      />
-    </section>
+    <ControlRulePicker
+      value={liveRule}
+      set={ruleFixed ? undefined : changeRule}
+      note={
+        net
+          ? "Chosen for the whole battle, for both players."
+          : tutorialBattle
+            ? "The tutorial is played by the Normandy rule."
+            : game?.phase === "over"
+              ? "The battle is over."
+              : "A change holds from the next order on, for both sides."
+      }
+    />
   );
 
   /** The rulebook and the settings, on the start screen as in a battle. */
@@ -1099,18 +1097,22 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           <SettingsPanel
             rules={rulesSetting || undefined}
             onGuide={() => setDialog("guide")}
-            onInstall={() => setDialog("install")}
-            online={onlineAvailable ? <OnlineSettings name={name} setName={setName} onLink={openLinkHere} /> : undefined}
+            online={onlineAvailable ? <OnlineSettings name={name} setName={setName} /> : undefined}
           />
         </Modal>
       )}
       {dialog === "open" && (
         <Modal title="Open a link" onClose={() => setDialog(null)}>
           <p className="md-muted">An invite, your seat from another device, a link your opponent made to let you back in, or a backup of your battles.</p>
-          <JoinBox title={null} onLink={openLinkHere} />
+          <JoinBox onLink={openLinkHere} />
           <p className="md-muted md-note">
-            Lost a battle and its link? Ask your opponent to open <i>Menu, Links for this battle</i> and send you the link to your seat. Without a link a battle cannot be found: there are no accounts.
+            If you lost a battle, your opponent can send you a link back to it: <i>Links for this battle</i> in the menu.
           </p>
+        </Modal>
+      )}
+      {dialog === "backup" && (
+        <Modal title="Back up your battles" onClose={() => setDialog(null)}>
+          <BackupLink />
         </Modal>
       )}
       {dialog === "guide" && (
@@ -1266,6 +1268,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             setOnlineList(sortGames(listGames()));
           }}
           onOpenLink={() => setDialog("open")}
+          onBackup={() => setDialog("backup")}
           busy={netBusy}
           error={netError}
           name={name}
@@ -1351,6 +1354,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const canRematch = !!net && !inReplay && net.view.status === "over" && net.view.rematch !== undefined && !net.view.rematch?.taken;
   const rematchAsked = canRematch && !!net!.view.rematch && !net!.view.rematch.mine;
   const rematchText = rematchAsked ? "Accept the rematch" : canRematch && net!.view.rematch ? "To the rematch" : "Rematch";
+  const over = game.phase === "over";
+  /** The end screen is there, in the place of the hand, once the last attack has played out; it makes way for History, and on a phone for the chat and the discard pile. */
+  const ended = over && !overSeen && !settling && !catching && !inReplay && (wide || (!chatOpen && !pileOpen));
   /** The opponent: their name online, else their army. */
   const foeName = net?.view.names?.[foe] ?? SIDES[foe].name;
   const hand = me.hand;
@@ -2051,7 +2057,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   );
 
   return (
-    <div className={`md-root md-game${lookingBack ? " st-history" : ""}${lookingBack && !wide && back.log ? " st-half" : ""}${wide ? " md-game-wide" : ""}${tutStep ? ` md-guided${tutStep.spot?.includes("tools") ? "" : " md-guided-still"}${nudge ? " md-nudge" : ""}` : ""}`}>
+    <div className={`md-root md-game${lookingBack ? " st-history" : ""}${lookingBack && !wide && back.log ? " st-half" : ""}${wide ? " md-game-wide" : ""}${ended ? " md-ended" : ""}${tutStep ? ` md-guided${tutStep.spot?.includes("tools") ? "" : " md-guided-still"}${nudge ? " md-nudge" : ""}` : ""}`}>
       <header className="md-top">
         <button
           className="md-icon md-menu-btn"
@@ -2106,7 +2112,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           )}
         </div>
       ) : (
-        <StatusBar status={status}>
+        <StatusBar status={status} onOpen={over && overSeen ? () => (setChatOpen(false), setPileOpen(false), setOverSeen(false)) : undefined}>
           {canUndo && (
             <button className="md-prompt-btn md-undo-btn" onClick={undoLast} aria-label="Undo" title="Take back your last order">
               <UndoIcon /> <span>Undo</span>
@@ -2130,14 +2136,15 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           immune={inReplay ? undefined : immune}
           chosenHex={inReplay ? null : chosenHex}
           route={!inReplay && !driving && route ? [actor!.hex, ...route] : undefined}
-          focusHex={driving ? routedUnit!.hex : !inReplay && actor && actor.hex >= 0 ? actor.hex : null}
+          focusHex={over && !inReplay ? lastMove(game).hex : driving ? routedUnit!.hex : !inReplay && actor && actor.hex >= 0 ? actor.hex : null}
           // In the tutorial the coach's spotlight shows the way: the map holds still under it.
           followFocus={myTurn && !tutStep}
           inspectHex={inspect}
           onHexTap={onHexTap}
           crowd={crowd}
-          // Each step of the tutorial begins with the whole map, however the player left it.
-          wholeAt={tutStep ? tutIndex : undefined}
+          // Each step of the tutorial begins with the whole map, however the player left it, and so does the end of the battle.
+          wholeAt={tutStep ? tutIndex : ended ? -1 : undefined}
+          lineStays={over}
           // The tutorial's spotlight points at places on the flat map.
           table={!tutStep}
           turned={mapTurned}
@@ -2145,7 +2152,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           previous={inReplay ? (replaySteps[replayIndex - 1] ?? null) : undefined}
         />
         {cues.banner && <RoundToast key={cues.banner.n} {...cues.banner} side={viewer} />}
-        {notes.length > 0 && !barAway && !lookingBack && <BattleToasts key={bannerKey} notes={notes} again={inReplay} />}
+        {notes.length > 0 && !barAway && !lookingBack && !(over && !settling) && <BattleToasts key={bannerKey} notes={notes} again={inReplay} />}
         {inspect !== null && <HexNote hex={inspect} sc={sc} state={shown} onInfo={(type, side) => setInfo({ type, side })} onClose={() => setInspect(null)} />}
         {net && netError && (
           <div className="md-net-error" role="alert">
@@ -2281,7 +2288,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
                 deal={inReplay ? undefined : cues.dealt.get(card.id)}
                 dim={!tutAllows(card)}
                 onClick={() => {
-                  if (inReplay || !tutAllows(card) || driving) return;
+                  if (inReplay || !tutAllows(card) || driving || ended) return;
                   clearChoice();
                   setInspect(null);
                   setLogOpen(false);
@@ -2424,7 +2431,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         </Modal>
       )}
       {needHandover && <Handover game={game} side={viewer} onReady={() => { setHandover(viewer); setSel(null); clearChoice(); }} />}
-      {game.phase === "over" && !overSeen && !settling && !catching && (
+      {ended && (
         <BattleEnd
           game={game}
           mode={mode}
@@ -2435,9 +2442,11 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           hasOthers={hasOthers}
           foeName={foeName}
           rematch={canRematch ? { asked: rematchAsked, text: rematchText, busy: netBusy, onRematch: () => void rematch() } : null}
+          covered={drawer || inspect !== null}
           onCamp={backToCamp}
           onNew={() => { setSaved(null); localStorage.removeItem(STORAGE_KEY); backToCamp("skirmish"); }}
           onPlayAgain={playAgain}
+          onHistory={() => void startAnalyse()}
           onClose={() => setOverSeen(true)}
         />
       )}

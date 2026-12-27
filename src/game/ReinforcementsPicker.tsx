@@ -5,10 +5,8 @@ import { GiantMark } from "./Glyph";
 
 const KEY = "mordaunted:reinforcements";
 
-/** What giants are, in a sentence or two. */
-const GIANTS_NOTE = "Ents march with the Alliance and trolls with the Shadow. Only another giant can hurt them. They cannot raise banners.";
 /** What the choice adds. */
-export const REINFORCEMENTS_NOTE = `${GIANTS_NOTE} Each side's reserve gets 3 giants and their commander. The battlefield's setup stays as it is.`;
+export const REINFORCEMENTS_NOTE = "Each side gets 3 giants and their commander in reserve, and only another giant can hurt a giant.";
 
 /** Was the last battle on this device started with the Reinforcements? Without, until they are picked. */
 export function storedReinforcements(): boolean {
@@ -39,7 +37,7 @@ export function ReinforcementsPicker({ value, set, always, onRules }: { value: b
       <>
         <h3>Reinforcements</h3>
         <p className="md-muted md-note">
-          <b>Always on this battlefield.</b> {GIANTS_NOTE}
+          Always on this battlefield: Ents for the Alliance and trolls for the Shadow, which only another giant can hurt.
         </p>
         {rules}
       </>

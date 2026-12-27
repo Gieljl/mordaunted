@@ -1,6 +1,7 @@
 // The game in a real browser (Chrome): `yarn test:browser`, and on every pull
 // request. The other tests open the game without a screen (jsdom), where
 // nothing has a size or a place. Here a player taps what is on it:
+// - the homepage opens on phones and on a computer, by day and by night;
 // - every moment of a battle opens on phones and on a computer, without an
 //   error, with its cards and buttons in view and none on top of another;
 // - an order can be given on every screen, and a whole round played;
@@ -9,7 +10,7 @@
 import type { Browser, Page } from "playwright-core";
 import type { Saved } from "../src/game/MordauntedGame";
 import { FIXTURES } from "../src/game/fixtures/sources";
-import { SCREENS, launch, openPage, openTrial, serve } from "./browser.mjs";
+import { SCREENS, launch, openHome, openPage, openTrial, serve } from "./browser.mjs";
 
 let browser: Browser;
 let site: Awaited<ReturnType<typeof serve>>;
@@ -65,6 +66,18 @@ const overlapping = (page: Page) =>
         .filter((b) => Math.min(a.at.right, b.at.right) - Math.max(a.at.left, b.at.left) > 2 && Math.min(a.at.bottom, b.at.bottom) - Math.max(a.at.top, b.at.top) > 2)
         .map((b) => `${a.name} and ${b.name}`),
     );
+  });
+
+/** How much of the height of the screen the map has (0 to 1), how wide a hex is, and whether an open card lies over the map. */
+const mapRoom = (page: Page) =>
+  page.evaluate(() => {
+    const map = document.querySelector(".md-map")!.getBoundingClientRect();
+    const card = document.querySelector('.md-risen[aria-hidden="false"]')?.getBoundingClientRect();
+    return {
+      height: map.height / innerHeight,
+      hex: document.querySelector(".md-map .md-hex polygon")!.getBoundingClientRect().width,
+      covered: !!card && card.left < map.right && card.right > map.left && card.top < map.bottom && card.bottom > map.top,
+    };
   });
 
 /** Taps a marked hex that nothing lies over; false when there is none. */
@@ -131,7 +144,7 @@ async function playOn(page: Page, n: number): Promise<string[]> {
 
 // Tests that run at the same time: expect.poll has to come from the test itself.
 describe.concurrent("every moment of a battle opens", () => {
-  for (const at of ["bid", "wait", "orders", "foe", "computer", "tutorial"])
+  for (const at of ["bid", "wait", "orders", "foe", "computer", "tutorial", "end", "lost", "rematch"])
     for (const screen of screens)
       it(`${at}, ${screen}`, ({ expect }) =>
         onPage({ screen }, async (page) => {
@@ -141,6 +154,127 @@ describe.concurrent("every moment of a battle opens", () => {
           // The guide of the tutorial lies over the battle.
           if (at !== "tutorial") expect(await overlapping(page)).toEqual([]);
         }));
+});
+
+describe.concurrent("the end of a battle", () => {
+  for (const screen of screens)
+    it(`leaves the battlefield in view, closes and opens again, ${screen}`, ({ expect }) =>
+      onPage({ screen }, async (page) => {
+        await openTrial(page, site.url, "at=lost");
+        /** The hexes that are not wholly on the map, or lie under the end screen. */
+        const hidden = () =>
+          page.evaluate(() => {
+            const map = document.querySelector(".md-map")!.getBoundingClientRect();
+            return [...document.querySelectorAll("[data-hex]")]
+              .filter((hex) => {
+                const at = hex.getBoundingClientRect();
+                return at.left < map.left - 2 || at.right > map.right + 2 || at.top < map.top - 2 || at.bottom > map.bottom + 2;
+              })
+              .map((hex) => hex.getAttribute("data-hex"));
+          });
+        await expect.poll(hidden, { timeout: 5000 }).toEqual([]);
+        await page.locator(".be-close").click();
+        await expect.poll(() => page.locator(".be").count()).toBe(0);
+        // The hand and the buttons of the map are back.
+        expect(await overlapping(page)).toEqual([]);
+        await page.locator(".sb-open").click();
+        await page.locator(".be").waitFor();
+        await page.getByRole("button", { name: "Last order in History" }).click();
+        await page.locator(".st-history").waitFor();
+      }));
+});
+
+// On its side a phone has little height: the bars and the hand stand beside the map, on the widest battlefield too.
+describe.concurrent("a phone on its side leaves the height to the map", () => {
+  for (const screen of screens.filter((s) => s.startsWith("landscape")))
+    for (const map of ["osgiliath", "crossroads", "minastirith"])
+      it(`${map}, ${screen}`, () =>
+        onPage({ screen }, async (page) => {
+          await openTrial(page, site.url, `at=orders&map=${map}`);
+          const card = page.locator(".md-hand [data-card]").first();
+          await card.click();
+          await page.locator(".md-risen-up .md-opt").first().waitFor();
+          const { height, hex, covered } = await mapRoom(page);
+          expect(height).toBeGreaterThanOrEqual(0.75);
+          expect(hex).toBeGreaterThanOrEqual(48);
+          expect(covered).toBe(false);
+          // Every action of the card can be tapped without scrolling it.
+          expect(await outOfView(page)).toEqual([]);
+        }));
+});
+
+describe.concurrent("the homepage opens", () => {
+  for (const screen of screens)
+    for (const theme of ["light", "dark"] as const)
+      it(`${screen}, ${theme}`, ({ expect }) =>
+        onPage({ screen, theme }, async (page) => {
+          const elsewhere: string[] = [];
+          page.on("request", (r) => new URL(r.url()).hostname === "localhost" || elsewhere.push(r.url()));
+          await openHome(page, site.url);
+          // The board and the ways to play are in view at once, and nothing sticks out to the side.
+          const { width, height } = SCREENS[screen];
+          expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+          for (const card of await page.locator(".hn-card").all()) {
+            const at = (await card.boundingBox())!;
+            expect(at.x).toBeGreaterThanOrEqual(0);
+            expect(at.x + at.width).toBeLessThanOrEqual(width);
+            expect(at.y + at.height).toBeLessThanOrEqual(Math.max(height, 400));
+          }
+          // The strip: four pictures, each with its words, all of it on the page.
+          const steps = await page.locator(".md-strip li").all();
+          expect(steps).toHaveLength(4);
+          for (const step of steps) {
+            const words = (await step.locator("p").boundingBox())!;
+            expect(words.width).toBeGreaterThan(120);
+            expect(words.x + words.width).toBeLessThanOrEqual(width);
+          }
+          // Everything it needs is part of the site.
+          expect(elsewhere).toEqual([]);
+        }));
+});
+
+describe.concurrent("the camp", () => {
+  for (const screen of screens)
+    it(`has the start of a battle in sight without scrolling, ${screen}`, () =>
+      onPage({ screen }, async (page) => {
+        await openTrial(page, site.url, "at=camp");
+        const asked: string[][] = [];
+        for (const [tab, name] of [["skirmish", "Start skirmish"], ["online", "Create invite"]]) {
+          await page.locator(`#md-camp-${tab}`).click();
+          const button = (await page.getByRole("button", { name }).boundingBox())!;
+          const { width, height } = page.viewportSize()!;
+          expect(button.x).toBeGreaterThanOrEqual(0);
+          expect(button.x + button.width).toBeLessThanOrEqual(width);
+          expect(button.y + button.height).toBeLessThanOrEqual(height);
+          // Nothing is wider than the screen, and the line above the button is whole.
+          expect(await page.evaluate(() => [".md-camp-page", ".md-start-line span"].filter((s) => document.querySelector(s)!.scrollWidth > document.querySelector(s)!.clientWidth))).toEqual([]);
+          asked.push(await page.locator(".md-camp-opts h3").allTextContents());
+        }
+        // Both tabs ask the same things in the same order.
+        const both = ["Battlefield", "Your army", "Opponent", "Reinforcements", "Control rule"];
+        for (const heads of asked) expect(heads.filter((h) => both.includes(h))).toEqual(both);
+      }));
+
+  it("starts an online battle, and remembers how", () =>
+    onPage({}, async (page) => {
+      await openTrial(page, site.url, "at=camp");
+      await page.locator("#md-camp-online").click();
+      for (const pick of ["Async", "Anyone", "Shadow"]) await page.getByRole("button", { name: pick, exact: true }).click();
+      await page.getByRole("button", { name: "To the waiting room" }).click();
+      await page.getByRole("button", { name: "Back to your battles" }).click();
+      await page.locator("#md-camp-online").click();
+      expect(await page.locator(".md-start").innerText()).toMatch(/Shadow · Async\s+To the waiting room/);
+    }));
+});
+
+describe.concurrent("the style sheet shows every colour and fits", () => {
+  for (const screen of screens)
+    it(screen, ({ expect }) =>
+      onPage({ screen }, async (page) => {
+        await openTrial(page, site.url, "at=style");
+        await expect.poll(() => page.locator(".trial-colours figure").count()).toBeGreaterThan(60);
+        expect(await page.evaluate(() => document.querySelector(".trial-sheet")!.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+      }));
 });
 
 describe.concurrent("a player gives orders", () => {

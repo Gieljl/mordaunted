@@ -1,22 +1,22 @@
 /* ---------- feedback */
 .md-feedback .md-seg {
-  margin-bottom: 4px;
+  margin-bottom: var(--space-2);
 }
 .md-textarea {
   display: block;
   width: 100%;
   min-height: 120px;
-  padding: 8px 10px;
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--ink);
-  border-radius: 0;
+  border-radius: var(--corner-sheet);
   background: var(--paper);
   color: var(--ink);
   font: inherit;
   resize: vertical;
 }
 .md-textarea:focus-visible {
-  outline: 3px solid var(--rubric);
-  outline-offset: 1px;
+  outline: 2px solid var(--bark);
+  outline-offset: -1px;
 }
 .md-hp {
   position: absolute;
@@ -34,13 +34,11 @@
   margin: 0;
 }
 .md-about p + p {
-  margin-top: 12px;
+  margin-top: var(--space-4);
 }
-.md-about a {
-  color: var(--rubric);
-  font-weight: 700;
-}
+.md-about a,
 .md-feedback p a {
-  color: var(--rubric);
+  color: inherit;
   font-weight: 700;
+  text-underline-offset: 2px;
 }

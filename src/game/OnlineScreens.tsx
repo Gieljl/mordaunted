@@ -7,8 +7,9 @@ import * as React from "react";
 import { sideInk } from "./theme";
 import { REINFORCEMENTS_NOTE } from "./ReinforcementsPicker";
 import { CONTROL_RULES, ControlRule, DEFAULT_CONTROL, SIDES, Side, getScenario, missionText } from "./engine/data";
+import { ActStamp } from "./ActIcon";
 import { BellIcon, ClockIcon, MordauntedLogo } from "./Glyph";
-import { OnOff } from "./Settings";
+import { OnOff, Setting } from "./Settings";
 import { setStatusShown, useStatusShown } from "./onlineStatus";
 import {
   CLOCKS,
@@ -159,11 +160,10 @@ export function ReopenSeat({ entry, view }: { entry: OnlineEntry; view: MatchVie
   );
 }
 
-/** The name this player goes by online: stored on the device, shown to opponents. */
-export function NameField({ name, setName, once }: { name: string; setName: (n: string) => void; once?: boolean }) {
-  // Outside Settings the field only asks for a name not given yet; the name itself lives in Settings.
-  const [ask] = React.useState(() => !once || !name.trim());
-  if (!ask) return <p className="md-muted md-note">You play as <b>{name}</b>. Change your name in Settings.</p>;
+/** The name this player goes by online, stored on the device: asked for once, and from then on changed in Settings. */
+export function NameField({ name, setName }: { name: string; setName: (n: string) => void }) {
+  const [ask] = React.useState(() => !name.trim());
+  if (!ask) return <p className="md-muted md-note">You play as <b>{name}</b>; Settings has your name.</p>;
   return (
     <label className="md-name">
       <span>Your name</span>
@@ -203,7 +203,7 @@ export function waitedFor(since: number, now: number): string {
 }
 
 /** The board of the waiting room: battles whose host plays any opponent. It keeps itself up to date while on screen. */
-export function WaitingRoom({ own, busy, onTake }: { own: OnlineEntry[]; busy: boolean; onTake: (g: OpenBattle) => void }) {
+export function WaitingRoom({ own, busy, onTake, onOpenLink }: { own: OnlineEntry[]; busy: boolean; onTake: (g: OpenBattle) => void; onOpenLink: () => void }) {
   const [games, setGames] = React.useState<OpenBattle[] | null>(null);
   const [now, setNow] = React.useState(Date.now);
   /** "old": a server from before the waiting room. */
@@ -232,19 +232,29 @@ export function WaitingRoom({ own, busy, onTake }: { own: OnlineEntry[]; busy: b
       document.removeEventListener("visibilitychange", refresh);
     };
   }, []);
-  if (failed === "old") return null;
   const mine = new Set(own.map((e) => e.id));
   return (
     <section className="md-waiting" aria-labelledby="md-waiting">
-      <h3 id="md-waiting">Waiting room</h3>
-      {failed && !games ? (
-        <p className="md-muted md-note">
-          {noConnection ? "You are offline. Online battles need a connection, a skirmish does not." : "The waiting room cannot be reached right now. Trying again every 10 seconds."}
-        </p>
-      ) : !games ? (
-        <p className="md-muted md-note">Looking who is there…</p>
-      ) : !games.length ? (
-        <p className="md-muted md-note">Nobody is waiting right now. Start a battle below against <i>Anyone</i>: it stands here until someone takes it.</p>
+      <header>
+        <h3 id="md-waiting">Waiting room</h3>
+        <button className="md-link-btn" onClick={onOpenLink}>
+          Open a link
+        </button>
+      </header>
+      {failed === "old" ? null : failed && !games ? (
+        <div className="md-picture-row">
+          <ActStamp act="seal" size={48} />
+          <p className="md-muted md-note">
+            {noConnection ? "You are offline: online battles need a connection, a skirmish does not." : "The waiting room cannot be reached right now: trying again every 10 seconds."}
+          </p>
+        </div>
+      ) : !games?.length ? (
+        <div className="md-picture-row">
+          <ActStamp act="horn" size={48} />
+          <p className="md-muted md-note">
+            {games ? <>Nobody is waiting right now: start a battle below against <i>Anyone</i>.</> : "Looking who is there…"}
+          </p>
+        </div>
       ) : (
         <ul className="md-online-list" aria-live="polite">
           {games.map((g) => {
@@ -277,39 +287,18 @@ export function WaitingRoom({ own, busy, onTake }: { own: OnlineEntry[]; busy: b
   );
 }
 
-/** Clock and side choices for a new online battle (part of the setup screen). */
-export function OnlineOptions({
-  clock,
-  setClock,
-  side,
-  setSide,
-  name,
-  setName,
-}: {
-  clock: Clock;
-  setClock: (c: Clock) => void;
-  side: Side | "random";
-  setSide: (s: Side | "random") => void;
-  name: string;
-  setName: (n: string) => void;
-}) {
+/** The time each player has for a turn, and what the chosen one means. */
+export function ClockPicker({ clock, setClock }: { clock: Clock; setClock: (c: Clock) => void }) {
   return (
     <>
-      <NameField name={name} setName={setName} once />
-      <h3>Time per turn</h3>
-      <div className="md-choices">
+      <div className="md-seg" role="group" aria-label="Time per turn">
         {(Object.keys(CLOCKS) as Clock[]).map((c) => (
-          <button key={c} className={c === clock ? "md-choice md-choice-on" : "md-choice"} onClick={() => setClock(c)} aria-pressed={c === clock}>
-            <b>{CLOCKS[c].name}</b>
-            <span>{CLOCKS[c].text}</span>
+          <button key={c} aria-pressed={c === clock} className={c === clock ? "md-seg-on" : undefined} onClick={() => setClock(c)}>
+            {CLOCKS[c].name}
           </button>
         ))}
       </div>
-      <h3>Your army</h3>
-      <ArmyPicker side={side} setSide={setSide} />
-      <p className="md-muted md-note">
-        No account needed. Each battle stands on its own, so you can have several running at once, against different players. Whoever lets their clock run out loses the battle.
-      </p>
+      <p className="md-muted md-note">{CLOCKS[clock].text}</p>
     </>
   );
 }
@@ -415,10 +404,15 @@ export function Lobby({
         <h1>
           <MordauntedLogo size={44} /> {view.open ? "Waiting room" : entry.rematchOf ? "Rematch" : "Invite"}
         </h1>
-        <p className="md-tagline">Waiting for your opponent…</p>
-        <p>
-          {sc.name} · {CLOCKS[view.clock].name} · you lead the <b style={{ color: sideInk(view.side) }}>{SIDES[view.side].full}</b>.
-        </p>
+        <div className="md-picture-row md-lobby-wait">
+          <ActStamp act="horn" size={96} />
+          <div>
+            <p className="md-tagline">Waiting for your opponent…</p>
+            <p>
+              {sc.name} · {CLOCKS[view.clock].name} · you lead the <b style={{ color: sideInk(view.side) }}>{SIDES[view.side].full}</b>.
+            </p>
+          </div>
+        </div>
         {view.open ? (
           <>
             <p>Your battle is on the board. The first player to take it is your opponent, and the battle starts at once.</p>
@@ -540,7 +534,7 @@ export function JoinScreen({
                 <b style={{ color: sideInk(preview.side) }}>{SIDES[preview.side].full}</b>.
               </p>
             )}
-            <NameField name={name} setName={setName} once />
+            <NameField name={name} setName={setName} />
             <p className="md-muted md-note">
               {CLOCKS[preview.clock].name}: {CLOCKS[preview.clock].text} {missionText(sc)}
             </p>
@@ -572,9 +566,9 @@ export function JoinScreen({
 /**
  * Paste an invite link to accept it on this device. A tapped link opens in
  * the browser, never in the installed app, so this is the way into the app.
- * It takes a seat link too (see SeatLink).
+ * It takes a seat link (see SeatLink) and a backup too.
  */
-export function JoinBox({ onLink, title = "Open a link" }: { onLink: (code: LinkCode) => void; title?: string | null }) {
+export function JoinBox({ onLink }: { onLink: (code: LinkCode) => void }) {
   const [text, setText] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
   const fieldRef = React.useRef<HTMLInputElement>(null);
@@ -607,8 +601,7 @@ export function JoinBox({ onLink, title = "Open a link" }: { onLink: (code: Link
   };
   return (
     <div className="md-join">
-      {title && <h3>{title}</h3>}
-      {isStandalone() && <p className="md-muted md-note">Links you tap open in your browser, not in this app. To play here, copy the link from the message and paste it below.</p>}
+      {isStandalone() && <p className="md-muted md-note">Links you tap open in your browser: to play in this app, copy the link from the message and paste it here.</p>}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -665,7 +658,7 @@ export function SeatLink({ entry, waiting }: { entry: OnlineEntry; waiting?: boo
     <>
       <p>
         {isStandalone() ? "To go on with this battle on another phone, tablet or computer" : "To go on with this battle in the Mordaunted app, or on another phone, tablet or computer"},
-        copy this link and open it there with <i>Open a link</i> (on the Online tab, or in Settings). On a computer you can also open it in the browser. The battle stays here too.
+        copy this link and open it there with <i>Open a link</i> (in Camp, under Battles or Online). On a computer you can also open it in the browser. The battle stays here too.
       </p>
       <input ref={fieldRef} className="md-invite" readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label="Link to your seat in this battle" />
       <div className="md-row md-row-start">
@@ -849,7 +842,7 @@ export function BackupScreen({ seats, onDone, onCancel }: { seats: Seat[]; onDon
   );
 }
 
-/** Settings → Notifications on this device: one switch for every battle. */
+/** Settings → Online → Notifications: one switch for every battle on this device. */
 function DevicePush() {
   const support = pushSupport();
   const [on, setOn] = React.useState<boolean | null>(null);
@@ -878,97 +871,66 @@ function DevicePush() {
   };
   return (
     <>
-      <div className="md-setting-row">
-        <span>Notifications on this device</span>
-        {support === "ok" && on !== null && <OnOff label="Notifications on this device" on={on} set={(v) => void toggle(v)} />}
-      </div>
-      <p className="md-muted md-note">
-        {support === "install"
-          ? "On iPhone and iPad, notifications only come to the Mordaunted app on your Home Screen. Add it with Share → Add to Home Screen and turn them on there."
-          : support === "unsupported"
-            ? "This browser cannot show notifications."
-            : support === "denied"
-              ? "Notifications are blocked for this site. Allow them in your browser settings."
-              : "A notification tells you when it is your move in any of your battles. Turn them off for one battle in its chat."}
-      </p>
+      <Setting
+        name="Notifications"
+        note={
+          support === "install"
+            ? "On iPhone and iPad only the app on your Home Screen gets them: see Add to Home Screen in the menu."
+            : support === "unsupported"
+              ? "This browser cannot show notifications."
+              : support === "denied"
+                ? "Notifications are blocked for this site: allow them in your browser settings."
+                : "You hear when it is your move; the chat of a battle turns them off for that battle alone."
+        }
+      >
+        {support === "ok" && on !== null && <OnOff label="Notifications" on={on} set={(v) => void toggle(v)} />}
+      </Setting>
       {error && <p className="md-error">{error}</p>}
     </>
   );
 }
 
-/** Settings → Back up your battles: one link with every battle on this device. */
-function BackupLink() {
-  const [url, setUrl] = React.useState<string | null>(null);
-  const [count, setCount] = React.useState(0);
-  const { copied, copy, fieldRef } = useCopy(url);
-  const { canShare, share } = useShare("My Mordaunted battles: keep this link private.", url, copy);
-  const games = listGames().filter((e) => !e.gone);
-  if (!games.length) return <p className="md-muted md-note">No online battles on this device yet.</p>;
+/** Settings → Online: everything about online play on this device. */
+export function OnlineSettings({ name, setName }: { name: string; setName: (n: string) => void }) {
+  const status = useStatusShown();
   return (
     <>
-      <p className="md-muted">
-        One link with all {games.length} of your online battles. Keep it in your notes: if you reinstall the app or get a new phone, open it with <i>Open a link</i> and every battle is back.
-      </p>
-      {url ? (
-        <>
-          <input ref={fieldRef} className="md-invite" readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label="Backup link" />
-          <div className="md-invite-acts">
-            {canShare && (
-              <button className="md-btn md-primary" onClick={share}>
-                Share
-              </button>
-            )}
-            <button className={canShare ? "md-btn" : "md-btn md-primary"} onClick={copy}>
-              {copied === "ok" ? <>Link copied <Sign of="check" /></> : "Copy link"}
-            </button>
-          </div>
-          {copied === "manual" && <p className="md-muted md-note">Copying is not allowed here: the link above is selected, copy it with Ctrl+C or ⌘C.</p>}
-          <p className="md-muted md-note">This link holds {count} battle{count === 1 ? "" : "s"}. Make a new one after you start more battles.</p>
-        </>
-      ) : (
-        <button
-          className="md-btn"
-          onClick={() => {
-            setUrl(backupUrl(games));
-            setCount(games.length);
-          }}
-        >
-          Make a backup link
-        </button>
-      )}
-      <p className="md-warn">Whoever has this link plays all your battles. Keep it to yourself.</p>
+      <Setting name="Your name">
+        <input className="md-setting-field" value={name} maxLength={24} autoComplete="nickname" aria-label="Your name" placeholder="Unnamed player" onChange={(e) => setName(e.target.value)} />
+      </Setting>
+      <DevicePush />
+      <Setting name="Online status" note="Shows you and your opponent whether the other has the battle open.">
+        <OnOff label="Online status" on={status} set={setStatusShown} />
+      </Setting>
     </>
   );
 }
 
-/** Settings → Online: everything about online play on this device. */
-export function OnlineSettings({ name, setName, onLink }: { name: string; setName: (n: string) => void; onLink: (code: LinkCode) => void }) {
-  const status = useStatusShown();
+/** Camp → Battles → Back up your battles: one link with every online battle on this device. */
+export function BackupLink() {
+  const [games] = React.useState(() => listGames().filter((e) => !e.gone));
+  const url = backupUrl(games);
+  const { copied, copy, fieldRef } = useCopy(url);
+  const { canShare, share } = useShare("My Mordaunted battles: keep this link private.", url, copy);
   return (
     <>
-      <section>
-        <h3>Online</h3>
-        <NameField name={name} setName={setName} />
-        <DevicePush />
-        <div className="md-setting-row">
-          <span>Online status</span>
-          <OnOff label="Online status" on={status} set={setStatusShown} />
-        </div>
-        <p className="md-muted md-note">
-          {status
-            ? "On: you and your opponent see whether the other has the battle open."
-            : "Off: your opponent does not see whether you are online, and you do not see it of them."}
-        </p>
-      </section>
-      <section>
-        <h3>Open a link</h3>
-        <p className="md-muted">An invite, your seat from another device, a link your opponent made to let you back in, or a backup.</p>
-        <JoinBox title={null} onLink={onLink} />
-      </section>
-      <section>
-        <h3>Back up your battles</h3>
-        <BackupLink />
-      </section>
+      <p>
+        Keep this link: on a new phone or after a reinstall, <i>Open a link</i> brings {games.length === 1 ? "your online battle" : `all ${games.length} online battles`} back.
+      </p>
+      <input ref={fieldRef} className="md-invite" readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label="Backup link" />
+      <div className="md-invite-acts">
+        {canShare && (
+          <button className="md-btn md-primary" onClick={share}>
+            Share
+          </button>
+        )}
+        <button className={canShare ? "md-btn" : "md-btn md-primary"} onClick={copy}>
+          {copied === "ok" ? <>Link copied <Sign of="check" /></> : "Copy link"}
+        </button>
+      </div>
+      {copied === "manual" && <p className="md-muted md-note">Copying is not allowed here: the link above is selected, copy it with Ctrl+C or ⌘C.</p>}
+      <p className="md-muted md-note">Make a new one after you start more battles.</p>
+      <p className="md-warn">Whoever has this link plays all your battles: keep it to yourself.</p>
     </>
   );
 }

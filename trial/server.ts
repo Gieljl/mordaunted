@@ -1,24 +1,26 @@
 // An online server inside the page: a real match (server/src/match.ts) against
 // "Thoran", whom the simple computer plays. It answers the calls the battle
 // screen makes to the server, so an online battle can be shown and played
-// without one. What it does not know (creating a battle, the waiting room)
-// gets an error, as a server that is out of reach would give.
+// without one. A new battle can be made in the camp (Thoran joins it with
+// trial.foeJoins()), and trial.fillBoard() puts two in the waiting room. What
+// it does not know gets an error, as a server that is out of reach would give.
 import { aiAction } from "../src/game/engine/ai";
 import { type Side, other } from "../src/game/engine/data";
 import { mustAct } from "../src/game/engine/engine";
-import type { OnlineEntry } from "../src/game/online";
-import { type Match, act, createMatch, joinMatch, replayOf, resign, say, setMuted, undo, viewOf } from "../server/src/match";
+import type { OnlineEntry, OpenBattle } from "../src/game/online";
+import { type CreateOptions, type Match, act, createMatch, joinMatch, replayOf, resign, say, setMuted, undo, viewOf } from "../server/src/match";
 
 const HOST = (import.meta.env.VITE_ONLINE_SERVER as string).replace(/\/+$/, "");
 const HOUR = 3_600_000;
 export const FOE = "Thoran";
 
-/** Where the battle stands: my bid, waiting for Thoran's bid, my orders, or Thoran's. */
-export type Stage = "bid" | "wait" | "orders" | "foe";
+/** Where the battle stands: my bid, waiting for Thoran's bid, my orders, Thoran's, or won by me. */
+export type Stage = "bid" | "wait" | "orders" | "foe" | "over";
 
 let match: Match;
 let me: Side = 0;
 let foeOnline = false;
+let games: OpenBattle[] = [];
 let timer = 0;
 const sockets = new Set<FakeSocket>();
 
@@ -26,6 +28,7 @@ const sockets = new Set<FakeSocket>();
 function reached(m: Match, stage: Stage): boolean {
   const s = m.state;
   const foe = other(me);
+  if (stage === "over") return s.winner === me;
   if (s.phase === "bid") return (stage === "bid" && !s.bidReady[me] && !s.bidReady[foe]) || (stage === "wait" && s.bidReady[me] && !s.bidReady[foe]);
   if (s.retreat?.length) return false;
   if (stage === "orders") return s.active === me && s.players[me].hand.length === 3;
@@ -41,14 +44,15 @@ export function begin(stage: Stage, side: Side, scenarioId: string, round: numbe
     let clock = Date.now() - 80 * HOUR;
     const m = createMatch({ id: `trial-${stage}-${side}`, scenarioId, clock: "async", hostSide: me, hostToken: "me", invite: "invite", seed, now: clock - 10 * HOUR });
     joinMatch(m, "invite", "foe", clock, FOE);
-    for (let n = 0; n < 400 && m.state.phase !== "over"; n++) {
+    for (let n = 0; n < 400; n++) {
       const s = m.state;
-      if (s.round >= round && reached(m, stage)) {
+      if ((s.round >= round || stage === "over") && reached(m, stage)) {
         // The clocks began in the past; what is left of them is shown.
         m.deadlines = m.deadlines.map((d) => (d === null ? null : Date.now() + 21.5 * HOUR)) as Match["deadlines"];
         match = m;
         return;
       }
+      if (s.phase === "over") break;
       // I bid first, so that a battle can stand at waiting for Thoran's bid.
       const who: Side = s.phase !== "bid" ? s.active : s.bidReady[me] ? foe : me;
       const action = aiAction(s, who);
@@ -60,7 +64,7 @@ export function begin(stage: Stage, side: Side, scenarioId: string, round: numbe
 }
 
 /** The battle as the app keeps it in its list ("mordaunted:online"). */
-export const entry = (): OnlineEntry => ({ id: match.id, token: "me", side: me, scenarioId: match.scenarioId, clock: "async", createdAt: Date.now() - 90 * HOUR, status: "playing", opponent: FOE, seen: match.actions.length });
+export const entry = (): OnlineEntry => ({ id: match.id, token: "me", side: me, scenarioId: match.scenarioId, clock: "async", createdAt: Date.now() - 90 * HOUR, status: match.result ? "over" : "playing", opponent: FOE, seen: match.actions.length });
 
 const view = () => JSON.parse(JSON.stringify(viewOf(match, me)));
 const push = () => sockets.forEach((s) => s.tell({ type: "view", view: view() }));
@@ -92,10 +96,21 @@ export function foeResigns(): void {
   resign(match, other(me), Date.now());
   push();
 }
+/** Thoran takes the battle I just made. */
+export function foeJoins(): void {
+  joinMatch(match, match.invite!, "foe", Date.now(), FOE);
+  setFoeOnline(true);
+  letFoeMove();
+}
+/** Two players wait in the waiting room; the camp sees them within 10 seconds. */
+export function fillBoard(): void {
+  const waits = (host: string, scenarioId: string, clock: "realtime" | "async", side: Side, min: number): OpenBattle => ({ id: `open-${host}`, invite: "invite", host, scenarioId, clock, side, control: "normandy", reinforcements: false, createdAt: Date.now() - min * 60_000 });
+  games = [waits(FOE, "walledtown", "realtime", 1, 3), waits("Idril", "osgiliath", "async", 0, 190)];
+}
 /** The connection drops. */
 export const drop = (): void => [...sockets].forEach((s) => s.close(1006));
 
-function answer(path: string, body: { action?: never; text?: string; muted?: boolean }): [status: number, data: unknown] {
+function answer(path: string, body: { action?: never; text?: string; muted?: boolean } & Partial<Omit<CreateOptions, "side">> & { side?: Side | "random"; name?: string }): [status: number, data: unknown] {
   const now = Date.now();
   try {
     if (path.endsWith("/action")) {
@@ -106,8 +121,12 @@ function answer(path: string, body: { action?: never; text?: string; muted?: boo
     else if (path.endsWith("/chat")) say(match, me, body.text, now);
     else if (path.endsWith("/mute")) setMuted(match, me, !!body.muted);
     else if (path.endsWith("/history")) return [200, { version: view().version, ...replayOf(match, me) }];
-    else if (path === "/waiting") return [200, { games: [] }];
-    else if (path === "/vapid") return [200, { publicKey: null }];
+    else if (path === "/waiting") return [200, { games }];
+    else if (path === "/games") {
+      me = body.side === 0 || body.side === 1 ? body.side : 0;
+      match = createMatch({ ...body, id: `trial-new-${now}`, scenarioId: body.scenarioId!, clock: body.clock!, hostSide: me, hostToken: "me", hostName: body.name, invite: "invite", seed: 7, now });
+      return [201, { id: match.id, token: "me", side: me, invite: "invite", view: view() }];
+    } else if (path === "/vapid") return [200, { publicKey: null }];
     else if (!/^\/games\/[^/]+$/.test(path)) return [404, { error: "The trial version has no server for this." }];
     return [200, view()];
   } catch (e) {

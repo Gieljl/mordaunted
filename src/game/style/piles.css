@@ -4,19 +4,17 @@
 }
 /* each a stack of playing cards, as those in the hand: the draw pile shows their backs, the discard pile its newest card */
 .md-cardpile {
-  --print: #f7eed6;
-  --press: #1d1712;
   position: relative;
   flex: none;
   width: 54px;
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  padding: 3px;
+  padding: var(--space-1);
   border: 1px solid var(--ink);
-  border-radius: 9px;
+  border-radius: var(--corner-card);
   /* the cards under the top one */
-  box-shadow: 2px 2px 0 -0.5px var(--card), 2px 2px 0 0.5px var(--ink), 4px 4px 0 -0.5px var(--card), 4px 4px 0 0.5px var(--ink), 5px 6px 7px #1a120a66;
+  box-shadow: 2px 2px 0 -0.5px var(--card), 2px 2px 0 0.5px var(--ink), 4px 4px 0 -0.5px var(--card), 4px 4px 0 0.5px var(--ink), var(--lies);
   line-height: 1;
 }
 .md-root .md-cardpile {
@@ -28,7 +26,7 @@
   flex: none;
   height: 46px;
   overflow: hidden;
-  border-radius: 6px 6px 2px 2px;
+  border-radius: var(--corner-plate);
 }
 /* a line round the back, as on a real card */
 .md-cardpile-deck > i::after {
@@ -36,7 +34,7 @@
   position: absolute;
   inset: 3px;
   border: 1px solid color-mix(in srgb, var(--print) 70%, transparent);
-  border-radius: 4px 4px 1px 1px;
+  border-radius: var(--corner-plate) var(--corner-plate) 0 0;
 }
 .md-pic-mark {
   filter: brightness(0) invert(0.93) sepia(0.25);
@@ -51,21 +49,20 @@
   min-height: 21px;
 }
 .md-cardpile b {
-  font: 700 17px/1 var(--book);
+  font: 700 var(--text-m)/1 var(--book);
   font-variant-numeric: lining-nums;
 }
 .md-cardpile > div > span {
   display: none;
-  font: 600 11px/1 var(--book);
 }
 .md-root .md-cardpile[aria-expanded="true"] {
-  outline: 2px solid var(--rubric);
+  outline: 2px solid var(--bark);
   outline-offset: 0;
 }
 .md-cardpile-none {
   box-shadow: none;
   border-style: dashed;
-  opacity: 0.7;
+  opacity: 0.85;
 }
 .md-cardpile-none > i::after {
   display: none;
@@ -73,7 +70,7 @@
 
 /* on the map: whole cards. The draw pile closed, in the colour of its side; the discard pile open and laid down loosely */
 .md-root .md-cardpile-whole {
-  z-index: 0;
+  z-index: var(--layer-base);
   width: 46px;
   padding: 0;
   border: 0;
@@ -84,7 +81,7 @@
 .md-cardpile-whole > i {
   height: 64px;
   overflow: visible;
-  border-radius: 7px;
+  border-radius: var(--corner-card);
 }
 .md-cardpile-whole.md-cardpile-deck:not(.md-cardpile-none) > i {
   box-sizing: border-box;
@@ -92,19 +89,19 @@
   overflow: hidden;
 }
 .md-cardpile-whole.md-cardpile-deck:not(.md-cardpile-none) {
-  border-radius: 7px;
+  border-radius: var(--corner-card);
 }
 .md-cardpile-whole.md-cardpile-deck:not(.md-cardpile-none)::before {
   content: "";
   position: absolute;
   inset: 0 0 auto;
   height: 64px;
-  border-radius: 7px;
-  box-shadow: 0 0 0 1px #1d171266, 2px 2px 0 -0.5px var(--card), 2px 2px 0 0.5px #1d171299, 4px 4px 0 -0.5px var(--card), 4px 4px 0 0.5px #1d171299, 5px 6px 7px #1a120a66;
+  border-radius: var(--corner-card);
+  box-shadow: 0 0 0 1px var(--edge), 2px 2px 0 -0.5px var(--card), 2px 2px 0 0.5px var(--edge), 4px 4px 0 -0.5px var(--card), 4px 4px 0 0.5px var(--edge), var(--lies);
 }
 .md-cardpile-whole .md-small {
   --w: 46px;
-  padding: 2.5px;
+  padding: var(--space-1);
   position: absolute;
   inset: 0 auto auto 0;
 }
@@ -124,7 +121,7 @@
 /* how many: on a parchment tab that sticks out behind the pile, so nobody takes it for an initiative */
 .md-cardpile-whole > div > b {
   position: absolute;
-  z-index: -1;
+  z-index: var(--layer-under);
   top: -19px;
   left: 8px;
   display: grid;
@@ -132,12 +129,12 @@
   box-sizing: border-box;
   width: 30px;
   height: 26px;
-  padding-bottom: 6px;
-  border: 1px solid #8a6d45;
-  border-radius: 6px 6px 0 0;
-  background: #e6d6ad;
-  color: #241a10;
-  font-size: 15px;
+  padding-bottom: var(--space-2);
+  border: 1px solid var(--print-bark);
+  border-radius: var(--corner-plate) var(--corner-plate) 0 0;
+  background: var(--print-sheet);
+  color: var(--print-ink);
+  font-size: var(--text-s);
 }
 .md-cardpile-whole.md-cardpile-none > div > b {
   height: 20px;
@@ -150,24 +147,18 @@
 .md-cardpile-whole .md-small .md-pic {
   transform: translateY(-9%) scale(1.22);
 }
-.md-cardpile-whole > div > span {
-  margin: 5px -6px 0;
-  color: #f7eed6;
-  font-size: 12px;
-  text-align: center;
-}
 
 /* by the hand: one above the other, left of the hand; they stay while the hand scrolls under them */
 .md-piles-col {
   position: sticky;
   left: 0;
-  z-index: 2;
+  z-index: var(--layer-corner);
   flex: none;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-right: 4px;
-  padding-bottom: max(6px, env(safe-area-inset-bottom) - 10px);
+  gap: var(--space-2);
+  margin-right: var(--space-2);
+  padding-bottom: max(var(--space-2), env(safe-area-inset-bottom) - 10px);
 }
 .md-piles-col::before {
   content: "";
@@ -179,13 +170,13 @@
   flex: 1 0 34px;
   flex-direction: row;
   width: 56px;
-  padding: 2px;
-  border-radius: 7px;
+  padding: var(--space-1);
+  border-radius: var(--corner-card);
 }
 .md-piles-col .md-cardpile > i {
   width: 27px;
   height: auto;
-  border-radius: 4px 1px 1px 4px;
+  border-radius: var(--corner-plate) 0 0 var(--corner-plate);
 }
 .md-piles-col .md-cardpile > i::after {
   inset: 2px;
@@ -193,19 +184,15 @@
 .md-piles-col .md-cardpile div {
   min-width: 0;
 }
-.md-piles-col .md-cardpile > div > span {
-  font-size: 9px;
-  letter-spacing: -0.03em;
-}
 
 /* on the map: its lower left corner */
 .md-map-piles {
   position: absolute;
   left: 8px;
   bottom: 12px;
-  z-index: 2;
+  z-index: var(--layer-corner);
   display: flex;
-  gap: 18px;
+  gap: var(--space-5);
 }
 .md-main:has(> .md-slide-bottom.md-slide-open) .md-map-piles {
   visibility: hidden;
@@ -225,13 +212,13 @@
   align-items: stretch;
   border-bottom: 1px solid var(--ink);
   background: var(--desk);
-  font-size: 14.5px;
+  font-size: var(--text-s);
 }
 .md-bar-deck {
   display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 0 12px 0 8px;
+  gap: var(--space-2);
+  padding: 0 var(--space-4) 0 var(--space-3);
   border-right: 1px solid var(--ink);
 }
 .md-bar-deck i {
@@ -239,7 +226,7 @@
   place-items: center;
   width: 19px;
   height: 24px;
-  border-radius: 3px;
+  border-radius: var(--corner-plate);
   background: var(--side, var(--bark));
 }
 .md-bar-deck svg {
@@ -251,8 +238,8 @@
   min-height: 44px;
   display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 0 12px;
+  gap: var(--space-2);
+  padding: 0 var(--space-4);
   border: 0;
   background: none;
 }
@@ -260,9 +247,9 @@
   flex: 1;
   min-width: 0;
   display: flex;
-  gap: 5px;
+  gap: var(--space-2);
   height: 20px;
-  margin-left: 5px;
+  margin-left: var(--space-2);
   overflow: hidden;
   flex-wrap: wrap;
 }
@@ -272,26 +259,26 @@
 
 /* the pile laid open */
 .md-cardpile-view p {
-  margin: 0 0 10px;
-  font-size: 14.5px;
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-s);
 }
 .md-cardpile-view h4 {
-  margin: 14px 0 6px;
-  padding-top: 10px;
+  margin: var(--space-4) 0 var(--space-2);
+  padding-top: var(--space-3);
   border-top: 1px dotted var(--faded);
-  font: 700 17px var(--display);
+  font: 700 var(--text-l) var(--display);
 }
 .md-cardpile-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
-  gap: 8px;
+  gap: var(--space-3);
 }
 .md-root .md-minicard {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-2);
   padding: 0;
   border: 0;
   background: none;
@@ -304,11 +291,11 @@
   position: absolute;
   right: -5px;
   top: -7px;
-  padding: 3px 6px;
-  border-radius: 9px;
-  background: var(--rubric);
-  color: var(--paper);
-  font: 700 13px/1.1 var(--book);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--corner-card);
+  background: var(--bark);
+  color: var(--cream);
+  font: 700 var(--text-xs)/1.1 var(--book);
 }
 
 /* a card brought into view stops beside the piles, not under them */
@@ -323,11 +310,11 @@
   }
   .md-cardpile-view {
     max-width: none;
-    padding: 4px 10px 8px;
+    padding: var(--space-2) var(--space-3) var(--space-3);
   }
   .md-cardpile-view > header {
-    margin-bottom: 10px;
-    padding-bottom: 2px;
+    margin-bottom: var(--space-3);
+    padding-bottom: var(--space-1);
   }
   .md-cardpile-view p,
   .md-cardpile-view small {
@@ -336,7 +323,7 @@
 }
 
 /* a small phone in the tutorial: a step about hexes shows them without the piles over them */
-@media (max-width: 340px) {
+@media (max-width: 359px) {
   .md-map-piles-away {
     visibility: hidden;
   }
@@ -347,7 +334,7 @@
   display: inline-block;
   width: 34px;
   height: 56px;
-  padding-top: 12px;
+  padding-top: var(--space-4);
 }
 .md-guide-pile > div {
   transform: scale(0.65);

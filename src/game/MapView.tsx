@@ -1121,6 +1121,8 @@ export interface MapProps {
    * that comes on screen then plays out, and its line stays until the next step.
    */
   previous?: GameState | null;
+  /** The battle is over: the line of its last order stays on the map. */
+  lineStays?: boolean;
   /** Draw the battlefield turned half round, the south at the top. */
   turned?: boolean;
   /** Offers a compass on the map that turns it round. */
@@ -1208,7 +1210,7 @@ export function hexAt(sc: Scenario, x: number, y: number): number | null {
 
 /**
  * How far down the map's box is not covered by a panel slid up over it (CSS px from its top),
- * measured without the panel's slide.
+ * measured without the panel's slide. On a phone on its side the hand and its card are beside the map: they cover nothing.
  */
 export function openHeight(el: HTMLElement): number {
   const r = el.getBoundingClientRect();
@@ -1220,10 +1222,11 @@ export function openHeight(el: HTMLElement): number {
     const top = p.bottom - s.offsetHeight - r.top;
     if (top > 0 && top < bottom) bottom = top;
   }
-  // The chosen card, risen out of the hand under the map.
+  // The chosen card, risen out of the hand under the map (or beside it).
   const risen = el.closest(".md-game")?.querySelector<HTMLElement>('.md-risen[aria-hidden="false"]');
   const desk = (risen?.offsetParent as HTMLElement | null)?.getBoundingClientRect();
-  if (risen && desk) {
+  const from = desk && risen ? desk.left + risen.offsetLeft : 0;
+  if (risen && desk && from < r.right && from + risen.offsetWidth > r.left) {
     const top = desk.top + risen.offsetTop - r.top;
     if (top > 0 && top < bottom) bottom = top;
   }
@@ -1578,6 +1581,7 @@ const sameMap = (a: MapProps, b: MapProps) =>
   !a.onTurn === !b.onTurn &&
   a.previous === b.previous &&
   crowdKey(a.crowd) === crowdKey(b.crowd) &&
+  a.lineStays === b.lineStays &&
   (a.picks ?? []).join() === (b.picks ?? []).join() &&
   (a.targets === b.targets || (a.targets.length === b.targets.length && a.targets.every((h, i) => h === b.targets[i])));
 
@@ -1670,7 +1674,7 @@ export const MapView = React.memo(function MapView(props: MapProps) {
 
   const clash = React.useMemo((): Clash | null => last && { id: last.id, start: last.start, from: last.events[0].from, to: last.events[0].to, reach: Math.max(...last.events.map(lostReach)) }, [last]);
 
-  const trail = useLine(shown, fight, last, props.previous !== undefined);
+  const trail = useLine(shown, fight, last, props.previous !== undefined || !!props.lineStays);
 
   const [Table, setTable] = React.useState<TableMap | null>(null);
   const [failed, setFailed] = React.useState(false);

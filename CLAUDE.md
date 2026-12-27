@@ -54,6 +54,30 @@ What the owner has decided. Do not go back on it without asking.
 - **The styles are in `src/game/style/`, a file for each part of the screen.**
   `mordaunted.css` only names them, in an order that counts: keep it, since a
   later file may adjust an earlier one.
+- **Every colour, size and shape has a name in `src/style/tokens.css`**, for the
+  game, the homepage, the statistics and the notice of a new version. The other
+  style files only use the names; `style.test.ts` fails on a colour, letter
+  size, distance, corner, shadow, duration or layer of their own.
+  - **Eight letter sizes** (and the title of Camp), eight distances, four
+    corners, two shadows, three durations. What does not fit takes the nearest.
+  - **Three widths of the screen**: narrow (to 359 px), phone (to 719) and wide
+    (from 720), and landscape and low for a low one. Rather than a width of its
+    own, give a thing a size that grows with its room.
+  - **An exception says why behind it**: `/* own size: ... */` for a drawing in
+    its own units, `/* own time: ... */` for an animation with a course of its
+    own. The print on a playing card has sizes in `cqw`.
+  - The drawings of the map, the pieces and the cards keep their own colours
+    (`DRAWINGS` in the test).
+  - **Red has names that say what it is for**: `--danger` and `--danger-ink`
+    (cannot be undone), `--hit` and `--hit-ink`, `--mark-attack` on the map, and
+    the Shadow's own. There is none for a heading, a choice, a warning, a link or
+    the focus: those are ink and bark. A new place for red goes into `REDS` in
+    the test, with its reason.
+  - **Letters have a contrast of at least 4.5 to 1 in both themes.** The test
+    works it out for the colours in `tokens.css`: put a new one in its lists.
+- **The style sheet shows it all on one page**: `yarn trial`, `?at=style`, or
+  `yarn shots --at style`. A new kind of button, message or card gets a place
+  on it (`trial/StyleSheet.tsx`); a new name in `tokens.css` shows by itself.
 - **No emoji, and no characters that a phone may draw as one.** Signs on
   buttons are drawn: `Sign.tsx`, `ActIcon.tsx`, `Glyph.tsx`. `style.test.ts`
   checks it.
@@ -62,19 +86,59 @@ What the owner has decided. Do not go back on it without asking.
 - **A new or changed button is explained in three places:** `ButtonGuide` in
   `Settings.tsx` (the rulebook shows it too), and the steps "The buttons" and
   "You are ready" in `tutorial.ts`.
-- **Every popup is a `Modal`** (`Modal.tsx`) in the colours `--pop`,
-  `--pop-shadow` and `--pop-dim`. The homepage and `newVersion.css` have copies
-  of those colours.
+- **Tabs and choices look different.** Tabs (`.md-tabs`) go to another page and
+  look like the tabs of a register: the open one runs on into the page under it.
+  A choice (`.md-seg`) sets something and has a line under the chosen one.
+- **What starts a battle is always in sight in Camp** (`StartBar.tsx`), with one
+  line on what it starts. Skirmish and Online ask the same things in the same
+  order: battlefield, army, opponent, Reinforcements, Control rule.
+- **One main button (`.md-primary`) per screen.** Where the tutorial is offered,
+  that is the one.
+- **A moment without anything to show has a print**: a stamp in `PRINTS`
+  (`ActIcon.tsx`) of 96 px, or 48 px beside its sentence.
+- **Every popup is a `Modal`** (`Modal.tsx`) in the colours `--pop` and
+  `--pop-dim`, with the shadow `--lifted`.
+- **The end of a battle is no popup** (`BattleEnd.tsx`): it takes the place of
+  the hand, so that the whole battlefield stays in view with the last order on
+  it. What decided the battle is one sentence (`lastMove.ts`).
 - **An explanation is a plain sentence on a line of its own**, such as
   `.md-confirm-note`: not in a chip, and no longer than it must be.
+- **In the camp and in Settings an explanation is one sentence of at most 25
+  words**, or none where the name says enough; the rulebook has the rest.
+  `settings.test.tsx` checks it.
+- **A setting is a `Setting`** (`Settings.tsx`) in the tab of its kind: its name
+  on the left and the choice on the right, a choice out of three under the name.
 - **Red is the Shadow, blue the Alliance.** Besides that, red is only for what
   cannot be undone (`.md-danger`), not for a warning such as a clock running out.
+- **The style is "Uit de doos": every part belongs to one printed board game.**
+  The owner chose this on 27 December 2026 from the proof in `trial/proof/`
+  (`yarn trial`, `?proof=box`), which shows each point below on the real
+  screens. Where the game does not do so yet, a change goes this way, never
+  back:
+  - Headings are in ink. Chosen is a solid brown line or frame, never red; a map
+    button that is on has a brown sign in a filled frame.
+  - The dark theme is the same table by candlelight: warm dark brown, no blue.
+    Text keeps a contrast of at least 4.5 to 1.
+  - Flat print: no grain and no vignette. A shape is square, 4 px, 9 px or round.
+  - Almendra is for titles, names and the main button. Tabs, choices, rows,
+    other buttons and all numbers of the score are in Brygada: the 1 of
+    Almendra reads as an I.
+  - On a phone Forces comes from below, as the chat does. On its side, a phone
+    has no height for that: there it comes from the left.
 - **On the map a dashed edge can be chosen, a solid one is chosen**
   (`.md-hl-*`).
-- **A new icon is like the ones beside it.** Those of the actions are slim
-  shapes with a shaded right half and no outline, those on the map's buttons
-  lines of one weight. Compare them at the size they are used.
-- **The map gets the room.** Nothing new takes height from it on a phone.
+- **A new icon is like the ones beside it.** A part of the game (an action, a
+  unit, the rulebook, Settings, History, the chat, and what stands beside them
+  on the map) is a woodcut: slim shapes with a shaded right half and no
+  outline. What works the screen (close, back, arrows, zoom, menu) is lines of
+  one weight. Compare them at the size they are used.
+- **The rules are shown with the pieces of the game**: its cards, hexes and
+  units, not an icon with a heading and a sentence. The homepage and "The rules
+  in brief" are the same strip (`InBrief.tsx`). The print on those pieces is in
+  `style/pieces.css`, which the homepage reads too.
+- **The map gets the room.** Nothing new takes height from it on a phone. On a
+  phone on its side the bars, the hand and the chosen card stand in one column
+  left of the map (`style/landscape.css`), and the map keeps the whole height.
 - It has to fit a phone of 320 px wide, a phone on its side and a computer, in
   the light and the dark theme.
 

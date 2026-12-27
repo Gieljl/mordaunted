@@ -3,8 +3,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 18px;
-  margin: 0 0 8px;
+  gap: var(--space-3) var(--space-5);
+  margin: 0 0 var(--space-3);
 }
 .md-lesson .md-sum,
 .md-lesson .md-faces {
@@ -15,16 +15,7 @@
   max-width: 290px;
 }
 .md-lesson.md-roll {
-  font-size: 14.5px;
-}
-
-/* ---------- start screen: rulebook and settings at hand, the game in brief */
-/* the rulebook and settings sit at the top right, tucked into the page's top margin */
-.md-setup-tools {
-  display: flex;
-  justify-content: flex-end;
-  gap: 6px;
-  margin: -32px 0 0;
+  font-size: var(--text-s);
 }
 
 /* ---------- tutorial spotlight: a gold outline between dark edges around what the coach points at.
@@ -32,9 +23,7 @@
 .md-spot {
   position: fixed;
   inset: 0;
-  --spot: #ffc31f;
-  --spot-edge: #241a10;
-  z-index: 48; /* over the top bar, under dialogs */
+  z-index: var(--layer-spot); /* over the top bar, under dialogs */
   pointer-events: none;
 }
 .md-spot svg {
@@ -46,9 +35,9 @@
   position: absolute;
   left: 0;
   top: 0;
-  border: 4px solid var(--spot);
-  border-radius: 8px;
-  box-shadow: 0 0 0 2px var(--spot-edge), inset 0 0 0 1.5px var(--spot-edge), 0 0 14px 4px #ffc31f99;
+  border: 4px solid var(--gold);
+  border-radius: var(--corner-card);
+  box-shadow: 0 0 0 2px var(--print-ink), inset 0 0 0 1.5px var(--print-ink), var(--gold-light);
 }
 /* a hex of the map: outlined just inside the tile, a wider dark line under the gold one */
 .md-spot-hex,
@@ -57,25 +46,25 @@
   stroke-linejoin: round;
 }
 .md-spot-hex {
-  stroke: var(--spot);
+  stroke: var(--gold);
   stroke-width: 4;
 }
 .md-spot-edge {
-  stroke: var(--spot-edge);
+  stroke: var(--print-ink);
   stroke-width: 7;
 }
 .md-spot-pulse {
   transform-box: fill-box;
   transform-origin: center;
-  animation: md-spot-pulse 1.5s ease-out infinite;
+  animation: md-spot-pulse 1.5s ease-out infinite; /* own time: a slow pulse */
 }
 .md-spot-ring::after {
   content: "";
   position: absolute;
   inset: -4px;
-  border: 4px solid var(--spot);
+  border: 4px solid var(--gold);
   border-radius: inherit;
-  animation: md-spot-pulse 1.5s ease-out infinite;
+  animation: md-spot-pulse 1.5s ease-out infinite; /* own time: a slow pulse */
 }
 @keyframes md-spot-pulse {
   from {
@@ -94,61 +83,51 @@
     opacity: 0;
   }
 }
-@media (max-width: 520px) {
-  .md-setup-tools {
-    margin-top: -18px;
-  }
-}
-
 /* ---------- start screen: the tutorial, the first thing a new player sees */
 .md-tut-card {
   display: flex;
-  gap: 14px;
+  gap: var(--space-4);
   align-items: flex-start;
   max-width: 36em;
-  margin: 18px 0 8px;
-  padding: 14px 16px 16px;
-  border: 2px solid var(--rubric);
+  margin: var(--space-5) 0 var(--space-3);
+  padding: var(--space-5);
   background: var(--paper);
-  box-shadow: 0 0 0 3px var(--paper), 0 0 0 4px #962b1f55;
 }
 .md-tut-icon {
   flex: none;
-  margin-top: 2px;
-  color: var(--rubric);
+  margin-top: var(--space-1);
+  color: var(--bark);
 }
 .md-tut-card h2 {
   margin: 0;
-  font-size: 26px;
+  font-size: var(--text-2xl);
 }
 .md-tut-card p {
-  margin: 4px 0 12px;
+  margin: var(--space-2) 0 var(--space-4);
 }
 .md-tut-acts {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-3);
   align-items: center;
 }
-@media (max-width: 420px) {
+@media (max-width: 719px) {
   .md-tut-icon {
     width: 36px;
     height: 36px;
   }
   .md-tut-card {
-    gap: 10px;
-    padding: 12px 12px 14px;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-4) var(--space-5);
   }
 }
 
 /* a battlefield that is new and still being balanced */
 .md-beta {
   display: inline-block;
-  padding: 0 6px;
-  margin-right: 4px;
-  border: 1px solid var(--rubric);
-  color: var(--rubric);
-  font-size: 12px;
+  padding: 0 var(--space-3);
+  margin-right: var(--space-2);
+  font-size: var(--text-xs);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   vertical-align: 1px;

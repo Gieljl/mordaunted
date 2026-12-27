@@ -1,0 +1,271 @@
+/* Every colour, size and shape of the game, the homepage and the statistics page, in one place.
+
+   The other style files only use these names: a colour, a size of letters, a corner, a shadow, a duration or a layer of
+   their own does not exist there, and style.test.ts checks it. See them all together on the style sheet: yarn trial, ?at=style.
+   A new value belongs here, with what it is for; look first whether one of these will do.
+
+   Widths of the screen cannot have a name in CSS. There are three, and two for a low screen:
+     narrow     (max-width: 359px)
+     phone      (max-width: 719px)
+     wide       (min-width: 720px)
+     landscape  (orientation: landscape) and (max-height: 520px)
+     low        (max-height: 600px) */
+
+/* ================ sizes and shapes ================ */
+:root {
+  --display: "Almendra", "Palatino Linotype", Georgia, serif;
+  --book: "Brygada 1918", "Palatino Linotype", Georgia, serif;
+
+  /* letters: seven sizes, and the titles of the homepage and of the camp, which grow with the screen */
+  --text-xs: 12px;
+  --text-s: 14px;
+  --text-m: 16px;
+  --text-l: 18px;
+  --text-xl: 21px;
+  --text-2xl: 26px;
+  --text-3xl: 34px;
+  --text-title: clamp(58px, 7.4vw, 104px);
+  --text-camp: clamp(38px, 8vw, 60px);
+
+  /* distances: around and between things */
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 8px;
+  --space-4: 12px;
+  --space-5: 16px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 48px;
+
+  /* corners: a sheet (a bar, a popup, a panel) is straight, a plate (a button, a stamp, a label, a field) a little
+     round, a card rounder, and a counter (a seal, a dot, a number) a circle */
+  --corner-sheet: 0;
+  --corner-plate: 4px;
+  --corner-card: 9px;
+  --corner-round: 99px;
+
+  /* how long a movement takes. One with a course of its own (an attack, a message, a card) keeps its own time */
+  --quick: 150ms;
+  --slide: 260ms;
+  --slow: 600ms;
+
+  /* what lies over what: on the map, on the battle screen, over the whole page */
+  --layer-under: -1;
+  --layer-base: 0;
+  --layer-over: 1;
+  --layer-corner: 2; /* what stands in a corner of the map: the piles, the zoom */
+  --layer-tail: 3; /* behind a card on its way */
+  --layer-flight: 4;
+  --layer-tools: 5;
+  --layer-message: 6;
+  --layer-round: 7;
+  --layer-fan: 8; /* the units of a hex, large beside it */
+  --layer-note: 10; /* the note on a hex */
+  --layer-sheet: 20; /* what slides up over the map */
+  --layer-hand: 25;
+  --layer-menu: 30;
+  --layer-bar: 45; /* the bar at the top */
+  --layer-scrim: 46;
+  --layer-side: 47; /* Forces: over the bar, so that its title stays in reach */
+  --layer-spot: 48;
+  --layer-guide: 49;
+  --layer-popup: 50;
+  --layer-game: 1300;
+  --layer-notice: 1400; /* over the game: a new version */
+}
+@media (max-width: 719px) {
+  :root {
+    --text-title: clamp(48px, 15.8vw, 84px);
+  }
+}
+
+/* ================ colours ================
+   The light theme. A playing card is printed on light card, so it keeps these colours in the dark theme too. */
+:root,
+.md-root :is(.md-card, .md-open, .md-cardpile, .md-small) {
+  /* cardboard: the page and the bars, a sheet (popups, letters on a filled button), a panel on it */
+  --vellum: var(--print-vellum);
+  --cream: var(--print-sheet);
+  --paper: #f1e6c6;
+  --desk: #d9c596;
+  /* ink: letters, lines and headings; softer; for what is less important */
+  --ink: var(--print-ink);
+  --ink-soft: #46361f;
+  --faded: #43341d;
+  /* bark: filled buttons, chips and the line under or around what is chosen */
+  --bark: var(--print-bark);
+  /* Red is the Shadow (--shadow, --side-ink-1), an attack (--mark-attack) and these: what cannot be undone, as a
+     button's plate is (below) and as letters; a hit, as a die and as letters. Nothing else: style.test.ts knows where */
+  --danger-ink: var(--print-red);
+  --hit: var(--print-red);
+  --hit-ink: var(--print-red);
+  /* small brown plates and rules */
+  --tan: #b59b6b;
+  /* a card in the hand: a unit, a command, a card that is gone */
+  --card: var(--print);
+  --card-command: #f1e2b8;
+  --card-dead: #d9cdb0;
+  /* a plate that lies on top: a stamp, what is chosen */
+  --lift: #fbf4de;
+  /* the shield of the cover, in a sum */
+  --plate-cover: #a0865a;
+}
+/* on a card the panel is the card itself */
+.md-root :is(.md-card, .md-open, .md-cardpile, .md-small) {
+  --paper: var(--card);
+}
+:root {
+  /* the bar with the status of the battle; a button or a note on the map; a popup and what it dims behind it; a message over the map */
+  --prompt: var(--cream);
+  --on-map: var(--paper);
+  --pop: var(--cream);
+  --pop-dim: #241a1080;
+  --slip: var(--card);
+  /* the table: under the map and behind the homepage */
+  --umber: #7a6244;
+  --table: var(--umber);
+  /* small plates: a die at rest, one that rolls, a hex */
+  --plate: var(--print-plate);
+  --die-rolling: var(--lift);
+  --plate-hex: #d9c48f;
+  /* the plate of a button that cannot be undone */
+  --danger: #8a1f14;
+  /* the letters of a side */
+  --side-ink-0: #18376a;
+  --side-ink-1: var(--print-red);
+  /* the page's darker edges */
+  --vignette: #9c7a4238;
+
+  /* two shadows: a piece that lies on another, and one that is lifted off it (a popup, a sheet, a card in the air) */
+  --lies: 0 1px 3px #1a120a59;
+  --lifted: 0 10px 34px #1a120a8c;
+}
+/* Dark: the same table by candlelight. The roles stay, the tones turn round: light ink on dark brown cardboard, and
+   filled chips and buttons become brass plates with dark letters. Every brown is a warm one: blue is the Alliance. The
+   map keeps its printed colours under a shade, so the counters and pennants on top stand out. */
+:root[data-theme="dark"] {
+  --vellum: #1f1812;
+  --cream: var(--vellum);
+  --paper: #2a2119;
+  --desk: #17110c;
+  --ink: #eadfc6;
+  --ink-soft: #d8ccb2;
+  --faded: #b3a489;
+  --bark: #cfb47a;
+  --danger-ink: var(--side-ink-1);
+  --hit: #e8806c;
+  --hit-ink: var(--side-ink-1);
+  --tan: #3a2e22;
+  --card: #2f251b;
+  --card-command: #3a2e1e;
+  --card-dead: #241c14;
+  --lift: #4a3b2b;
+  --prompt: var(--paper);
+  --on-map: var(--slip);
+  --pop: var(--paper);
+  --pop-dim: #0a0705b3;
+  --slip: #372c21;
+  --umber: var(--desk);
+  --table: #40331f;
+  --plate: #5e4c36;
+  --die-rolling: #8a7350;
+  --plate-hex: #6a563b;
+  --plate-cover: #655236;
+  --danger: #b5402e;
+  --side-ink-0: #9cc0ff;
+  --side-ink-1: #ff9a88;
+  --vignette: #0000006b;
+  --lifted: 0 10px 34px #000000b3;
+  /* the light of a candle on the table */
+  --table-light: radial-gradient(ellipse at 50% 42%, #7a552b52 0%, #7a552b1f 45%, transparent 78%), var(--texture);
+  color-scheme: dark;
+}
+
+/* ================ made of the colours above, in both themes and on a card ================ */
+:root,
+.md-root :is(.md-card, .md-open, .md-cardpile, .md-small) {
+  /* a line on a sheet, and one that only just shows */
+  --line: color-mix(in srgb, var(--ink) 33%, transparent);
+  --line-soft: color-mix(in srgb, var(--ink) 14%, transparent);
+  /* a field in a strip: a round on the timeline */
+  --field: color-mix(in srgb, var(--ink) 8%, transparent);
+  /* a button; under the mouse; the main button under the mouse */
+  --plate-btn: color-mix(in srgb, var(--bark) 20%, transparent);
+  --plate-btn-hover: color-mix(in srgb, var(--bark) 34%, transparent);
+  --bark-hover: color-mix(in srgb, var(--bark) 80%, var(--ink));
+  /* a choice or a row: the dashes under one to choose from, as on the map; its plate under the mouse; the plate of the
+     one that is chosen, which has a full line in bark */
+  --line-choice: color-mix(in srgb, var(--bark) 60%, transparent);
+  --row-on: color-mix(in srgb, var(--lift) 40%, transparent);
+  --chosen: color-mix(in srgb, var(--lift) 70%, transparent);
+}
+
+/* ================ the same in both themes: what is printed, and what lies on the map ================ */
+:root {
+  /* the white and the black of the print: letters on the colour of a side, a drawing on a card */
+  --print: #f7eed6;
+  --press: #1d1712;
+  /* the edge of a printed card, and of the cards under it */
+  --edge: #1d171266;
+  /* the light theme's own ink, cardboard, bark and red (the letters of the Shadow), for what does not turn dark with the page */
+  --print-ink: #241a10;
+  --print-sheet: #e6d6ad;
+  --print-vellum: #d6c295;
+  --print-plate: #c4b089;
+  --print-bark: #5f4730;
+  --print-red: #6e160d;
+  /* of neither side: what any card can do; the tutorial on the homepage */
+  --grey: #6d675d;
+  --grey-dark: #4b4843;
+
+  /* the two sides, as SIDES in engine/data.ts has them for the drawings (style.test.ts compares them) */
+  --alliance: #3d6fb6;
+  --shadow: #b0382c;
+
+  /* the gold edge around what the tutorial points at, and the light it gives: it stands out on parchment, on the dark table and on every terrain */
+  --gold: #ffc31f;
+  --gold-light: 0 0 14px 4px color-mix(in srgb, var(--gold) 60%, transparent);
+
+  /* online now; yes, as against no */
+  --online: #3f8a4f;
+  --yes: #3f6e27;
+  /* a colour for each kind of news */
+  --news-new: var(--yes);
+  --news-improved: #2f5f96;
+  --news-changed: #7d4890;
+  --news-fixed: #94590f;
+  /* the bars of the statistics: chosen as a pair that everybody can tell apart (dataviz validate_palette.js: CVD ΔE 21.8, contrast at least 3:1) */
+  --chart-online: #2f6aa8;
+  --chart-offline: #c0701e;
+
+  /* on the map: a unit to pick, a hex to go to, an attack; each with its tint */
+  --mark: #fff;
+  --mark-pick: #8a5220;
+  --mark-move: #0b6b5e;
+  --mark-attack: #962b1f;
+  --mark-pick-tint: #b07130;
+  --mark-move-tint: #18a996;
+  --mark-attack-tint: #c0221f;
+  /* the map's own inks: the greens and browns of the land, clearly apart from the parchment of the page and the menus */
+  --land-plains: #a6b56c;
+  --land-woods: #7f9e55;
+  --land-forest: #6d9150;
+  --land-hedges: #93ab58;
+  --land-orchard: #97ad5c;
+  --land-farm: #b3b069;
+  --land-grain: #d9b850;
+  --land-village: #b9bd82;
+  --land-ridge: #bd8a4d;
+  --land-ruins: #a4a89c;
+  --road: #dcc890;
+  --road-edge: #8c7a48;
+  /* the disc under the giants' sign */
+  --giant: #4a2c14;
+  /* the shade over the map's tiles in the dark theme */
+  --night: #1c0f04;
+
+  /* the grain of the paper; the light on the table, brighter in the middle and darker at its edge */
+  --texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .1 0 0 0 .1 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  --table-light: radial-gradient(ellipse at 50% 45%, #ffffff0d 0%, transparent 55%, #1a120a4d 100%), var(--texture);
+  --table-edge: inset 0 0 40px #1a120a66;
+}

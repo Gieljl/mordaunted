@@ -13,6 +13,7 @@ export const SCREENS = {
   phone: { width: 390, height: 760, touch: true },
   small: { width: 320, height: 568, touch: true },
   landscape: { width: 780, height: 360, touch: true },
+  landscapeLarge: { width: 844, height: 390, touch: true },
   desktop: { width: 1280, height: 800, touch: false },
 };
 
@@ -71,8 +72,17 @@ export async function openPage(browser, { screen = "phone", theme = "light", sca
   return context.newPage();
 }
 
+/** Opens the homepage, with its picture and its fonts. */
+export async function openHome(page, url) {
+  await page.goto(url);
+  await page.waitForFunction(() => document.querySelector(".hn-board")?.complete && document.fonts.ready.then(() => true), null, { timeout: 30_000 });
+}
+
 /** Opens the trial version at `query` ("at=orders&map=wold") and waits until it is there. */
 export async function openTrial(page, url, query) {
   await page.goto(`${url}trial/?${query}`);
-  await page.waitForSelector(/\bat=camp\b/.test(query) ? ".md-tab" : ".md-game .md-hex", { timeout: 30_000 });
+  const at = new URLSearchParams(query).get("at");
+  // A battle that is over ends with a screen of its own (before that was made, with a popup).
+  const there = { camp: ".md-tab", settings: ".md-tab", style: ".trial-sheet", end: ".be, .md-modal", lost: ".be, .md-modal", rematch: ".be, .md-modal" };
+  await page.waitForSelector(there[at] ?? ".md-game .md-hex", { timeout: 30_000 });
 }

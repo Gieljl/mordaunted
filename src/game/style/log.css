@@ -6,29 +6,29 @@
 }
 .md-panel > .bl {
   min-height: 0;
-  margin: 0 -14px -14px;
-  padding: 0 14px 14px;
+  margin: 0 calc(var(--space-4) * -1) calc(var(--space-4) * -1);
+  padding: 0 var(--space-4) var(--space-4);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 .bl section + section {
-  margin-top: 18px;
+  margin-top: var(--space-5);
 }
 .md-root .bl h3 {
   position: sticky;
-  z-index: 1;
+  z-index: var(--layer-over);
   top: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: 0 -6px 4px;
-  padding: 6px;
-  border-radius: 4px;
+  margin: 0 calc(var(--space-2) * -1) var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--corner-plate);
   background: color-mix(in srgb, var(--ink) 12%, var(--paper));
-  font-size: 17px;
+  font-size: var(--text-m);
 }
 .bl-vp {
-  font: 400 14px/1 "Brygada 1918", Georgia, serif;
+  font: 400 var(--text-s)/1 var(--book);
 }
 .bl ol {
   margin: 0;
@@ -38,13 +38,13 @@
 .bl-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 7px 0;
-  font-size: 15px;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  font-size: var(--text-s);
   line-height: 1.25;
 }
 .bl-row + .bl-row {
-  border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+  border-top: 1px solid var(--line-soft);
 }
 .bl-icon {
   display: grid;
@@ -53,8 +53,8 @@
   align-self: flex-start;
   width: 34px;
   height: 34px;
-  border-radius: 4px;
-  color: #f7eed6;
+  border-radius: var(--corner-plate);
+  color: var(--print);
 }
 .bl-text {
   flex: 1;
@@ -65,7 +65,7 @@
 }
 .bl-text small,
 .bl-roll small {
-  font-size: 13px;
+  font-size: var(--text-xs);
   opacity: .75;
 }
 .bl-roll {
@@ -79,17 +79,17 @@
   font-weight: 500;
 }
 .bl-hit > b {
-  color: var(--rubric);
+  color: var(--hit-ink);
   font-weight: 800;
 }
 .bl-score,
 .bl-roll > .bl-score {
   display: inline-flex;
-  gap: 10px;
+  gap: var(--space-3);
   font-variant-numeric: lining-nums;
 }
 .bl-score span {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: var(--space-1);
 }

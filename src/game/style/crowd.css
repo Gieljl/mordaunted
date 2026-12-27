@@ -2,7 +2,7 @@
    The layer has no size of its own; the map moves it along with the hex. */
 .md-fan {
   position: absolute;
-  z-index: 8;
+  z-index: var(--layer-fan);
   left: 0;
   top: 0;
   width: 0;
@@ -14,12 +14,12 @@
   height: 1px;
   pointer-events: none;
   will-change: auto;
-  animation: md-fan-in 0.2s ease both;
+  animation: md-fan-in var(--quick) ease both;
 }
 /* The fan itself: a sheet of light from the hex to its counters. */
 .md-fan-lines path {
-  fill: #f1e6c6;
-  stroke: #f1e6c6;
+  fill: var(--print);
+  stroke: var(--print);
   stroke-width: 16;
   stroke-linejoin: round;
   opacity: 0.5;
@@ -37,7 +37,7 @@
   flex-direction: column;
   align-items: center;
   transform: translate(calc(var(--x) - 50%), calc(var(--y) - 50%));
-  animation: md-fan-out 0.2s cubic-bezier(0.2, 0.7, 0.3, 1);
+  animation: md-fan-out var(--quick) cubic-bezier(0.2, 0.7, 0.3, 1);
 }
 .md-map .md-fiche {
   position: static;
@@ -48,16 +48,16 @@
 }
 /* The name of a unit, or the chance to hit it: printed on a strip of the note's paper, so it reads on any ground. */
 .md-fan-unit span {
-  margin-top: -3px;
-  padding: 0 3px 1px;
-  border-radius: 4px;
+  margin-top: calc(-1 * var(--space-1));
+  padding: 0 var(--space-1) 1px;
+  border-radius: var(--corner-plate);
   background: var(--paper);
-  box-shadow: 0 1px 3px #241a1066;
-  font: 600 12px/1.3 var(--book);
+  box-shadow: var(--lies);
+  font: 600 var(--text-xs) / 1.3 var(--book);
   white-space: nowrap;
 }
 .md-fan-attack span {
-  font-size: 16px;
+  font-size: var(--text-m);
   font-weight: 700;
 }
 .md-fan-unit[aria-pressed="true"] span {
@@ -86,11 +86,11 @@
 .md-crowd-ring-edge {
   fill: none;
 }
-.md-crowd-ring {
-  stroke: #962b1f;
+.md-fan-attack .md-crowd-ring {
+  stroke: var(--mark-attack);
   stroke-width: 3;
 }
 .md-crowd-ring-edge {
-  stroke: #fff;
+  stroke: var(--mark);
   stroke-width: 5.5;
 }
