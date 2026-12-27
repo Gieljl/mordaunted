@@ -74,5 +74,5 @@ export async function openPage(browser, { screen = "phone", theme = "light", sca
 /** Opens the trial version at `query` ("at=orders&map=wold") and waits until it is there. */
 export async function openTrial(page, url, query) {
   await page.goto(`${url}trial/?${query}`);
-  await page.waitForSelector(/\bat=camp\b/.test(query) ? ".md-tab" : ".md-game .md-hex", { timeout: 30_000 });
+  await page.waitForSelector(/\bat=(camp|settings)\b/.test(query) ? ".md-tab" : ".md-game .md-hex", { timeout: 30_000 });
 }

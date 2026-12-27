@@ -8,8 +8,11 @@
 //   yarn shots --before                         also the version this branch started from, side by side,
 //                                               and which pictures are the same, pixel for pixel
 //   yarn shots --before <commit>                or another version
+//   yarn shots --at camp,settings --with proof=box --titles 'Now,The proof'
+//                                               the same screens with this added to the address: one picture for each
+//                                               moment, every screen and theme of it side by side
 //
-//   --at      bid, wait, orders, foe, computer, tutorial, camp (trial/main.tsx)
+//   --at      bid, wait, orders, foe, end, computer, tutorial, camp (trial/main.tsx)
 //   --map, --side, --round                      the battlefield, your side (0 or 1) and how far the battle is
 //   --screen  phone, small, landscape, desktop (trial/browser.mjs)
 //   --theme   light, dark
@@ -37,12 +40,14 @@ const { values } = parseArgs({
     round: { type: "string" },
     tap: { type: "string", multiple: true, default: [] },
     before: { type: "string" },
+    with: { type: "string" },
+    titles: { type: "string", default: "Before,After" },
     out: { type: "string", default: "shots" },
     help: { type: "boolean", short: "h" },
   },
 });
 if (values.help) {
-  console.log(readFileSync(import.meta.filename, "utf8").split("\n").slice(1, 16).join("\n").replace(/^\/\/ ?/gm, ""));
+  console.log(readFileSync(import.meta.filename, "utf8").split("\n").slice(1, 19).join("\n").replace(/^\/\/ ?/gm, ""));
   process.exit(0);
 }
 const list = (text) => text.split(",").map((x) => x.trim());
@@ -56,14 +61,14 @@ const out = resolve(ROOT, values.out);
 mkdirSync(out, { recursive: true });
 const browser = await launch();
 
-/** Every picture that was asked for, of the version `site` serves. */
-async function take(site, suffix) {
+/** Every picture that was asked for, of the version `site` serves, with `more` in the address. */
+async function take(site, suffix, more = "") {
   const jobs = list(values.at).flatMap((at) => list(values.screen).flatMap((screen) => list(values.theme).map((theme) => ({ at, screen, theme }))));
   return Promise.all(
     jobs.map(async ({ at, screen, theme }) => {
       const page = await openPage(browser, { screen, theme, scale: 2 });
       const query = new URLSearchParams({ at, ...Object.fromEntries(["map", "side", "round"].flatMap((k) => (values[k] ? [[k, values[k]]] : []))) });
-      await openTrial(page, site.url, String(query));
+      await openTrial(page, site.url, more ? `${query}&${more}` : String(query));
       await page.evaluate(() => document.fonts.ready);
       // The messages of the last order come and go; the pictures are of the battle under them.
       await page.waitForTimeout(6000);
@@ -76,7 +81,7 @@ async function take(site, suffix) {
       // Animations at their end: a message that is only just fading would make two pictures of the same screen differ.
       await page.screenshot({ path: file, animations: "disabled" });
       await page.context().close();
-      return { name, file };
+      return { name, file, at, screen };
     }),
   );
 }
@@ -86,6 +91,18 @@ async function sideBySide(left, right, file) {
   const page = await browser.newPage({ deviceScaleFactor: 1 });
   const img = (f) => `<img src="data:image/png;base64,${readFileSync(f).toString("base64")}">`;
   await page.setContent(`<body style="margin:0"><style>main{display:inline-flex;gap:32px;padding:32px;background:#fff;font:700 40px sans-serif}figure{margin:0}figcaption{margin-bottom:16px}img{display:block}</style><main><figure><figcaption>Before</figcaption>${img(left)}</figure><figure><figcaption>After</figcaption>${img(right)}</figure></main>`);
+  await page.locator("main").screenshot({ path: file });
+  await page.close();
+}
+
+/** Pairs of pictures on one sheet: the upright screens beside each other, the wide ones under them at half their size. */
+async function sheet(pairs, file) {
+  const titles = list(values.titles);
+  const page = await browser.newPage({ deviceScaleFactor: 2 });
+  const img = ([f, screen], i) => `<figure><figcaption>${titles[i]}</figcaption><img style="width:${SCREENS[screen].width / (SCREENS[screen].width > 500 ? 1.6 : 1)}px" src="data:image/png;base64,${readFileSync(f).toString("base64")}"></figure>`;
+  const pair = ({ left, right, screen }) => `<div>${img([left, screen], 0)}${img([right, screen], 1)}</div>`;
+  await page.setViewportSize({ width: 1760, height: 1000 });
+  await page.setContent(`<body style="margin:0"><style>main{display:flex;flex-wrap:wrap;gap:36px 40px;width:1700px;padding:30px;background:#fff;font:600 20px sans-serif}div{display:flex;gap:16px}figure{margin:0}figcaption{margin-bottom:8px}img{display:block}</style><main>${pairs.map(pair).join("")}</main>`);
   await page.locator("main").screenshot({ path: file });
   await page.close();
 }
@@ -109,6 +126,10 @@ try {
     const same = now.filter(({ file }, i) => readFileSync(file).equals(readFileSync(before[i].file)));
     console.log(`The same, pixel for pixel: ${same.length} of ${now.length}`);
     for (const s of now) if (!same.includes(s)) console.log(`Different: ${s.name}`);
+  }
+  if (values.with !== undefined) {
+    const others = await take(sites[0], "-with", values.with);
+    for (const at of list(values.at)) await sheet(now.flatMap(({ file, screen, at: of }, i) => (of === at ? [{ left: file, right: others[i].file, screen }] : [])), join(out, `${at}-with.png`));
   }
   console.log(`${now.map((s) => s.name).join(", ")}: in ${out}`);
 } catch (e) {

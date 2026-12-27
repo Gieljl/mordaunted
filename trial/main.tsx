@@ -33,10 +33,11 @@ const MOMENTS = {
 export type Moment = keyof typeof MOMENTS;
 
 const q = new URLSearchParams(location.search.length > 1 ? location.search : ((import.meta.env.VITE_TRIAL as string | undefined) ?? ""));
-const asked = q.get("at") as Moment | null;
+const asked = q.get("at");
 const proof = q.get("proof");
-const screen = SCREENS.find((s) => s.id === q.get("screen"));
-const first: Moment = screen?.at ?? (asked && asked in MOMENTS ? asked : "orders");
+// Beside the moments the screens of the proof have a name too: battle (with a card open), settings, forces, history.
+const screen = SCREENS.find((s) => s.id === asked);
+const first: Moment = screen?.at ?? (asked && asked in MOMENTS ? (asked as Moment) : "orders");
 const side: Side = q.get("side") === "1" ? 1 : 0;
 /** The end is shown on a battlefield where either side may win. */
 const mapAt = (at: Moment) => q.get("map") ?? (at === "end" ? "crossroads" : "osgiliath");
