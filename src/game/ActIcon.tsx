@@ -124,6 +124,9 @@ const KIND: Record<ActIconKind, Op[]> = {
   recover: [L("M5 5q19 7 38 0v18c0 13-9 19-19 24C14 42 5 36 5 23z"), M("M24 8.500q9 0 19-3.500v18c0 13-9 19-19 24z"), X("M24 12l11 12h-6v11H19V24h-6z")],
 };
 
+/** Every icon, for the style sheet of the trial version. */
+export const ACT_ICONS = Object.keys(KIND) as ActIconKind[];
+
 /** Draws the layers in order. A cut takes away what lies under it, so that it shows any ground. */
 function Layers({ ops }: { ops: Op[] }) {
   const id = React.useId().replace(/:/g, "");
@@ -134,8 +137,8 @@ function Layers({ ops }: { ops: Op[] }) {
       node = (
         <>
           <mask id={`${id}-${i}`} maskUnits="userSpaceOnUse" x="-6" y="-6" width="60" height="60">
-            <path d="M-6-6h60v60H-6z" fill="#fff" stroke="none" />
-            <path d={d} transform={transform} fill={line ? "none" : "#000"} stroke={width ? "#000" : "none"} strokeWidth={width || undefined} strokeLinejoin="round" strokeLinecap={line ? "butt" : "round"} />
+            <path d="M-6-6h60v60H-6z" fill="white" stroke="none" />
+            <path d={d} transform={transform} fill={line ? "none" : "black"} stroke={width ? "black" : "none"} strokeWidth={width || undefined} strokeLinejoin="round" strokeLinecap={line ? "butt" : "round"} />
           </mask>
           <g mask={`url(#${id}-${i})`}>{node}</g>
         </>

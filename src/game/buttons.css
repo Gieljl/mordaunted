@@ -6,31 +6,20 @@
    - row (.md-menu, .md-online-list, .md-more, .md-fine, .be-row): a line under it, and an arrow: right goes there, down folds open
    - action of a card (.md-opt): a stamp in the colour of the side (cards.css), so it never looks like a button
    What you cannot use now is faded the same way everywhere. */
-.md-root {
-  --plate-btn: color-mix(in srgb, var(--bark) 20%, transparent);
-  --plate-btn-hover: color-mix(in srgb, var(--bark) 34%, transparent);
-  --lift: #fbf4de;
-  --danger: #8a1f14;
-  --line: color-mix(in srgb, var(--ink) 33%, transparent);
-}
-:root[data-theme="dark"] .md-root {
-  --lift: #384255;
-  --danger: #b5402e;
-}
 
 /* ---------- main button and button */
 .md-root .md-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-3);
   min-height: 44px;
-  padding: 8px 18px 9px;
+  padding: var(--space-3) var(--space-5);
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--corner-plate);
   background: var(--plate-btn);
   color: var(--ink);
-  font: 700 18px/1.15 var(--display);
+  font: 700 var(--text-l)/1.15 var(--display);
   text-decoration: none;
 }
 .md-root .md-primary {
@@ -42,24 +31,24 @@
 }
 .md-root .md-primary.md-danger {
   background: var(--danger);
-  color: #fbeedd;
+  color: var(--print);
 }
 .md-root .md-block {
   display: flex;
   width: 100%;
-  margin-top: 12px;
+  margin-top: var(--space-4);
 }
 .md-root .md-giant-rules {
-  margin-top: 10px;
+  margin-top: var(--space-3);
 }
 /* the start of a battle or the tutorial */
 .md-root .md-tut-go,
 .md-root .md-setup .md-primary.md-block {
   min-height: 52px;
-  font-size: 21px;
+  font-size: var(--text-xl);
 }
 .md-root .md-setup .md-primary.md-block {
-  margin: 22px 0 8px;
+  margin: var(--space-6) 0 var(--space-3);
 }
 @media (hover: hover) {
   .md-root .md-btn:hover:not(:disabled) {
@@ -69,7 +58,7 @@
     background: var(--rubric);
   }
   .md-root .md-primary.md-danger:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--danger) 82%, #000);
+    background: color-mix(in srgb, var(--danger) 82%, black);
   }
 }
 
@@ -83,14 +72,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--space-2);
   min-height: 36px;
-  padding: 4px 12px 5px;
+  padding: var(--space-2) var(--space-4);
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--corner-plate);
   background: var(--plate-btn);
   color: var(--ink);
-  font: 700 15.5px/1.15 var(--display);
+  font: 700 var(--text-m)/1.15 var(--display);
 }
 .md-root .md-chat-quick button {
   flex: none;
@@ -100,11 +89,11 @@
   position: relative;
   display: flex;
   width: fit-content;
-  gap: 5px;
+  gap: var(--space-2);
   min-height: 28px;
-  margin: 4px 0 12px;
-  padding: 2px 9px 3px;
-  font-size: 14px;
+  margin: var(--space-2) 0 var(--space-4);
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-s);
 }
 /* a finger may land a little beside it */
 .md-root .md-tutor-more::after {
@@ -113,7 +102,7 @@
   inset: -6px -8px -10px;
 }
 .md-settings p + .md-btn {
-  margin-top: 8px;
+  margin-top: var(--space-3);
 }
 @media (hover: hover) {
   .md-root .md-prompt-btn:hover:not(:disabled),
@@ -135,36 +124,36 @@
   height: 44px;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--corner-plate);
   background: var(--plate-btn);
-  font: 400 18px/1 Arial, sans-serif;
+  font: 400 var(--text-l)/1 Arial, sans-serif;
 }
 .md-root .md-stepper button {
   width: 44px;
   height: 44px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--corner-plate);
   background: var(--plate-btn);
-  font-size: 20px;
+  font-size: var(--text-xl);
   line-height: 1;
 }
 /* on the map they need a plate of their own */
 .md-tools button,
 .md-zoom button {
   border: 0;
-  border-radius: 4px;
-  background: var(--paper);
+  border-radius: var(--corner-plate);
+  background: var(--on-map);
   color: var(--bark);
-  box-shadow: 0 1px 3px #1a120a59;
+  box-shadow: var(--lies);
 }
 .md-tools button[aria-pressed="true"],
 :root[data-theme="dark"] .md-tools button[aria-pressed="true"] {
   background: var(--lift);
-  box-shadow: inset 0 0 0 1.5px var(--bark), 0 1px 3px #1a120a59;
+  box-shadow: inset 0 0 0 1.5px var(--bark), var(--lies);
 }
 /* brighter than the red of the letters, which is hard to tell from the brown in so small an icon */
 .md-tools button[aria-pressed="true"] svg {
-  color: #b0382c;
+  color: var(--shadow);
 }
 :root[data-theme="dark"] .md-tools button[aria-pressed="true"] svg {
   color: var(--rubric);
@@ -198,33 +187,33 @@
   min-height: 44px;
   border: 0;
   border-bottom: 4px solid transparent;
-  border-radius: 0;
+  border-radius: var(--corner-sheet);
   background: none;
   color: var(--ink);
 }
 .md-root .md-seg button,
 .md-root .md-dock-tabs button {
   flex: 1;
-  font: 700 17px var(--display);
+  font: 700 var(--text-l) var(--display);
 }
 .md-root .md-tab {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 8px 6px;
+  padding: var(--space-3) var(--space-2);
 }
 .md-root .md-unit-pick button {
-  padding: 5px 10px;
+  padding: var(--space-2) var(--space-3);
   box-shadow: inset 0 -1px 0 var(--line);
   text-align: left;
 }
 .md-root .md-choices .md-choice {
-  padding: 10px 14px 11px;
+  padding: var(--space-3) var(--space-4) var(--space-4);
   box-shadow: inset 0 -1px 0 var(--line);
 }
 .md-root .md-choices .md-choice b {
-  font-size: 18px;
+  font-size: var(--text-l);
 }
 .md-root .md-seg button[aria-pressed="true"],
 .md-root .md-tab[aria-selected="true"],
@@ -232,7 +221,7 @@
 .md-root .md-unit-pick button[aria-pressed="true"],
 .md-root .md-choices .md-choice[aria-pressed="true"] {
   border-bottom-color: var(--rubric);
-  background: color-mix(in srgb, var(--lift) 70%, transparent);
+  background: var(--chosen);
   box-shadow: none;
   color: var(--rubric);
 }
@@ -240,7 +229,7 @@
   color: var(--ink);
 }
 .md-field-tile-on .md-field-map {
-  box-shadow: 0 5px 0 0 var(--rubric);
+  box-shadow: 0 5px 0 var(--rubric);
 }
 @media (hover: hover) {
   .md-root .md-seg button:hover:not(:disabled),
@@ -253,11 +242,11 @@
 }
 .md-check {
   display: flex;
-  gap: 8px;
+  gap: var(--space-3);
   align-items: center;
   min-height: 44px;
-  margin-top: 12px;
-  font-size: 15px;
+  margin-top: var(--space-4);
+  font-size: var(--text-s);
 }
 .md-check input {
   flex: none;
@@ -270,20 +259,20 @@
 /* ---------- rows */
 /* the menu fills its popup: the rows run from edge to edge */
 .md-menu {
-  margin: -14px -16px -16px;
+  margin: calc(var(--space-5) * -1);
 }
 .md-root .md-menu button {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
   width: 100%;
   min-height: 50px;
-  padding: 10px 34px 10px 16px;
+  padding: var(--space-3) var(--space-7) var(--space-3) var(--space-5);
   border: 0;
   border-bottom: 1px solid var(--line);
   background: none;
-  font: 700 18px/1.2 var(--display);
+  font: 700 var(--text-l)/1.2 var(--display);
   text-align: left;
 }
 .md-root .md-menu button:last-child {
@@ -299,35 +288,35 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 12px 34px 12px 12px;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-7) var(--space-4) var(--space-4);
   border: 0;
   border-bottom: 1px solid var(--line);
   background: none;
   text-align: left;
 }
 .md-choice b {
-  font: 700 22px/1.15 var(--display);
+  font: 700 var(--text-xl)/1.15 var(--display);
 }
 .md-choice-on b {
   color: var(--rubric);
 }
 .md-more {
-  margin: 22px 0;
+  margin: var(--space-6) 0;
 }
 .md-more[open] {
-  padding-bottom: 12px;
+  padding-bottom: var(--space-4);
 }
 .md-more summary,
 .md-fine > summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 10px 12px;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--line);
   color: var(--ink);
-  font: 700 18px/1.2 var(--display);
+  font: 700 var(--text-l)/1.2 var(--display);
   cursor: pointer;
   list-style: none;
 }
@@ -337,8 +326,8 @@
 }
 .md-fine > summary {
   min-height: 44px;
-  padding-block: 6px;
-  font-size: 17px;
+  padding-block: var(--space-2);
+  font-size: var(--text-m);
 }
 .md-more summary::-webkit-details-marker,
 .md-fine > summary::-webkit-details-marker {
@@ -347,10 +336,10 @@
 .md-root .md-steplist button {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-3);
   width: 100%;
   min-height: 50px;
-  padding: 4px 6px;
+  padding: var(--space-2);
   border: 0;
   border-bottom: 1px solid var(--line);
   background: none;
@@ -381,12 +370,12 @@
 }
 .md-more summary::after,
 .md-fine > summary::after {
-  margin: -4px 4px 0 6px;
+  margin: calc(var(--space-2) * -1) var(--space-2) 0;
   transform: rotate(135deg);
 }
 .md-more[open] summary::after,
 .md-fine[open] > summary::after {
-  margin-top: 4px;
+  margin-top: var(--space-2);
   transform: rotate(-45deg);
 }
 @media (hover: hover) {
@@ -402,43 +391,43 @@
 .md-opts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(52px, 1fr));
-  gap: 6px;
+  gap: var(--space-2);
 }
 .md-root .md-opt {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: var(--space-1);
   min-height: 92px;
-  padding: 0 2px 6px;
+  padding: 0 var(--space-1) var(--space-2);
   overflow: hidden;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--corner-plate);
   background: var(--lift);
-  box-shadow: 0 1px 3px #1a120a59;
+  box-shadow: var(--lies);
   text-align: center;
 }
 .md-opt-name {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 7px;
+  gap: var(--space-3);
   width: 100%;
-  font: 700 14.5px/1.05 var(--display);
+  font: 700 var(--text-s)/1.05 var(--display);
 }
 /* what it takes or gives, under the name: on the plate it would cover the icon */
 .md-opt .md-actchip {
-  margin-top: -4px;
-  padding: 0 5px;
-  background: color-mix(in srgb, var(--bark) 18%, transparent);
+  margin-top: calc(var(--space-2) * -1);
+  padding: 0 var(--space-2);
+  background: var(--plate-btn);
   color: var(--ink);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 /* five tiles beside each other on the narrowest phones too */
-@media (max-width: 350px) {
+@media (max-width: 359px) {
   .md-opts .md-opt-name {
-    font-size: 13px;
+    font-size: var(--text-xs);
   }
 }
 

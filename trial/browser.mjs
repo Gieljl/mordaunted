@@ -74,7 +74,8 @@ export async function openPage(browser, { screen = "phone", theme = "light", sca
 /** Opens the trial version at `query` ("at=orders&map=wold") and waits until it is there. */
 export async function openTrial(page, url, query) {
   await page.goto(`${url}trial/?${query}`);
+  const at = new URLSearchParams(query).get("at");
   // A battle that is over ends with a screen of its own (before that was made, with a popup).
-  const there = /\bat=camp\b/.test(query) ? ".md-tab" : /\bat=(end|lost|rematch)\b/.test(query) ? ".be, .md-modal" : ".md-game .md-hex";
-  await page.waitForSelector(there, { timeout: 30_000 });
+  const there = { camp: ".md-tab", style: ".trial-sheet", end: ".be, .md-modal", lost: ".be, .md-modal", rematch: ".be, .md-modal" };
+  await page.waitForSelector(there[at] ?? ".md-game .md-hex", { timeout: 30_000 });
 }

@@ -13,90 +13,15 @@ body {
    Rough vellum, iron-gall ink, a red rubric now and then, flat ruled edges,
    banner-cut buttons. The map is an inked campaign map on that page. */
 .md-root {
-  /* the page itself, and the game's top and bottom bars */
-  --vellum: #d6c295;
-  /* light parchment: small chips and letters on filled buttons, and the prompt bar */
-  --cream: #e6d6ad;
-  --prompt: #e6d6ad;
-  /* every popup (menu, dialog, the Forces panel): its sheet, a shade lighter than the bars, its shadow, and what it dims behind it */
-  --pop: var(--cream);
-  --pop-shadow: 0 10px 34px #1a120a8c;
-  --pop-dim: #241a1080;
-  --paper: #f1e6c6;
-  --desk: #d9c596;
-  --ink: #241a10;
-  /* a lighter brown for filled chips and buttons */
-  --bark: #5f4730;
-  --faded: #43341d;
-  --rubric: #6e160d;
-  /* tones between the parchment and the ink: small plates and rules, and the map's sheet */
-  --tan: #b59b6b;
-  --umber: #7a6244;
-  /* a softer ink: the prompt and the steps */
-  --ink-soft: #46361f;
-  /* card faces in the hand: a unit, a command, a card that is gone */
-  --card: #f6edd2;
-  --card-command: #efdfb2;
-  --card-dead: #cdbf9f;
-  /* small tan plates: a die at rest, a hex, the cover in a sum */
-  --plate: #c4b089;
-  --plate-hex: #d9c48f;
-  --plate-cover: #94794a;
-  --die-rolling: #fbf5e3;
-  /* the page's darker edges */
-  --vignette: #9c7a4238;
-  /* the sides' colours for text (dark themes make them lighter) */
-  --side-ink-0: #18376a;
-  --side-ink-1: #6e160d;
-  --display: "Almendra", "Palatino Linotype", Georgia, serif;
-  --book: "Brygada 1918", "Palatino Linotype", Georgia, serif;
-  /* buttons: a plate with cut corners, like the Shadow counters */
-  --banner: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px), 0 7px);
-  --texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .1 0 0 0 .1 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
   position: fixed;
   inset: 0;
-  z-index: 1300;
+  z-index: var(--layer-game);
   background-color: var(--vellum);
   background-image: radial-gradient(ellipse at 30% 20%, transparent 50%, var(--vignette) 100%), var(--texture);
   color: var(--ink);
-  font: 16.5px/1.45 var(--book);
+  font: var(--text-m)/1.45 var(--book);
   overflow: hidden;
   -webkit-tap-highlight-color: transparent;
-}
-/* Dark: the same page by moonlight. The roles stay, the tones turn round:
-   light ink on night-blue paper, and filled chips and buttons become brass
-   plates with dark letters. The map keeps its printed colours under a blue
-   night, so the counters and pennants on top stand out. */
-:root[data-theme="dark"] .md-root {
-  --vellum: #151a22;
-  --cream: #151a22;
-  --prompt: #2c3442;
-  /* a shade above the page, so a popup stands out at night */
-  --pop: var(--paper);
-  --pop-shadow: 0 10px 34px #000000b3;
-  --pop-dim: #05070bb3;
-  --paper: #1e2430;
-  --desk: #262d3a;
-  --ink: #e8e0cc;
-  --bark: #cfb47a;
-  --faded: #9aa3b2;
-  --rubric: #e8806c;
-  --tan: #2c3442;
-  --umber: #1b212b;
-  --ink-soft: #d9d2c0;
-  --card: #232a36;
-  --card-command: #2b3242;
-  --card-dead: #1b2029;
-  --plate: #4a5568;
-  --plate-hex: #56617a;
-  --plate-cover: #4f5a70;
-  --die-rolling: #6b7890;
-  --vignette: #00000099;
-  --side-ink-0: #9cc0ff;
-  --side-ink-1: #ff9a88;
-  --map-dim: #0b1838;
-  --map-dim-opacity: 0.3;
-  color-scheme: dark;
 }
 /* Dims the map's tiles in a dark theme; the counters and pennants on top stay bright. */
 .md-map-dim {
@@ -105,8 +30,8 @@ body {
 }
 :root[data-theme="dark"] .md-map-dim {
   display: inline;
-  fill: var(--map-dim);
-  fill-opacity: var(--map-dim-opacity);
+  fill: var(--night);
+  fill-opacity: 0.3;
 }
 .md-root *,
 .md-root *::before {
@@ -145,25 +70,25 @@ body {
   color: var(--faded);
 }
 .md-tagline {
-  margin: 10px 0 12px !important;
+  margin: var(--space-3) 0 var(--space-4) !important;
   font-style: italic;
-  font-size: 19px;
+  font-size: var(--text-l);
   color: var(--rubric);
 }
 
 /* ---------- a row of buttons (the buttons themselves: buttons.css) */
 .md-row {
   display: flex;
-  gap: 10px;
+  gap: var(--space-3);
   justify-content: flex-end;
   align-items: center;
   flex-wrap: wrap;
-  margin-top: 12px;
+  margin-top: var(--space-4);
 }
 .md-link {
   border: 0;
   background: none;
   color: var(--faded);
   text-decoration: underline;
-  padding: 4px;
+  padding: var(--space-2);
 }

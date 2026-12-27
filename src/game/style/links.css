@@ -2,49 +2,49 @@
 .md-invite-acts {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  margin: 14px 0 6px;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 var(--space-3);
 }
 
 /* ---------- into the app: paste an invite; carry a battle over to another device */
 .md-join {
-  margin-top: 18px;
-  padding: 0 14px 12px;
+  margin-top: var(--space-5);
+  padding: 0 var(--space-5) var(--space-4);
   border: 1px solid var(--tan);
   background: var(--paper);
 }
 .md-setup .md-tab-panel .md-join h3 {
-  margin-top: 12px;
+  margin-top: var(--space-4);
 }
 .md-join .md-note {
   margin-top: 0 !important;
 }
 .md-join .md-invite {
-  margin-top: 10px;
+  margin-top: var(--space-3);
   background: var(--cream);
 }
 .md-join .md-invite-acts {
   margin-bottom: 0;
 }
 .md-hint {
-  margin-top: 18px;
-  padding: 10px 14px 12px;
+  margin-top: var(--space-5);
+  padding: var(--space-4) var(--space-5);
   border-left: 3px solid var(--tan);
   background: var(--paper);
-  font-size: 15px;
+  font-size: var(--text-s);
 }
 .md-hint p {
   margin: 0;
 }
 .md-hint .md-invite-acts {
-  margin: 10px 0 0;
+  margin: var(--space-3) 0 0;
 }
 .md-warn {
-  margin-top: 14px !important;
-  padding: 8px 10px;
+  margin-top: var(--space-4) !important;
+  padding: var(--space-3) var(--space-4);
   border-left: 3px solid var(--rubric);
   background: var(--paper);
-  font-size: 14.5px;
+  font-size: var(--text-s);
 }
 .md-row-start {
   justify-content: flex-start;

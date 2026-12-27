@@ -9,8 +9,8 @@
 .md-hand {
   display: flex;
   align-items: stretch;
-  gap: 8px;
-  padding: 6px 8px 0;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3) 0;
   overflow: auto hidden;
 }
 /* Analyse: the hand of that moment, to look at only (it still scrolls; the piles still open) */
@@ -20,7 +20,7 @@
 }
 .md-root .md-hand-empty {
   align-self: center;
-  padding: 20px 0;
+  padding: var(--space-5) 0;
   color: var(--faded);
   font-style: italic;
 }

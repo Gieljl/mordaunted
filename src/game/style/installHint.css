@@ -2,11 +2,11 @@
 .md-install {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
   max-width: 36em;
-  margin: 14px 0 18px;
-  padding: 10px 4px 10px 10px;
-  border-radius: 6px;
+  margin: var(--space-4) 0 var(--space-5);
+  padding: var(--space-4) var(--space-2) var(--space-4) var(--space-4);
+  border-radius: var(--corner-plate);
   background: var(--paper);
 }
 .md-install-icon {
@@ -15,9 +15,9 @@
   place-items: center;
   width: 48px;
   height: 48px;
-  border-radius: 11px;
-  background: #d6c295;
-  box-shadow: 0 1px 4px #1d171255;
+  border-radius: var(--corner-card);
+  background: var(--print-vellum);
+  box-shadow: var(--lies);
 }
 .md-root .md-install p {
   flex: 1;
@@ -27,15 +27,15 @@
 }
 .md-install b {
   display: block;
-  font: 700 19px/1.1 var(--display);
+  font: 700 var(--text-l)/1.1 var(--display);
 }
 .md-install p span {
-  font-size: 14px;
+  font-size: var(--text-s);
 }
 .md-root .md-setup .md-install .md-primary {
   flex: none;
   margin: 0;
-  padding-inline: 16px;
+  padding-inline: var(--space-5);
 }
 .md-install .md-icon {
   flex: none;

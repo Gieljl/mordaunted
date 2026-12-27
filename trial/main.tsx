@@ -4,7 +4,8 @@
 //
 // The address says what to show (or, in a build, VITE_TRIAL; see README.md):
 //   at     bid, wait, orders, foe (online, against a computer called Thoran), computer, tutorial, camp,
-//          end, lost (the last order against the computer, won and lost) or rematch (an online battle that is over)
+//          end, lost (the last order against the computer, won and lost) or rematch (an online battle that is over);
+//          style is no moment but the style sheet: everything the screen is made of (StyleSheet.tsx)
 //   map    the battlefield's id          side   0 the Alliance, 1 the Shadow
 //   round  how far the battle is         bar    a bar on top to go to another moment
 import * as React from "react";
@@ -28,6 +29,7 @@ const MOMENTS = {
   end: "The end: won",
   lost: "The end: lost",
   rematch: "The end, online",
+  style: "The style sheet",
 };
 type Moment = keyof typeof MOMENTS;
 
@@ -120,7 +122,7 @@ function prepare(at: Moment) {
   store.setItem("mordaunted:tutorial-done", "1");
   if (at === "computer") store.setItem("mordaunted:v1", JSON.stringify(againstComputer()));
   if (at === "end" || at === "lost") store.setItem("mordaunted:v1", JSON.stringify(beforeTheEnd(at === "end" ? side : other(side))));
-  if (at === "camp" || at === "computer" || at === "end" || at === "lost") return;
+  if (at === "camp" || at === "style" || at === "computer" || at === "end" || at === "lost") return;
   server.begin(at === "rematch" ? "over" : at, side, mapAt(at), round);
   store.setItem("mordaunted:online", JSON.stringify([server.entry()]));
 }
@@ -152,6 +154,8 @@ async function start() {
   prepare(first);
   // Only now: the game reads its storage and the server's address as it loads.
   const [{ MordauntedGame }, { ErrorBoundary }] = await Promise.all([import("../src/game/MordauntedGame"), import("../src/game/ErrorBoundary")]);
+  // After the game, whose styles it shows.
+  const { StyleSheet } = await import("./StyleSheet");
 
   function Game({ at, onExit }: { at: Moment; onExit: () => void }) {
     React.useEffect(() => {
@@ -180,7 +184,7 @@ async function start() {
       // First the waiting itself; then Thoran gets going.
       if (to === "wait" || to === "foe") server.letFoeMove(12_000);
     };
-    const game = <Game key={n} at={at} onExit={() => go(at)} />;
+    const game = at === "style" ? <StyleSheet /> : <Game key={n} at={at} onExit={() => go(at)} />;
     if (!q.has("bar")) return game;
     return (
       <>

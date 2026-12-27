@@ -54,6 +54,7 @@ Play it at **https://gieljl.github.io/mordaunted/**.
 | --- | --- |
 | `index.html`, `src/home/` | The homepage |
 | `play/index.html`, `src/game/` | The game: React UI, map and tutorial |
+| `src/style/tokens.css` | Every colour, size and shape of the game, the homepage and the statistics page, by name |
 | `src/game/engine/` | Rules engine (pure reducer, seeded RNG), card data, faction themes and the computer opponent |
 | `src/game/online.ts`, `src/game/OnlineScreens.tsx` | Online play in the app: invites, live link, clocks, push notifications |
 | `src/game/news.ts` | What's new: release notes, shown once to returning players after an update |
@@ -79,7 +80,7 @@ yarn build      # typecheck and build into dist/
 
 `trial/` opens the real game at a chosen moment of a battle, to try out a change without playing up to it. It is not part of the site.
 
-- `yarn trial` serves it: `/mordaunted/trial/?at=orders&map=osgiliath`. `at` is one of `bid`, `wait`, `orders`, `foe` (online, against a computer, on a server inside the page), `computer`, `tutorial`, `camp`, `end` and `lost` (the last order against the computer, won and lost) and `rematch` (an online battle that is over); `side`, `round` and `bar` are explained in `trial/main.tsx`.
+- `yarn trial` serves it: `/mordaunted/trial/?at=orders&map=osgiliath`. `at` is one of `bid`, `wait`, `orders`, `foe` (online, against a computer, on a server inside the page), `computer`, `tutorial`, `camp`, `end` and `lost` (the last order against the computer, won and lost) and `rematch` (an online battle that is over), or `style` for the style sheet with everything the screen is made of; `side`, `round` and `bar` are explained in `trial/main.tsx`.
 - `yarn trial:build` builds it into `dist-trial/`, to put anywhere. What it opens with comes from `VITE_TRIAL`: `VITE_TRIAL="at=orders&map=wold" yarn trial:build`.
 - `yarn shots` takes screenshots of it on phones and a computer, `yarn shots --before` with the version before your change beside them (in `shots/`).
 

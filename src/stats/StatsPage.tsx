@@ -6,6 +6,7 @@
 
 import * as React from "react";
 import "../fonts.css";
+import "../style/tokens.css";
 import "./stats.css";
 import type { ErrorPlace, ErrorRecord } from "../../server/src/errors";
 import type { ModeKey, StatsSummary } from "../../server/src/stats";
@@ -221,8 +222,8 @@ function Report({ data }: { data: StatsSummary }) {
         <Split
           label="Battles begun, online and offline"
           parts={[
-            { name: "Online", value: t.online, color: "var(--online)" },
-            { name: "Offline", value: t.offline, color: "var(--offline)" },
+            { name: "Online", value: t.online, color: "var(--chart-online)" },
+            { name: "Offline", value: t.offline, color: "var(--chart-offline)" },
           ]}
         />
         <Daily days={data.daily} />
@@ -470,11 +471,11 @@ function Countries({ data }: { data: StatsSummary }) {
         {rows.length > 0 && (
           <ul className="st-legend">
             <li>
-              <i style={{ background: "var(--online)" }} />
+              <i style={{ background: "var(--chart-online)" }} />
               Online
             </li>
             <li>
-              <i style={{ background: "var(--offline)" }} />
+              <i style={{ background: "var(--chart-offline)" }} />
               Offline
             </li>
           </ul>
@@ -504,8 +505,8 @@ function Countries({ data }: { data: StatsSummary }) {
                   </span>
                   <span className="st-country-bar" aria-hidden="true">
                     <span className="st-country-fill" style={{ width: `calc((100% - 3.5em) * ${total / max})` }}>
-                      {r.online > 0 && <span style={{ flexGrow: r.online, background: "var(--online)" }} />}
-                      {r.offline > 0 && <span style={{ flexGrow: r.offline, background: "var(--offline)" }} />}
+                      {r.online > 0 && <span style={{ flexGrow: r.online, background: "var(--chart-online)" }} />}
+                      {r.offline > 0 && <span style={{ flexGrow: r.offline, background: "var(--chart-offline)" }} />}
                     </span>
                     <span className="st-country-num">{n(total)}</span>
                   </span>
@@ -513,11 +514,11 @@ function Countries({ data }: { data: StatsSummary }) {
                     <span className="st-tip st-country-tip" role="status">
                       <span className="st-tip-day">{r.name}</span>
                       <span>
-                        <i style={{ background: "var(--online)" }} />
+                        <i style={{ background: "var(--chart-online)" }} />
                         <b>{r.online}</b> online
                       </span>
                       <span>
-                        <i style={{ background: "var(--offline)" }} />
+                        <i style={{ background: "var(--chart-offline)" }} />
                         <b>{r.offline}</b> offline
                       </span>
                     </span>
@@ -683,11 +684,11 @@ function Daily({ days }: { days: StatsSummary["daily"] }) {
         <h3>Battles begun per day</h3>
         <ul className="st-legend">
           <li>
-            <i style={{ background: "var(--online)" }} />
+            <i style={{ background: "var(--chart-online)" }} />
             Online
           </li>
           <li>
-            <i style={{ background: "var(--offline)" }} />
+            <i style={{ background: "var(--chart-offline)" }} />
             Offline
           </li>
         </ul>
@@ -725,12 +726,12 @@ function Daily({ days }: { days: StatsSummary["daily"] }) {
                 <rect x={PAD.left + slot * i} y={PAD.top} width={slot} height={plotH} fill="transparent" />
                 {d.online > 0 &&
                   (d.offline > 0 ? (
-                    <rect x={x} y={base - onH} width={barW} height={onH} fill="var(--online)" />
+                    <rect x={x} y={base - onH} width={barW} height={onH} fill="var(--chart-online)" />
                   ) : (
-                    <path d={topRounded(x, base - onH, barW, onH, 4)} fill="var(--online)" />
+                    <path d={topRounded(x, base - onH, barW, onH, 4)} fill="var(--chart-online)" />
                   ))}
                 {d.offline > 0 && (
-                  <path d={topRounded(x, offTop, barW, Math.max(0, offH - (d.online > 0 ? GAP : 0)), 4)} fill="var(--offline)" />
+                  <path d={topRounded(x, offTop, barW, Math.max(0, offH - (d.online > 0 ? GAP : 0)), 4)} fill="var(--chart-offline)" />
                 )}
                 {total > 0 && hover === i && <line x1={cx} x2={cx} y1={PAD.top} y2={base} className="st-cross" />}
                 {(days.length - 1 - i) % 7 === 0 ? (
@@ -747,11 +748,11 @@ function Daily({ days }: { days: StatsSummary["daily"] }) {
           <div className="st-tip" style={{ left: `${Math.min(88, Math.max(12, ((PAD.left + slot * hover + slot / 2) / W) * 100))}%` }} role="status">
             <div className="st-tip-day">{dayLabel(days[hover].day)}</div>
             <div>
-              <i style={{ background: "var(--online)" }} />
+              <i style={{ background: "var(--chart-online)" }} />
               <b>{days[hover].online}</b> online
             </div>
             <div>
-              <i style={{ background: "var(--offline)" }} />
+              <i style={{ background: "var(--chart-offline)" }} />
               <b>{days[hover].offline}</b> offline
             </div>
           </div>
