@@ -48,7 +48,9 @@ import {
 } from "./engine/data";
 import { isHit, newGame } from "./engine/engine";
 import { DefenceSum, Dice, DieFaces } from "./Dice";
-import { ActChip, AimMark, ActIcon, ActIconKind, CampMark, CardIcon, DieIcon, FactionMark, FactionShape, GiantMark, GlyphShape, HexIcon, HourglassIcon, NoGiantsMark, PathMark, PennantIcon } from "./Glyph";
+import { ActChip, AimMark, CampMark, CardIcon, DieIcon, FactionMark, FactionShape, GiantMark, GlyphShape, HexIcon, HourglassIcon, NoGiantsMark, PathMark, PennantIcon } from "./Glyph";
+import { ActIcon, ActIconKind, ActStamp } from "./ActIcon";
+import { PrintedCard, SmallCard } from "./CardPicture";
 import { HexTile, MapView, TokenArt } from "./MapView";
 import { ButtonGuide } from "./Settings";
 import { Sign } from "./Sign";
@@ -273,22 +275,20 @@ function ActionCard({ row }: { row: CardRow }) {
       <header>
         <span className="md-actcard-glyphs">
           {(side === undefined ? ([0, 1] as Side[]) : [side]).map((s) => (
-            <Emblem key={s} type={row.type} side={s} />
+            <SmallCard key={s} type={row.type} side={s} width={side === undefined ? 50 : 58} />
           ))}
         </span>
         <span className="md-actcard-name">
           <b>{row.title}</b>
           <span>{row.names}</span>
+          <span>Initiative {def.initiative}</span>
         </span>
         <UnitMarks type={row.type} side={side ?? 0} />
-        <span className="md-initbox" title="Initiative, for the bid" aria-label={`Initiative ${def.initiative}`}>
-          {def.initiative}
-        </span>
       </header>
       <ul className="md-actlist">
         {def.actions.map((a) => (
           <li key={a.id}>
-            <ActIcon act={a.id} />
+            <ActStamp act={a.id} side={side} />
             <div>
               <b>{side === undefined ? bothAct(row.type, a.id) : a.name}</b>
               <ActChip spec={a} />{" "}
@@ -305,7 +305,7 @@ function ActionCard({ row }: { row: CardRow }) {
 const ANY_CARD: { act: ActIconKind; name: string; text: string }[] = [
   { act: "hold", name: HOLD.name, text: "No effect: be rid of it." },
   { act: "fallback", name: FALL_BACK.name, text: "Back to your reserve: a thinner deck. Not for Dread." },
-  { act: "recover", name: RECOVER.name, text: "The next card of a unit in cover must do this." },
+  { act: "recover", name: RECOVER.name, text: "All a card of a unit in cover can do, but for Discard and Fall Back. Then it is out of cover." },
 ];
 
 /** Every card and its actions, with pictures. */
@@ -327,7 +327,7 @@ function ActionOverview() {
           <ul className="md-actlist">
             {ANY_CARD.map((a) => (
               <li key={a.act}>
-                <ActIcon act={a.act} />
+                <ActStamp act={a.act} />
                 <div>
                   <b>{a.name}</b>{" "}
                   <span className="md-act-text">{a.text}</span>
@@ -345,26 +345,23 @@ function ActionOverview() {
         <section className="md-actcard" aria-label="Dread">
           <header>
             <span className="md-actcard-glyphs">
-              <Emblem type="static" side={0} />
-              <Emblem type="static" side={1} />
+              <SmallCard type="static" side={0} width={50} />
             </span>
             <span className="md-actcard-name">
               <b>Dread</b>
               <span>a useless card</span>
-            </span>
-            <span className="md-initbox" title="Initiative, for the bid" aria-label={`Initiative ${CARDS.static.initiative}`}>
-              {CARDS.static.initiative}
+              <span>Initiative {CARDS.static.initiative}</span>
             </span>
           </header>
           <ul className="md-actlist">
             <li>
-              <ActIcon act="bid" />
+              <ActStamp act="bid" />
               <div>
                 <span className="md-act-text">Only good to bid or discard. It clogs your deck.</span>
               </div>
             </li>
             <li>
-              <ActIcon act="fix" />
+              <ActStamp act="fix" />
               <div>
                 <b>{bothAct("pathA", "fix")}</b>{" "}
                 <span className="md-act-text">Your scouts take it out of the game for good.</span>
@@ -377,23 +374,12 @@ function ActionOverview() {
   );
 }
 
-/** A card in a picture of the round: its initiative in the corner and its emblem; face down without a type. */
+/** A card in a picture of the round, as in the hand: its initiative in the corner and its emblem; face down without a type. */
 const RoundCard = ({ x, y = 4, side, type, faded = false }: { x: number; y?: number; side: Side; type?: CardType; faded?: boolean }) => (
   <g transform={`translate(${x} ${y})`} opacity={faded ? 0.35 : undefined}>
-    <rect width="26" height="36" rx="2.5" className="md-pile" />
-    <rect width="26" height="4" rx="1.5" fill={SIDES[side].color} />
-    {type ? (
-      <>
-        <text x="4" y="14.5" className="md-fig-label md-fig-strong">
-          {CARDS[type].initiative}
-        </text>
-        <g transform="translate(5.5 15) scale(0.72)" color={sideInk(side)}>
-          <GlyphShape type={type} side={side} noTag />
-        </g>
-      </>
-    ) : (
-      <rect x="4" y="8" width="18" height="24" rx="1.5" fill={SIDES[side].color} fillOpacity="0.3" />
-    )}
+    <g transform="translate(13 18) scale(1.08)">
+      <PrintedCard type={type} side={side} />
+    </g>
   </g>
 );
 
@@ -735,7 +721,7 @@ const ROLL_OUTCOME: Record<"miss" | "hit" | "eliminated" | "routed" | "cover", [
   hit: ["a hit", "The target lost one card."],
   eliminated: ["a hit", "The target had no card left and left the map."],
   routed: ["a hit", "The target had no card left and is routed: it stays, inactive, until it rallies."],
-  cover: ["a hit", "The target took cover: its next card must Regroup."],
+  cover: ["a hit", "The target took cover: it must Regroup before it can act again."],
 };
 
 /** The dice of the player's own attack: red ones hit. */
@@ -1050,7 +1036,7 @@ function WhoGoesWhere() {
       text: "Anywhere. Makes no paths.",
     },
     {
-      who: <ActIcon act="guide" size={24} />,
+      who: <ActStamp act="guide" size={34} />,
       name: `Led by the ${look("captain")}`,
       text: "Any unit: onto your paths or your banners. Makes no paths.",
     },
@@ -1394,17 +1380,17 @@ export function Rules({ control, battle, chapter }: { control?: ControlRule; cha
         <h3 id="rb-brief">The rules in brief</h3>
         <ol className="md-trio">
           <li>
-            <ActIcon act="bid" size={34} />
+            <ActStamp act="bid" size={44} />
             <b>Bid</b>
             <span>Draw 4 cards, secretly bid 1. The higher initiative goes first.</span>
           </li>
           <li>
-            <ActIcon act="move" size={34} />
+            <ActStamp act="move" size={44} />
             <b>Orders</b>
             <span>Play your other cards one by one: march, attack, reinforce.</span>
           </li>
           <li>
-            <ActIcon act="capture" size={34} />
+            <ActStamp act="capture" size={44} />
             <b>Win</b>
             <span>Capture objectives with infantry. Reach the goal in points and you win at once.</span>
           </li>
@@ -1444,7 +1430,7 @@ export function Rules({ control, battle, chapter }: { control?: ControlRule; cha
       <TokenGuide />
       <ul className="md-states">
         <TokenState name="In cover." side={0} id="riflesA" cards={2} takingCover>
-          Hit by {bothAct("heavyA", "suppress")}: its next card must Regroup.
+          Hit by {bothAct("heavyA", "suppress")}: it must Regroup before it can act again.
         </TokenState>
         <TokenState name="Routed." side={1} id="riflesA" cards={0} routed>
           Stalingrad rule only: inactive until it rallies.
@@ -1483,7 +1469,8 @@ export function Rules({ control, battle, chapter }: { control?: ControlRule; cha
       <HitOrder />
       <Fine>
         <ul>
-          <li>Cards played for an action this round are safe until the round ends. A bid card is not.</li>
+          <li>Cards you played this round, for an action or to Discard, are safe until the round ends. A bid card is not.</li>
+          <li>{bothAct("heavyA", "suppress")} cannot be aimed at a unit that is in cover already.</li>
           <li>A unit off the map that still has cards returns at its camp when you play one for an action (not Discard or Fall Back), and acts from there. With no cards left it needs a {bothAct("captain", "reinforce")} first.</li>
           <li>Under the Stalingrad rule a unit with no card to take is routed instead (see Control).</li>
         </ul>

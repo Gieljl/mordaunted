@@ -69,7 +69,8 @@ button.hm-btn {
   max-height: calc(100dvh - 28px);
   padding: 0;
   border: 0;
-  background: var(--vellum);
+  /* a shade lighter than the page, as in the game */
+  background: var(--cream);
   box-shadow: 0 10px 34px #1a120a8c;
   color: var(--ink);
   font: 16.5px/1.45 var(--book);

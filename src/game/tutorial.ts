@@ -16,7 +16,7 @@
 //
 // Step texts may hold icons, written {name} or {name:value}: see COACH_ICONS
 // in Coach.tsx, e.g. {vp:10} a pennant with 10, {armour:4} a token's shield,
-// {dice:2} two dice, {act:move} an action's icon.
+// {dice:2} two dice, {act:move:March} an action's stamp.
 
 import { armorOf, ActionId, CardType, FALL_BACK, RECOVER, SIDES, Side, TERRAIN, UnitId, actName, cardDef, getScenario, lookName, mirrorHex } from "./engine/data";
 import { Action, Card, GameState, applyAction, newGame, spawnHex } from "./engine/engine";
@@ -113,7 +113,8 @@ export function cardTypeOf(game: GameState, side: Side, id: number): CardType | 
 // The player leads side 0: names below are that faction's names.
 const n = (type: CardType) => cardDef(type, 0).name;
 const foe = (type: CardType) => cardDef(type, 1).name;
-const act = (type: CardType, id: ActionId) => actName(type, id, 0);
+/** An action of a card: its icon and its name. */
+const order = (type: CardType, id: ActionId) => `{act:${id}:${actName(type, id, 0)}} ${actName(type, id, 0)}`;
 const kind = (look: Parameters<typeof lookName>[0]) => lookName(look, 0);
 
 const played = (acts: ActionId | ActionId[], card?: CardType) => (a: Action, type: CardType | null) =>
@@ -169,19 +170,19 @@ export const TUTORIAL: TutorialStep[] = [
   {
     title: "Your hand",
     text: `Every round you draw 4 cards: one to bid, the others to give one order each. A unit's card orders that unit. Your ${kind("major")} and ${kind("adjutant")}s have no token: they command the others.`,
-    more: `The number in the corner of a card is its initiative {init:7}. It only counts when you bid the card.`,
+    more: `The large number in the corner of a card is its initiative {init:7}: it only counts when you bid the card. The letter at its picture is the company.`,
     spot: ["hand"],
   },
   {
     title: "Bid for the initiative",
-    text: `Who goes first? Both sides secretly give up a card, and the higher number goes first. Tap the Dread {dread} and press Bid. A Dread can give no orders, so you lose nothing.`,
-    more: `A card you bid gives no order this round: it goes to your discard pile.`,
+    text: `Who goes first? Both sides secretly give up a card, and the higher number goes first. Tap the Dread {dread}, or swipe it up out of your hand: the card opens. Then press Bid. A Dread can give no orders, so you lose nothing.`,
+    more: `A card you bid gives no order this round: it goes to your discard pile. Opened the wrong card? Swipe it down, or tap its cross, and it slides back into your hand.`,
     card: "static",
     expect: bid,
   },
   {
     title: `The ${SIDES[1].name} goes first`,
-    text: `Both sides bid {init:1}. On a tie the side that holds the initiative {lead:1} goes first: the ${SIDES[1].name}. Read its orders above the map.`,
+    text: `Both sides bid {init:1}. On a tie the side that holds the initiative {lead:1} goes first: the ${SIDES[1].name}. Read its orders at the top of the map.`,
     spot: ["prompt", "init"],
     when: (g) => (g.phase === "play" && g.active === 0) || g.round > 1 || g.phase === "over",
   },
@@ -197,8 +198,8 @@ export const TUTORIAL: TutorialStep[] = [
     figure: "path",
   },
   {
-    title: act("pathA", "move"),
-    text: `Tap ${n("pathA")}, choose {act:move} ${act("pathA", "move")}, tap the village, then Bree, and press Confirm. Each new path puts a Dread {dread} on your discard pile: a useless card that you draw later.`,
+    title: actName("pathA", "move", 0),
+    text: `Tap ${n("pathA")}: the stamps on the open card are its actions. Choose ${order("pathA", "move")}, tap the village, then Bree, and press Confirm. Each new path puts a Dread {dread} on your discard pile: a useless card that you draw later.`,
     more: `They go up to {hexes:2}, and you tap each hex they enter: only those become paths. A hex that is already your path costs no Dread.`,
     card: "pathA",
     acts: ["move"],
@@ -207,16 +208,16 @@ export const TUTORIAL: TutorialStep[] = [
     expect: (a, type) => played("move", "pathA")(a, type) && a.t === "play" && a.via === LANE,
   },
   {
-    title: act("riflesA", "move"),
-    text: `Now your ${kind("rifles")} can follow. Tap ${n("riflesA")}, choose {act:move} ${act("riflesA", "move")}, tap the village and press Confirm. They go one hex per order.`,
+    title: actName("riflesA", "move", 0),
+    text: `Now your ${kind("rifles")} can follow. Tap ${n("riflesA")}, choose ${order("riflesA", "move")}, tap the village and press Confirm. They go one hex per order.`,
     card: "riflesA",
     acts: ["move"],
     to: () => [LANE],
     expect: played("move", "riflesA"),
   },
   {
-    title: act("adjutantA", "push"),
-    text: `Your ${kind("adjutant")} can make company A act twice. Tap ${n("adjutantA")} and choose {act:push} ${act("adjutantA", "push")} ${n("riflesA")}: their card comes back to your hand, to play again.`,
+    title: actName("adjutantA", "push", 0),
+    text: `Your ${kind("adjutant")} can make company A act twice. Tap ${n("adjutantA")} and choose ${order("adjutantA", "push")} ${n("riflesA")}: their card comes back to your hand, to play again.`,
     more: `A ${kind("adjutant")} takes back a card of its own company that you played this round, but not the card you bid.`,
     card: "adjutantA",
     acts: ["push"],
@@ -225,7 +226,7 @@ export const TUTORIAL: TutorialStep[] = [
   },
   {
     title: "Into Bree",
-    text: `Play ${n("riflesA")} again: {act:move} ${act("riflesA", "move")} into Bree. Its palisade gives cover {cover:1}, so they are harder to hit there. Units can share a hex, even with enemies.`,
+    text: `Play ${n("riflesA")} again: ${order("riflesA", "move")} into Bree. Its palisade gives cover {cover:1}, so they are harder to hit there. Units can share a hex, even with enemies.`,
     card: "riflesA",
     acts: ["move"],
     to: town,
@@ -238,8 +239,8 @@ export const TUTORIAL: TutorialStep[] = [
     expect: bid,
   },
   {
-    title: act("major", "reinforce"),
-    text: `Your {init:7} beat their {init:1}: you go first, and the initiative {lead:0} is yours. Tap your ${n("major")}, choose {act:reinforce} ${act("major", "reinforce")} and press Add: {cards:3} from your reserve.`,
+    title: actName("major", "reinforce", 0),
+    text: `Your {init:7} beat their {init:1}: you go first, and the initiative {lead:0} is yours. Tap your ${n("major")}, choose ${order("major", "reinforce")} and press Add: {cards:3} from your reserve.`,
     more: `You get ${n("riflesA")} twice and ${n("heavyA")}. The more cards a unit has, the more often it acts and the more hits it can take.`,
     card: "major",
     acts: ["reinforce"],
@@ -267,8 +268,8 @@ export const TUTORIAL: TutorialStep[] = [
     aim: { unit: "riflesB", at: () => TOWN },
   },
   {
-    title: act("riflesB", "shoot"),
-    text: `Tap ${n("riflesB")}, choose {act:shoot} ${act("riflesB", "shoot")} {dice:1}, tap Bree and press Confirm. The panel shows your chance to hit.`,
+    title: actName("riflesB", "shoot", 0),
+    text: `Tap ${n("riflesB")}, choose ${order("riflesB", "shoot")} {dice:1}, tap Bree and press Confirm. The panel shows your chance to hit.`,
     more: `You can attack at any distance: it only makes the target harder to hit.`,
     card: "riflesB",
     acts: ["shoot"],
@@ -288,15 +289,15 @@ export const TUTORIAL: TutorialStep[] = [
     figure: "casualty",
   },
   {
-    title: act("pathB", "conceal"),
-    text: `Tap ${n("pathB")} and choose {act:conceal} ${act("pathB", "conceal")}. It puts a Dread {dread} on the enemy's discard pile: later they draw it in place of a useful card.`,
+    title: actName("pathB", "conceal", 0),
+    text: `Tap ${n("pathB")} and choose ${order("pathB", "conceal")}. It puts a Dread {dread} on the enemy's discard pile: later they draw it in place of a useful card.`,
     card: "pathB",
     acts: ["conceal"],
     expect: played("conceal", "pathB"),
   },
   {
     title: `The ${SIDES[1].name} answers`,
-    text: `Your hand is empty, so the ${SIDES[1].name} gives its orders now. Read them above the map.`,
+    text: `Your hand is empty, so the ${SIDES[1].name} gives its orders now. Read them at the top of the map.`,
     spot: ["prompt"],
     when: round(3),
   },
@@ -314,7 +315,7 @@ export const TUTORIAL: TutorialStep[] = [
   },
   {
     title: "Into the town",
-    text: `Open the way. Tap ${n("pathA")}, choose {act:move} ${act("pathA", "move")}, tap the empty town hex and press Confirm. One new path, so one Dread {dread}.`,
+    text: `Open the way. Tap ${n("pathA")}, choose ${order("pathA", "move")}, tap the empty town hex and press Confirm. One new path, so one Dread {dread}.`,
     card: "pathA",
     acts: ["move"],
     to: east,
@@ -322,7 +323,7 @@ export const TUTORIAL: TutorialStep[] = [
   },
   {
     title: "Follow them",
-    text: `Tap ${n("riflesA")}, choose {act:move} ${act("riflesA", "move")}, tap the same hex and press Confirm. You have their card twice: the second one is for the banner.`,
+    text: `Tap ${n("riflesA")}, choose ${order("riflesA", "move")}, tap the same hex and press Confirm. You have their card twice: the second one is for the banner.`,
     card: "riflesA",
     acts: ["move"],
     to: east,
@@ -330,14 +331,14 @@ export const TUTORIAL: TutorialStep[] = [
   },
   {
     title: "Raise your banner",
-    text: `No enemy stands here. Tap ${n("riflesA")} and choose {act:capture} ${act("riflesA", "capture")}: the banner {ours:2} is yours, and you hold {vp:8}. The enemy cannot take it while a unit of yours stands here.`,
+    text: `No enemy stands here. Tap ${n("riflesA")} and choose ${order("riflesA", "capture")}: the banner {ours:2} is yours, and you hold {vp:8}. The enemy cannot take it while a unit of yours stands here.`,
     card: "riflesA",
     acts: ["capture"],
     expect: played("capture", "riflesA"),
   },
   {
     title: `The ${SIDES[1].name} answers`,
-    text: `The ${SIDES[1].name} strikes back. Read its orders above the map.`,
+    text: `The ${SIDES[1].name} strikes back. Read its orders at the top of the map.`,
     spot: ["prompt"],
     when: round(4),
   },
@@ -353,14 +354,14 @@ export const TUTORIAL: TutorialStep[] = [
     expect: bid,
   },
   {
-    title: act("pathA", "fix"),
-    text: `Get rid of the other one: tap ${n("pathB")} and choose {act:fix} ${act("pathB", "fix")}. The Dread leaves the game for good, and you draw a card in its place.`,
+    title: actName("pathA", "fix", 0),
+    text: `Get rid of the other one: tap ${n("pathB")} and choose ${order("pathB", "fix")}. The Dread leaves the game for good, and you draw a card in its place.`,
     acts: ["fix"],
     expect: played("fix"),
   },
   {
     title: "Cover and falling back",
-    text: `Two orders to know. ${kind("heavy")} have {act:suppress} ${act("heavyA", "suppress")}: a hit takes no card, but the target must spend its next card to {act:recover} ${RECOVER.name}. And {act:fallback} ${FALL_BACK.name} puts a card back in your reserve, so that your better cards come round more often.`,
+    text: `Two orders to know. ${kind("heavy")} have ${order("heavyA", "suppress")}: a hit takes no card, but the target has to spend a card to {act:recover} ${RECOVER.name} before it can act again. And {act:fallback} ${FALL_BACK.name} puts a card back in your reserve, so that your better cards come round more often.`,
     more: `Every card but Dread can ${FALL_BACK.name}. A unit whose last card falls back stays on the map without dots, until a hit takes it off.`,
   },
   {

@@ -9,9 +9,12 @@ import { CampStyle, setCampStyle, useCampStyle } from "./campStyle";
 import { setMapLook, useMapLook } from "./mapLook";
 import { Compass } from "./MapView";
 import { SIDES } from "./engine/data";
+import { ActStamp } from "./ActIcon";
 import { CampMark, FactionMark, UndoIcon } from "./Glyph";
 import { isStandalone } from "./device";
 import { playSfx, setSoundSettings, unlockAudio, useSoundSettings } from "./audio";
+import { SmallCard } from "./CardPicture";
+import { DeckPile } from "./Piles";
 import { Sign } from "./Sign";
 import { TimelineSign } from "./logSigns";
 
@@ -95,8 +98,8 @@ export function SettingsPanel({
   ];
   const piles = usePileStyle();
   const pilePlaces: [PileStyle, string][] = [
-    ["hand", "Hand"],
     ["map", "Map"],
+    ["hand", "Hand"],
     ["bar", "Bar"],
   ];
   const map = useMapLook();
@@ -251,7 +254,7 @@ export function ButtonGuide() {
   return (
     <ul className="md-guide">
       <Row icon={<span className="md-guide-plate"><Sign of="menu" size={17} /></span>} name="Menu.">
-        Rulebook, Settings, feedback, What's new and how to put the game on your Home Screen. At the bottom, in red, ending this battle (online: resigning), and the way out: back to camp, where your battles are and a new one begins.
+        Rulebook, Settings, feedback, What's new and how to put the game on your Home Screen. At the bottom, in red, ending this battle (online: resigning), and the way out: back to camp, where your battles are and a new one begins. With other battles online, Other battles is at the top; a number there and on the button says how many wait for you, with your move or a new chat message.
       </Row>
       <Row
         icon={
@@ -261,7 +264,7 @@ export function ButtonGuide() {
         }
         name="Victory points and goal."
       >
-        The value of the objectives each side controls, in its colour: {SIDES[0].name} left, {SIDES[1].name} right. Beside it the goal: reach it and you win at once. A side that wins by holding out shows an hourglass with the rounds it has left. Tap a score for a short explanation.
+        The value of the objectives each side controls, in its colour: {SIDES[0].name} left, {SIDES[1].name} right. Beside it the goal: reach it and you win at once. A side that wins by holding out shows an hourglass with the rounds it has left. Tap a score for a short explanation. Between the scores stands the round: 3/15 is round 3 of a battle that ends after round 15.
       </Row>
       <Row
         icon={
@@ -271,16 +274,16 @@ export function ButtonGuide() {
         }
         name="Initiative."
       >
-        In the colour of the side that holds it: that side goes first when the bids are equal. Tap it for a short explanation.
+        The seal beside the score of the side that holds it: that side goes first when the bids are equal. Tap it for a short explanation.
       </Row>
       <Row icon={<span className="md-guide-plate"><BookIcon size={17} /></span>} name="Rulebook.">
         All the rules. During a battle it opens with this battlefield: its goal, banners, rounds and control rule.
       </Row>
-      <Row icon={<span className="md-guide-plate">1 Bid</span>} name="The message bar.">
-        The round, which part of it it is, and what to do now. On a battlefield with a last round: Round 3 of 15, in red for the last three. Above the map, every move and every dice roll is shown as it happens.
+      <Row icon={<ActStamp act="orders" side={0} size={30} />} name="The status bar.">
+        Under each score what that side is doing. The side to act has its colour and a stamp with the picture of its order, and online the time left for it; an hourglass means it is up next, a check that it is done. In your own half it says what to do now. Online a green dot shows that your opponent is there. A message at the top of the map shows every order and every dice roll as it happens. When an online battle is over, Rematch in the bar asks for another one with the sides swapped.
       </Row>
       <Row icon={<span className="md-guide-plate"><UndoIcon size={17} /></span>} name="Undo.">
-        In the message bar: takes back your last order, as long as no dice rolled, no card was drawn and your turn is not over. Not during the tutorial.
+        In the status bar: takes back your last order, as long as no dice rolled, no card was drawn and your turn is not over. Not during the tutorial.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="helm" size={24} /></span>} name="Forces.">
         Every unit's cards: in play, in your reserve and lost. Units that are off the board are marked. On a wide screen Forces, the log and the chat have a column of their own beside the map.
@@ -297,11 +300,8 @@ export function ButtonGuide() {
       <Row icon={<span className="md-guide-plate"><Sign of="chat" size={17} /></span>} name="Chat.">
         Online only: talk to your opponent. A dot means a new message.
       </Row>
-      <Row icon={<span className="md-guide-plate md-guide-pile">7</span>} name="Draw and discard pile.">
+      <Row icon={<span className="md-guide-pile"><DeckPile count={7} side={0} whole /></span>} name="Draw and discard pile.">
         How many cards each holds. Tap the discard pile to see its cards, and those you played this round. Settings has other places for the piles.
-      </Row>
-      <Row icon={<span className="md-guide-plate"><Sign of="camp" size={18} /></span>} name="Battles.">
-        Online only: back to camp, to your other battles; the number says how many wait for your move. When a battle is over, Rematch in the message bar asks for another one with the sides swapped.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="plus" size={14} /> <Sign of="minus" size={14} /></span>} name="Zoom.">
         With a mouse: zoom in and out; <Sign of="whole" size={14} /> shows the whole map again (on a touch screen only <Sign of="whole" size={14} />: pinch and drag the map). The mouse wheel zooms too.
@@ -315,8 +315,8 @@ export function ButtonGuide() {
       <Row icon={<span className="md-guide-plate md-guide-hex" />} name="A hex.">
         Tap a hex to see its terrain, its objective and the units on it. Tap a unit there for its card.
       </Row>
-      <Row icon={<span className="md-guide-card">7</span>} name="Your hand.">
-        Tap a card to see what it can do: each action is a tile with its icon on brown. The number in the corner is its initiative. Details on a chosen card explains it in full.
+      <Row icon={<SmallCard type="riflesA" side={0} width={36} />} name="Your hand.">
+        Tap a card, or swipe it up: it opens with a stamp for each action it can do. The cross, or a swipe down, puts it back. The number in the corner is its initiative. Details on a chosen card explains it in full.
       </Row>
       <Row icon={<span className="md-guide-plate">Esc</span>} name="Keyboard.">
         Esc closes what lies on top, or goes back a step. 1 to 9 pick a card of your hand, Enter carries out the order or the bid, U takes back the last order. F opens Forces, L History (on a wide screen the log), ? the rulebook. In History the left and right arrows go one order back or on.

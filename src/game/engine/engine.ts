@@ -77,7 +77,7 @@ export interface Unit {
   side: Side;
   /** hex index, or -1 once the unit is eliminated */
   hex: number;
-  /** Driven into cover by a Suppress hit: its next card must Regroup. */
+  /** Driven into cover by a Suppress hit: it must Regroup before it can act again. */
   takingCover: boolean;
   /**
    * The Stalingrad rule only: hit with no card left to lose, the unit is routed instead of leaving the board.

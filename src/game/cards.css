@@ -1,0 +1,470 @@
+/* The playing cards: in the hand, open with their actions, and on their way. They are printed on light card, the same in both themes. */
+.md-root :is(.md-card, .md-open, .md-cardpile, .md-small) {
+  --print: #f7eed6;
+  --press: #1d1712;
+  --card: #f7eed6;
+  --card-command: #f1e2b8;
+  --card-dead: #d9cdb0;
+  --lift: #fbf4de;
+  --paper: #f7eed6;
+  --cream: #e6d6ad;
+  --ink: #241a10;
+  --ink-soft: #46361f;
+  --bark: #5f4730;
+  --faded: #43341d;
+  --rubric: #7b1c14;
+  --tan: #b59b6b;
+  color: var(--ink);
+}
+.md-pic {
+  color: #f7eed6;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.md-pic-ground {
+  fill: var(--ground);
+}
+.md-pic-command .md-pic-ground {
+  fill: color-mix(in srgb, var(--ground) 64%, #100c08);
+}
+/* the company, in its colour */
+.md-co {
+  position: absolute;
+  right: 4%;
+  bottom: 4%;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border: 1.5px solid #f7eed6;
+  border-radius: 50%;
+  color: #1d1712;
+  font: 800 11px/1 system-ui, sans-serif;
+}
+.md-root .md-cardpile .md-co {
+  width: 13px;
+  height: 13px;
+  font-size: 9px;
+}
+/* ---------- in the hand: the cards go on over the lower edge of the screen */
+.md-card {
+  position: relative;
+  flex: 1 0 62px;
+  max-width: 104px;
+  min-height: calc(96px + max(0px, env(safe-area-inset-bottom) - 18px));
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  padding: 4px 4px 0;
+  border: 0;
+  border-radius: 10px 10px 0 0;
+  background: var(--card);
+  box-shadow: 0 0 0 1px #1d171255, 0 3px 7px #1a120a80;
+  container-type: inline-size;
+  transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.md-role-command {
+  background: var(--card-command);
+}
+/* the corner with the initiative is the card itself */
+.md-role-command :is(.md-init, .md-open-init) {
+  background: var(--card-command);
+}
+.md-role-dead :is(.md-init, .md-open-init) {
+  background: var(--card-dead);
+}
+.md-role-dead {
+  background: var(--card-dead);
+}
+.md-card-dim {
+  opacity: 0.55;
+}
+.md-card-top {
+  position: relative;
+  flex: none;
+  height: 68px;
+  overflow: hidden;
+  border-radius: 0 6px 2px 2px;
+}
+.md-init,
+.md-open-init {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 26px;
+  border-radius: 0 0 7px 0;
+  background: var(--card);
+  color: var(--press);
+  font: 700 21px/1 var(--book);
+  font-variant-numeric: lining-nums;
+}
+.md-card-name {
+  font: 700 13px/1 var(--display);
+  font-size: clamp(9.5px, 16.5cqw, 15.5px);
+  white-space: nowrap;
+}
+.md-card-tag {
+  position: absolute;
+  inset: 36px 3px auto;
+  background: var(--bark);
+  color: var(--cream);
+  font-size: 11px;
+  font-style: italic;
+}
+/* ---------- a small one, as large as asked (--w): in lists, the discard pile and the rulebook */
+.md-small {
+  position: relative;
+  text-align: center;
+  display: inline-flex;
+  flex: none;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: var(--w, 56px);
+  aspect-ratio: 5 / 7;
+  padding: 3px;
+  border-radius: 7px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px #1d171266, 0 2px 4px #1a120a59;
+  container-type: inline-size;
+}
+.md-small.md-role-command {
+  background: var(--card-command);
+}
+.md-small.md-role-dead {
+  background: var(--card-dead);
+}
+.md-small-pic {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 0 5px 2px 2px;
+}
+.md-small .md-init {
+  width: 29cqw;
+  height: 31cqw;
+  border-radius: 0 0 5px 0;
+  font-size: 25cqw;
+}
+.md-small .md-co {
+  width: 23cqw;
+  height: 23cqw;
+  border-width: 1px;
+  font-size: 15cqw;
+}
+.md-small-name {
+  display: grid;
+  place-items: center;
+  height: 24cqw;
+  overflow: hidden;
+  font: 700 14px/1 var(--display);
+  font-size: 17cqw;
+  white-space: nowrap;
+}
+
+/* The open card is out of the hand: its place there is empty. */
+.md-hand .md-card-sel {
+  visibility: hidden;
+}
+/* Each new card comes up from under the edge, one after the other. */
+.md-card-dealt {
+  animation: md-deal 0.48s cubic-bezier(0.2, 0.85, 0.3, 1.12) backwards;
+  animation-delay: calc(var(--deal-delay, 0s) + var(--deal, 0) * 100ms);
+}
+@keyframes md-deal {
+  from {
+    transform: translateY(115%);
+  }
+}
+.md-piles-col {
+  transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+/* a copy of a card on its way, over everything on the desk */
+.md-root .md-flying {
+  position: fixed;
+  z-index: 4;
+  max-width: none;
+  margin: 0;
+  pointer-events: none;
+  transition: none;
+  will-change: transform, opacity;
+}
+/* out of the hand it is a whole card, with a lower edge */
+.md-root .md-flying {
+  border-bottom: 1px solid var(--ink);
+  border-radius: 10px;
+}
+.md-root .md-card-held {
+  min-height: 132px;
+  box-shadow: 0 14px 26px #1a120a8c;
+}
+/* a finger moves the hand sideways, and a card up out of it */
+.md-hand .md-card {
+  touch-action: pan-x;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+/* behind a played card that swoops to the pile */
+.md-tail {
+  position: fixed;
+  z-index: 3;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--side);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+/* ---------- the chosen card: pulled up out of the edge, with its actions printed on it */
+.md-bottom {
+  position: relative;
+  z-index: 25;
+}
+.md-risen {
+  position: absolute;
+  z-index: 2;
+  bottom: 0;
+  left: var(--rise-x, 8px);
+  width: min(460px, calc(100% - 16px));
+  /* a layer of its own all the time: made one only while it moves, it flickers on an iPhone */
+  will-change: transform;
+}
+.md-risen[aria-hidden="true"] {
+  pointer-events: none;
+}
+:root .md-root .md-open {
+  /* never so high that the map is out of sight; the card scrolls instead */
+  max-height: min(66vh, 560px);
+  max-width: none;
+  box-sizing: border-box;
+  padding: 5px 5px max(10px, env(safe-area-inset-bottom) - 6px);
+  border: 0;
+  border-radius: 13px 13px 0 0;
+  background: var(--card);
+  box-shadow: 0 0 0 1px #1d171266, 0 6px 24px #1a120a99;
+}
+:root .md-root .md-open.md-role-command {
+  background: var(--card-command);
+}
+:root .md-root .md-open.md-role-dead {
+  background: var(--card-dead);
+}
+.md-open-art {
+  touch-action: none;
+}
+.md-open-pic {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 0 9px 9px 9px;
+}
+.md-open .md-co {
+  right: 6px;
+  bottom: 6px;
+  width: 23px;
+  height: 23px;
+  border-width: 2px;
+  font-size: 14px;
+}
+.md-open-init {
+  width: 32px;
+  height: 35px;
+  font-size: 27px;
+}
+:root .md-open > .md-open-top {
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  touch-action: none;
+}
+.md-open-top > div {
+  gap: 3px 8px;
+}
+.md-open-top > div > b {
+  line-height: 1;
+}
+.md-root .md-open-top button {
+  min-height: 38px;
+  height: 38px;
+  background: color-mix(in srgb, var(--bark) 20%, transparent);
+  color: var(--ink);
+  box-shadow: none;
+}
+.md-root .md-open-top .md-icon {
+  width: 38px;
+}
+.md-root .md-open-top .md-info-btn {
+  padding-inline: 8px;
+  font-size: 15px;
+}
+.md-open.md-panel-slim {
+  padding: 12px 12px max(12px, env(safe-area-inset-bottom) - 2px);
+}
+.md-open.md-panel-slim .md-open-art {
+  display: none;
+}
+.md-root .md-open .md-opt-off {
+  opacity: 1;
+}
+.md-root .md-open .md-opt-off > * {
+  opacity: 0.4;
+}
+.md-root .md-open .md-opt {
+  background: none;
+  box-shadow: none;
+}
+
+/* a wide picture with the name on it */
+:root .md-open-pic {
+  height: 62px;
+}
+:root .md-open:not(.md-panel-slim) .md-open-top {
+  position: absolute;
+  inset: 5px 5px auto 122px;
+  height: 62px;
+  padding-right: 8px;
+  color: var(--print);
+}
+/* on the narrowest phones the count of the cards goes, for the name */
+@media (max-width: 350px) {
+  :root .md-open-top .md-panel-cards {
+    display: none;
+  }
+  :root .md-open:not(.md-panel-slim) .md-open-top {
+    left: 114px;
+    gap: 4px;
+    padding-right: 5px;
+  }
+  .md-root .md-open-top .md-info-btn {
+    padding-inline: 5px;
+    font-size: 13.5px;
+  }
+  .md-root .md-open-top .md-icon {
+    width: 32px;
+    min-width: 32px;
+  }
+}
+:root .md-open-pic .md-pic {
+  width: 122px;
+  overflow: visible;
+}
+:root .md-open-pic .md-co {
+  right: auto;
+  left: 88px;
+  bottom: 4px;
+}
+:root .md-open:not(.md-panel-slim) .md-open-top > div {
+  flex-wrap: nowrap;
+  flex-direction: column;
+  align-items: flex-start;
+  container-type: inline-size;
+}
+/* always on one line: a longer name (--chars) is printed smaller */
+:root .md-open:not(.md-panel-slim) .md-open-top > div > b {
+  font-size: min(24px, 190cqw / var(--chars));
+  white-space: nowrap;
+}
+:root .md-open:not(.md-panel-slim) .md-open-top .md-panel-cards {
+  color: inherit;
+  font-size: min(14px, 11.5cqw);
+  white-space: nowrap;
+}
+:root .md-root .md-open-top button {
+  background: var(--print);
+}
+:root .md-open:not(.md-panel-slim) .md-open-body {
+  padding: 9px 3px 0;
+}
+
+/* ---------- an action: a stamp on the card, its icon on one plain colour, that of the side */
+.md-stamp {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  box-sizing: border-box;
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  background: var(--side, #5f4730);
+  color: #f7eed6;
+}
+.md-stamp > svg {
+  width: 82%;
+  height: 82%;
+}
+/* what any card can do has no colour */
+.md-stamp-any {
+  background: #6d675d;
+}
+:root .md-open .md-opts:not(.md-opts-long) {
+  grid-template-columns: repeat(auto-fit, minmax(50px, 1fr));
+  gap: 6px;
+}
+:root .md-root .md-open .md-opts:not(.md-opts-long) .md-opt {
+  min-height: 88px;
+  padding: 0;
+}
+:root .md-open .md-opts:not(.md-opts-long) .md-opt-name {
+  gap: 5px;
+  font-size: 14px;
+}
+:root .md-opts .md-stamp > svg {
+  width: 34px;
+  height: 34px;
+}
+:root .md-opts:not(.md-opts-long) .md-stamp {
+  width: 100%;
+  height: 52px;
+}
+/* up to three of them: no wider than a stamp is elsewhere, in the middle of the card */
+:root .md-open .md-opts:not(.md-opts-long):not(:has(> :nth-child(4))) {
+  grid-template-columns: repeat(auto-fit, 88px);
+  justify-content: center;
+}
+/* with what each action does: rows, the picture on the left */
+:root .md-root .md-open .md-opts-long .md-opt {
+  min-height: 62px;
+  padding: 5px 0 5px 64px;
+}
+:root .md-opts-long .md-stamp {
+  position: absolute;
+  inset: 7px auto auto 0;
+  width: 52px;
+  height: 48px;
+}
+@media (max-width: 719px) {
+  /* it takes the place of the whole hand: the other cards sink away under the edge */
+  :root .md-bottom:has(> .md-risen[aria-hidden="false"]) .md-hand-area {
+    visibility: hidden;
+    transition: visibility 0s 0.26s;
+  }
+  :root .md-bottom:has(> .md-risen[aria-hidden="false"]) :is(.md-card:not(.md-card-sel), .md-piles-col) {
+    transform: translateY(115%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .md-card-dealt {
+    animation: none;
+  }
+}
+.md-open .md-opts-long .md-opt-name {
+  align-items: center;
+  justify-content: flex-start;
+}
+@media (max-width: 350px) {
+  :root .md-open .md-opts:not(.md-opts-long) {
+    grid-template-columns: repeat(auto-fit, minmax(42px, 1fr));
+    gap: 5px;
+  }
+  :root .md-open .md-opts:not(.md-opts-long) .md-opt-name {
+    font-size: 11.5px;
+  }
+}

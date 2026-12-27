@@ -42,9 +42,6 @@
   white-space: nowrap;
 }
 /* looking back: the round, the words and the way back */
-.st-looking .md-steps {
-  display: none;
-}
 .md-root .st-looking {
   background: var(--bark);
   color: var(--cream);
@@ -73,19 +70,11 @@
 .st-looking .st-leave::after {
   inset: -8px;
 }
-/* online the clocks keep still here, until one is nearly out: then they stand on a strip of their own */
-.st-looking .md-clock {
-  flex: 1 0 100%;
-  padding: 4px 8px;
-  border-radius: 4px;
-  background: var(--paper);
-  color: var(--ink);
-}
-.st-looking .md-clock:not(:has(.md-clock-short)) {
-  display: none;
-}
-.md-root .st-looking:has(.md-clock-short) {
-  flex-wrap: wrap;
+/* online the time keeps still here, until yours is nearly out */
+.st-looking .sb-short {
+  font: 700 14px/1.2 var(--book);
+  background: var(--cream);
+  color: var(--bark);
 }
 /* the buttons are a size smaller here, so that the map stays the main thing; each keeps 44px to touch */
 .st-history .md-tools button {
@@ -144,9 +133,38 @@
 .st .bl-row + .bl-row {
   border-top: 0;
 }
+/* the order on the map: the same light plate with a brown frame as on the timeline, without rules against it */
 .st .st-on {
+  position: relative;
   background: var(--lift);
-  box-shadow: inset 0 -3px 0 var(--rubric);
+}
+.st .st-on::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--bark);
+  border-radius: inherit;
+  pointer-events: none;
+}
+.st li:has(> .st-on),
+.st li:has(> .st-on) + li {
+  border-top-color: transparent;
+}
+/* one order can have several lines: then one frame goes around them all */
+.st li:has(+ li > .st-on) > .st-on,
+.st li:has(+ li > .st-on) > .st-on::after {
+  border-bottom: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.st li:has(> .st-on) + li > .st-on,
+.st li:has(> .st-on) + li > .st-on::after {
+  border-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.st li:has(> .st-on) + li > .st-on {
+  margin-top: -1px;
 }
 .st-dice {
   display: flex;

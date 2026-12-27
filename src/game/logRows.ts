@@ -134,14 +134,18 @@ export function battleLog(log: Line[]): RoundLog[] {
   return rounds;
 }
 
-/** The whole battle, line by line, each with the step it belongs to: also the lines the log itself has let go. */
-export function retell(steps: GameState[], game: GameState, online = false): Line[] {
+/**
+ * The whole battle, line by line, each with the step it belongs to: also the lines the log itself has let go.
+ * `start` is the position before the first step (online: null, the steps then bring only their own lines).
+ */
+export function retell(steps: GameState[], game: GameState, start: GameState | null): Line[] {
   // A server from before this sends the steps without lines: then they stand there without a way to their position.
   if (!steps.some((s) => s.log.length)) return game.log;
-  const out: Line[] = [];
+  // What the start had already told led to no step. Online a battle always starts at the opening, which tells one line: what the battle is about.
+  const out: Line[] = start ? [...start.log] : steps[0].log.slice(0, 1);
   steps.forEach((s, step) => {
-    // Online a step brings only its new lines, on this device its whole log.
-    for (const line of online ? s.log : newLines(out, s.log)) out.push({ ...line, step });
+    const lines = start ? newLines(out, s.log) : step === 0 ? s.log.slice(1) : s.log;
+    for (const line of lines) out.push({ ...line, step });
   });
   return [...out, ...newLines(out, game.log)];
 }

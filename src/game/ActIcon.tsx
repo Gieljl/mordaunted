@@ -1,0 +1,144 @@
+import * as React from "react";
+import { type ActionId, SIDES, type Side } from "./engine/data";
+
+/**
+ * The icons of the actions, in a 48x48 box: filled shapes in the three tones of the emblems (emblems.tsx), the lit
+ * side, the shaded side and the cuts, through which the ground shows. An action has the picture of its own name:
+ * footprints for Range Ahead, paws for Prowl.
+ */
+export type ActIconKind = ActionId | "bid" | "orders" | "wait" | "gone" | "routed" | "cover" | "chat" | "nolink" | "history";
+type Op = [kind: "l" | "m" | "h" | "x" | "k" | "xk", d: string, w?: number, tf?: string];
+const L = (d: string, tf?: string): Op => ["l", d, 0, tf]; // the lit side
+const M = (d: string, tf?: string): Op => ["m", d, 0, tf]; // the shaded side
+const H = (d: string, tf?: string, w = 4): Op => ["h", d, w, tf]; // the lit side, cut loose from what lies under it
+const X = (d: string, tf?: string): Op => ["x", d, 0, tf]; // a cut
+const K = (d: string, w = 3, tf?: string): Op => ["k", d, w, tf]; // a line
+const XK = (d: string, w = 2, tf?: string): Op => ["xk", d, w, tf]; // a cut line
+const o = (x: number, y: number, r: number) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
+const at = (ops: Op[], tf: string): Op[] => ops.map(([k, d, w, t]) => [k, d, w, t ? `${tf} ${t}` : tf]);
+
+const arrow: Op[] = [L("M24 1l7 12H17z"), L("M22.200 11h3.600v28h-3.600z"), L("M24 32l7 6v9l-7-5-7 5v-9z"), M("M24 32l7 6v9l-7-5z")];
+const blade: Op[] = [L("M24 0l5 8v24H19V8z"), M("M24 0l5 8v24h-5z"), L("M12 31h24v5H12z"), L("M21.500 36h5v7h-5z"), L(o(24, 44.500, 3.500))];
+const boot: Op[] = [L("M11 3h16v19c0 5 3 6 8 8 6 2 8 5 8 10v5H11z"), M("M20 14h7v8c0 5 3 6 8 8 6 2 8 5 8 7H20z"), XK("M9 12h20M9 38.500h36", 2.400)];
+const flag = (x = 0): Op[] => [L(`M${8 + x} 2h4v44h-4z`), L(`M${12 + x} 5h29l-7 9.500 7 9.500H${12 + x}z`), M(`M${12 + x} 5h10v19H${12 + x}z`)];
+const helmet: Op[] = [L("M24 4c11 0 16 8 16 18v18l-10 5V31l5-7H13l5 7v14L8 40V22C8 12 13 4 24 4z"), M("M24 4c11 0 16 8 16 18v18l-10 5V31l5-7H24z"), XK("M24 3v17", 2.200)];
+const skull: Op[] = [L("M24 4c12 0 18 7 18 17 0 7-3 11-8 13v9H14v-9C9 32 6 28 6 21 6 11 12 4 24 4z"), M("M24 4c12 0 18 7 18 17 0 7-3 11-8 13v9H24z"), X(o(16.500, 21, 4.800)), X(o(31.500, 21, 4.800)), X("M24 26l3.200 6h-6.400z"), XK("M20 37v8M28 37v8", 2)];
+const horn: Op[] = [L("M2 7l6-3c3 13 12 18 23 17l1-7h5l7 25h-6l-3-4C17 38 3 27 2 7z"), M("M5 21c7 9 17 12 28 10l5 8-3-4C20 37 10 31 5 21z"), XK("M14 12l-7 9M23 18l-5 15M30 16l6 22", 2.200)];
+const fist: Op[] = [L("M10 12h28v16c0 4-3 6-6 7v11H16V35c-4-1-6-4-6-7z"), M("M24 24h14v4c0 4-3 6-6 7v11h-8z"), XK("M17 10v13M24 10v13M31 10v13M9 24h22v5h-9", 2.200)];
+const troll: Op[] = [L("M14 21c8-5 21-3 23 6 2 8-5 8-6 14-1 5-13 7-16-1-2-6-7-13-1-19z"), M("M28 20c5 1 8 4 9 7 2 8-5 8-6 14-1 3-5 4-9 4 6-7 9-14 6-25z"), L(o(9, 15, 4.200)), L(o(17.500, 9.500, 4.600)), L(o(27.500, 8.500, 4.600)), L(o(37, 13, 5))];
+const aimRing: Op[] = [K(o(24, 24, 14), 4.500), XK("M24 0v18M24 30v18M0 24h18M30 24h18", 8), K("M24 3v13M24 32v13M3 24h13M32 24h13", 4), L(o(24, 24, 3.600))];
+const card: Op[] = [L("M10 3h22a4 4 0 0 1 4 4v34a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4z")];
+const pointing: Op[] = [L("M2 15h11v22H2z"), L("M15 16l9-3h19a3.500 3.500 0 0 1 0 7H31v0h3a3.200 3.200 0 0 1 0 6h-1a3.200 3.200 0 0 1-1 6h-1a3 3 0 0 1-2 6H20l-5-2z"), M("M15 28h15c2 1 2 3 1 4h0a3 3 0 0 1-2 6H20l-5-2z"), XK("M24 20.500h8M25 26.500h8M25 32h6", 1.800)];
+const tent: Op[] = [L("M24 5l22 37H2z"), M("M24 5l22 37H30z"), X("M24 20l8 23H16z"), K("M24 7l-3-5M24 7l3-5", 2.600)];
+/** An hourglass, built like the boot: a light plank over and under, and between them the glass, half in shade, with the sand in it. */
+const hourglass: Op[] = [
+  L("M13 8h22c0 8.500-2.500 12-8.800 16 6.300 4 8.800 7.500 8.800 16H13c0-8.500 2.500-12 8.800-16C15.500 20 13 16.500 13 8z"),
+  M("M24 8h11c0 8.500-2.500 12-8.800 16 6.300 4 8.800 7.500 8.800 16H24z"),
+  L("M9 3h30v5H9zM9 40h30v5H9z"),
+  X("M16 8h16c-.1 2.800-.6 5-1.600 7H17.600c-1-2-1.500-4.200-1.600-7z"),
+  X("M24 26.500c5 3 7.600 6 8 11C29.500 34.500 27 33 24 33s-5.500 1.500-8 4.500c.4-5 3-8 8-11z"),
+];
+/** A hand of three cards, the middle one up: the card you bid. */
+const slim = "M18 6h12a1.800 1.800 0 0 1 1.800 1.800v24.400A1.800 1.800 0 0 1 30 34H18a1.800 1.800 0 0 1-1.800-1.800V7.800A1.800 1.800 0 0 1 18 6z";
+const handOfCards: Op[] = [
+  L(slim, "translate(-3 8) rotate(-24 24 34)"),
+  L(slim, "translate(3 8) rotate(24 24 34)"),
+  M(slim, "translate(3 8) rotate(24 24 34)"),
+  H(slim, "translate(0 -1)", 3),
+  M("M24 5h6a1.800 1.800 0 0 1 1.800 1.800v24.400A1.800 1.800 0 0 1 30 33h-6z"),
+  X("M24 13l3.600 6-3.600 6-3.600-6z"),
+];
+/** One card, on its way up out of the hand. */
+const cardUp: Op[] = [
+  L("M12 9h16a2 2 0 0 1 2 2v28a2 2 0 0 1-2 2H12a2 2 0 0 1-2-2V11a2 2 0 0 1 2-2z", "rotate(-12 20 25)"),
+  X("M18 18l4 7-4 7-4-7z", "rotate(-12 20 25)"),
+  H("M33 3l8.500 10.500h-6V31h-5V13.500h-6z", undefined, 3),
+  M("M33 3l8.500 10.500h-6V31H33z"),
+];
+const R45 = "rotate(45 24 24)";
+
+/** One for every action of the rules: for an action that both sides name differently, and for what any card can do. */
+const KIND: Record<ActIconKind, Op[]> = {
+  move: boot,
+  shoot: at(blade, R45),
+  suppress: [...at(arrow, "translate(1 -1) rotate(180 9 12) scale(.5)"), ...at(arrow, "translate(12 24) rotate(180 12 0) scale(.5)"), ...at(arrow, "translate(23 24) rotate(180 12 0) scale(.5)"), L("M4 38c1-13 10-18 20-18s19 5 20 18z", "translate(0 6)"), M("M24 20c10 0 19 5 20 18H30c0-9-2-14-6-18z", "translate(0 6)")],
+  capture: flag(),
+  fix: [...skull, XK("M5 45L43 3", 9), K("M5 45L43 3", 4)],
+  conceal: [...at(skull, "translate(-3 6) scale(.78)"), H("M29 6h8V0l11 10-11 10v-6h-8z", "translate(0 1)")],
+  reinforce: [...at(helmet, "translate(-4 6) scale(.86)"), H("M35 2h6v7h7v6h-7v7h-6v-7h-7V9h7z")],
+  rally: [...horn, K("M43 5l-4 5M47 13h-5M35 3l-1 5", 2.600)],
+  guide: pointing,
+  push: [K("M40 17A18 18 0 1 0 42 26", 4.500), L("M44 5v16H29z"), ...at(blade, "translate(12 11) scale(.5) ")],
+  bid: handOfCards,
+  // Only in the status bar: a card to play, and the other side is at it.
+  orders: cardUp,
+  wait: hourglass,
+  // Only in the messages: what came of it (off the board, routed, in cover), chat and the connection.
+  gone: [L("M22 4.200C18 6 14 7 9 7v15c0 11 6 18 14 22.500l-3-11 5-8-6-7.500z", "translate(-2 0) rotate(-6 16 26)"), M("M25 4.200c5 1.800 9 2.800 14 2.800v15c0 11-6 18-14 22.500l-2-11 5-8-6-7.500z", "translate(2.500 0) rotate(7 32 26)")],
+  routed: [L("M13 25.500l3.200-2V46H13z"), ...at([L("M12.500 2h3v23l-3-1.500z"), L("M15.500 4h25l-6 6.500 6 6.500h-25z"), M("M27 4h13.500l-6 6.500 6 6.500H27z")], "translate(1 0) rotate(33 14 24)")],
+  cover: [L("M24 3c5 3 10 4 15 4v15c0 11-6 18-15 23C15 40 9 33 9 22V7c5 0 10-1 15-4z"), M("M24 3c5 3 10 4 15 4v15c0 11-6 18-15 23z"), XK("M9 19.500h30", 1.800)],
+  chat: [L("M5 8h38v25H23l-9 9v-9H5z"), M("M24 8h19v25H24z"), XK("M11 16.500h26M11 24h17", 2)],
+  nolink: [L("M24 41L3 18.500a31 31 0 0 1 42 0z"), M("M24 10.500a31 31 0 0 1 21 8L24 41z"), XK("M8.500 24.500a22 22 0 0 1 31 0M15.500 32a12 12 0 0 1 17 0", 3), XK("M8 45L41 4", 6), L("M7.500 43.500L40 3l1.800 1.500L9.300 45z")],
+  // The clock of the History button.
+  history: [L(o(26, 25, 18)), M("M26 7a18 18 0 0 1 0 36z"), X(o(26, 25, 15.200)), X("M26 25L4 23.500V6h10z"), L("M4.500 14l2.500 10.500L16 18.500z"), L("M24.700 13h2.600v11.300l8 5-1.300 2.200-9.300-5.700z")],
+  hold: [...at(card, "rotate(-14 24 24) translate(-1 -1) scale(.84)"), H("M31 22h8v12h7L35 47 24 34h7z")],
+  fallback: [L("M2 17L18 3v9h10c12 0 18 7 18 16S40 45 28 45H14v-9h14c6 0 9-3 9-8s-3-7-9-7H18v10z"), M("M37 28c0-5-3-7-9-7h-4l8-8c9 1 14 7 14 15 0 9-6 17-18 17h-6l6-9h4c6 0 9-3 9-8z")],
+  aim: aimRing,
+  advance: [...at(troll, "translate(-1 14) scale(.68)"), ...at(troll, "translate(17 14) scale(.68)"), L("M24 0l9 10H15z")],
+  camp: tent,
+  fell: [...at(fist, "translate(4 34) scale(.84 -.8)"), L("M0 36h15l5 5 4-7 4 7 5-5h15v5H36l-7 6-5-4-5 4-7-6H0z")],
+  blast: [L("M24 0l6 13L43 6l-5 13 10 5-10 5 5 13-13-6-6 12-6-12-13 6 5-13L0 24l10-5L5 6l13 7z"), M("M24 0l6 13L43 6l-5 13 10 5-10 5 5 13-13-6-6 12z"), X("M24 14l3 7 7 3-7 3-3 7-3-7-7-3 7-3z")],
+  recover: [L("M5 5q19 7 38 0v18c0 13-9 19-19 24C14 42 5 36 5 23z"), M("M24 8.500q9 0 19-3.500v18c0 13-9 19-19 24z"), X("M24 12l11 12h-6v11H19V24h-6z")],
+};
+
+/** Draws the layers in order. A cut takes away what lies under it, so that it shows any ground. */
+function Layers({ ops }: { ops: Op[] }) {
+  const id = React.useId().replace(/:/g, "");
+  let node: React.ReactNode = null;
+  ops.forEach(([kind, d, width, transform], i) => {
+    const line = kind === "xk";
+    if (kind === "x" || kind === "xk" || kind === "h" || kind === "m") {
+      node = (
+        <>
+          <mask id={`${id}-${i}`} maskUnits="userSpaceOnUse" x="-6" y="-6" width="60" height="60">
+            <path d="M-6-6h60v60H-6z" fill="#fff" stroke="none" />
+            <path d={d} transform={transform} fill={line ? "none" : "#000"} stroke={width ? "#000" : "none"} strokeWidth={width || undefined} strokeLinejoin="round" strokeLinecap={line ? "butt" : "round"} />
+          </mask>
+          <g mask={`url(#${id}-${i})`}>{node}</g>
+        </>
+      );
+      if (kind !== "h" && kind !== "m") return;
+    }
+    node = (
+      <>
+        {node}
+        {kind === "k" ? (
+          <path d={d} transform={transform} fill="none" stroke="currentColor" strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" />
+        ) : (
+          <path d={d} transform={transform} fill="currentColor" opacity={kind === "m" ? 0.6 : 1} />
+        )}
+      </>
+    );
+  });
+  return <>{node}</>;
+}
+
+/** The icon of an action, the same for both sides. */
+export function ActIcon({ act, size = 20 }: { act: ActIconKind; size?: number }) {
+  return (
+    <svg viewBox="-1 -1 50 50" width={size} height={size} aria-hidden="true" style={{ flex: "none" }}>
+      <Layers ops={KIND[act]} />
+    </svg>
+  );
+}
+/** What any card can do, whatever is on it. */
+const ANY: ActIconKind[] = ["hold", "fallback", "recover"];
+/** An action as it is printed on the cards: its icon, light, on the plain colour of a side; brown for both sides, grey for what any card can do. */
+export function ActStamp({ act, side, size }: { act: ActIconKind; side?: Side; size?: number }) {
+  const style = { ...(side !== undefined ? { "--side": SIDES[side].color } : {}), ...(size ? { width: size, height: size } : {}) } as React.CSSProperties;
+  return (
+    <span className={`md-stamp${ANY.includes(act) ? " md-stamp-any" : ""}`} style={style} aria-hidden="true">
+      <ActIcon act={act} />
+    </span>
+  );
+}

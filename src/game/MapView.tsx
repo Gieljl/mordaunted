@@ -1216,6 +1216,13 @@ export function openHeight(el: HTMLElement): number {
     const top = p.bottom - s.offsetHeight - r.top;
     if (top > 0 && top < bottom) bottom = top;
   }
+  // The chosen card, risen out of the hand under the map.
+  const risen = el.closest(".md-game")?.querySelector<HTMLElement>('.md-risen[aria-hidden="false"]');
+  const desk = (risen?.offsetParent as HTMLElement | null)?.getBoundingClientRect();
+  if (risen && desk) {
+    const top = desk.top + risen.offsetTop - r.top;
+    if (top > 0 && top < bottom) bottom = top;
+  }
   // The tutorial's guide at the foot of the screen, while the enemy gives its orders.
   const foot = document.querySelector<HTMLElement>(".md-tutor-foot");
   if (foot) {

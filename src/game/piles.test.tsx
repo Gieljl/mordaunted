@@ -31,7 +31,7 @@ const mine = battles.amonsul.game.players[0];
 
 beforeEach(async () => {
   localStorage.clear();
-  setPileStyle("hand");
+  setPileStyle("map");
   localStorage.setItem("mordaunted:v1", JSON.stringify(battles.amonsul));
   localStorage.setItem("mordaunted:tutorial-done", "1");
   localStorage.setItem("mordaunted:news-seen", RELEASES[0].id);
@@ -47,8 +47,8 @@ afterEach(async () => {
 });
 
 describe("the draw and the discard pile", () => {
-  it("show how many cards they hold, by the hand unless the player picked another place", async () => {
-    expect(pileStyle()).toBe("hand");
+  it("show how many cards they hold, on the map unless the player picked another place", async () => {
+    expect(pileStyle()).toBe("map");
     for (const style of ["hand", "map", "bar"] as const) {
       await act(async () => setPileStyle(style));
       expect(localStorage.getItem("mordaunted:piles")).toBe(style);
