@@ -1,6 +1,7 @@
 // The game in a real browser (Chrome): `yarn test:browser`, and on every pull
 // request. The other tests open the game without a screen (jsdom), where
 // nothing has a size or a place. Here a player taps what is on it:
+// - the homepage opens on phones and on a computer, by day and by night;
 // - every moment of a battle opens on phones and on a computer, without an
 //   error, with its cards and buttons in view and none on top of another;
 // - an order can be given on every screen, and a whole round played;
@@ -8,7 +9,7 @@
 import type { Browser, Page } from "playwright-core";
 import type { Saved } from "../src/game/MordauntedGame";
 import { FIXTURES } from "../src/game/fixtures/sources";
-import { SCREENS, launch, openPage, openTrial, serve } from "./browser.mjs";
+import { SCREENS, launch, openHome, openPage, openTrial, serve } from "./browser.mjs";
 
 let browser: Browser;
 let site: Awaited<ReturnType<typeof serve>>;
@@ -139,6 +140,36 @@ describe.concurrent("every moment of a battle opens", () => {
           await expect.poll(() => outOfView(page), { timeout: 5000 }).toEqual([]);
           // The guide of the tutorial and the outcome lie over the battle.
           if (at !== "tutorial" && at !== "end") expect(await overlapping(page)).toEqual([]);
+        }));
+});
+
+describe.concurrent("the homepage opens", () => {
+  for (const screen of screens)
+    for (const theme of ["light", "dark"] as const)
+      it(`${screen}, ${theme}`, ({ expect }) =>
+        onPage({ screen, theme }, async (page) => {
+          const elsewhere: string[] = [];
+          page.on("request", (r) => new URL(r.url()).hostname === "localhost" || elsewhere.push(r.url()));
+          await openHome(page, site.url);
+          // The board and the ways to play are in view at once, and nothing sticks out to the side.
+          const { width, height } = SCREENS[screen];
+          expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+          for (const card of await page.locator(".hn-card").all()) {
+            const at = (await card.boundingBox())!;
+            expect(at.x).toBeGreaterThanOrEqual(0);
+            expect(at.x + at.width).toBeLessThanOrEqual(width);
+            expect(at.y + at.height).toBeLessThanOrEqual(Math.max(height, 400));
+          }
+          // The strip: four pictures, each with its words, all of it on the page.
+          const steps = await page.locator(".md-strip li").all();
+          expect(steps).toHaveLength(4);
+          for (const step of steps) {
+            const words = (await step.locator("p").boundingBox())!;
+            expect(words.width).toBeGreaterThan(120);
+            expect(words.x + words.width).toBeLessThanOrEqual(width);
+          }
+          // Everything it needs is part of the site.
+          expect(elsewhere).toEqual([]);
         }));
 });
 

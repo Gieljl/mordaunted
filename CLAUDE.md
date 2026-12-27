@@ -83,6 +83,11 @@ What the owner has decided. Do not go back on it without asking.
   `--pop-dim`, with the shadow `--lifted`.
 - **An explanation is a plain sentence on a line of its own**, such as
   `.md-confirm-note`: not in a chip, and no longer than it must be.
+- **In the camp and in Settings an explanation is one sentence of at most 25
+  words**, or none where the name says enough; the rulebook has the rest.
+  `settings.test.tsx` checks it.
+- **A setting is a `Setting`** (`Settings.tsx`) in the tab of its kind: its name
+  on the left and the choice on the right, a choice out of three under the name.
 - **Red is the Shadow, blue the Alliance.** Besides that, red is only for what
   cannot be undone (`.md-danger`), not for a warning such as a clock running out.
 - **The style is "Uit de doos": every part belongs to one printed board game.**
@@ -107,6 +112,10 @@ What the owner has decided. Do not go back on it without asking.
   on the map) is a woodcut: slim shapes with a shaded right half and no
   outline. What works the screen (close, back, arrows, zoom, menu) is lines of
   one weight. Compare them at the size they are used.
+- **The rules are shown with the pieces of the game**: its cards, hexes and
+  units, not an icon with a heading and a sentence. The homepage and "The rules
+  in brief" are the same strip (`InBrief.tsx`). The print on those pieces is in
+  `style/pieces.css`, which the homepage reads too.
 - **The map gets the room.** Nothing new takes height from it on a phone.
 - It has to fit a phone of 320 px wide, a phone on its side and a computer, in
   the light and the dark theme.
