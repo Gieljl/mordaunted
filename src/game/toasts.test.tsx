@@ -12,7 +12,7 @@ type Events = GameState["events"];
 const sc = SCENARIOS.find((s) => s.id === "walledtown")!;
 let root: ReturnType<typeof createRoot> | undefined;
 let box: HTMLElement;
-const show = (events: unknown[], ctx: { viewer?: Side; easy?: boolean; you?: boolean } = {}) => {
+const show = (events: unknown[], ctx: { viewer?: Side; you?: boolean } = {}) => {
   box = document.createElement("div");
   root = createRoot(box);
   const all = events.map((e, i) => ({ n: i + 1, ...(e as object) })) as Events;
@@ -22,11 +22,10 @@ const show = (events: unknown[], ctx: { viewer?: Side; easy?: boolean; you?: boo
 afterEach(() => act(() => root?.unmount()));
 
 describe("the messages over the map", () => {
-  it("says who won the bid, and explains a tie to a beginner", () => {
+  it("says who won the bid, and explains a tie", () => {
     const bid = (types: string[], tie: boolean) => ({ kind: "bid", types, winner: 0, tie, changed: false });
     expect(show([bid(["riflesA", "static"], false)], { you: true })[0]).toMatch(/^You go first5 beats 1/);
-    expect(show([bid(["static", "static"], true)])[0]).toMatch(/^Alliance goes firstBoth bid 1: a tie/);
-    expect(show([bid(["static", "static"], true)], { easy: true })[0]).toContain("the initiative holder goes first");
+    expect(show([bid(["static", "static"], true)])[0]).toMatch(/^Alliance goes firstBoth bid 1: the initiative holder goes first/);
   });
 
   it("fills the whole message when a banner goes up", () => {
