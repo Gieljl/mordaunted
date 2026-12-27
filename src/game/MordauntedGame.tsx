@@ -2646,9 +2646,12 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     const running = net?.view.status === "playing" ? net.view : null;
     const lost = !!running && (link === "offline" || link === "taken");
     const deadline = running && !lost && turn !== null ? running.deadlines[turn] : null;
+    const short = deadline !== null && deadline - now < (running!.clock === "realtime" ? 60_000 : 3_600_000);
+    // What the enemy did meanwhile is played: the bar is about them, and the time is told only when it presses.
+    const watching = catching && inReplay;
     const words = (): ReturnType<typeof say> => {
       if (lost) return say("wait", "No connection", link === "taken" ? "Open on another device" : "Trying again");
-      if (catching && inReplay) return say("wait", "While you were away", "What the enemy did");
+      if (watching) return say("wait", "While you were away", "What the enemy did");
       if (game.phase === "over") return say("capture", `${SIDES[game.winner!].name} wins`, `After round ${game.round}`);
       if (game.phase === "bid") {
         if (!yours) return say("wait", `${them}'s bid`, "Your bid is in");
@@ -2673,10 +2676,10 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     };
     return {
       ...words(),
-      turn,
+      turn: watching ? foe : turn,
       mine: yours && !inReplay && !lost,
       lost,
-      time: deadline === null ? null : { text: timeLeft(deadline, now), short: deadline - now < (running!.clock === "realtime" ? 60_000 : 3_600_000) },
+      time: deadline === null || (watching && !short) ? null : { text: timeLeft(deadline, now), short },
       round: shown.round,
       cap: sc.roundCap,
       foe: net ? { name: foeName, online: foeOnline } : null,
