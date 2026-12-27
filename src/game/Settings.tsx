@@ -9,6 +9,7 @@ import { CampStyle, setCampStyle, useCampStyle } from "./campStyle";
 import { setMapLook, useMapLook } from "./mapLook";
 import { Compass } from "./MapView";
 import { SIDES } from "./engine/data";
+import { ActStamp } from "./ActIcon";
 import { CampMark, FactionMark, UndoIcon } from "./Glyph";
 import { isStandalone } from "./device";
 import { playSfx, setSoundSettings, unlockAudio, useSoundSettings } from "./audio";
@@ -277,11 +278,11 @@ export function ButtonGuide() {
       <Row icon={<span className="md-guide-plate"><BookIcon size={17} /></span>} name="Rulebook.">
         All the rules. During a battle it opens with this battlefield: its goal, banners, rounds and control rule.
       </Row>
-      <Row icon={<span className="md-guide-plate">1 Bid</span>} name="The message bar.">
-        The round, which part of it it is, and what to do now. On a battlefield with a last round: Round 3 of 15, in red for the last three. Above the map, every move and every dice roll is shown as it happens.
+      <Row icon={<ActStamp act="orders" side={0} size={30} />} name="The status bar.">
+        Whose turn it is, what to do now, and online the time left for it. The stamp has the colour of the side to act, with an hourglass while you wait for the enemy. On the right the round, and online your opponent, with a green dot while they are online. Above the map, every move and every dice roll is shown as it happens.
       </Row>
       <Row icon={<span className="md-guide-plate"><UndoIcon size={17} /></span>} name="Undo.">
-        In the message bar: takes back your last order, as long as no dice rolled, no card was drawn and your turn is not over. Not during the tutorial.
+        In the status bar: takes back your last order, as long as no dice rolled, no card was drawn and your turn is not over. Not during the tutorial.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="helm" size={24} /></span>} name="Forces.">
         Every unit's cards: in play, in your reserve and lost. Units that are off the board are marked. On a wide screen Forces, the log and the chat have a column of their own beside the map.
@@ -302,7 +303,7 @@ export function ButtonGuide() {
         How many cards each holds. Tap the discard pile to see its cards, and those you played this round. Settings has other places for the piles.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="camp" size={18} /></span>} name="Battles.">
-        Online only: back to camp, to your other battles; the number says how many wait for your move. When a battle is over, Rematch in the message bar asks for another one with the sides swapped.
+        Online only: back to camp, to your other battles; the number says how many wait for your move. When a battle is over, Rematch in the status bar asks for another one with the sides swapped.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="plus" size={14} /> <Sign of="minus" size={14} /></span>} name="Zoom.">
         With a mouse: zoom in and out; <Sign of="whole" size={14} /> shows the whole map again (on a touch screen only <Sign of="whole" size={14} />: pinch and drag the map). The mouse wheel zooms too.
