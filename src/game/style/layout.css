@@ -6,10 +6,10 @@
   grid-template-areas: "top" "prompt" "main" "bottom";
 }
 
-/* A wide screen: Forces, the log and the chat in a column of their own beside the map. */
+/* A computer: Forces, the log and the chat in a column of their own beside the map and the hand under it. */
 .md-game-wide {
   grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
-  grid-template-areas: "top top" "prompt prompt" "dock main" "bottom bottom";
+  grid-template-areas: "top top" "prompt prompt" "dock main" "dock bottom";
 }
 .md-dock {
   grid-area: dock;

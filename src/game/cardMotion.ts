@@ -87,6 +87,10 @@ function pull(m: Moves, el: HTMLElement, copy: HTMLElement, small: Box, big: Box
   m.run(copy, up ? [{ opacity: 1 }, { opacity: 0, offset: 0.3 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1, offset: 0.8 }, { opacity: 1 }], o);
 }
 
+/** Where each card of the hand lay when the screen was last drawn: its middle and its width, in the layout. */
+let places = new Map<string, { x: number; w: number }>();
+const placeOf = (card: HTMLElement) => ({ x: card.offsetLeft + card.offsetWidth / 2, w: card.offsetWidth });
+
 /** The chosen card comes up out of the hand and opens. */
 export function openCard(el: HTMLElement, id: number): Flight {
   const m = new Moves();
@@ -97,6 +101,8 @@ export function openCard(el: HTMLElement, id: number): Flight {
     return m.flight();
   }
   const small = boxOf(held ?? card);
+  // The hand has made room for it already: it comes from where it was.
+  if (!held) small.x += (places.get(String(id)) ?? placeOf(card)).x - placeOf(card).x;
   drop();
   face = copyOf(card);
   pull(m, el, m.fly(desk(el), face.cloneNode(true) as HTMLElement, small), small, big, true, { duration: 340, easing: OUT });
@@ -238,24 +244,25 @@ export function useCardSwipe(hand: React.RefObject<HTMLElement | null>) {
   }, [hand]);
 }
 
-/** When a card leaves the hand or comes in, the others glide to their new places instead of jumping there. */
+/** When a card leaves the hand, comes in, opens or closes, the others glide to their new places instead of jumping there. */
 export function useHandGlide(hand: React.RefObject<HTMLElement | null>) {
-  const places = React.useRef(new Map<string, { x: number; w: number }>());
-  const were = React.useRef("");
+  const were = React.useRef({ ids: "", open: undefined as string | undefined });
   React.useLayoutEffect(() => {
-    const now = new Map<string, { x: number; w: number }>();
+    const now: typeof places = new Map();
     const cards = [...(hand.current?.querySelectorAll<HTMLElement>(".md-card[data-id]") ?? [])];
-    const ids = cards.map((c) => c.dataset.id).join();
-    const glide = were.current !== ids && !still();
-    were.current = ids;
+    const { ids, open } = were.current;
+    were.current = { ids: cards.map((c) => c.dataset.id).join(), open: cards.find((c) => c.matches(".md-card-sel"))?.dataset.id };
+    const glide = (were.current.ids !== ids || were.current.open !== open) && !still();
     for (const c of cards) {
-      const at = { x: c.offsetLeft + c.offsetWidth / 2, w: c.offsetWidth };
-      const old = places.current.get(c.dataset.id!);
+      const at = placeOf(c);
+      const old = places.get(c.dataset.id!);
       now.set(c.dataset.id!, at);
+      // The card that opens or closes has a flight of its own.
+      if (ids === were.current.ids && [open, were.current.open].includes(c.dataset.id)) continue;
       // On translate and scale, apart from the transform with which the hand sinks and rises.
       if (glide && old && at.w && typeof c.animate === "function" && (old.x !== at.x || old.w !== at.w))
         c.animate([{ translate: `${old.x - at.x}px 0`, scale: `${old.w / at.w} 1` }, { translate: "0px 0", scale: "1 1" }], { duration: 280, easing: OUT });
     }
-    places.current = now;
+    places = now;
   });
 }

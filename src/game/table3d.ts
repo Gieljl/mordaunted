@@ -126,6 +126,8 @@ export class Table {
   private back: Arrival[] = [];
   private frame = 0;
   private glide: { from: typeof START; to: typeof START; since: number; ms: number } | null = null;
+  /** Where the camera was before the board made room, to go back to; null once the player moves it. */
+  private rest: typeof START | null = null;
   private gone = false;
 
   /** `onView` hears whether the camera is where it started. */
@@ -512,6 +514,7 @@ export class Table {
       const q = gentle(within((now - since) / ms, [0, 1]));
       Object.assign(this.view, { x: from.x + (to.x - from.x) * q, z: from.z + (to.z - from.z) * q, zoom: from.zoom + (to.zoom - from.zoom) * q });
       if (q >= 1) this.glide = null;
+      if (q >= 1 && to === this.rest) this.settled();
     }
     this.aim();
     // Pieces turn with the camera, so they can be read from every side.
@@ -563,6 +566,10 @@ export class Table {
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
   }
+  private settled() {
+    this.rest = null;
+    this.changed();
+  }
   private changed() {
     const v = this.view;
     v.x = within(v.x, [-this.W / 2, this.W / 2]);
@@ -572,7 +579,7 @@ export class Table {
   }
   /** Turn and tilt by a drag of dx, dy pixels. */
   turn(dx: number, dy: number) {
-    this.glide = null;
+    this.glide = this.rest = null;
     this.view.turn -= (dx / this.size.w) * 180;
     this.view.tilt = within(this.view.tilt - (dy / this.size.h) * 90, TILT);
     this.changed();
@@ -581,7 +588,7 @@ export class Table {
   slide(from: Pt, to: Pt) {
     const [a, b] = [this.ground(from), this.ground(to)];
     if (!a || !b) return;
-    this.glide = null;
+    this.glide = this.rest = null;
     // Near the horizon a pixel is a long way: never more than a tenth of the board at once.
     const most = Math.max(this.W, this.H) / 10;
     this.view.x += within(a.x - b.x, [-most, most]);
@@ -589,12 +596,12 @@ export class Table {
     this.changed();
   }
   zoom(factor: number) {
-    this.glide = null;
+    this.glide = this.rest = null;
     this.view.zoom = within(this.view.zoom * factor, ZOOM);
     this.changed();
   }
   reset() {
-    this.glide = null;
+    this.glide = this.rest = null;
     Object.assign(this.view, START);
     this.changed();
   }
@@ -621,8 +628,9 @@ export class Table {
   /**
    * Slide the board so that these points (h: height above the map) lie in the open part of the window: between
    * `top` and `open` pixels from its top. With `zoom` it also moves back, where they do not fit at this zoom.
+   * `settles`: it can go back to where it was (settle).
    */
-  reveal(points: (Pt & { h?: number })[], open: number, { top = 0, ms = 320, zoom = false } = {}) {
+  reveal(points: (Pt & { h?: number })[], open: number, { top = 0, ms = 320, zoom = false, settles = false } = {}) {
     const EDGE = 8;
     const low = Math.min(open, this.size.h) - EDGE;
     const high = Math.min(top + EDGE, low - 60);
@@ -658,10 +666,22 @@ export class Table {
     Object.assign(this.view, from);
     this.glide = null;
     if (Math.hypot(to.x - from.x, to.z - from.z) < 0.5 && to.zoom === from.zoom) return;
+    if (settles) this.rest ??= from;
     // Without movement on the device, it is there at once.
     if (ms) this.glide = { from, to, since: performance.now(), ms };
     else Object.assign(this.view, to);
     this.onView(false);
+    this.redraw();
+  }
+
+  /** Back to where the board lay before it made room. */
+  settle(ms: number) {
+    if (!this.rest) return;
+    if (ms) this.glide = { from: { ...this.view }, to: this.rest, since: performance.now(), ms };
+    else {
+      Object.assign(this.view, this.rest);
+      this.settled();
+    }
     this.redraw();
   }
 

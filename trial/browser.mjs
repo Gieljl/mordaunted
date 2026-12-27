@@ -15,6 +15,7 @@ export const SCREENS = {
   landscape: { width: 780, height: 360, touch: true },
   landscapeLarge: { width: 844, height: 390, touch: true },
   desktop: { width: 1280, height: 800, touch: false },
+  desktopLarge: { width: 1920, height: 1080, touch: false },
 };
 
 /**

@@ -6,6 +6,15 @@ import { Sign } from "./Sign";
 import { closeCard, leave, openCard, still } from "./cardMotion";
 import "./cards.css";
 
+/** Lays the open card over its own place in the hand, as far as it fits there; on a wide screen the other cards make room for it (hand.css). */
+function place(el: HTMLElement, id: number) {
+  const desk = el.closest<HTMLElement>(".md-bottom")!;
+  const hand = desk.querySelector<HTMLElement>(".md-hand");
+  const card = hand?.querySelector<HTMLElement>(`[data-id="${id}"]`);
+  // By its place in the layout: a card on its way there is somewhere else on the screen.
+  if (card) el.style.setProperty("--rise-x", `${Math.max(8, Math.min(card.offsetLeft - hand!.scrollLeft, desk.clientWidth - el.offsetWidth - 8))}px`);
+}
+
 /**
  * The chosen card: it rises out of the hand and lies over it, with its actions on the card itself. On a phone it
  * hides the rest of the hand; put back, by its button or a swipe down, it slides into its place again.
@@ -27,16 +36,7 @@ export function RisenCard({ show, id, fate, children }: {
   React.useLayoutEffect(() => {
     const el = box.current;
     if (!el || shownId === null) return;
-    // On a wide screen it stands beside the hand, so that another card is one tap away; else over its own place.
-    const hand = el.closest(".md-bottom")!;
-    const card = hand.querySelector<HTMLElement>(`.md-hand [data-id="${shownId}"]`)?.getBoundingClientRect();
-    const end = [...hand.querySelectorAll(".md-hand .md-card")].pop()?.getBoundingClientRect();
-    if (show && card && end) {
-      const { left, width } = hand.getBoundingClientRect();
-      const room = width - el.offsetWidth - 8;
-      const beside = end.right - left + 12;
-      el.style.setProperty("--rise-x", `${Math.max(8, beside <= room ? beside : Math.min(card.left - left, room))}px`);
-    }
+    if (show) place(el, shownId);
     if (!el.animate || still()) {
       if (show) el.classList.add("md-risen-up");
       else setGone(true);
@@ -56,6 +56,13 @@ export function RisenCard({ show, id, fate, children }: {
       () => {}, // broken off by the next move
     );
     return flight.stop;
+  }, [show, shownId]);
+  // The hand stays in the middle of a window that changes size, and the open card with it.
+  React.useEffect(() => {
+    if (!show || shownId === null) return;
+    const follow = () => box.current && place(box.current, shownId);
+    window.addEventListener("resize", follow);
+    return () => window.removeEventListener("resize", follow);
   }, [show, shownId]);
 
   if (gone && !show) return null;

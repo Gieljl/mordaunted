@@ -48,7 +48,7 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
-    id: "2026-12-27i",
+    id: "2026-12-27j",
     title: "One table, one kind of sheet",
     date: "27 December 2026",
     items: [
@@ -56,6 +56,16 @@ export const RELEASES: Release[] = [
       { tag: "changed", text: "The details of a card no longer cover the whole battle, so you can read them beside the map." },
       { tag: "improved", text: "The bars, sheets and buttons are printed flat, without the grain and the dark edges." },
       { tag: "fixed", text: "On a phone on its side the field to write a chat message no longer falls off the screen." },
+    ],
+  },
+  {
+    id: "2026-12-27i",
+    title: "More room on a computer",
+    date: "27 December 2026",
+    items: [
+      { tag: "improved", text: "On a computer the messages of a battle stand in the bar above the map, so they no longer cover hexes." },
+      { tag: "improved", text: "On a wide screen your hand lies in the middle under the map. The other cards make room for the one you choose, and you can still tap them." },
+      { tag: "improved", text: "On a computer the map goes back to its place after it made room for a card or an attack, and Forces has the whole height of the screen." },
     ],
   },
   {
