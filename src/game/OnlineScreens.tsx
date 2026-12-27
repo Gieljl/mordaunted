@@ -7,6 +7,7 @@ import * as React from "react";
 import { sideInk } from "./theme";
 import { REINFORCEMENTS_NOTE } from "./ReinforcementsPicker";
 import { CONTROL_RULES, ControlRule, DEFAULT_CONTROL, SIDES, Side, getScenario, missionText } from "./engine/data";
+import { ActStamp } from "./ActIcon";
 import { BellIcon, ClockIcon, MordauntedLogo } from "./Glyph";
 import { OnOff, Setting } from "./Settings";
 import { setStatusShown, useStatusShown } from "./onlineStatus";
@@ -202,7 +203,7 @@ export function waitedFor(since: number, now: number): string {
 }
 
 /** The board of the waiting room: battles whose host plays any opponent. It keeps itself up to date while on screen. */
-export function WaitingRoom({ own, busy, onTake }: { own: OnlineEntry[]; busy: boolean; onTake: (g: OpenBattle) => void }) {
+export function WaitingRoom({ own, busy, onTake, onOpenLink }: { own: OnlineEntry[]; busy: boolean; onTake: (g: OpenBattle) => void; onOpenLink: () => void }) {
   const [games, setGames] = React.useState<OpenBattle[] | null>(null);
   const [now, setNow] = React.useState(Date.now);
   /** "old": a server from before the waiting room. */
@@ -231,19 +232,29 @@ export function WaitingRoom({ own, busy, onTake }: { own: OnlineEntry[]; busy: b
       document.removeEventListener("visibilitychange", refresh);
     };
   }, []);
-  if (failed === "old") return null;
   const mine = new Set(own.map((e) => e.id));
   return (
     <section className="md-waiting" aria-labelledby="md-waiting">
-      <h3 id="md-waiting">Waiting room</h3>
-      {failed && !games ? (
-        <p className="md-muted md-note">
-          {noConnection ? "You are offline: online battles need a connection, a skirmish does not." : "The waiting room cannot be reached right now: trying again every 10 seconds."}
-        </p>
-      ) : !games ? (
-        <p className="md-muted md-note">Looking who is there…</p>
-      ) : !games.length ? (
-        <p className="md-muted md-note">Nobody is waiting right now: start a battle below against <i>Anyone</i>.</p>
+      <header>
+        <h3 id="md-waiting">Waiting room</h3>
+        <button className="md-link-btn" onClick={onOpenLink}>
+          Open a link
+        </button>
+      </header>
+      {failed === "old" ? null : failed && !games ? (
+        <div className="md-picture-row">
+          <ActStamp act="seal" size={48} />
+          <p className="md-muted md-note">
+            {noConnection ? "You are offline: online battles need a connection, a skirmish does not." : "The waiting room cannot be reached right now: trying again every 10 seconds."}
+          </p>
+        </div>
+      ) : !games?.length ? (
+        <div className="md-picture-row">
+          <ActStamp act="horn" size={48} />
+          <p className="md-muted md-note">
+            {games ? <>Nobody is waiting right now: start a battle below against <i>Anyone</i>.</> : "Looking who is there…"}
+          </p>
+        </div>
       ) : (
         <ul className="md-online-list" aria-live="polite">
           {games.map((g) => {
@@ -276,36 +287,18 @@ export function WaitingRoom({ own, busy, onTake }: { own: OnlineEntry[]; busy: b
   );
 }
 
-/** Clock and side choices for a new online battle (part of the setup screen). */
-export function OnlineOptions({
-  clock,
-  setClock,
-  side,
-  setSide,
-  name,
-  setName,
-}: {
-  clock: Clock;
-  setClock: (c: Clock) => void;
-  side: Side | "random";
-  setSide: (s: Side | "random") => void;
-  name: string;
-  setName: (n: string) => void;
-}) {
+/** The time each player has for a turn, and what the chosen one means. */
+export function ClockPicker({ clock, setClock }: { clock: Clock; setClock: (c: Clock) => void }) {
   return (
     <>
-      <NameField name={name} setName={setName} />
-      <h3>Time per turn</h3>
-      <div className="md-choices">
+      <div className="md-seg" role="group" aria-label="Time per turn">
         {(Object.keys(CLOCKS) as Clock[]).map((c) => (
-          <button key={c} className={c === clock ? "md-choice md-choice-on" : "md-choice"} onClick={() => setClock(c)} aria-pressed={c === clock}>
-            <b>{CLOCKS[c].name}</b>
-            <span>{CLOCKS[c].text}</span>
+          <button key={c} aria-pressed={c === clock} className={c === clock ? "md-seg-on" : undefined} onClick={() => setClock(c)}>
+            {CLOCKS[c].name}
           </button>
         ))}
       </div>
-      <h3>Your army</h3>
-      <ArmyPicker side={side} setSide={setSide} />
+      <p className="md-muted md-note">{CLOCKS[clock].text}</p>
     </>
   );
 }
@@ -411,10 +404,15 @@ export function Lobby({
         <h1>
           <MordauntedLogo size={44} /> {view.open ? "Waiting room" : entry.rematchOf ? "Rematch" : "Invite"}
         </h1>
-        <p className="md-tagline">Waiting for your opponent…</p>
-        <p>
-          {sc.name} · {CLOCKS[view.clock].name} · you lead the <b style={{ color: sideInk(view.side) }}>{SIDES[view.side].full}</b>.
-        </p>
+        <div className="md-picture-row md-lobby-wait">
+          <ActStamp act="horn" size={96} />
+          <div>
+            <p className="md-tagline">Waiting for your opponent…</p>
+            <p>
+              {sc.name} · {CLOCKS[view.clock].name} · you lead the <b style={{ color: sideInk(view.side) }}>{SIDES[view.side].full}</b>.
+            </p>
+          </div>
+        </div>
         {view.open ? (
           <>
             <p>Your battle is on the board. The first player to take it is your opponent, and the battle starts at once.</p>

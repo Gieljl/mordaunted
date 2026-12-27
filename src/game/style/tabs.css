@@ -1,16 +1,11 @@
-/* ---------- tabs: the camp's three */
-.md-tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  margin-top: var(--space-4);
-}
+/* ---------- tabs (their shape: buttons.css) */
 .md-tab b {
   font: 700 var(--text-xl)/1.1 var(--display);
 }
-.md-tab span {
-  font-size: var(--text-s);
-  font-style: italic;
-  color: var(--faded);
+@media (max-width: 359px) {
+  .md-tab b {
+    font-size: var(--text-l);
+  }
 }
 .md-tab-panel {
   padding: var(--space-3) 0 0;

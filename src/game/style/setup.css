@@ -32,10 +32,6 @@
   border-bottom: 1px solid var(--ink);
   font-size: var(--text-3xl);
 }
-.md-choices {
-  display: flex;
-  flex-direction: column;
-}
 .md-choice span {
   font-size: var(--text-m);
 }
