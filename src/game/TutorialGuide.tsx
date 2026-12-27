@@ -35,13 +35,13 @@ function Controls(p: GuideProps & { away: boolean }) {
   return (
     <div className="md-tutor-nav">
       <button className="md-btn md-tutor-back" disabled={before === null} onClick={() => before !== null && p.onGo(before)} aria-label="Back one step">
-        <Sign of="prev" /> Back
+        <Sign of="prev" size={16} /> Back
       </button>
       <Where index={p.index} onList={p.onList} />
       {!free && <span className="md-tutor-do">{!asks ? "Watch…" : p.away ? "Slide the map" : "Tap the gold"}</span>}
       {free && (
         <button className={`md-btn md-tutor-next${asks ? "" : " md-primary"}`} onClick={p.onNext}>
-          {last ? "Finish" : <>{asks || p.step.when ? "Skip" : "Next"} <Sign of="next" /></>}
+          {last ? "Finish" : <>{asks || p.step.when ? "Skip" : "Next"} <Sign of="next" size={16} /></>}
         </button>
       )}
     </div>
@@ -61,7 +61,7 @@ const Where = ({ index, onList }: { index: number; onList: () => void }) => (
     <span>
       {index + 1}/{TUTORIAL.length}
     </span>
-    <span aria-hidden="true"><Sign of="down" /></span>
+    <span aria-hidden="true"><Sign of="down" size={16} /></span>
   </button>
 );
 
@@ -226,7 +226,7 @@ export function TutorialGuide(p: GuideProps) {
         <Words p={p} more={more} />
         {p.step.more && (
           <button className="md-tutor-more" onClick={() => setMore((m) => !m)} aria-expanded={more}>
-            {more ? "Less" : "Good to know"} <Sign of={more ? "up" : "down"} size={11} />
+            {more ? "Less" : "Good to know"} <Sign of={more ? "up" : "down"} size={16} />
           </button>
         )}
       </div>

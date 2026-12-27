@@ -93,11 +93,6 @@
   padding: var(--space-5);
   background: var(--paper);
 }
-.md-tut-icon {
-  flex: none;
-  margin-top: var(--space-1);
-  color: var(--bark);
-}
 .md-tut-card h2 {
   margin: 0;
   font-size: var(--text-2xl);
@@ -112,10 +107,6 @@
   align-items: center;
 }
 @media (max-width: 719px) {
-  .md-tut-icon {
-    width: 36px;
-    height: 36px;
-  }
   .md-tut-card {
     gap: var(--space-3);
     padding: var(--space-4) var(--space-4) var(--space-5);

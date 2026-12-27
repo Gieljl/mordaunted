@@ -60,49 +60,6 @@ export function PennantIcon({ value, owner, size = 14 }: { value?: number; owner
   );
 }
 
-/** A bell: notifications; crossed out when they are off. */
-export function BellIcon({ off, size = 17 }: { off?: boolean; size?: number }) {
-  return (
-    <svg className="md-bell" viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M5 17.5h14c-1.6-1.8-2-3.6-2-7a5 5 0 0 0-10 0c0 3.4-.4 5.2-2 7zM10 20.5h4" />
-      {off && <path d="M4 3.5l16 17" />}
-    </svg>
-  );
-}
-
-/** A pocket clock, engraved in ink: the time left for a move online. */
-export function ClockIcon({ size = 14 }: { size?: number }) {
-  return (
-    <svg viewBox="0 0 16 18" width={(size * 16) / 18} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" style={{ flex: "none", verticalAlign: "-0.15em" }}>
-      <path d="M6.5 1.2h3M8 1.2v2" strokeWidth="1.4" />
-      <circle cx="8" cy="10.5" r="6.3" strokeWidth="1.5" />
-      <path d="M8 6.4v4.1l2.6 1.7" strokeWidth="1.5" />
-      <path d="M8 4.9v.6M13.6 10.5H13M8 16.1v-.6M2.4 10.5H3" strokeWidth="1.1" />
-    </svg>
-  );
-}
-
-/** An hourglass: a side that wins by holding out until the last round. */
-export function HourglassIcon({ size = 14 }: { size?: number }) {
-  return (
-    <svg viewBox="0 0 14 18" width={(size * 14) / 18} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" style={{ flex: "none", verticalAlign: "-0.15em" }}>
-      <path d="M2 1.5h10M2 16.5h10" strokeWidth="1.5" />
-      <path d="M3.2 1.5c0 4 3.8 5.3 3.8 7.5s-3.8 3.5-3.8 7.5M10.8 1.5c0 4-3.8 5.3-3.8 7.5s3.8 3.5 3.8 7.5" strokeWidth="1.3" />
-      <path d="M5 15.5c.6-1.6 1.4-2.3 2-2.6.6.3 1.4 1 2 2.6z" fill="currentColor" stroke="none" />
-    </svg>
-  );
-}
-
-/** An arrow that turns back: take back the last order. */
-export function UndoIcon({ size = 18 }: { size?: number }) {
-  return (
-    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M8.5 4.5L4 9l4.5 4.5" />
-      <path d="M4 9h10a5.5 5.5 0 0 1 0 11H9" />
-    </svg>
-  );
-}
-
 /** A small d10 for dice counts. */
 export const DieIcon = () => (
   <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
@@ -120,6 +77,14 @@ export const CardIcon = () => (
 export const HexIcon = () => (
   <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
     <path d="M6 .8l4.6 2.6v5.2L6 11.2 1.4 8.6V3.4z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+  </svg>
+);
+
+/** Hills, beside a line of text. */
+export const HillIcon = ({ size = 18 }: { size?: number }) => (
+  <svg viewBox="0 0 18 14" width={size} height={(size * 14) / 18} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" style={{ flex: "none" }}>
+    <path d="M1 12.5C3.4 7 5 3 7 3s3.6 4 6 9.5z" fill="currentColor" fillOpacity=".25" />
+    <path d="M10 6.8C11 5.7 11.6 5.2 12.4 5.2c1.6 0 3 3.6 4.6 7.3h-4" />
   </svg>
 );
 
@@ -146,6 +111,20 @@ export const GiantMark = ({ size = 17 }: { size?: number }) => (
   <svg viewBox="-4.4 -4.4 8.8 8.8" width={size} height={size} role="img" aria-label="Giants" className="md-giant-mark">
     <title>Giants</title>
     <GiantSign />
+  </svg>
+);
+
+/** Two signs in the log and on the timeline: a hit, and a banner raised. */
+export const HitSign = ({ size = 15 }: { size?: number }) => (
+  <svg className="st-sign" viewBox="0 0 16 16" width={size} height={size} aria-hidden="true">
+    <circle cx="8" cy="8" r="6.3" fill="none" stroke="currentColor" strokeWidth="2.2" />
+    <circle cx="8" cy="8" r="2.4" fill="currentColor" />
+  </svg>
+);
+export const BannerSign = ({ size = 15 }: { size?: number }) => (
+  <svg className="st-sign" viewBox="0 0 16 16" width={size} height={size} aria-hidden="true" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M3.500 14.500v-13" strokeWidth="1.900" />
+    <path d="M4 2.200h10l-2.800 3.300 2.800 3.300H4z" fill="currentColor" />
   </svg>
 );
 
@@ -192,6 +171,13 @@ export function PathMark({ x, y, side, title, scale = 1 }: { x: number; y: numbe
     </g>
   );
 }
+
+/** One of the map's marks (a path, a target marker, a camp) beside a line of text or on a button; `reach`: from its middle to its edge. */
+export const MapMark = ({ children, size = 20, reach = 11 }: { children: React.ReactNode; size?: number; reach?: number }) => (
+  <svg viewBox={`${-reach} ${-reach} ${2 * reach} ${2 * reach}`} width={size} height={size} aria-hidden="true" className="md-camp-ico">
+    {children}
+  </svg>
+);
 
 /** Printed on a hex giants cannot enter: a troll's head behind a red bar, as on a road sign. */
 export function NoGiantsMark() {

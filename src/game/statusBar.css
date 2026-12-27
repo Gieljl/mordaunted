@@ -74,6 +74,7 @@
   min-width: 0;
   color: var(--ink);
   font: 400 var(--text-s)/1.25 var(--book);
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .sb-half:not(.sb-active) .sb-what {
   color: var(--ink-soft);
@@ -147,6 +148,7 @@
 }
 .md-step-round b {
   font: 700 var(--text-2xl)/1 var(--book);
+  font-variant-numeric: lining-nums tabular-nums;
 }
 /* a computer: the middle of the bar is for the messages (toasts.css), so Undo stands beside the words */
 .md-game-wide .sb-half .sb-words {

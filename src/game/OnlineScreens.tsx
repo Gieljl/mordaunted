@@ -8,7 +8,7 @@ import { sideInk } from "./theme";
 import { REINFORCEMENTS_NOTE } from "./ReinforcementsPicker";
 import { CONTROL_RULES, ControlRule, DEFAULT_CONTROL, SIDES, Side, getScenario, missionText } from "./engine/data";
 import { ActStamp } from "./ActIcon";
-import { BellIcon, ClockIcon, MordauntedLogo } from "./Glyph";
+import { MordauntedLogo } from "./Glyph";
 import { OnOff, Setting } from "./Settings";
 import { setStatusShown, useStatusShown } from "./onlineStatus";
 import {
@@ -142,7 +142,7 @@ export function ReopenSeat({ entry, view }: { entry: OnlineEntry; view: MatchVie
               </button>
             )}
             <button className={canShare ? "md-btn" : "md-btn md-primary"} onClick={copy}>
-              {copied === "ok" ? <>Link copied <Sign of="check" /></> : "Copy link"}
+              {copied === "ok" ? <>Link copied <Sign of="check" size={16} /></> : "Copy link"}
             </button>
           </div>
           {copied === "manual" && <p className="md-muted md-note">Copying is not allowed here: the link above is selected, copy it with Ctrl+C or ⌘C.</p>}
@@ -268,7 +268,7 @@ export function WaitingRoom({ own, busy, onTake, onOpenLink }: { own: OnlineEntr
                     {g.reinforcements && " · with Reinforcements"}
                   </span>
                   <span className="md-muted">
-                    <ClockIcon /> {waitedFor(g.createdAt, now)}
+                    <Sign of="clock" size={16} /> {waitedFor(g.createdAt, now)}
                   </span>
                   {yours ? (
                     <span className="md-muted">Waiting for an opponent</span>
@@ -322,7 +322,7 @@ export function PushSwitch({
   if (view.push && support === "ok" && Notification.permission === "granted") {
     return (
       <p className="md-muted md-note">
-        <BellIcon />
+        <Sign of="bell" size={16} />
         Notifications are on for this battle on this device.
       </p>
     );
@@ -332,7 +332,7 @@ export function PushSwitch({
       {support === "install" ? (
         <>
           <p className="md-note">
-            <BellIcon />
+            <Sign of="bell" size={16} />
             On iPhone and iPad, notifications only come to the Mordaunted app on your Home Screen. Add it with Share → <i>Add to Home Screen</i>
             {onMove ? ", then carry this battle over to it." : " and play from there."}
           </p>
@@ -362,7 +362,7 @@ export function PushSwitch({
             }
           }}
         >
-          <BellIcon />
+          <Sign of="bell" />
           {busy ? "Turning on…" : "Notify me when it is my move"}
         </button>
       )}
@@ -440,7 +440,7 @@ export function Lobby({
                 </button>
               )}
               <button className={canShare ? "md-btn" : "md-btn md-primary"} onClick={copy}>
-                {copied === "ok" ? <>Link copied <Sign of="check" /></> : "Copy link"}
+                {copied === "ok" ? <>Link copied <Sign of="check" size={16} /></> : "Copy link"}
               </button>
             </div>
             {copied === "manual" && <p className="md-muted md-note">Copying is not allowed here: the link above is selected, copy it with Ctrl+C or ⌘C.</p>}
@@ -479,7 +479,7 @@ function AppHint({ url }: { url: string }) {
       </p>
       <div className="md-invite-acts">
         <button className="md-btn" onClick={copy}>
-          {copied === "ok" ? <>Invite copied <Sign of="check" /></> : "Copy the invite"}
+          {copied === "ok" ? <>Invite copied <Sign of="check" size={16} /></> : "Copy the invite"}
         </button>
       </div>
       {copied === "manual" && (
@@ -663,7 +663,7 @@ export function SeatLink({ entry, waiting }: { entry: OnlineEntry; waiting?: boo
       <input ref={fieldRef} className="md-invite" readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label="Link to your seat in this battle" />
       <div className="md-row md-row-start">
         <button className="md-btn md-primary" onClick={copy}>
-          {copied === "ok" ? <>Link copied <Sign of="check" /></> : "Copy link"}
+          {copied === "ok" ? <>Link copied <Sign of="check" size={16} /></> : "Copy link"}
         </button>
       </div>
       {copied === "manual" && <p className="md-muted md-note">Copying is not allowed here: the link above is selected, copy it with Ctrl+C or ⌘C.</p>}
@@ -757,7 +757,7 @@ export function OnlineList({
                   ? "In the waiting room"
                   : "Invite sent, waiting for opponent"
                 : g.myMove
-                  ? <>Your move{g.deadline ? <> · <ClockIcon /> {timeLeft(g.deadline, now)}</> : ""}</>
+                  ? <>Your move{g.deadline ? <> · <Sign of="clock" size={16} /> {timeLeft(g.deadline, now)}</> : ""}</>
                   : "Their move";
           const here = g.id === current;
           return (
@@ -925,7 +925,7 @@ export function BackupLink() {
           </button>
         )}
         <button className={canShare ? "md-btn" : "md-btn md-primary"} onClick={copy}>
-          {copied === "ok" ? <>Link copied <Sign of="check" /></> : "Copy link"}
+          {copied === "ok" ? <>Link copied <Sign of="check" size={16} /></> : "Copy link"}
         </button>
       </div>
       {copied === "manual" && <p className="md-muted md-note">Copying is not allowed here: the link above is selected, copy it with Ctrl+C or ⌘C.</p>}

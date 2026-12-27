@@ -14,15 +14,9 @@
   font: var(--text-m)/1.4 var(--book);
   animation: nv-in var(--slide) ease-out;
 }
-.nv h2,
-.nv button {
-  font-family: var(--display);
-  font-weight: 700;
-}
 .nv h2 {
   margin: 0 0 var(--space-2);
-  font-size: var(--text-2xl);
-  line-height: 1.05;
+  font: 700 var(--text-2xl)/1.05 var(--display);
 }
 .nv p {
   margin: 0 0 var(--space-4);
@@ -38,13 +32,14 @@
   border-radius: var(--corner-plate);
   background: var(--plate-btn);
   color: inherit;
-  font-size: var(--text-l);
+  font: 600 var(--text-m)/1.2 var(--book);
   cursor: pointer;
 }
 .nv .nv-restart {
   flex: 1;
   background: var(--bark);
   color: var(--cream);
+  font: 700 var(--text-l)/1.15 var(--display);
 }
 .nv button:focus-visible {
   outline: 2px solid var(--ink);

@@ -70,4 +70,5 @@
   min-width: 18px;
   text-align: center;
   font: 700 var(--text-l) var(--book);
+  font-variant-numeric: lining-nums tabular-nums;
 }

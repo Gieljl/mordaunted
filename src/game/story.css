@@ -84,7 +84,7 @@
 .md-root .st .st-new {
   margin: 0;
   padding: var(--space-3) var(--space-2) var(--space-2);
-  font: 700 var(--text-m)/1.2 var(--display);
+  font: 600 var(--text-m)/1.2 var(--book);
 }
 .st-tick-old {
   opacity: 0.45;
@@ -94,17 +94,7 @@
   font: 700 var(--text-s)/1.2 var(--book);
   background: var(--cream);
   color: var(--bark);
-}
-/* the buttons are a size smaller here, so that the map stays the main thing; each keeps 44px to touch */
-.st-history .md-tools button {
-  width: 56px;
-  height: 40px;
-  gap: var(--space-1);
-  font-size: var(--text-xs);
-}
-.st-history .md-tools button svg {
-  width: 18px;
-  height: 18px;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .md-root .st-bar > .md-icon,
 .md-root .st > footer > .md-icon {
@@ -373,16 +363,14 @@
   display: block;
   margin: auto;
 }
-.md-btn > .md-sign {
-  width: 0.95em;
-  height: 0.95em;
+.md-note > .md-sign {
+  margin-right: var(--space-2);
 }
 /* the map's own rule for its drawing does not hold for the signs on its buttons */
 .md-map .md-zoom .md-sign {
   position: static;
   width: 20px;
   height: 20px;
-  stroke-width: 1.9;
   transform: none;
   cursor: inherit;
 }
@@ -436,12 +424,5 @@
 @media (max-width: 359px) and (max-height: 600px) {
   .st-history .md-tools {
     gap: var(--space-2);
-  }
-  .st-history .md-tools button {
-    height: 34px;
-  }
-  .st-history .md-tools button svg {
-    width: 16px;
-    height: 16px;
   }
 }

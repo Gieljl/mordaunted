@@ -238,13 +238,6 @@
   .md-game .md-tools {
     right: calc(8px + var(--right));
   }
-  .md-game .md-tools:not(.md-tools-named) button {
-    width: 36px;
-    height: 36px;
-  }
-  .md-game .md-tools:not(.md-tools-named) button span {
-    display: none;
-  }
   .md-game .md-zoom {
     right: calc(8px + var(--right));
   }

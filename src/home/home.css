@@ -45,7 +45,7 @@
   min-height: 44px;
   background: var(--plate-btn);
   color: var(--ink);
-  font-size: var(--text-l);
+  font: 600 var(--text-m)/1.2 var(--book);
 }
 @media (hover: hover) {
   .hm-btn-alt:hover {

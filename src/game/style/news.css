@@ -18,7 +18,7 @@
   border-radius: var(--corner-plate);
   background: var(--bark);
   color: var(--cream);
-  font: 700 var(--text-m)/1.3 var(--display);
+  font: 600 var(--text-s)/1.3 var(--book);
 }
 .md-news-major + h3 {
   font-size: var(--text-2xl);
@@ -69,6 +69,6 @@
   padding: 0 var(--space-3);
   border: 1.5px solid currentColor;
   border-radius: var(--corner-plate);
-  font: 400 var(--text-m)/1.35 var(--display);
+  font: 600 var(--text-s)/1.3 var(--book);
   white-space: nowrap;
 }
