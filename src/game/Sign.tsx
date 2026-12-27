@@ -12,7 +12,6 @@ const SIGNS = {
   plus: "M12 4.5v15M4.5 12h15",
   minus: "M4.5 12h15",
   whole: "M14 4.5h5.5V10M10 19.5H4.5V14M19.5 4.5L13.5 10.5M4.5 19.5l6-6",
-  camp: "M12 5.5L3 19.5h18zM12 5.5L10.5 3M12 5.5L13.5 3M12 12.5l-3.5 7M12 12.5l3.5 7",
   history: "M4 12a8 8 0 1 0 2.6-5.9M4 3.5v4h4M12 8v4.5l3 2",
   // The buttons on the map: all line, of one weight.
   helm: "M5 10.5a7 7 0 0 1 14 0v7l-4.5 3v-6l2-3h-9l2 3v6l-4.5-3zM12 11.5V16",
