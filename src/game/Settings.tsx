@@ -99,7 +99,7 @@ function LookSettings() {
       <Setting name="Appearance" wide>
         <Choice label="Appearance" options={THEMES} value={theme} set={setThemeChoice} />
       </Setting>
-      <Setting name="Battle map">
+      <Setting name="Unit counters">
         <Choice small label="Unit counters" options={COUNTERS} value={map.raised} set={(raised) => setMapLook({ raised })} />
       </Setting>
       <Setting name="Animations">
