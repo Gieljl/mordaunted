@@ -9,7 +9,9 @@ import { AddToHome } from "../game/AddToHome";
 import { InBrief } from "../game/InBrief";
 import { isStandalone } from "../game/device";
 import { useThemeChoice } from "../game/theme";
+import { onlineAvailable } from "../game/online";
 import { Sign } from "../game/Sign";
+import { type ActiveLines, askActive } from "./active";
 
 /** The camp: the game's own start, where every battle begins and every battle leads back to. */
 const CAMP = `${import.meta.env.BASE_URL}play/`;
@@ -92,6 +94,20 @@ function goingOn(): string | null {
   }
 }
 
+/** The way to an opponent, with how many play. The room for that is kept, so that nothing moves when the server answers. */
+function FindPlayers() {
+  const [active, setActive] = React.useState<ActiveLines | null>(null);
+  React.useEffect(() => void askActive().then(setActive), []);
+  return (
+    <>
+      <a className="hn-continue" href={`${CAMP}?find`}>
+        <b>Find players</b> <span>{active?.now}</span>
+      </a>
+      <p className="hn-active">{active?.week}</p>
+    </>
+  );
+}
+
 /** The homepage: the table with a battle on it, and the ways to play as the hand in front of you. */
 export function Home() {
   useThemeChoice();
@@ -116,6 +132,7 @@ export function Home() {
               <b>Continue</b> <span>{battle}</span>
             </a>
           )}
+          {onlineAvailable && <FindPlayers />}
         </nav>
       </header>
       <div className="hm">

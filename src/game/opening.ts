@@ -23,6 +23,8 @@ export const OPENED_ON_TAB = ((): "skirmish" | "online" | null => {
   const tab = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("tab");
   return tab === "skirmish" || tab === "online" ? tab : null;
 })();
+/** Opened as …/play/?find, the homepage's Find players: the camp on Online, with that open. */
+export const OPENED_TO_FIND = typeof location !== "undefined" && onlineAvailable && new URLSearchParams(location.search).has("find");
 /** Text shared to the app (Android's share sheet) that holds no invite: say so on the online tab. */
 export const SHARED_NO_LINK = typeof location !== "undefined" && onlineAvailable && sharedToApp() && !linkFromUrl();
 

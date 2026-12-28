@@ -40,6 +40,8 @@
 //   POST /stats/game                 { id, mode, scenario, ageMs, ended, … } → 204: the app reports an
 //                                    offline battle (begun, or over) for the statistics
 //   POST /stats/error                { place, message, stack, battle, version } → 204: the app reports an error
+//   POST /stats/player               { last } → { day }: a device plays today; `last` is the day it was counted on before
+//   GET  /active                     → { players, battles, running } for the homepage: of the last 7 days, and the battles in progress
 //   GET  /stats                      → summary of all battles, and the errors; needs "Authorization: Bearer <STATS_TOKEN>"
 //                                    (404 while no STATS_TOKEN of at least 32 characters is set)
 
@@ -83,6 +85,7 @@ import {
 } from "./match";
 import { OpenBattle, Posting, board, outdated, postingOf, roomFor } from "./waitingRoom";
 import { PushMessage, Vapid, sendPush } from "./webpush";
+import { ACTIVE_SQL, ADD_PLAYER_SQL, Active, ActiveRow, DROP_PLAYER_SQL, PLAYERS_SCHEMA_SQL, RUNNING_INDEX_SQL, STARTED_INDEX_SQL, activeOf, activeSince, countedOn, moveOf } from "./active";
 import { DROP_ERRORS_SQL, ERRORS_SCHEMA_SQL, ERRORS_SQL, ERROR_SQL, ErrorRecord, errorValues, reportedError, serverError } from "./errors";
 import { FEEDBACK_PER_HOUR, FeedbackInput, feedbackIssue } from "./feedback";
 import {
@@ -225,6 +228,19 @@ async function reportError(req: Request, env: Env): Promise<Response> {
   return ok ? new Response(null, { status: 204 }) : json({ error: "Too many reports: please try again later." }, 429);
 }
 
+/** The app says that this device plays today, once a day. */
+async function reportPlayer(req: Request, env: Env): Promise<Response> {
+  const day = await statsOf(env).countPlayer(countedOn(await body<unknown>(req)), await senderKey(req, "player"));
+  return day ? json({ day }) : json({ error: "Too many reports: please try again later." }, 429);
+}
+
+/** How busy the game is, for the homepage. A browser asks again after five minutes at the earliest. */
+async function active(env: Env): Promise<Response> {
+  const res = json(await statsOf(env).active());
+  res.headers.set("Cache-Control", "public, max-age=300");
+  return res;
+}
+
 /** The statistics, for whoever holds STATS_TOKEN. Nothing in them names a player. */
 async function stats(req: Request, env: Env): Promise<Response> {
   if (!env.STATS_TOKEN || env.STATS_TOKEN.trim().length < MIN_TOKEN) return json({ error: "Not found." }, 404);
@@ -283,6 +299,8 @@ export default {
       if (parts.length === 1 && parts[0] === "stats" && req.method === "GET") return cors(req, env, await stats(req, env));
       if (parts.length === 2 && parts[0] === "stats" && parts[1] === "game" && req.method === "POST") return cors(req, env, await reportGame(req, env));
       if (parts.length === 2 && parts[0] === "stats" && parts[1] === "error" && req.method === "POST") return cors(req, env, await reportError(req, env));
+      if (parts.length === 2 && parts[0] === "stats" && parts[1] === "player" && req.method === "POST") return cors(req, env, await reportPlayer(req, env));
+      if (parts.length === 1 && parts[0] === "active" && req.method === "GET") return cors(req, env, await active(env));
       if (parts.length === 1 && parts[0] === "waiting" && req.method === "GET") return cors(req, env, json({ games: await waitingOf(env).list() }));
       if (parts[0] !== "games") return cors(req, env, json({ error: "Not found." }, 404));
       if (parts.length === 2 && parts[1] === "status" && req.method === "POST") {
@@ -773,8 +791,9 @@ export class FeedbackLimiter extends DurableObject<Env> {
 
 /**
  * Keeps the statistics: one row per battle in SQLite (see stats.ts), with no
- * player data in it (only the country it was played from), and one per error (errors.ts). Matches add their own
- * rows; the app reports offline battles and errors, at most REPORTS_PER_HOUR of each per sender.
+ * player data in it (only the country it was played from), one per error (errors.ts), and per day how many devices
+ * played (active.ts). Matches add their own rows; the app reports offline battles, errors and a day of play, at most
+ * REPORTS_PER_HOUR of each per sender.
  */
 export class Stats extends DurableObject<Env> {
   /** Reports per sender in the current hour. Only in memory: forgotten when the object sleeps, which only loosens the limit. */
@@ -788,6 +807,9 @@ export class Stats extends DurableObject<Env> {
     // A table made before the country columns gets them.
     const columns = ctx.storage.sql.exec<{ name: string }>("PRAGMA table_info(games)").toArray().map((c) => c.name);
     for (const statement of upgradeSql(columns)) ctx.storage.sql.exec(statement);
+    ctx.storage.sql.exec(PLAYERS_SCHEMA_SQL);
+    ctx.storage.sql.exec(STARTED_INDEX_SQL);
+    ctx.storage.sql.exec(RUNNING_INDEX_SQL);
   }
 
   record(r: GameRecord): void {
@@ -807,6 +829,20 @@ export class Stats extends DurableObject<Env> {
     this.ctx.storage.sql.exec(ERROR_SQL, ...errorValues(r));
     this.ctx.storage.sql.exec(DROP_ERRORS_SQL, r.last);
     return true;
+  }
+
+  /** A device plays, and was counted on `last` before. Returns today, or null when the sender has sent too many this hour. */
+  countPlayer(last: string | null, sender: string): string | null {
+    if (!this.allowed(sender)) return null;
+    const { today, add, drop } = moveOf(last, Date.now());
+    if (drop) this.ctx.storage.sql.exec(DROP_PLAYER_SQL, drop);
+    if (add) this.ctx.storage.sql.exec(ADD_PLAYER_SQL, today);
+    return today;
+  }
+
+  active(): Active {
+    const now = Date.now();
+    return activeOf(this.ctx.storage.sql.exec<ActiveRow>(ACTIVE_SQL, ...activeSince(now)).one(), now);
   }
 
   private allowed(sender: string): boolean {
