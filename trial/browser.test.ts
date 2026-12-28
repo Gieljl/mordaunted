@@ -6,6 +6,7 @@
 //   error, with its cards and buttons in view and none on top of another;
 // - on a phone on its side the map has the height, on a computer nothing lies over it;
 // - an order can be given on every screen, and a whole round played;
+// - units that share a hex can each be tapped, on a screen of 320 px too;
 // - a battle that an older version saved opens, and the player plays on in it.
 import type { Browser, Page } from "playwright-core";
 import type { Saved } from "../src/game/MordauntedGame";
@@ -417,6 +418,135 @@ describe.concurrent("a player gives orders", () => {
       // A bid and three orders, and the bid of round 2.
       await playOn(page, 5);
       expect((await saved(page)).game.round).toBe(2);
+    }));
+});
+
+/** The units on the large hex that a finger cannot tap: smaller than 44 px, off the screen, or under something. */
+const hardToTap = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll(".md-lift-unit")].flatMap((b) => {
+      const { left, top, width, height, right, bottom } = b.getBoundingClientRect();
+      const [x, y] = [left + width / 2, top + height / 2];
+      // The 44 px that a finger needs, round the middle of the button.
+      const free = [[0, 0], [-21, -21], [21, -21], [-21, 21], [21, 21]].every(([dx, dy]) => b.contains(document.elementFromPoint(x + dx, y + dy)));
+      const fits = left >= -1 && top >= -1 && right <= innerWidth + 1 && bottom <= innerHeight + 1;
+      return width >= 44 && height >= 44 && fits && free ? [] : [`${b.getAttribute("aria-label")} (${[left, top, right, bottom].map(Math.round).join(", ")})`];
+    }),
+  );
+
+describe.concurrent("units on one hex can be tapped", () => {
+  // The Wold in round 8 has seven units on one hex.
+  for (const battle of ["map=entwash&round=2", "map=wold&round=8"])
+    for (const screen of ["small", "landscape"] as const)
+      it(`${battle}, ${screen}`, ({ expect }) =>
+        onPage({ screen }, async (page) => {
+          await openTrial(page, site.url, `at=computer&${battle}`);
+          const { game } = await saved(page);
+          const units = game.units.filter((u) => u.hex >= 0);
+          const crowds = [...new Set(units.map((u) => u.hex))].map((hex) => ({ hex, n: units.filter((u) => u.hex === hex).length })).filter(({ n }) => n > 1);
+          expect(crowds.length).toBeGreaterThan(1);
+          for (const { hex, n } of crowds) {
+            // Not by a tap on its place: a hex may lie under the buttons on the map until the map is slid.
+            await page.locator(`.md-hex[data-hex="${hex}"]`).dispatchEvent("click");
+            await expect.poll(() => page.locator(".md-lift-unit").count()).toBe(n);
+            await expect.poll(() => hardToTap(page)).toEqual([]);
+            await page.locator(`.md-hex[data-hex="${hex}"]`).dispatchEvent("click");
+            await expect.poll(() => page.locator(".md-lift-unit").count()).toBe(0);
+          }
+        }));
+
+  for (const screen of ["small", "phone", "landscape", "desktop"] as const)
+    it(`a tap beside the large hex puts it back, ${screen}`, ({ expect }) =>
+      onPage({ screen }, async (page) => {
+        await openTrial(page, site.url, "at=computer&map=entwash&round=2");
+        /** A place on the map that shows, beside every hex or on another one. */
+        const spot = (what: "beside" | "hex") =>
+          page.evaluate((what) => {
+            const box = document.querySelector(".md-map")!.getBoundingClientRect();
+            for (let y = box.bottom - 6; y > box.top; y -= 7)
+              for (let x = box.left + 6; x < box.right; x += 7) {
+                const at = document.elementFromPoint(x, y);
+                if (!at?.closest(".md-map") || at.closest("button, .md-lift-layer")) continue;
+                if (what === "hex" ? at.closest(".md-hex") : !at.closest(".md-hex")) return { x, y };
+              }
+            throw new Error(`Nothing on the map to tap: ${what}`);
+          }, what);
+        const large = page.locator(".md-lift");
+        for (const what of ["beside", "hex", "ground"] as const) {
+          await page.locator('.md-hex[data-hex="1"]').dispatchEvent("click");
+          await expect.poll(() => large.count()).toBe(1);
+          if (what === "ground") await page.locator(".md-lift-ground").dispatchEvent("click");
+          else {
+            const { x, y } = await spot(what);
+            await page.mouse.click(x, y);
+          }
+          await expect.poll(() => large.count(), { message: what }).toBe(0);
+          expect(await page.locator(".md-inspect").count()).toBe(0);
+        }
+        // In an attack too: then no hex is chosen, and a tap on another target chooses that at once.
+        await page.locator('.md-hand [data-card="pathB"]').click();
+        await page.locator('.md-opt[data-act="shoot"]').click();
+        await page.locator('.md-hex[data-hex="0"]').dispatchEvent("click");
+        await expect.poll(() => large.count()).toBe(1);
+        const { x, y } = await spot("beside");
+        await page.mouse.click(x, y);
+        await expect.poll(() => large.count()).toBe(0);
+        expect(await page.locator('[data-tut="confirm"]').isEnabled()).toBe(false);
+        await page.locator('.md-hex[data-hex="0"]').dispatchEvent("click");
+        await expect.poll(() => large.count()).toBe(1);
+        await page.locator('.md-hex[data-hex="1"]').dispatchEvent("click");
+        await expect.poll(() => page.locator(".md-confirm").textContent()).toContain("Warg Riders C");
+        expect(await page.locator('[data-tut="confirm"]').isEnabled()).toBe(true);
+      }));
+
+  for (const screen of ["phone", "landscape", "desktop"] as const)
+    it(`a hex that is large already stays in its place, ${screen}`, ({ expect }) =>
+      onPage({ screen }, async (page) => {
+        await openTrial(page, site.url, "at=computer&map=entwash&round=2");
+        /** The middle and the height of a thing on the map. */
+        const place = (selector: string) =>
+          page.locator(selector).evaluate((el) => {
+            const { left, top, width, height } = el.getBoundingClientRect();
+            return { x: left + width / 2, y: top + height / 2, height };
+          });
+        const hex = '.md-hex[data-hex="1"]';
+        const moves = () => page.locator(".md-lift").evaluate((el) => el.getAnimations().length > 0 || !el.classList.contains("md-lift-stays"));
+        await page.locator(hex).dispatchEvent("click");
+        await expect.poll(() => page.locator(".md-lift").count()).toBe(1);
+        expect(await moves()).toBe(true);
+        await page.locator(".md-lift-ground").dispatchEvent("click");
+        // The wheel zooms in on the hex; tapped now, it is there at once, where it was and as large.
+        const from = await place(hex);
+        await page.mouse.move(from.x, from.y);
+        for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -120);
+        await expect.poll(async () => (await place(hex)).height).toBeGreaterThan(240);
+        await page.locator(hex).dispatchEvent("click");
+        await expect.poll(() => page.locator(".md-lift").count()).toBe(1);
+        expect(await moves()).toBe(false);
+        const [tile, large] = [await place(hex), await place(".md-lift-rim")];
+        for (const k of ["x", "y", "height"] as const) expect(Math.abs(tile[k] - large[k]), k).toBeLessThan(k === "height" ? 14 : 3);
+        await expect.poll(() => hardToTap(page)).toEqual([]);
+      }));
+
+  it("the target of an attack, small", ({ expect }) =>
+    onPage({ screen: "small" }, async (page) => {
+      await openTrial(page, site.url, "at=computer&map=entwash&round=2");
+      const before = await orders(page);
+      await page.locator('.md-hand [data-card="pathB"]').click();
+      await page.locator('.md-opt[data-act="shoot"]').click();
+      await page.locator('.md-hex[data-hex="0"]').dispatchEvent("click");
+      const units = page.locator(".md-lift-unit");
+      await expect.poll(() => units.count()).toBe(4);
+      await expect.poll(() => hardToTap(page)).toEqual([]);
+      const target = units.nth(2);
+      expect(await target.getAttribute("aria-pressed")).toBe("false");
+      await target.click();
+      expect(await target.getAttribute("aria-pressed")).toBe("true");
+      const { game } = await saved(page);
+      const third = game.units.filter((u) => u.side === 1 && u.hex === 0)[2];
+      await page.locator('[data-tut="confirm"]').click();
+      await expect.poll(() => orders(page)).toBeGreaterThan(before);
+      expect((await saved(page)).actions[before]).toMatchObject({ act: "shoot", target: third.id });
     }));
 });
 

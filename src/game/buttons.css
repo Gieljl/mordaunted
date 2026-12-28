@@ -2,7 +2,7 @@
    - main button (.md-primary): a brown plate, one per screen or dialog; red when what it does cannot be undone (.md-danger)
    - button (.md-btn): a light plate; the small ones in a bar or a text are 36px high (28px for what folds open a text of the tutorial), the rest 44px
    - icon button (.md-icon, .md-tools, .md-zoom): a square of 44px with a sign of 20px, or 24px in the bar at the top; on the map 36px, in brown, with a filled brown frame and a sign in ink when it is on, and for a part of the battle (.md-tools) wider, with its name under the sign
-   - choice (.md-seg, .md-unit-pick, .md-dock-tabs, ...): no plate but a dashed line under it, as what can be chosen on the map; the chosen one is lighter, with a full brown line
+   - choice (.md-seg, .md-dock-tabs, ...): no plate but a dashed line under it, as what can be chosen on the map; the chosen one is lighter, with a full brown line
      Tabs (.md-tabs) go to another page, so they look like the tabs of one: the open one is part of the page under it
    - row (.md-menu, .md-online-list, .md-more, .md-fine, .be-row): a line under it, and an arrow: right goes there, down folds open
    - action of a card (.md-opt): a stamp in the colour of the side (cards.css), so it never looks like a button
@@ -173,8 +173,7 @@
   gap: var(--space-2);
 }
 .md-root .md-seg button,
-.md-root .md-dock-tabs button,
-.md-root .md-unit-pick button {
+.md-root .md-dock-tabs button {
   position: relative;
   min-height: 44px;
   border: 0;
@@ -184,8 +183,7 @@
   color: var(--ink);
 }
 /* to choose from: a dashed line, where the chosen one has a full one */
-.md-root .md-seg button,
-.md-root .md-unit-pick button {
+.md-root .md-seg button {
   background: linear-gradient(90deg, var(--line-choice) 60%, transparent 0) bottom left / 7px 1.5px repeat-x border-box;
 }
 /* one that cannot be chosen: the line of a tab */
@@ -197,13 +195,8 @@
   flex: 1;
   font: 600 var(--text-m)/1.2 var(--book);
 }
-.md-root .md-unit-pick button {
-  padding: var(--space-2) var(--space-3);
-  text-align: left;
-}
 .md-root .md-seg button[aria-pressed="true"],
-.md-root .md-dock-tabs button[aria-selected="true"],
-.md-root .md-unit-pick button[aria-pressed="true"] {
+.md-root .md-dock-tabs button[aria-selected="true"] {
   border-bottom-color: var(--bark);
   background: var(--chosen);
 }
@@ -213,7 +206,7 @@
   outline-offset: 2px;
 }
 @media (hover: hover) {
-  .md-root :is(.md-seg button, .md-dock-tabs button, .md-unit-pick button):hover:not(:disabled, [aria-pressed="true"], [aria-selected="true"]) {
+  .md-root :is(.md-seg button, .md-dock-tabs button):hover:not(:disabled, [aria-pressed="true"], [aria-selected="true"]) {
     background-color: var(--row-on);
   }
 }

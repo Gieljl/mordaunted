@@ -1,0 +1,136 @@
+/* One hex, lifted out of the map with its units on it, each a button (BigHex.tsx).
+   The layer has no size of its own; the map moves it along with the hex. */
+.md-lift-layer {
+  position: absolute;
+  z-index: var(--layer-lift);
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+.md-root .md-lift-unit {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 78px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translate(calc(var(--x) - 50%), calc(var(--y) - 50%));
+}
+.md-map .md-fiche {
+  position: static;
+  flex: none;
+  overflow: visible;
+  width: auto;
+  height: auto;
+  will-change: auto;
+}
+/* The name of a unit: printed on a strip of the note's paper, so it reads on any ground. */
+.md-lift-unit span {
+  margin-top: calc(-1 * var(--space-1));
+  padding: 0 var(--space-1) 1px;
+  border-radius: var(--corner-plate);
+  background: var(--paper);
+  box-shadow: var(--lies);
+  font: 600 var(--text-xs) / 1.3 var(--book);
+  white-space: nowrap;
+}
+/* The chance to hit a target: on a parchment tab that sticks out from behind its counter, as the number of cards does at a
+   pile (piles.css). */
+.md-lift-attack .md-lift-unit span {
+  z-index: var(--layer-under);
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 38px;
+  height: 26px;
+  margin-top: -12px; /* own size: the part of it behind the counter */
+  padding: var(--space-2) 0 0;
+  border: 1px solid var(--print-bark);
+  border-radius: 0 0 var(--corner-plate) var(--corner-plate);
+  background: var(--print-sheet);
+  box-shadow: none;
+  color: var(--print-ink);
+  font: 700 var(--text-s) / 1 var(--book);
+}
+/* The target that is chosen is picked up: a little nearer, over the others, with the light edge of the large hex round it
+   (.md-tok-chosen). */
+.md-lift-unit .md-fiche {
+  transition: transform var(--quick) ease;
+}
+.md-lift-unit[aria-pressed="true"] {
+  z-index: var(--layer-over);
+}
+.md-lift-unit[aria-pressed="true"] .md-fiche {
+  transform: translateY(-8px) scale(1.1);
+}
+
+/* The hex itself: it grows out of its own place, unless the map is zoomed in that far already. --r: how large the hex
+   is on the map now; as the map zooms in further, this one grows along. */
+.md-lift {
+  position: absolute;
+  left: 0;
+  top: 0;
+  --zoomed: max(1, var(--r) / var(--least));
+  transform: translate(var(--dx), var(--dy)) scale(var(--zoomed));
+  animation: md-lift-out var(--slide) cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+/* its units grow along up to one and a half times */
+.md-lift-units {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(calc(var(--ux) / var(--zoomed)), calc(var(--uy) / var(--zoomed))) scale(calc(min(1.5, var(--zoomed)) / var(--zoomed)));
+}
+.md-map .md-lift-tile {
+  overflow: visible;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+  will-change: auto;
+}
+.md-lift-ground {
+  fill: transparent;
+  pointer-events: all;
+  cursor: pointer;
+}
+.md-lift-shadow {
+  fill: var(--print-ink);
+  opacity: 0.4;
+}
+/* A light edge of cardboard, between two thin lines of ink. */
+.md-lift-rim,
+.md-lift-rim-edge {
+  fill: none;
+  stroke-linejoin: round;
+}
+.md-lift-rim-edge {
+  stroke: var(--print-ink);
+  stroke-width: 7;
+}
+.md-lift-rim {
+  stroke: var(--print);
+  stroke-width: 5;
+}
+.md-lift-other {
+  justify-content: center;
+  pointer-events: none;
+}
+.md-lift-stays {
+  animation: none;
+}
+@keyframes md-lift-out {
+  from {
+    transform: scale(var(--from));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .md-lift {
+    animation: none;
+  }
+}

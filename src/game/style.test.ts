@@ -37,6 +37,7 @@ it("has no emoji on the screen", () => {
 /** Drawings that are no sign on a button: the map, a card, a chart and the figures of an explanation. */
 const FIGURES = [
   "./AddToHome.tsx", // the phone that shows the steps
+  "./BigHex.tsx", // a hex with its units, large
   "./CardPicture.tsx",
   "./Coach.tsx", // the pieces beside a step of the tutorial
   "./InBrief.tsx",

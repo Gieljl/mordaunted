@@ -127,10 +127,12 @@ import { useBattleKeys } from "./battleKeys";
 import { BattleMenu } from "./BattleMenu";
 import { CardFace } from "./CardFace";
 import { CardInfo } from "./CardInfo";
+import { cardName } from "./CardPicture";
 import { Forces } from "./ForcesTable";
 import { Handover } from "./Handover";
 import { HexNote } from "./HexNote";
 import { lastMove } from "./lastMove";
+import { Crowd } from "./crowd";
 import { Modal, useEscape } from "./Modal";
 import { NewsDialog } from "./NewsDialog";
 import { OPENED_FOR_TUTORIAL, OPENED_ON_TAB, OPENED_TO_CONTINUE, SHARED_NO_LINK, TUTORIAL_DONE_KEY, inTutorial, loadTutorialDone, newTutorialSave, opening } from "./opening";
@@ -215,6 +217,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const [chosenVia, setChosenVia] = React.useState<number | null>(null);
   const [reinforce, setReinforce] = React.useState<Option | null>(null);
   const [inspect, setInspect] = React.useState<number | null>(null);
+  /** For Lead: the hex with several units to choose from. */
+  const [leadAt, setLeadAt] = React.useState<number | null>(null);
   const [drawer, setDrawer] = React.useState(false);
   const [menu, setMenu] = React.useState(false);
   // What's new since this device last opened the game: shown once, on the start screen.
@@ -760,6 +764,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const clearChoice = () => {
     setPending(null);
     setLeadOn(false);
+    setLeadAt(null);
     setChosenHex(null);
     setChosenVia(null);
     setChosenTarget(null);
@@ -1482,8 +1487,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const leadHex = (o: Option) => unitOf(game, viewer, o.mover!)!.hex;
   /** On the map: the hexes of the units that can be led, but for the one chosen. */
   const leadPicks = leading ? [...new Set(leadable.map(leadHex))].filter((h) => !pending || h !== leadHex(pending)) : [];
-  /** The units on the hex of the chosen one: the map alone cannot tell them apart. */
-  const leadStack = pending && leading ? leadable.filter((o) => leadHex(o) === leadHex(pending)) : [];
   const startLead = () => {
     if (!leadable.length) return setWhy("None of your units has a hex to go to.");
     setWhy(null);
@@ -1494,6 +1497,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const pickLead = (o: Option | null) => {
     setWhy(o && !o.enabled ? `${cardDef(o.mover!, viewer).name}: ${o.reason}` : null);
     if (o && !o.enabled) return;
+    setLeadAt(null);
     setPending(o);
     setChosenHex(null);
   };
@@ -1504,7 +1508,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     return [{ key: "lead", act: "guide", spec: leadSpec!, enabled: leadable.length > 0, needs: "hex", reason: leadOptions.length > 1 ? "None of your units has a hex to go to." : o.reason }];
   });
   /** Back: from the hex to the unit, from the unit to the card's actions. */
-  const backLead = () => (pending && leadable.length > 1 ? pickLead(null) : clearChoice());
+  const backLead = () => (leadAt !== null || (pending && leadable.length > 1) ? pickLead(null) : clearChoice());
 
   const targetsAt = (hex: number) =>
     pending?.units ? unitsAt(game, hex).filter((u) => u.side === foe && pending.units!.includes(u.id)) : [];
@@ -1539,6 +1543,11 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     }
     if (leading) {
       const here = leadOptions.filter((o) => leadHex(o) === hex);
+      if (here.filter((o) => o.enabled).length > 1) {
+        pickLead(null);
+        setLeadAt(hex === leadAt ? null : hex);
+        return;
+      }
       // The chosen unit tapped again: no unit chosen.
       if (here.some((o) => o.key === pending?.key)) pickLead(null);
       else if (here.length) pickLead(here.find((o) => o.enabled) ?? here[0]);
@@ -1546,6 +1555,48 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     }
     if (pending) return;
     setInspect(hex === inspect ? null : hex);
+  };
+
+  /** The units of one hex, large on the map: those of a hex you look at, the targets of an attack, or the units to lead. */
+  const crowd = ((): Crowd | null => {
+    if (leading && leadAt !== null) {
+      const here = leadable.filter((o) => leadHex(o) === leadAt);
+      const name = (o: Option) => cardDef(o.mover!, viewer).name;
+      return { onClose: () => setLeadAt(null), hex: leadAt, kind: "lead", chosen: null, units: here.map((o) => ({ side: viewer, id: o.mover!, name: name(o), note: cardName(name(o)) })), onPick: (_, id) => pickLead(here.find((o) => o.mover === id)!) };
+    }
+    if (isAttack && actor && chosenHex !== null) {
+      const choices = targetsAt(chosenHex);
+      if (choices.length < 2) return null;
+      return {
+        onClose: () => (setChosenHex(null), setChosenTarget(null)),
+        hex: chosenHex,
+        kind: "attack",
+        chosen: chosenTarget ?? choices[0].id,
+        units: choices.map((u) => ({ side: foe, id: u.id, name: cardDef(u.id, foe).name, note: pct(attackOdds(game, actor, u, pendingAct as "shoot" | "suppress" | "fell").chance) })),
+        onPick: (_, id) => setChosenTarget(id),
+      };
+    }
+    if (inspect === null) return null;
+    const here = unitsAt(shown, inspect);
+    if (!here.length) return null;
+    return {
+      onClose: () => (closeSheets(), setInspect(null)),
+      hex: inspect,
+      kind: "look",
+      chosen: null,
+      units: here.map((u) => ({ side: u.side, id: u.id, name: cardDef(u.id, u.side).name, note: cardName(cardDef(u.id, u.side).name) })),
+      onPick: (side, id) => setInfo({ type: id, side }),
+    };
+  })();
+
+  /** A tap on the map. One beside the large hex puts that back; on a hex that can be chosen it chooses that one too. */
+  const onMapTap = (hex: number | null) => {
+    if (crowd) {
+      const choice = hex !== null && hex !== crowd.hex && (driving ? retreat!.hexes : [...pendingTargets, ...leadPicks]).includes(hex);
+      if (!choice || crowd.kind === "look") crowd.onClose();
+      if (!choice) return closeSheets();
+    }
+    onHexTap(hex);
   };
 
   const confirmHex = () => {
@@ -1653,7 +1704,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               {leadSpec!.name}
             </b>{" "}
             <span className="md-muted">
-              Tap a unit with a brown ring.
+              {leadAt !== null ? "Tap the unit to lead." : "Tap a unit with a brown ring."}
             </span>
           </p>
           {why && <p className="md-why">{why}</p>}
@@ -1749,15 +1800,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
                 {o.dice} <DieIcon /> · <b>{pct(o.chance)}</b>
               </span>
             </span>
-            {choices.length > 1 && (
-              <span className="md-unit-pick">
-                {choices.map((u) => (
-                  <button key={u.id} aria-pressed={u.id === target.id} onClick={() => setChosenTarget(u.id)}>
-                    {cardDef(u.id, foe).name} · {pct(attackOdds(game, actor, u, pendingAct as "shoot" | "suppress" | "fell").chance)}
-                  </button>
-                ))}
-              </span>
-            )}
           </>
         );
       } else if (chosenHex !== null && actor) {
@@ -1796,15 +1838,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             </b>{" "}
             {detail}
           </p>
-          {leadStack.length > 1 && (
-            <span className="md-unit-pick">
-              {leadStack.map((o) => (
-                <button key={o.key} aria-pressed={o.key === pending.key} onClick={() => pickLead(o)}>
-                  {cardDef(o.mover!, viewer).name}
-                </button>
-              ))}
-            </span>
-          )}
           {leading && why && <p className="md-why">{why}</p>}
           {spared.length > 0 && (
             <p className="md-giant-rule">
@@ -2170,7 +2203,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           // In the tutorial the coach's spotlight shows the way: the map holds still under it.
           followFocus={myTurn && !tutStep}
           inspectHex={inspect}
-          onHexTap={onHexTap}
+          onHexTap={onMapTap}
+          crowd={crowd}
           // Each step of the tutorial begins with the whole map, however the player left it, and so does the end of the battle.
           wholeAt={tutStep ? tutIndex : ended ? -1 : undefined}
           lineStays={over}

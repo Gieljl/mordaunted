@@ -130,12 +130,13 @@ export class Table {
   private rest: typeof START | null = null;
   private gone = false;
 
-  /** `onView` hears whether the camera is where it started. */
+  /** `onView` hears whether the camera is where it started, `onDraw` that the table was drawn again. */
   constructor(
     canvas: HTMLCanvasElement,
     private readonly W: number,
     private readonly H: number,
     private readonly onView: (atStart: boolean) => void,
+    private readonly onDraw: () => void = () => {},
   ) {
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
     this.renderer.setClearColor(0, 0);
@@ -535,6 +536,7 @@ export class Table {
       this.drawReturns();
     }
     this.renderer.render(this.scene, this.camera);
+    this.onDraw();
     if (moving || returning || this.glide || t < ATTACK_END + 0.1) this.redraw();
   };
 
@@ -611,6 +613,12 @@ export class Table {
     this.aim();
     const hit = this.ray(p).ray.intersectPlane(new Plane(new Vector3(0, 1, 0), 0), new Vector3());
     return hit && { x: hit.x + this.W / 2, y: hit.z + this.H / 2 };
+  }
+  /** Where a point of the map, on the board's surface, comes in the window. */
+  spot(p: Pt): Pt {
+    this.aim();
+    const v = new Vector3(p.x - this.W / 2, 0, p.y - this.H / 2).project(this.camera);
+    return { x: ((v.x + 1) / 2) * this.size.w, y: ((1 - v.y) / 2) * this.size.h };
   }
   private ray(p: Pt) {
     const r = new Raycaster();

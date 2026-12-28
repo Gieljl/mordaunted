@@ -10,6 +10,8 @@ import { AimMark, CampMark, GiantSign, NoGiantsMark, GlyphShape, PathMark, VELLU
 import { COVER_Y, HILL_SHIELDS, HexLayout, PENNANT_Y, WALL_RADIUS, layoutHex } from "./hexLayout";
 import { setMapLook, useMapLook } from "./mapLook";
 import { Compass, Sign } from "./Sign";
+import { Crowd, crowdKey } from "./crowd";
+import { BigHex } from "./BigHex";
 
 const S = 40;
 const HEX_W = Math.sqrt(3) * S;
@@ -67,7 +69,7 @@ export function turnedMap(sc: Scenario): Scenario {
   return out;
 }
 
-const hexPoints = (cx: number, cy: number, size: number) =>
+export const hexPoints = (cx: number, cy: number, size: number) =>
   Array.from({ length: 6 }, (_, i) => {
     const a = (Math.PI / 180) * (30 + 60 * i);
     return `${(cx + size * Math.cos(a)).toFixed(1)},${(cy + size * Math.sin(a)).toFixed(1)}`;
@@ -754,7 +756,7 @@ const Ground = ({ terrain, x, y }: { terrain: Terrain; x: number; y: number }) =
 );
 
 /** The cover shields printed on a tile of this terrain, if any. */
-function TileShield({ terrain, x, y }: { terrain: Terrain; x: number; y: number }) {
+export function TileShield({ terrain, x, y }: { terrain: Terrain; x: number; y: number }) {
   const t = TERRAIN[terrain];
   return t.cover > 0 || t.hill !== undefined ? <CoverShield x={x} y={y} cover={t.cover} hill={t.hill} ground={terrain} /> : null;
 }
@@ -958,6 +960,8 @@ export interface TokenProps {
   routed?: boolean;
   /** A giant that the attack being aimed cannot hurt: faded, its sign barred. */
   immune?: boolean;
+  /** Picked: a light edge round the whole of it. */
+  chosen?: boolean;
 }
 
 /** The sides of a raised counter, lit from the left: light, plain and dark of its side's colour. */
@@ -970,12 +974,23 @@ const GREY_WOOD = ["#bdb7ab", "#a39d92", "#77726a"];
 const RAISE = 4;
 const SLANT = 0.85;
 
+/** The outline of a round counter as it is seen: the far edge of its face, the near edge of its foot. */
+const round = (r: number, slant: number, top: number, bottom: number) => `M${-r} ${top}A${r} ${r * slant} 0 0 1 ${r} ${top}V${bottom}A${r} ${r * slant} 0 0 1 ${-r} ${bottom}Z`;
+/** Round the counter that is chosen: the light edge of cardboard that the large hex has, in the counter's own shape. */
+const ChosenEdge = ({ d }: { d: string }) => (
+  <>
+    <path className="md-tok-chosen-edge" d={d} />
+    <path className="md-tok-chosen" d={d} />
+    <path className="md-tok-chosen-line" d={d} />
+  </>
+);
+
 /**
  * A unit counter: cut from wood, about as thick as a poker chip, or flat where the player chose so.
  * Taking cover greys the whole of it out, rim and dots too; routed also puts a ROUTED band across it.
  */
 export function TokenArt(props: TokenProps) {
-  const { side, id, takingCover, routed } = props;
+  const { side, id, takingCover, routed, chosen } = props;
   const { raised } = useMapLook();
   const wood = `md-wood-${React.useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const title = <title>{`${SIDES[side].name} ${cardDef(id, side).name}${routed ? " (routed)" : ""}${takingCover ? " (taking cover)" : ""}`}</title>;
@@ -988,6 +1003,7 @@ export function TokenArt(props: TokenProps) {
         ) : (
           <path d={chamfer(TOKEN_H + RIM / 2 + 0.5, 5.4)} transform="translate(0 1.8)" fill="#241a10" fillOpacity="0.3" />
         )}
+        {chosen && <ChosenEdge d={side === 0 ? round(TOKEN_R + RIM / 2, 1, 0, 0) : chamfer(TOKEN_H + RIM / 2, 5)} />}
         <TokenFace {...props} />
         {title}
       </>
@@ -1009,6 +1025,9 @@ export function TokenArt(props: TokenProps) {
         <ellipse cx="3" cy="6" rx="20.5" ry="15.5" fill="#1a1008" fillOpacity="0.32" />
       ) : (
         <path d={chamfer(w, 5)} transform={`translate(2.6 ${bottom + 2.6}) scale(1 ${SLANT})`} fill="#1a1008" fillOpacity="0.32" />
+      )}
+      {chosen && (
+        <ChosenEdge d={side === 0 ? round(r, SLANT, top, bottom) : `M${-w} ${top - cut}L${-w + 5} ${top - low}H${w - 5}L${w} ${top - cut}V${bottom + cut}L${w - 5} ${bottom + low}H${-w + 5}L${-w} ${bottom + cut}Z`} />
       )}
       <path
         d={side === 0 ? `M${-r} ${top}V${bottom}A${r} ${r * SLANT} 0 0 0 ${r} ${bottom}V${top}Z` : `M${-w} ${top}V${bottom + cut}L${-w + 5} ${bottom + low}H${w - 5}L${w} ${bottom + cut}V${top}Z`}
@@ -1105,8 +1124,10 @@ export interface MapProps {
   /** Bring the focus hex into view when it changes and lies out of sight or under a panel (on the player's own turn). */
   followFocus?: boolean;
   inspectHex: number | null;
-  /** A tap on a hex; null: beside them, on the table. */
+  /** A tap on the map: on this hex, or beside the board (null). */
   onHexTap: (hex: number | null) => void;
+  /** The units of one hex, shown large enough to read and to tap. */
+  crowd?: Crowd | null;
   /** The tutorial: whenever this changes, the map shows the whole battlefield again. */
   wholeAt?: number;
   /** A picture of the battlefield (the picker, the rulebook): no buttons on it. */
@@ -1283,16 +1304,16 @@ const NO_TARGETS: number[] = [];
  * The terrain: tiles, their roads, art, streams, towns and cover shields, in
  * layers so a road or a town can cross from one tile to the next. It never
  * changes during a battle, so it renders once; taps reach the map through the
- * data-hex attribute of each tile.
+ * data-hex attribute of each tile. `ground`: only the ground and what stands on it, for a tap that goes elsewhere.
  */
-export const Board = React.memo(function Board({ sc }: { sc: Scenario }) {
+export const Board = React.memo(function Board({ sc, ground }: { sc: Scenario; ground?: boolean }) {
   const hexes = sc.terrain.flatMap((terrain, hex) => (terrain ? [{ terrain, hex, ...hexCenter(sc, hex) }] : []));
   // All roads in one path, so that where they meet they do not darken.
   const roads = sc.roads.map((road) => roadPath(road.map(([x, y]) => ({ x, y })))).join("");
   return (
     <g>
       {hexes.map(({ terrain, hex, x, y }) => (
-        <g key={hex} data-hex={hex} className="md-hex">
+        <g key={hex} data-hex={ground ? undefined : hex} className="md-hex">
           <Ground terrain={terrain} x={x} y={y} />
         </g>
       ))}
@@ -1324,10 +1345,10 @@ export const Board = React.memo(function Board({ sc }: { sc: Scenario }) {
         {sc.walls.map((w) => (
           <HexWall key={w.hex} {...hexCenter(sc, w.hex)} edges={w.edges} gate={w.gate} />
         ))}
-        {hexes.map(({ terrain, hex, x, y }) => (
+        {!ground && hexes.map(({ terrain, hex, x, y }) => (
           <TileShield key={hex} terrain={terrain} x={x} y={y} />
         ))}
-        {sc.noGiants.map((hex) => {
+        {!ground && sc.noGiants.map((hex) => {
           const { x, y } = hexCenter(sc, hex);
           return (
             <g key={hex} transform={`translate(${x} ${y + PENNANT_Y})`}>
@@ -1593,6 +1614,7 @@ const sameMap = (a: MapProps, b: MapProps) =>
   a.turned === b.turned &&
   !a.onTurn === !b.onTurn &&
   a.previous === b.previous &&
+  crowdKey(a.crowd) === crowdKey(b.crowd) &&
   a.lineStays === b.lineStays &&
   (a.picks ?? []).join() === (b.picks ?? []).join() &&
   (a.targets === b.targets || (a.targets.length === b.targets.length && a.targets.every((h, i) => h === b.targets[i])));
@@ -1719,7 +1741,7 @@ export const MapView = React.memo(function MapView(props: MapProps) {
       {flat3d}
     </>
   );
-  const map: MapScene = { ...props, scenario: sc, state: shown, targets: props.targets.length && !waiting ? props.targets : NO_TARGETS, scene, arrivals, clash, trail, aims, byHex, layouts, toggle };
+  const map: MapScene = { ...props, scenario: sc, state: shown, targets: props.targets.length && !waiting ? props.targets : NO_TARGETS, crowd: scene ? null : props.crowd, scene, arrivals, clash, trail, aims, byHex, layouts, toggle };
   if (wanted && Table) return <Table {...map} onFail={fail} />;
   return (
     <>
@@ -1740,6 +1762,11 @@ function FlatMap(props: MapScene) {
   const svgRef = React.useRef<SVGSVGElement>(null);
   const tapRef = React.useRef(props.onHexTap);
   tapRef.current = props.onHexTap;
+  const { crowd = null } = props;
+  /** The layer with the hex that is lifted out of the map, and where that hex lies. */
+  const liftRef = React.useRef<HTMLDivElement>(null);
+  const liftAt = React.useRef<{ x: number; y: number } | null>(null);
+  liftAt.current = crowd && hexCenter(sc, crowd.hex);
 
   // Panning and zooming never draw the map again while you drag. The map is
   // drawn into its own layer at the current zoom, `drawn` times the size of
@@ -1803,15 +1830,31 @@ function FlatMap(props: MapScene) {
     [W, H],
   );
 
+  /** Where a point of the drawing lies in the box now (CSS px), and the size of a hex there. */
+  const pointOf = React.useCallback(
+    (c: { x: number; y: number }) => {
+      const { w, h } = box.current;
+      const v = view.current;
+      const fit = Math.min(w / W, h / H);
+      return { x: v.x + v.k * ((w - W * fit) / 2 + c.x * fit), y: v.y + v.k * ((h - H * fit) / 2 + c.y * fit), r: S * fit * v.k };
+    },
+    [W, H],
+  );
+
   const place = React.useCallback(() => {
     frame.current = 0;
+    if (liftRef.current && liftAt.current) {
+      const p = pointOf(liftAt.current);
+      liftRef.current.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
+      liftRef.current.style.setProperty("--r", p.r.toFixed(1));
+    }
     const svg = svgRef.current;
     if (!svg) return;
     const v = view.current;
     const stretch = v.k / drawn.current;
     svg.style.transform = `translate(${v.x.toFixed(1)}px, ${v.y.toFixed(1)}px)${Math.abs(stretch - 1) > 1e-4 ? ` scale(${stretch.toFixed(4)})` : ""}`;
     setWhole(v.k <= 1.001 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1);
-  }, []);
+  }, [pointOf]);
 
   /** Draw the map again at the zoom it has now. */
   const sharpen = React.useCallback(() => {
@@ -2208,6 +2251,9 @@ function FlatMap(props: MapScene) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [targetKey]);
 
+  // A hex that is lifted out: its layer lies on it before it is drawn.
+  React.useLayoutEffect(place);
+
   useSettle(props, () => {
     const home = rest.current;
     if (home && !pointers.current.size) glideTo(home, reduceMotion() ? 0 : 320, settleDown, () => (rest.current = null));
@@ -2230,7 +2276,13 @@ function FlatMap(props: MapScene) {
 
   const centre = () => ({ x: box.current.w / 2, y: box.current.h / 2 });
   return (
-    <div className="md-map" ref={boxRef}>
+    <div
+      className="md-map"
+      ref={boxRef}
+      // Beside the drawing, once the map has been slid: a tap there is one beside the board.
+      onPointerDown={(e) => e.target === e.currentTarget && (dragged.current = caught.current = false)}
+      onClick={(e) => e.target === e.currentTarget && onClick(e)}
+    >
       <svg
         ref={svgRef}
         viewBox={`0 0 ${W} ${H}`}
@@ -2248,7 +2300,7 @@ function FlatMap(props: MapScene) {
         <g key={sc.turned ? "south" : "north"} className="md-map-face">
         <Board sc={sc} />
         <Pennants sc={sc} flags={state.flags} />
-        <Highlights sc={sc} targets={targets} picks={props.picks} targetKind={targetKind} focusHex={focusHex} inspectHex={inspectHex} chosenHex={chosenHex} route={route} />
+        <Highlights sc={sc} targets={crowd ? targets.filter((h) => h !== crowd.hex) : targets} picks={props.picks} targetKind={targetKind} focusHex={focusHex} inspectHex={crowd ? null : inspectHex} chosenHex={crowd ? null : chosenHex} route={route} />
         {route && route.length > 1 && <Route sc={sc} route={route} part="line" />}
         {arrivals.length > 0 && <ReturnFx arrivals={arrivals} />}
         <Markers sc={sc} giants={!!state.reinforcements} moved={state.camps} layouts={layouts} paths={state.paths} aims={aims} />
@@ -2259,6 +2311,7 @@ function FlatMap(props: MapScene) {
         {route && route.length > 1 && <Route sc={sc} route={route} part="marks" />}
         </g>
       </svg>
+      {crowd && <BigHex ref={liftRef} crowd={crowd} map={props} where={() => liftAt.current && pointOf(liftAt.current)} dragged={() => dragged.current || caught.current} />}
       {!props.still && <div className="md-zoom" data-tut="zoom">
         {props.toggle}
         <button className="md-zoom-step" onClick={() => (takeOver(), zoomAt(centre().x, centre().y, 1.4))} aria-label="Zoom in" title="Zoom in"><Sign of="plus" /></button>

@@ -15,6 +15,7 @@ import { Board, Highlights, MapScene, Pennant, Route, TokenFace, Trail, CARD_ROO
 import { Piece, Print, Table } from "./table3d";
 import { isDark, useThemeChoice } from "./theme";
 import { Sign } from "./Sign";
+import { BigHex } from "./BigHex";
 
 /** What a stylesheet can say about a drawing: written into the drawing itself, as a picture takes no stylesheet along. */
 const STYLED = ["fill", "fill-opacity", "stroke", "stroke-opacity", "stroke-width", "stroke-dasharray", "stroke-linecap", "stroke-linejoin", "opacity", "display", "font-family", "font-size", "font-weight", "font-style", "letter-spacing"];
@@ -103,6 +104,24 @@ export function TableMap(props: MapScene & { onFail: () => void }) {
   /** The marks as last printed. */
   const marks = React.useRef<string | null>(null);
   const [atStart, setAtStart] = React.useState(true);
+  /** The hex that is lifted out of the map: its layer lies on that hex, wherever the camera shows it. */
+  const { crowd } = props;
+  const liftRef = React.useRef<HTMLDivElement>(null);
+  const liftAt = React.useRef<{ x: number; y: number } | null>(null);
+  liftAt.current = crowd ? hexCenter(sc, crowd.hex) : null;
+  const liftSpot = React.useCallback(() => {
+    const [t, c] = [table.current, liftAt.current];
+    if (!t || !c) return null;
+    const [p, edge] = [t.spot(c), t.spot({ x: c.x, y: c.y + 40 })];
+    return { ...p, r: Math.hypot(edge.x - p.x, edge.y - p.y) };
+  }, []);
+  const placeLift = React.useCallback(() => {
+    const p = liftSpot();
+    if (!p || !liftRef.current) return;
+    liftRef.current.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
+    liftRef.current.style.setProperty("--r", p.r.toFixed(1));
+  }, [liftSpot]);
+  React.useLayoutEffect(placeLift);
   const tap = React.useRef(props.onHexTap);
   tap.current = props.onHexTap;
 
@@ -110,7 +129,7 @@ export function TableMap(props: MapScene & { onFail: () => void }) {
   React.useLayoutEffect(() => {
     const canvas = canvasRef.current!;
     try {
-      table.current = new Table(canvas, W, H, setAtStart);
+      table.current = new Table(canvas, W, H, setAtStart, placeLift);
     } catch {
       // No WebGL on this device: back to the flat map.
       onFail();
@@ -128,7 +147,7 @@ export function TableMap(props: MapScene & { onFail: () => void }) {
       table.current?.dispose();
       table.current = null;
     };
-  }, [W, H, sc, onFail]);
+  }, [W, H, sc, onFail, placeLift]);
 
   const pieces = piecesOf(props, camp);
   const events = scene?.fight.events ?? [];
@@ -280,7 +299,7 @@ export function TableMap(props: MapScene & { onFail: () => void }) {
           <Board sc={sc} />
         </g>
         <g data-art="marks">
-          <Highlights sc={sc} targets={targets} picks={props.picks} targetKind={targetKind} focusHex={focusHex} inspectHex={inspectHex} chosenHex={chosenHex} route={route} />
+          <Highlights sc={sc} targets={crowd ? targets.filter((h) => h !== crowd.hex) : targets} picks={props.picks} targetKind={targetKind} focusHex={focusHex} inspectHex={crowd ? null : inspectHex} chosenHex={crowd ? null : chosenHex} route={route} />
           {route && route.length > 1 && <Route sc={sc} route={route} part="line" />}
           {trail && <Trail sc={sc} line={trail} />}
           {route && route.length > 1 && <Route sc={sc} route={route} part="marks" />}
@@ -291,6 +310,7 @@ export function TableMap(props: MapScene & { onFail: () => void }) {
           </g>
         ))}
       </svg>
+      {crowd && <BigHex ref={liftRef} crowd={crowd} map={props} where={liftSpot} dragged={() => travel.current > 8} />}
       <div className="md-zoom">
         {props.toggle}
         <button className="md-zoom-step" onClick={() => table.current?.zoom(1.4)} aria-label="Zoom in" title="Zoom in"><Sign of="plus" /></button>

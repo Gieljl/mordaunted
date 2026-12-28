@@ -6,7 +6,7 @@ import { CardType, SIDES, Scenario, Side, TERRAIN, cardDef, coverLabel, giantRul
 import { GameState, aimOf, strength, unitsAt } from "./engine/engine";
 import { sideInk } from "./theme";
 
-/** Tapping a hex: a note on the ground, the objective and the units there. */
+/** Tapping a hex: a note on the ground and the objective. The map shows its units, large (BigHex.tsx). */
 export function HexNote({ hex, sc, state, onInfo, onClose }: { hex: number; sc: Scenario; state: GameState; onInfo: (type: CardType, side: Side) => void; onClose: () => void }) {
   const terrain = TERRAIN[sc.terrain[hex]!];
   const here = unitsAt(state, hex);
@@ -30,7 +30,8 @@ export function HexNote({ hex, sc, state, onInfo, onClose }: { hex: number; sc: 
             <ActIcon act="aim" size={15} /> <b style={{ color: sideInk(side) }}>{SIDES[side].name}</b> target marker
           </div>
         ))}
-      {here.map((unit) => (
+      {/* Of the units only what the map cannot say: why one is greyed out. */}
+      {here.filter((u) => u.routed || u.takingCover).map((unit) => (
         <button key={unit.side + unit.id} className="md-inspect-unit" onClick={() => onInfo(unit.id, unit.side)}>
           <span className="md-chip" style={{ background: SIDES[unit.side].color }}>
             <Glyph type={unit.id} side={unit.side} size={18} />
