@@ -16,6 +16,7 @@ import { type Side, other } from "../src/game/engine/data";
 import { type Action, applyAction, newGame } from "../src/game/engine/engine";
 import { RELEASES } from "../src/game/news";
 import { useThemeChoice } from "../src/game/theme";
+import { LOOKS, type Look, setLook, useLook } from "../src/game/ConfirmOrder";
 import * as server from "./server";
 import "./trial.css";
 
@@ -207,6 +208,7 @@ async function start() {
       // First the waiting itself; then Thoran gets going.
       if (to === "wait" || to === "foe") server.letFoeMove(12_000);
     };
+    const look = useLook();
     const game = at === "style" ? <StyleSheet /> : <Game key={n} at={at} taps={taps} onExit={() => go(at)} />;
     if (!q.has("bar")) return game;
     return (
@@ -220,6 +222,15 @@ async function start() {
               </option>
             ))}
           </select>
+          {q.has("confirm") && (
+            <select aria-label="Voorstel" value={look} onChange={(e) => setLook(e.target.value as Look)}>
+              {Object.entries(LOOKS).map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
         <div className="trial-game">{game}</div>
       </>

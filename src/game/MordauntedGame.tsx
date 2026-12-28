@@ -58,6 +58,7 @@ import { Seen, reportBattle, reportDue } from "./battleStats";
 import { ActChip, CardIcon, DieIcon, FactionMark, GiantMark, } from "./Glyph";
 import { ActIcon, ActStamp } from "./ActIcon";
 import { DefenceSum } from "./Dice";
+import { OrderStamp, OrderStrip, type Said, useLook, Words } from "./ConfirmOrder";
 import { ATTACK_END } from "./attackAnim";
 import { MapView } from "./MapView";
 import { startsAbove } from "./facing";
@@ -761,6 +762,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     if (due) reportBattle(saved);
   }, [saved]);
 
+  const look = useLook();
   const clearChoice = () => {
     setPending(null);
     setLeadOn(false);
@@ -1664,6 +1666,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   let panel: React.ReactNode = null;
   /** The chosen card with its actions, risen out of the hand. */
   let openCard: React.ReactNode = null;
+  let strip: React.ReactNode = null;
   if (driving && routedUnit) {
     // The Stalingrad rule: the routed unit first, before any other card.
     const name = `${retreat!.side === viewer ? "your own " : ""}${cardDef(routedUnit.id, routedUnit.side).name}`;
@@ -1695,7 +1698,63 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     );
   } else if (selCard && selDef) {
     let body: React.ReactNode;
-    if (leading && !pending) {
+    const stamps = (chosen?: string) => (
+          <div className={chosen ? "md-opts co-all" : "md-opts"} data-tut="opts">
+            {cardButtons.map((o) => (
+              <button
+                key={o.key}
+                className={`md-opt${o.act === "hold" || o.act === "fallback" ? " md-opt-hold" : ""}${o.enabled ? "" : " md-opt-off"}${chosen === o.key ? " co-chosen" : ""}`}
+                aria-disabled={!o.enabled}
+                title={o.enabled ? o.spec.text : `${o.spec.text} ${o.reason ?? ""}`.trim()}
+                data-opt={o.enabled ? o.key : undefined}
+                data-act={o.enabled ? o.act : undefined}
+                onClick={() => {
+                  if (chosen && o.enabled) clearChoice();
+                  if (chosen !== o.key) o.key === "lead" ? startLead() : pickOption(o);
+                }}
+              >
+                <span className="md-opt-name">
+                  <ActStamp act={o.act} side={viewer} />
+                  <span>{o.spec.name}</span>
+                  <ActChip spec={o.spec} />
+                </span>
+              </button>
+            ))}
+          </div>
+    );
+    /** The order that waits, in the look of a proposal. */
+    const order = (act: React.ComponentProps<typeof ActIcon>["act"], key: string, spec: Option["spec"], said: Said, more: React.ReactNode, back: () => void) => {
+      const words = <Words said={said}>{more}</Words>;
+      const confirm = (
+        <button className="md-btn md-primary" disabled={!pending || !canConfirm} onClick={confirmHex} data-tut="confirm" title="Carry out the order">Confirm</button>
+      );
+      if (look === "print") strip = <OrderStrip act={act} side={viewer} name={spec.name} unit={selDef.name} onBack={back} />;
+      if (look === "stamp")
+        return (
+          <div className="co-order-stamp">
+            <OrderStamp act={act} side={viewer} name={spec.name} chip={<ActChip spec={spec} />} />
+            <div className="co-side">
+              {words}
+              <div className="co-buttons">
+                <button className="md-btn" onClick={back} title="Choose another action">Back</button>
+                {confirm}
+              </div>
+            </div>
+          </div>
+        );
+      return (
+        <>
+          {look === "all" && stamps(key)}
+          <div className="co-foot">
+            {words}
+            {confirm}
+          </div>
+        </>
+      );
+    };
+    if (leading && !pending && look !== "now") {
+      body = order("guide", "lead", leadSpec!, { line: leadAt !== null ? "Tap the unit to lead." : "Tap a unit with a brown ring." }, why && <p className="co-note">{why}</p>, backLead);
+    } else if (leading && !pending) {
       body = (
         <div className="md-confirm">
           <p>
@@ -1726,6 +1785,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
                 : "Tap a highlighted hex."}
         </span>
       );
+      let said: Said = { line: dash ? "Tap a hex, then a second." : isAim ? "Tap a hex to aim at." : pendingAct === "camp" ? "Tap an objective for your camp." : "Tap a highlighted hex." };
       if (chosenHex !== null && isAim && actor) {
         const t = TERRAIN[sc.terrain[chosenHex]!];
         const there = unitsAt(game, chosenHex);
@@ -1749,6 +1809,23 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             <span className="md-confirm-note">A later {actName("mortar", "blast", viewer)} attacks every unit there, yours too.</span>
           </>
         );
+        said = {
+          line: (
+            <>
+              At <b>{t.name}</b>, {distance(sc, actor.hex, chosenHex)} hexes away
+              {there.length > 0 && ", with "}
+              {there.map((u, i) => (
+                <React.Fragment key={u.side + u.id}>
+                  {i > 0 && ", "}
+                  {u.side === viewer && "your own "}
+                  <b style={{ color: sideInk(u.side) }}>{cardDef(u.id, u.side).name}</b>
+                </React.Fragment>
+              ))}
+              .
+            </>
+          ),
+          note: `A later ${actName("mortar", "blast", viewer)} attacks every unit there, yours too.`,
+        };
       } else if (chosenHex !== null && pendingAct === "camp") {
         const foes = unitsAt(game, chosenHex).filter((u) => u.side === foe).length;
         detail = (
@@ -1757,15 +1834,12 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             {foes > 0 && <span className="md-muted"> · enemy there</span>}
           </span>
         );
+        said = { line: <>At <b>{TERRAIN[sc.terrain[chosenHex]!].name}</b>{foes > 0 && ", where the enemy stands"}.</> };
       } else if (chosenHex !== null && isBlast && actor) {
         // Every unit on the hex, in the order the engine attacks them: the enemy's first, then your own.
         const targets = blastTargets(game, viewer);
         const ground = (u: Unit) => TERRAIN[sc.terrain[u.hex]!].name.toLowerCase();
-        detail = (
-          <>
-            <span>
-              {targets.length} attack{targets.length === 1 ? "" : "s"}, no distance:
-            </span>
+        const list = (
             <span className="md-blast-list">
               {targets.map((u, i) => {
                 const o = attackOdds(game, actor, u, "blast");
@@ -1780,6 +1854,14 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
                 );
               })}
             </span>
+        );
+        said = { line: <>{targets.length} attack{targets.length === 1 ? "" : "s"}, without distance.</>, sum: list };
+        detail = (
+          <>
+            <span>
+              {targets.length} attack{targets.length === 1 ? "" : "s"}, no distance:
+            </span>
+            {list}
           </>
         );
       } else if (chosenHex !== null && isAttack && actor) {
@@ -1788,18 +1870,22 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         const o = attackOdds(game, actor, target, pendingAct as "shoot" | "suppress" | "fell");
         const ground = o.hillToHill ? "hill to hill" : TERRAIN[sc.terrain[target.hex]!].name.toLowerCase();
         const aim = pendingAct === "suppress" ? "drive it into cover" : "hit";
-        detail = (
-          <>
-            <span>
-              at <b>{cardDef(target.id, foe).name}</b>
-            </span>
-            {/* The defence as the rulebook draws it: armour + cover + distance = the number each die needs. */}
+        const odds = (
             <span className="md-odds">
               <DefenceSum armour={o.armor} cover={o.cover} dist={o.dist} terrain={ground} mini />
               <span className="md-odds-roll" title={`${o.dice} d10: ${pct(o.chance)} to ${aim}`}>
                 {o.dice} <DieIcon /> · <b>{pct(o.chance)}</b>
               </span>
             </span>
+        );
+        said = { line: <>At <b style={{ color: sideInk(foe) }}>{cardDef(target.id, foe).name}</b>.</>, sum: odds };
+        detail = (
+          <>
+            <span>
+              at <b>{cardDef(target.id, foe).name}</b>
+            </span>
+            {/* The defence as the rulebook draws it: armour + cover + distance = the number each die needs. */}
+            {odds}
           </>
         );
       } else if (chosenHex !== null && actor) {
@@ -1812,7 +1898,19 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         const detour = via !== undefined && distance(sc, actor.hex, chosenHex) === 1;
         const goOn = detour ? "Tap again to go straight." : dashGoesOn && "Or tap a second hex.";
         // An Advance can move several giants at once: name them all. (Lead has its unit in its title.)
+        const cost = marks > 0 && (dread ? `${marks === 1 ? "The new path puts" : "The new paths put"} ${dread} Dread on your discard pile. ` : "No Dread is left: new paths cost nothing. ");
         const moved = actor.id !== selUnit?.id && !leading ? `${(pending.movers ?? [actor.id]).map((id) => cardDef(id, viewer).name).join(", ")} ` : "";
+        said = {
+          line: (
+            <>
+              {moved && `${moved.trim()}: `}
+              {via !== undefined ? "Two hexes, to " : "To "}
+              <b>{t.name}</b>
+              {t.cover > 0 && ` with cover ${coverLabel(t)}`}.
+            </>
+          ),
+          note: cost || goOn ? <>{cost}{goOn}</> : null,
+        };
         detail = (
           <>
             <span>
@@ -1829,7 +1927,12 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           </>
         );
       }
-      body = (
+      body = look !== "now" ? order(pending.act, leading ? "lead" : pending.key, pending.spec, said, (
+        <>
+          {leading && why && <p className="co-note">{why}</p>}
+          {spared.length > 0 && <p className="co-note"><GiantMark /> {[...new Set(spared.map((u) => u.side))].map(giantRule).join(" ")}</p>}
+        </>
+      ), leading ? backLead : clearChoice) : (
         <div className="md-confirm">
           <p>
             <b className="md-confirm-act">
@@ -1868,25 +1971,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     } else {
       body = (
         <>
-          <div className="md-opts" data-tut="opts">
-            {cardButtons.map((o) => (
-              <button
-                key={o.key}
-                className={`md-opt${o.act === "hold" || o.act === "fallback" ? " md-opt-hold" : ""}${o.enabled ? "" : " md-opt-off"}`}
-                aria-disabled={!o.enabled}
-                title={o.enabled ? o.spec.text : `${o.spec.text} ${o.reason ?? ""}`.trim()}
-                data-opt={o.enabled ? o.key : undefined}
-                data-act={o.enabled ? o.act : undefined}
-                onClick={() => (o.key === "lead" ? startLead() : pickOption(o))}
-              >
-                <span className="md-opt-name">
-                  <ActStamp act={o.act} side={viewer} />
-                  <span>{o.spec.name}</span>
-                  <ActChip spec={o.spec} />
-                </span>
-              </button>
-            ))}
-          </div>
+{stamps()}
           {why && <p className="md-why">{why}</p>}
         </>
       );
@@ -1896,7 +1981,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       <OpenCard
         type={selCard.type}
         side={viewer}
-        slim={!!pending || leading}
+        slim={(!!pending || leading) && look === "now"}
+        strip={strip}
         stats={
           selUnit && (
             <span className="md-muted md-panel-cards" title="Cards of this unit in your deck">
