@@ -64,6 +64,7 @@ Play it at **https://gieljl.github.io/mordaunted/**.
 | `.claude/skills/` | Instructions for Claude Code: a trial version for the owner, a new battlefield from a scenario |
 | `stats/index.html`, `src/stats/` | The statistics page (`/stats/`), open only with the statistics token |
 | `src/game/battleStats.ts`, `server/src/stats.ts` | Statistics: offline battles reported by the app, online ones recorded by the server, and the summary |
+| `src/game/playerCount.ts`, `server/src/active.ts`, `src/home/active.ts` | The players and battles of the last 7 days, on the homepage |
 
 ```sh
 yarn install
@@ -139,6 +140,7 @@ Then start the app against it: `VITE_ONLINE_SERVER=http://127.0.0.1:8787 yarn de
 
 - **Access**: `GET /stats` on the server answers only with `Authorization: Bearer <STATS_TOKEN>`. The token is a worker secret, never in the repository or the built site. Without it (or with one shorter than 32 characters) the statistics are closed to everyone. The page asks for the token and keeps it for the tab only, or on the device when *Remember* is ticked; *Sign out* forgets it. To shut out a device that had it, store a new token.
 - **What is recorded**: one row per battle in a Durable Object (SQLite): mode, clock or computer level, battlefield, when it began and ended, rounds, time, winner, and the country it was played from (both players' countries online). No names, chat, tokens or addresses. The country is the one Cloudflare gives each request (`request.cf.country`, from the connection, so a VPN counts where it comes out); the server never looks the address up or keeps it, and a report cannot name its own country. The server records online battles itself (invite, start, end). The app reports offline battles (against the computer, pass and play, the tutorial) with `POST /stats/game` when one begins and when it ends; the battle's id comes from its seed and start time, so nothing is stored on the device for it. Anyone could send such a report, so the server checks every field and takes at most 60 an hour from one address (counted by a hash of it, in memory only, never stored).
+- **On the homepage**: one line for everyone with the players and battles of the last 7 days, from `GET /active` (`server/src/active.ts`, `src/home/active.ts`). A number below 10 is left out, and without a connection the line stays empty. The battles are those of *Last 7 days* on the statistics page. A player is a device that had a battle on screen, so someone with two devices counts twice. Once a day such a device sends `POST /stats/player` (`src/game/playerCount.ts`) with only the day it was counted on before, and the server moves it from that day to today: it keeps a number per day, and nothing that tells one player from another. The players show once they have been counted for a whole week.
 - Battles count from the first deploy with statistics; battles that ended before it are not in them. Time offline is time spent playing (a pause over 5 minutes counts as 5); online it runs from the accepted invite to the end.
 
 ### Errors

@@ -385,9 +385,25 @@ describe.concurrent("the homepage opens", () => {
             expect(words.width).toBeGreaterThan(120);
             expect(words.x + words.width).toBeLessThanOrEqual(width);
           }
-          // Everything it needs is part of the site.
-          expect(elsewhere).toEqual([]);
+          // How many play stands on the table, on one line.
+          const line = page.locator(".hn-active");
+          await expect.poll(() => line.textContent(), { timeout: 3000 }).toBe("86 players and 214 battles in the last 7 days");
+          const at = (await line.boundingBox())!;
+          expect(at.height).toBeLessThan(30);
+          // Everything it needs is part of the site: it only asks how many play.
+          expect([...new Set(elsewhere)]).toEqual(["https://trial.invalid/active"]);
         }));
+  it("the same without the number of players", ({ expect }) =>
+    onPage({ screen: "phone" }, async (page) => {
+      const height = () => page.locator(".hn-table").evaluate((e) => e.getBoundingClientRect().height);
+      await openHome(page, site.url);
+      await expect.poll(() => page.locator(".hn-active").textContent()).not.toBe("");
+      const withLine = await height();
+      await page.unroute("https://trial.invalid/active");
+      await openHome(page, site.url, null);
+      expect(await page.locator(".hn-active").textContent()).toBe("");
+      expect(await height()).toBe(withLine);
+    }));
 });
 
 describe.concurrent("the camp", () => {

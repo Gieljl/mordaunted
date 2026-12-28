@@ -55,6 +55,7 @@ import { aiAction } from "./engine/ai";
 import { think } from "./ai/think";
 import { playingTime } from "./playTime";
 import { Seen, reportBattle, reportDue } from "./battleStats";
+import { countPlayer } from "./playerCount";
 import { ActChip, CardIcon, DieIcon, FactionMark, GiantMark, } from "./Glyph";
 import { ActStamp } from "./ActIcon";
 import { DefenceSum } from "./Dice";
@@ -1033,6 +1034,10 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     resumeAt(onScreen ? { key: "game", value: onScreen } : battleOn ? { key: "continue", value: "1" } : null);
     return () => resumeAt(null);
   }, [onScreen, battleOn]);
+  // The homepage tells how many played this week: this device is one of them (playerCount.ts).
+  React.useEffect(() => {
+    if (battleOn && game.phase !== "over") countPlayer();
+  }, [battleOn, game]);
   const viewer: Side = !game
     ? 0
     : net

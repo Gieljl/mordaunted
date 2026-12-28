@@ -197,6 +197,18 @@ button.hm-btn {
   font-size: clamp(var(--text-s), 1.22cqw, var(--text-l));
   line-height: 1.25;
 }
+/* how many play: always one line high, also while the server has not answered */
+.hn-active {
+  grid-area: 4 / 1;
+  align-self: start;
+  z-index: var(--layer-over);
+  min-height: 1lh;
+  margin: var(--space-6) 0 0;
+  font-size: clamp(var(--text-s), 1.22cqw, var(--text-l));
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+}
 .hn-badge {
   position: absolute;
   top: 8px;
@@ -267,7 +279,7 @@ button.hm-btn {
 .hn-table {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
-    padding: var(--space-5) var(--space-5) var(--space-6);
+    padding: var(--space-5) var(--space-5) var(--space-4);
   }
 .hn-title {
     grid-area: 1 / 1;
@@ -305,6 +317,9 @@ button.hm-btn {
   }
 .hn-continue {
     margin-top: var(--space-6);
+  }
+.hn-active {
+    margin-top: var(--space-5);
   }
 }
 [data-theme="dark"] .hn-board {
