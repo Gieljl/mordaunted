@@ -171,6 +171,8 @@
   --danger: #b5402e;
   --side-ink-0: #9cc0ff;
   --side-ink-1: #ff9a88;
+  --mark-move-chosen: #6fe3cd;
+  --mark-attack-chosen: #ff9279;
   --lifted: 0 10px 34px #000000b3;
   /* the light of a candle on the table */
   --table-light: radial-gradient(ellipse at 50% 42%, #7a552b52 0%, #7a552b1f 45%, transparent 78%);
@@ -240,6 +242,9 @@
   --mark-pick: #54300f;
   --mark-move: #06423a;
   --mark-attack: #741409;
+  /* chosen: the same ink, and in the dark theme a light one, since the table there is as dark as the ink */
+  --mark-move-chosen: var(--mark-move);
+  --mark-attack-chosen: var(--mark-attack);
   --mark-pick-tint: #b07130;
   --mark-move-tint: #18a996;
   --mark-attack-tint: #c0221f;

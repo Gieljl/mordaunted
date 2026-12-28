@@ -104,15 +104,15 @@
   stroke-width: 3 !important;
   stroke-dasharray: 3 4;
 }
-/* Chosen: one solid line in the same colour. */
+/* Chosen: one solid line in the same colour, a light one in the dark theme. */
 .md-hl-done {
   stroke-width: 3.5 !important;
 }
 .md-hl-done-move {
-  stroke: var(--mark-move) !important;
+  stroke: var(--mark-move-chosen) !important;
 }
 .md-hl-done-attack {
-  stroke: var(--mark-attack) !important;
+  stroke: var(--mark-attack-chosen) !important;
 }
 /* The way a move goes: the line and the numbered steps. Each has its own class: the 3D table draws only what has one. */
 .md-route-line {
