@@ -103,7 +103,7 @@ describe("on this device", () => {
     // The map stays, with the last order on it, and the hand has gone: no popup lies over them.
     expect(root.querySelector(".md-ended .md-map")).not.toBeNull();
     expect(root.querySelector(".md-modal")).toBeNull();
-    expect(button(/^Copy battle record/)).toBeDefined();
+    expect(button(/^Copy record/)).toBeDefined();
   }, 20_000);
 
   it("closes, and a tap on the outcome in the status bar opens it again", async () => {
@@ -166,7 +166,7 @@ describe("online", () => {
     await openMatch();
     expect(end()!.querySelector("h2")!.textContent).toBe("Defeat");
     expect(end()!.textContent).toContain(`In a rematch you swap sides: you lead the ${SIDES[other(0)].name}.`);
-    expect(button(/^Copy battle record/)).toBeUndefined();
+    expect(button(/^Copy record/)).toBeUndefined();
     await click(button(/^Rematch$/));
     await vi.waitFor(() => expect(root.querySelector(".md-net-error")).not.toBeNull());
     expect(button(/^Rematch$/)).toBeDefined();

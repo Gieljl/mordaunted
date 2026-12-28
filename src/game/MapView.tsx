@@ -1281,11 +1281,44 @@ export function coveredTop(el: HTMLElement): number {
   return banner ? banner.offsetTop + banner.offsetHeight : 0;
 }
 
+/** The card piles that lie on the map, if they lie there. */
+const pilesOver = (el: HTMLElement) => el.closest(".md-main")?.querySelector(":scope > .md-map-piles");
+/** The part of a hex, from its middle, where its units and markers lie. */
+const HEX_FACE = 0.75 * S;
+/** What stays free above a map that has moved up (CSS px). */
+const HEAD_ROOM = 4;
+/**
+ * How far above the middle of its box the whole map lies (CSS px). The card piles at its foot and the buttons
+ * in its corners lie on it: it moves up into the room left free above it as far as that hides less of its hexes.
+ */
+function clearOfCorners(el: HTMLElement, sc: Scenario): number {
+  const box = el.getBoundingClientRect();
+  const over = [...(el.closest(".md-main")?.querySelectorAll(".md-map-piles i, .md-map-piles b, .md-tools button, .md-zoom button") ?? [])].map((e) => e.getBoundingClientRect());
+  const { W, H } = mapSize(sc);
+  const fit = Math.min(box.width / W, box.height / H);
+  const [left, top] = [box.left + (box.width - W * fit) / 2, box.top + (box.height - H * fit) / 2];
+  const hexes = sc.terrain.flatMap((terrain, hex) => (terrain ? [hexCenter(sc, hex)] : [])).map((c) => ({ x: left + c.x * fit, y: top + c.y * fit }));
+  const r = HEX_FACE * fit;
+  const shared = (from: number, to: number, at: number) => Math.max(0, Math.min(to, at + r) - Math.max(from, at - r));
+  const hidden = (up: number) => hexes.reduce((all, c) => over.reduce((sum, o) => sum + shared(o.left, o.right, c.x) * shared(o.top, o.bottom, c.y - up), all), 0);
+  const room = Math.min(...hexes.map((c) => c.y)) - S * fit - HEAD_ROOM - box.top;
+  let best = { up: 0, hides: hidden(0) };
+  for (let up = 1; up <= room && best.hides; up++) {
+    const hides = hidden(up);
+    if (hides < best.hides) best = { up, hides };
+  }
+  return best.up;
+}
+
 interface View {
   x: number;
   y: number;
   k: number;
 }
+
+/** The whole map, so many pixels above the middle of its box (clearOfCorners). */
+const wholeView = (raised: number): View => ({ x: 0, y: -raised, k: 1 });
+const isWhole = (v: View, raised: number) => v.k <= 1.001 && Math.abs(v.x) < 1 && Math.abs(v.y + raised) < 1;
 
 /** Along each axis the map keeps covering this part of its box, however far it is pulled aside. */
 const KEEP = 0.4;
@@ -1779,6 +1812,10 @@ function FlatMap(props: MapScene) {
   const box = React.useRef({ w: 1, h: 1 });
   const frame = React.useRef(0);
   const settle = React.useRef(0);
+  /** How far up the whole map lies, clear of the piles and buttons in its corners. */
+  const raised = React.useRef(0);
+  const raise = React.useRef(() => {});
+  raise.current = () => void (raised.current = clearOfCorners(boxRef.current!, sc));
   /** The map is shown whole, as at the start: "Show the whole map" has nothing to do. */
   const [whole, setWhole] = React.useState(true);
   const pointers = React.useRef(new Map<number, { x: number; y: number }>());
@@ -1853,7 +1890,7 @@ function FlatMap(props: MapScene) {
     const v = view.current;
     const stretch = v.k / drawn.current;
     svg.style.transform = `translate(${v.x.toFixed(1)}px, ${v.y.toFixed(1)}px)${Math.abs(stretch - 1) > 1e-4 ? ` scale(${stretch.toFixed(4)})` : ""}`;
-    setWhole(v.k <= 1.001 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1);
+    setWhole(isWhole(v, raised.current));
   }, [pointOf]);
 
   /** Draw the map again at the zoom it has now. */
@@ -1944,15 +1981,21 @@ function FlatMap(props: MapScene) {
   );
 
   // The box changes size with the screen, the coach and the panels: keep the map placed.
-  React.useEffect(() => {
+  // Before the first paint, so that the map does not start in the middle and jump up from there.
+  React.useLayoutEffect(() => {
     const el = boxRef.current!;
     const measure = () => {
+      const stays = isWhole(view.current, raised.current);
       box.current = { w: el.clientWidth || 1, h: el.clientHeight || 1 };
-      setView((v) => v);
+      raise.current();
+      setView((v) => (stays ? wholeView(raised.current) : v));
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
+    // The piles too: at the end of a battle they go, and leave a phone on its side its map as large as it was.
+    const piles = pilesOver(el);
+    if (piles) ro.observe(piles);
     return () => {
       ro.disconnect();
       cancelAnimationFrame(frame.current);
@@ -2262,16 +2305,18 @@ function FlatMap(props: MapScene) {
   React.useEffect(() => {
     if (props.wholeAt === undefined) return;
     takeOver();
-    setView(() => ({ x: 0, y: 0, k: 1 }));
+    setView(() => wholeView(raised.current));
   }, [props.wholeAt, takeOver]);
 
-  // The map turned round: what lay in the middle of the box stays there.
+  // The map turned round: shown whole it stays whole, and otherwise what lay in the middle of the box stays there.
   const wasTurned = React.useRef(!!sc.turned);
   React.useLayoutEffect(() => {
     if (wasTurned.current === !!sc.turned) return;
     wasTurned.current = !!sc.turned;
     takeOver();
-    setView((v) => ({ k: v.k, x: box.current.w * (1 - v.k) - v.x, y: box.current.h * (1 - v.k) - v.y }));
+    const stays = isWhole(view.current, raised.current);
+    raise.current();
+    setView((v) => (stays ? wholeView(raised.current) : { k: v.k, x: box.current.w * (1 - v.k) - v.x, y: box.current.h * (1 - v.k) - v.y }));
   }, [sc.turned, takeOver, setView]);
 
   const centre = () => ({ x: box.current.w / 2, y: box.current.h / 2 });
@@ -2316,7 +2361,7 @@ function FlatMap(props: MapScene) {
         {props.toggle}
         <button className="md-zoom-step" onClick={() => (takeOver(), zoomAt(centre().x, centre().y, 1.4))} aria-label="Zoom in" title="Zoom in"><Sign of="plus" /></button>
         <button className="md-zoom-step" onClick={() => (takeOver(), zoomAt(centre().x, centre().y, 1 / 1.4))} aria-label="Zoom out" title="Zoom out"><Sign of="minus" /></button>
-        <button onClick={() => (takeOver(), setView(() => ({ x: 0, y: 0, k: 1 })))} aria-label="Show whole map" title="Show the whole map" disabled={whole}>
+        <button onClick={() => (takeOver(), setView(() => wholeView(raised.current)))} aria-label="Show whole map" title="Show the whole map" disabled={whole}>
           <Sign of="whole" />
         </button>
       </div>}
