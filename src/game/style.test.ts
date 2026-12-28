@@ -197,6 +197,7 @@ describe("a colour means one thing", () => {
     "--hit": /\.md-die-hit|\.md-blast-own/,
     "--hit-ink": /-hit|\.tt-own|\.md-fig-arrow/,
     "--mark-attack": /attack/,
+    "--mark-attack-chosen": /attack/,
     "--mark-attack-tint": /attack/,
     // The Shadow's own: a side's colour comes from the game (theme.ts, engine/data.ts), never from a style file.
     "--shadow": null,

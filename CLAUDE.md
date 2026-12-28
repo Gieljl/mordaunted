@@ -142,7 +142,8 @@ What the owner has decided. Do not go back on it without asking.
   - On a phone Forces comes from below, as the chat does. On its side, a phone
     has no height for that: there it comes from the left.
 - **On the map a dashed edge can be chosen, a solid one is chosen**
-  (`.md-hl-*`).
+  (`.md-hl-*`). In the dark theme the solid one is light: the table there is as
+  dark as the ink of the others.
 - **The units on a hex are read and chosen on the hex itself, large**
   (`BigHex.tsx`): a tapped hex comes out of the map with its ground and its
   units, each a button of at least 44 px, also for the target of an attack and
