@@ -172,7 +172,7 @@ export function StyleSheet() {
         <Frame name="lifted out of the map: each unit is a button" height={330} table>
           <LargeHex kind="look" />
         </Frame>
-        <Frame name="the target of an attack: the chance to hit it on a pennant, a light edge round the chosen one" height={330} table>
+        <Frame name="the target of an attack: the chance to hit it on a tab, a light edge round the chosen one" height={330} table>
           <LargeHex kind="attack" />
         </Frame>
       </Part>

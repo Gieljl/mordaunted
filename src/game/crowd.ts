@@ -20,8 +20,8 @@ export const crowdKey = (c: Crowd | null | undefined) => (c ? [c.hex, c.kind, c.
 export const FICHE = 52;
 /** The room it takes with its name under it: four fit next to each other on 320 px. */
 export const CELL = { w: 78, h: FICHE + 24 };
-/** With the pennant of an attack under it: clear of the edge round the chosen one below it. */
-export const PENNANT_CELL = { w: 78, h: FICHE + 33 };
+/** And a target: the edge round the chosen one, which stands higher, leaves the chance above it to read. */
+export const TARGET_CELL = { w: 78, h: FICHE + 32 };
 
 /**
  * Rows for these units, at most `most` in a row: one side after the other, the Shadow above (below on a map turned

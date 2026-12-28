@@ -1,6 +1,6 @@
 import * as React from "react";
-import { CELL, Crowd, FICHE, PENNANT_CELL, crowdKey, onTile } from "./crowd";
-import { SIDES, Side, TERRAIN, UnitId } from "./engine/data";
+import { CELL, Crowd, FICHE, TARGET_CELL, crowdKey, onTile } from "./crowd";
+import { Side, TERRAIN, UnitId } from "./engine/data";
 import { GameState, strength, unitOf } from "./engine/engine";
 import { AimMark, CampMark, NoGiantsMark, PathMark } from "./Glyph";
 import { COVER_Y, PENNANT_Y } from "./hexLayout";
@@ -25,18 +25,6 @@ function Fiche({ state, side, id, size = FICHE, ...art }: { state: GameState; si
     </svg>
   );
 }
-
-/** The chance to hit a target: on a pennant in the colour of its side that hangs out from under its counter, as those on the hexes a side holds. */
-const Chance = ({ side, children }: { side: Side; children: string }) => (
-  <svg className="md-chance" viewBox="-26 0 52 39" width="52" height="39" aria-hidden="true">
-    <path className="md-chance-shadow" d={PENNANT} transform="translate(2 2)" />
-    <path d={PENNANT} fill={SIDES[side].color} stroke={SIDES[side].dark} />
-    <text y="27.5" textAnchor="middle" fill="white">
-      {children}
-    </text>
-  </svg>
-);
-const PENNANT = "M-24 0H24V37.5L0 32L-24 37.5Z";
 
 interface Plan {
   /** The hex and its units that this is for. */
@@ -94,7 +82,7 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
         ]),
       );
       const tried = parts.map((p) => {
-        const got = onTile(sides, !!sc.turned, { w: p.right - p.left, h: p.bottom - p.top }, print, crowd.kind === "attack" ? PENNANT_CELL : CELL);
+        const got = onTile(sides, !!sc.turned, { w: p.right - p.left, h: p.bottom - p.top }, print, crowd.kind === "attack" ? TARGET_CELL : CELL);
         const [w, h] = [Math.max(got.r * Math.sqrt(3), got.w), Math.max(got.r * 2, got.h)];
         return { p, ...got, units: { w: got.w, h: got.h }, w, h, out: Math.max(0, w - (p.right - p.left)) + Math.max(0, h - (p.bottom - p.top)) };
       });
@@ -198,7 +186,7 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
                   onClick={() => !dragged() && crowd.onPick(u.side, u.id)}
                 >
                   <Fiche state={state} side={u.side} id={u.id} immune={isImmune(u, immune)} chosen={crowd.kind === "attack" && crowd.chosen === u.id} />
-                  {crowd.kind === "attack" ? <Chance side={u.side}>{choice.note}</Chance> : <span>{choice.note}</span>}
+                  <span>{choice.note}</span>
                 </button>
               );
             })}
