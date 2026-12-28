@@ -110,8 +110,14 @@ What the owner has decided. Do not go back on it without asking.
 - **The end of a battle is no popup** (`BattleEnd.tsx`): it takes the place of
   the hand, so that the whole battlefield stays in view with the last order on
   it. What decided the battle is one sentence (`lastMove.ts`).
+- **An order that waits for Confirm is a playing card too** (`OrderCard.tsx`):
+  where the open card has its picture, it has the sign and the name of the
+  order, with the unit that carries it out, and Back. Under it one sentence of
+  what it comes down to, without arrows or dots, with Confirm beside it. The
+  owner chose this on 28 December 2026 over keeping the stamps in sight: it is
+  the lowest, and the map is what you look at then.
 - **An explanation is a plain sentence on a line of its own**, such as
-  `.md-confirm-note`: not in a chip, and no longer than it must be.
+  `.md-order-note`: not in a chip, and no longer than it must be.
 - **In the camp and in Settings an explanation is one sentence of at most 25
   words**, or none where the name says enough; the rulebook has the rest.
   `settings.test.tsx` checks it.

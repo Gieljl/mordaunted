@@ -116,7 +116,7 @@ async function giveOrder(page: Page): Promise<string> {
         await page.waitForTimeout(150);
       }
       if ((await orders(page)) > before) return act;
-      await page.locator(".md-confirm .md-btn", { hasText: "Back" }).click();
+      await page.locator(".md-order-top .md-btn").click();
     }
     await page.keyboard.press("Escape");
   }
@@ -495,7 +495,7 @@ describe.concurrent("units on one hex can be tapped", () => {
         await page.locator('.md-hex[data-hex="0"]').dispatchEvent("click");
         await expect.poll(() => large.count()).toBe(1);
         await page.locator('.md-hex[data-hex="1"]').dispatchEvent("click");
-        await expect.poll(() => page.locator(".md-confirm").textContent()).toContain("Warg Riders C");
+        await expect.poll(() => page.locator(".md-order").textContent()).toContain("Warg Riders C");
         expect(await page.locator('[data-tut="confirm"]').isEnabled()).toBe(true);
       }));
 

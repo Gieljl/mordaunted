@@ -74,13 +74,9 @@ export function RisenCard({ show, id, fate, children }: {
 }
 
 /** The open card as it looks in the hand, only larger: its picture with the initiative and name, and under it what it can do. */
-export function OpenCard({ type, side, slim, strip, stats, onAbout, onClose, children }: {
+export function OpenCard({ type, side, stats, onAbout, onClose, children }: {
   type: CardType;
   side: Side;
-  /** While a unit or a hex is chosen on the map: no more than the order needs. */
-  slim: boolean;
-  /** In the place of its picture and name. */
-  strip?: React.ReactNode;
   stats?: React.ReactNode;
   onAbout: () => void;
   onClose: () => void;
@@ -90,7 +86,7 @@ export function OpenCard({ type, side, slim, strip, stats, onAbout, onClose, chi
   const from = React.useRef<number | null>(null);
   return (
     <div
-      className={`md-panel md-open md-role-${def.role}${slim ? " md-panel-slim" : ""}`}
+      className={`md-panel md-open md-role-${def.role}`}
       style={{ "--side": SIDES[side].color } as React.CSSProperties}
       onPointerDown={(e) => {
         const at = e.target as Element;
@@ -102,7 +98,6 @@ export function OpenCard({ type, side, slim, strip, stats, onAbout, onClose, chi
       }}
       onPointerCancel={() => (from.current = null)}
     >
-      {strip ?? <>
       <div className="md-open-art">
         <span className="md-open-pic">
           <CardPicture type={type} side={side} />
@@ -120,7 +115,6 @@ export function OpenCard({ type, side, slim, strip, stats, onAbout, onClose, chi
         </button>
         <button className="md-icon" onClick={onClose} aria-label="Deselect card" title="Put the card back in your hand"><Sign of="close" /></button>
       </header>
-      </>}
       <div className="md-open-body">{children}</div>
     </div>
   );

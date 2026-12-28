@@ -70,7 +70,7 @@
 /* An open card: its own ways back rest too, "Back" is the guide's. */
 .md-guided .md-open header .md-icon,
 .md-guided .md-open .md-info-btn,
-.md-guided .md-confirm .md-btn:not(.md-primary) {
+.md-guided .md-order-top .md-btn {
   visibility: hidden;
 }
 /* A tap on something else: the way on flashes. */

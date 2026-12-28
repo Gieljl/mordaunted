@@ -98,6 +98,9 @@
   --danger-ink: var(--print-red);
   --hit: var(--print-red);
   --hit-ink: var(--print-red);
+  /* the letters of a side */
+  --side-ink-0: #18376a;
+  --side-ink-1: var(--print-red);
   /* small brown plates and rules */
   --tan: #b59b6b;
   /* a card in the hand: a unit, a command, a card that is gone */
@@ -129,9 +132,6 @@
   --plate-hex: #d9c48f;
   /* the plate of a button that cannot be undone */
   --danger: #8a1f14;
-  /* the letters of a side */
-  --side-ink-0: #18376a;
-  --side-ink-1: var(--print-red);
 
   /* two shadows: a piece that lies on another, and one that is lifted off it (a popup, a sheet, a card in the air) */
   --lies: 0 1px 3px #1a120a59;

@@ -29,7 +29,7 @@ const click = async (el: Element | null | undefined) => {
 };
 const button = (text: RegExp) => [...root.querySelectorAll("button")].find((b) => text.test(b.textContent ?? ""));
 const hex = (h: number) => root.querySelector(`.md-hex[data-hex="${h}"]`);
-const panel = () => root.querySelector(".md-confirm")!.textContent;
+const panel = () => root.querySelector(".md-order")!.textContent;
 const saved = (): GameState => JSON.parse(localStorage.getItem("mordaunted:v1")!).game;
 
 // The Alliance calls its scouts' Dash "Range Ahead".
@@ -69,6 +69,9 @@ describe("a Dash over two hexes next to the scouts", () => {
   it("enters the hex tapped first, then the second, and opens both", async () => {
     await click(hex(first));
     await click(hex(second));
+    // The order is on a card of its own, with the unit that carries it out.
+    expect(root.querySelector(".md-order-name")!.textContent).toBe("Range AheadRangers A");
+    expect(panel()).toContain("Two hexes, to ");
     expect(panel()).toContain("New paths put 2 Dread");
     await click(button(/^Confirm/));
     expect(unitOf(saved(), 0, "pathA").hex).toBe(second);

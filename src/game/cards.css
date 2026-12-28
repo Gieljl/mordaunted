@@ -231,7 +231,9 @@
   max-height: min(66vh, 560px);
   max-width: none;
   box-sizing: border-box;
-  padding: var(--space-2) var(--space-2) max(var(--space-3), env(safe-area-inset-bottom) - 6px);
+  /* clear of the bar at the foot of an iPhone's screen */
+  --foot: max(var(--space-3), env(safe-area-inset-bottom) - 6px);
+  padding: var(--space-2) var(--space-2) var(--foot);
   border: 0;
   border-radius: var(--corner-card) var(--corner-card) 0 0;
   background: var(--card);
@@ -291,12 +293,6 @@
   padding-inline: var(--space-3);
   font-size: var(--text-s);
 }
-.md-open.md-panel-slim {
-  padding: var(--space-4) var(--space-4) max(var(--space-4), env(safe-area-inset-bottom) - 2px);
-}
-.md-open.md-panel-slim .md-open-art {
-  display: none;
-}
 .md-root .md-open .md-opt-off {
   opacity: 1;
 }
@@ -312,7 +308,7 @@
 :root .md-open-pic {
   height: 62px;
 }
-:root .md-open:not(.md-panel-slim) .md-open-top {
+:root .md-open .md-open-top {
   position: absolute;
   inset: 5px 5px auto 122px;
   height: 62px;
@@ -324,7 +320,7 @@
   :root .md-open-top .md-panel-cards {
     display: none;
   }
-  :root .md-open:not(.md-panel-slim) .md-open-top {
+  :root .md-open .md-open-top {
     left: 114px;
     gap: var(--space-2);
     padding-right: var(--space-2);
@@ -347,18 +343,18 @@
   left: 88px;
   bottom: 4px;
 }
-:root .md-open:not(.md-panel-slim) .md-open-top > div {
+:root .md-open .md-open-top > div {
   flex-wrap: nowrap;
   flex-direction: column;
   align-items: flex-start;
   container-type: inline-size;
 }
 /* always on one line: a longer name (--chars) is printed smaller */
-:root .md-open:not(.md-panel-slim) .md-open-top > div > b {
+:root .md-open .md-open-top > div > b {
   font-size: min(24px, 190cqw / var(--chars));
   white-space: nowrap;
 }
-:root .md-open:not(.md-panel-slim) .md-open-top .md-panel-cards {
+:root .md-open .md-open-top .md-panel-cards {
   color: inherit;
   font-size: min(14px, 11.5cqw);
   white-space: nowrap;
@@ -366,7 +362,7 @@
 :root .md-root .md-open-top button {
   background: var(--print);
 }
-:root .md-open:not(.md-panel-slim) .md-open-body {
+:root .md-open .md-open-body {
   padding: var(--space-3) var(--space-1) 0;
 }
 

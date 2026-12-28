@@ -184,7 +184,7 @@
   :root .md-game .md-open-pic {
     height: 86px;
   }
-  :root .md-game .md-open:not(.md-panel-slim) .md-open-top {
+  :root .md-game .md-open .md-open-top {
     inset: 5px 5px auto 124px;
     height: 86px;
     flex-wrap: wrap;
@@ -192,13 +192,13 @@
     justify-content: flex-end;
     padding: var(--space-3) var(--space-3) var(--space-3) 0;
   }
-  :root .md-game .md-open:not(.md-panel-slim) .md-open-top > div {
+  :root .md-game .md-open .md-open-top > div {
     flex: 0 0 100%;
     order: 1;
     flex-direction: row;
     align-items: baseline;
   }
-  :root .md-game .md-open:not(.md-panel-slim) .md-open-top > div > b {
+  :root .md-game .md-open .md-open-top > div > b {
     font-size: min(22px, 165cqw / var(--chars));
   }
   .md-root.md-game .md-open-top button {
@@ -263,8 +263,8 @@
   .md-game .md-slide .md-chat {
     height: 100vh; /* its messages scroll: all the height there is */
   }
-  .md-game .md-main > .md-slide > .md-panel-slim {
-    padding-right: calc(var(--space-4) + var(--right));
+  :root .md-root.md-game .md-slide-bottom > .md-order {
+    --foot: max(var(--space-3), env(safe-area-inset-bottom) - 6px);
   }
   .md-game .md-main > .md-slide > .md-sheet > header {
     padding-right: calc(var(--space-3) + var(--right));

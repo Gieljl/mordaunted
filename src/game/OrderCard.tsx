@@ -1,0 +1,50 @@
+import * as React from "react";
+import { ActIcon, type ActIconKind } from "./ActIcon";
+import { SIDES, type Side } from "./engine/data";
+
+/**
+ * An order that waits for Confirm, on a playing card: where the open card has its picture, this one has the sign and
+ * the name of the order, with who carries it out. Under it stand its words: what it comes down to (`OrderLine`), and
+ * what it brings with it (`OrderNote`). As low as it can be: the map is what you are looking at now.
+ */
+export function OrderCard({ act, side, role, name, who, back, confirm, children }: {
+  act: ActIconKind;
+  side: Side;
+  /** The kind of card it is on (cards.css): a command is on darker card. */
+  role?: string;
+  name: string;
+  /** The unit or the command on the card that gives the order. */
+  who: string;
+  /** The way out of it. */
+  back: { label: string; title: string; onClick: () => void };
+  confirm: { title: string; disabled: boolean; onClick: () => void };
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={`md-panel md-open md-order${role ? ` md-role-${role}` : ""}`} style={{ "--side": SIDES[side].color } as React.CSSProperties}>
+      <div className="md-order-top">
+        <ActIcon act={act} size={48} />
+        <span className="md-order-name">
+          <b style={{ "--chars": name.length } as React.CSSProperties}>{name}</b>
+          <span>{who}</span>
+        </span>
+        <button className="md-btn" onClick={back.onClick} title={back.title}>
+          {back.label}
+        </button>
+      </div>
+      <div className="md-order-body">
+        <div className="md-order-words">{children}</div>
+        <div className="md-order-go">
+          <button className="md-btn md-primary" disabled={confirm.disabled} onClick={confirm.onClick} data-tut="confirm" title={confirm.title}>
+            Confirm
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** What the order comes down to, or what to tap for it: one sentence. */
+export const OrderLine = ({ children }: { children: React.ReactNode }) => <p>{children}</p>;
+/** What it brings with it, in a sentence of its own under it. */
+export const OrderNote = ({ children }: { children: React.ReactNode }) => <p className="md-order-note">{children}</p>;
