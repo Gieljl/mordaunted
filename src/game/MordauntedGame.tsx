@@ -75,6 +75,7 @@ import {
   MatchView,
   OnlineEntry,
   OnlineError,
+  OpenBattle,
   api,
   clearUrl,
   connect,
@@ -104,6 +105,9 @@ import {
   watchGames,
 } from "./online";
 import { FeedbackForm, deviceDetails } from "./Feedback";
+import { DEFAULT_LEVEL } from "./ai/index";
+import { FindPlayers, type Found } from "./FindPlayers";
+import { storeCampChoice, storedCampChoice } from "./campChoice";
 import { drawing } from "./errorReport";
 import { ChatPanel, chatName } from "./Chat";
 import { BackupLink, BackupScreen, BattleLinks, JoinBox, JoinScreen, Lobby, OnlineSettings, SeatScreen } from "./OnlineScreens";
@@ -121,8 +125,8 @@ import { BattleToasts, ChatToast, NoHistoryToast, RoundToast, toastNotes } from 
 import { resumeAt } from "./versionCheck";
 import { About } from "./About";
 import { useAudioUnlock, useBattleMusic, useEndSound, useEventSounds, useRoundCues } from "./battleSound";
-import { storeReinforcements } from "./ReinforcementsPicker";
-import { ControlRulePicker, storeControl } from "./ControlRulePicker";
+import { storeReinforcements, storedReinforcements } from "./ReinforcementsPicker";
+import { ControlRulePicker, storeControl, storedControl } from "./ControlRulePicker";
 import { AttackRoll } from "./AttackRoll";
 import { BattleEnd } from "./BattleEnd";
 import { useBattleKeys } from "./battleKeys";
@@ -137,7 +141,7 @@ import { lastMove } from "./lastMove";
 import { Crowd } from "./crowd";
 import { Modal, useEscape } from "./Modal";
 import { NewsDialog } from "./NewsDialog";
-import { OPENED_FOR_TUTORIAL, OPENED_ON_TAB, OPENED_TO_CONTINUE, SHARED_NO_LINK, TUTORIAL_DONE_KEY, inTutorial, loadTutorialDone, newTutorialSave, opening } from "./opening";
+import { OPENED_FOR_TUTORIAL, OPENED_ON_TAB, OPENED_TO_CONTINUE, OPENED_TO_FIND, SHARED_NO_LINK, TUTORIAL_DONE_KEY, inTutorial, loadTutorialDone, newTutorialSave, opening } from "./opening";
 import { ARMY_KEY, LEVEL_KEY, levelOf } from "./opponent";
 import { ReinforceDialog } from "./ReinforceDialog";
 import { STORAGE_KEY, Saved, commit, withoutLast } from "./saved";
@@ -224,10 +228,10 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const [drawer, setDrawer] = React.useState(false);
   const [menu, setMenu] = React.useState(false);
   // What's new since this device last opened the game: shown once, on the start screen.
-  const [news, setNews] = React.useState<Release[]>(() => newsOnOpening(OPENED_FOR_TUTORIAL || open.askTutorial));
+  const [news, setNews] = React.useState<Release[]>(() => newsOnOpening(OPENED_FOR_TUTORIAL || OPENED_TO_FIND || open.askTutorial));
   const [dialog, setDialog] = React.useState<
-    null | "rules" | "giants" | "settings" | "guide" | "tutorial" | "steps" | "leave" | "news" | "about" | "install" | "new" | "init" | "resign" | "links" | "feedback" | "open" | "backup" | { pinned: Side } | { score: Side }
-  >(open.askTutorial ? "tutorial" : news.length ? "news" : null);
+    null | "rules" | "giants" | "settings" | "guide" | "tutorial" | "steps" | "leave" | "news" | "about" | "install" | "new" | "init" | "resign" | "links" | "feedback" | "open" | "backup" | "find" | { pinned: Side } | { score: Side }
+  >(open.askTutorial ? "tutorial" : OPENED_TO_FIND ? "find" : news.length ? "news" : null);
   const openNews = () => {
     setNews(latestReleases());
     setDialog("news");
@@ -237,7 +241,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   }, [dialog]);
   // The tutorial or continue link (or shared text without an invite) has done its work: a reload shows the game as it is.
   React.useEffect(() => {
-    if (OPENED_FOR_TUTORIAL || OPENED_TO_CONTINUE || OPENED_ON_TAB || SHARED_NO_LINK) clearUrl();
+    if (OPENED_FOR_TUTORIAL || OPENED_TO_CONTINUE || OPENED_ON_TAB || OPENED_TO_FIND || SHARED_NO_LINK) clearUrl();
   }, []);
   /** Why a greyed-out action cannot be used, shown after tapping it. */
   const [why, setWhy] = React.useState<string | null>(null);
@@ -306,7 +310,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     setPlayerName(n);
   };
   /** The tab the camp opens on next ("New online battle" opens it on Online, Back to camp on Battles). */
-  const [startTab, setStartTab] = React.useState<CampTab | null>(SHARED_NO_LINK ? "online" : OPENED_ON_TAB);
+  const [startTab, setStartTab] = React.useState<CampTab | null>(SHARED_NO_LINK || OPENED_TO_FIND ? "online" : OPENED_ON_TAB);
   const [netBusy, setNetBusy] = React.useState(false);
   const [netError, setNetError] = React.useState<string | null>(SHARED_NO_LINK ? "What you shared holds no Mordaunted invite link. Copy the link from the message and paste it under Open a link." : null);
   // The link the page was opened with: an invite, or this player's own seat from another device.
@@ -584,7 +588,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     };
   }, [haveOnline, inSetup]);
 
-  const createOnline = async (choice: StartChoice) => {
+  /** Makes an online battle and goes to it. False when that did not work: netError says why. */
+  const createOnline = async (choice: StartChoice): Promise<boolean> => {
     setNetBusy(true);
     setNetError(null);
     try {
@@ -599,8 +604,10 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       setNet({ entry, view: withPush ?? res.view });
       setOverSeen(false);
       setInSetup(false);
+      return true;
     } catch (e) {
       setNetError(errText(e));
+      return false;
     } finally {
       setNetBusy(false);
     }
@@ -630,6 +637,25 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     } finally {
       setNetBusy(false);
     }
+  };
+
+  /** A battle from the waiting room: first what it is, as with an invite. */
+  const takeOpen = (g: OpenBattle) => {
+    setStartTab("online");
+    setInvitePreview(null);
+    setInvite({ id: g.id, invite: g.invite, board: true });
+  };
+
+  /** Find players: to whoever waits, or a battle of my own on the board, as the last one was picked in the camp. */
+  const found = async (f: Found) => {
+    setStartTab("online");
+    if ("post" in f) {
+      const last = storedCampChoice();
+      storeCampChoice({ ...last, clock: f.post, open: true });
+      if (!(await createOnline({ scenario: last.scenario, mode: "online", clock: f.post, side: last.side, level: DEFAULT_LEVEL, control: storedControl(), reinforcements: storedReinforcements(), open: true }))) return;
+    } else if ("take" in f) takeOpen(f.take);
+    else void openOnline(f.mine);
+    setDialog(null);
   };
 
   /** Into a battle just made or joined. */
@@ -1138,6 +1164,11 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           </p>
         </Modal>
       )}
+      {dialog === "find" && (
+        <Modal title="Find players" onClose={() => setDialog(null)}>
+          <FindPlayers own={onlineList} busy={netBusy} error={netError} name={name} setName={setName} onFound={(f) => void found(f)} />
+        </Modal>
+      )}
       {dialog === "backup" && (
         <Modal title="Back up your battles" onClose={() => setDialog(null)}>
           <BackupLink />
@@ -1279,10 +1310,10 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         <Setup
           online={onlineList}
           onOpenOnline={(entry) => void openOnline(entry)}
-          onTake={(g) => {
-            setStartTab("online");
-            setInvitePreview(null);
-            setInvite({ id: g.id, invite: g.invite, board: true });
+          onTake={takeOpen}
+          onFind={() => {
+            setNetError(null);
+            setDialog("find");
           }}
           onForgetOnline={(entry) => {
             // A battle in the waiting room leaves it too: nobody should join a battle its host has dropped.

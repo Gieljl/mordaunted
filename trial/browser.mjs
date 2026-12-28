@@ -77,9 +77,9 @@ export async function openPage(browser, { screen = "phone", theme = "light", sca
  * Opens the homepage, with its picture and its fonts.
  * @param {import("playwright-core").Page} page
  * @param {string} url
- * @param {{ players: number, battles: number } | null} [active] what the server says of this week (null: no answer)
+ * @param {{ players: number, battles: number, running: number } | null} [active] what the server says of how many play (null: no answer)
  */
-export async function openHome(page, url, active = { players: 86, battles: 214 }) {
+export async function openHome(page, url, active = { players: 86, battles: 214, running: 17 }) {
   await page.route("https://trial.invalid/active", (route) => (active ? route.fulfill({ json: active, headers: { "Access-Control-Allow-Origin": "*" } }) : route.abort()));
   await page.goto(url);
   await page.waitForFunction(() => document.querySelector(".hn-board")?.complete && document.fonts.ready.then(() => true), null, { timeout: 30_000 });

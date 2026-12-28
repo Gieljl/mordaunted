@@ -41,7 +41,7 @@
 //                                    offline battle (begun, or over) for the statistics
 //   POST /stats/error                { place, message, stack, battle, version } → 204: the app reports an error
 //   POST /stats/player               { last } → { day }: a device plays today; `last` is the day it was counted on before
-//   GET  /active                     → { players, battles } of the last 7 days, for the homepage
+//   GET  /active                     → { players, battles, running } for the homepage: of the last 7 days, and the battles in progress
 //   GET  /stats                      → summary of all battles, and the errors; needs "Authorization: Bearer <STATS_TOKEN>"
 //                                    (404 while no STATS_TOKEN of at least 32 characters is set)
 
@@ -85,7 +85,7 @@ import {
 } from "./match";
 import { OpenBattle, Posting, board, outdated, postingOf, roomFor } from "./waitingRoom";
 import { PushMessage, Vapid, sendPush } from "./webpush";
-import { ACTIVE_SQL, ADD_PLAYER_SQL, Active, ActiveRow, DROP_PLAYER_SQL, PLAYERS_SCHEMA_SQL, STARTED_INDEX_SQL, activeOf, activeSince, countedOn, moveOf } from "./active";
+import { ACTIVE_SQL, ADD_PLAYER_SQL, Active, ActiveRow, DROP_PLAYER_SQL, PLAYERS_SCHEMA_SQL, RUNNING_INDEX_SQL, STARTED_INDEX_SQL, activeOf, activeSince, countedOn, moveOf } from "./active";
 import { DROP_ERRORS_SQL, ERRORS_SCHEMA_SQL, ERRORS_SQL, ERROR_SQL, ErrorRecord, errorValues, reportedError, serverError } from "./errors";
 import { FEEDBACK_PER_HOUR, FeedbackInput, feedbackIssue } from "./feedback";
 import {
@@ -809,6 +809,7 @@ export class Stats extends DurableObject<Env> {
     for (const statement of upgradeSql(columns)) ctx.storage.sql.exec(statement);
     ctx.storage.sql.exec(PLAYERS_SCHEMA_SQL);
     ctx.storage.sql.exec(STARTED_INDEX_SQL);
+    ctx.storage.sql.exec(RUNNING_INDEX_SQL);
   }
 
   record(r: GameRecord): void {

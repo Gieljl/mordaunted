@@ -48,6 +48,15 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-28b",
+    title: "Find players",
+    date: "28 December 2026",
+    items: [
+      { tag: "new", text: "Find players, on the homepage and under Online in Camp: it takes you to whoever waits for an opponent, or puts a battle of your own in the waiting room." },
+      { tag: "new", text: "The homepage shows how many battles are in progress, and how many were played this week." },
+    ],
+  },
+  {
     id: "2026-12-28",
     title: "One set of signs",
     date: "28 December 2026",

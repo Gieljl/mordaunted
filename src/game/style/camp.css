@@ -108,6 +108,16 @@
 .md-camp .md-waiting h3 {
   margin: 0;
 }
+/* Find players: the question of the pace, who is there, and the button */
+.md-find > .md-name {
+  margin-top: 0;
+}
+.md-root .md-find h3 {
+  margin: var(--space-5) 0 var(--space-3);
+}
+.md-root .md-find-who {
+  margin: var(--space-5) 0 0;
+}
 /* a print beside what it is about */
 .md-picture-row {
   display: flex;

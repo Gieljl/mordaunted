@@ -385,15 +385,16 @@ describe.concurrent("the homepage opens", () => {
             expect(words.width).toBeGreaterThan(120);
             expect(words.x + words.width).toBeLessThanOrEqual(width);
           }
-          // How many play stands on the table, on one line.
-          const line = page.locator(".hn-active");
-          await expect.poll(() => line.textContent(), { timeout: 3000 }).toBe("86 players and 214 battles in the last 7 days");
-          const at = (await line.boundingBox())!;
-          expect(at.height).toBeLessThan(30);
+          // Find players, with the battles in progress on it, and under it how many played this week, on one line.
+          const find = page.getByRole("link", { name: /^Find players/ });
+          await expect.poll(() => find.innerText(), { timeout: 3000 }).toMatch(/^Find players\s+17 battles in progress$/);
+          const week = page.locator(".hn-active");
+          expect(await week.innerText()).toBe("86 players and 214 battles in the last 7 days");
+          expect((await week.boundingBox())!.height).toBeLessThan(30);
           // Everything it needs is part of the site: it only asks how many play.
           expect([...new Set(elsewhere)]).toEqual(["https://trial.invalid/active"]);
         }));
-  it("the same without the number of players", ({ expect }) =>
+  it("as high without the numbers", ({ expect }) =>
     onPage({ screen: "phone" }, async (page) => {
       const height = () => page.locator(".hn-table").evaluate((e) => e.getBoundingClientRect().height);
       await openHome(page, site.url);
@@ -426,6 +427,16 @@ describe.concurrent("the camp", () => {
         // Both tabs ask the same things in the same order.
         const both = ["Battlefield", "Your army", "Opponent", "Reinforcements", "Control rule"];
         for (const heads of asked) expect(heads.filter((h) => both.includes(h))).toEqual(both);
+      }));
+
+  for (const screen of screens)
+    it(`finds players, ${screen}`, ({ expect }) =>
+      onPage({ screen }, async (page) => {
+        await openTrial(page, site.url, "at=camp&find");
+        const popup = page.getByRole("dialog", { name: "Find players" });
+        await expect.poll(() => popup.innerText()).toMatch(/Nobody waits for a Realtime battle now/);
+        await popup.getByRole("button", { name: "Wait for an opponent" }).click();
+        await page.getByText("Your battle is on the board").waitFor({ timeout: 5000 });
       }));
 
   it("starts an online battle, and remembers how", () =>

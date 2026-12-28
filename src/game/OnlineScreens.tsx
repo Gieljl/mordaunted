@@ -202,13 +202,12 @@ export function waitedFor(since: number, now: number): string {
   return h < 24 ? `${h} h` : `${Math.floor(h / 24)} day${h < 48 ? "" : "s"}`;
 }
 
-/** The board of the waiting room: battles whose host plays any opponent. It keeps itself up to date while on screen. */
-export function WaitingRoom({ own, busy, onTake, onOpenLink }: { own: OnlineEntry[]; busy: boolean; onTake: (g: OpenBattle) => void; onOpenLink: () => void }) {
+/** The battles on the board of the waiting room (null: not known yet), asked again every 10 seconds while on screen. */
+export function useBoard() {
   const [games, setGames] = React.useState<OpenBattle[] | null>(null);
   const [now, setNow] = React.useState(Date.now);
   /** "old": a server from before the waiting room. */
   const [failed, setFailed] = React.useState<null | "old" | "offline">(null);
-  const noConnection = useOffline();
   React.useEffect(() => {
     let live = true;
     const refresh = () => {
@@ -232,6 +231,13 @@ export function WaitingRoom({ own, busy, onTake, onOpenLink }: { own: OnlineEntr
       document.removeEventListener("visibilitychange", refresh);
     };
   }, []);
+  return { games, now, failed };
+}
+
+/** The board of the waiting room: battles whose host plays any opponent. */
+export function WaitingRoom({ own, busy, onTake, onFind, onOpenLink }: { own: OnlineEntry[]; busy: boolean; onTake: (g: OpenBattle) => void; onFind: () => void; onOpenLink: () => void }) {
+  const { games, now, failed } = useBoard();
+  const noConnection = useOffline();
   const mine = new Set(own.map((e) => e.id));
   return (
     <section className="md-waiting" aria-labelledby="md-waiting">
@@ -252,7 +258,7 @@ export function WaitingRoom({ own, busy, onTake, onOpenLink }: { own: OnlineEntr
         <div className="md-picture-row">
           <ActStamp act="horn" size={48} />
           <p className="md-muted md-note">
-            {games ? <>Nobody is waiting right now: start a battle below against <i>Anyone</i>.</> : "Looking who is there…"}
+            {games ? "Nobody is waiting right now: be the first." : "Looking who is there…"}
           </p>
         </div>
       ) : (
@@ -282,6 +288,11 @@ export function WaitingRoom({ own, busy, onTake, onOpenLink }: { own: OnlineEntr
             );
           })}
         </ul>
+      )}
+      {failed !== "old" && (
+        <button className="md-btn md-block" disabled={busy || noConnection} onClick={onFind}>
+          Find players
+        </button>
       )}
     </section>
   );

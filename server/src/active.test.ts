@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { createRequire } from "node:module";
-import { ACTIVE_SQL, ADD_PLAYER_SQL, ActiveRow, DROP_PLAYER_SQL, PLAYERS_SCHEMA_SQL, STARTED_INDEX_SQL, activeOf, activeSince, countedOn, moveOf } from "./active";
+import { ACTIVE_SQL, ADD_PLAYER_SQL, ActiveRow, DROP_PLAYER_SQL, PLAYERS_SCHEMA_SQL, RUNNING_INDEX_SQL, STARTED_INDEX_SQL, activeOf, activeSince, countedOn, moveOf } from "./active";
 import { GameRecord, SCHEMA_SQL, UPSERT_SQL, offlineRecord, summarize, valuesOf } from "./stats";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -32,7 +32,7 @@ describe("players and battles of the last 7 days", () => {
   /** The statistics as the Durable Object keeps them. */
   function open() {
     const db = new DatabaseSync!(":memory:");
-    for (const sql of [SCHEMA_SQL, PLAYERS_SCHEMA_SQL, STARTED_INDEX_SQL]) db.exec(sql);
+    for (const sql of [SCHEMA_SQL, PLAYERS_SCHEMA_SQL, STARTED_INDEX_SQL, RUNNING_INDEX_SQL]) db.exec(sql);
     return {
       play(last: string | null, now: number): string {
         const { today, add, drop } = moveOf(last, now);
@@ -42,13 +42,14 @@ describe("players and battles of the last 7 days", () => {
       },
       battle: (r: GameRecord) => db.prepare(UPSERT_SQL).run(...valuesOf(r)),
       battles: () => db.prepare("SELECT * FROM games").all() as GameRecord[],
+      plan: () => (db.prepare(`EXPLAIN QUERY PLAN ${ACTIVE_SQL}`).all(...activeSince(T0)) as Array<{ detail: string }>).map((r) => r.detail),
       active: (now: number) => activeOf(db.prepare(ACTIVE_SQL).all(...activeSince(now))[0] as ActiveRow, now),
     };
   }
 
   it.skipIf(!DatabaseSync)("counts a device once, however often it plays", () => {
     const stats = open();
-    expect(stats.active(T0)).toEqual({ players: null, battles: 0 });
+    expect(stats.active(T0)).toEqual({ players: null, battles: 0, running: 0 });
     // Anna plays every day, Bert on the first and the third, Carla only on the first.
     let anna: string | null = null;
     for (let d = 0; d < 7; d++) anna = stats.play(stats.play(anna, T0 + d * DAY), T0 + d * DAY);
@@ -83,5 +84,28 @@ describe("players and battles of the last 7 days", () => {
     stats.battle({ ...report("battle-invite", 1), id: "invite", mode: "online", startedAt: null });
     expect(stats.active(T0).battles).toBe(3);
     expect(summarize(stats.battles(), T0).totals.last7Days).toBe(3);
+  });
+
+  it.skipIf(!DatabaseSync)("counts the battles in progress", () => {
+    const stats = open();
+    const battle = (id: string, daysAgo: number, more: Partial<GameRecord> = {}) =>
+      stats.battle({ ...offlineRecord({ id: `battle-${id}`, mode: "ai", scenario: "crossroads", ageMs: daysAgo * DAY }, T0), ...more });
+    const online = { mode: "online", clock: "async" } as const;
+    battle("online", 1, online);
+    battle("online-long", 40, online);
+    battle("online-over", 1, { ...online, endedAt: T0 });
+    battle("online-invite", 1, { ...online, startedAt: null });
+    battle("today", 0.5);
+    battle("today-over", 0.5, { endedAt: T0 });
+    // Left for good, as far as anyone knows.
+    battle("offline-old", 2);
+    expect(stats.active(T0).running).toBe(3);
+    // The clock ran out: the battle is over.
+    battle("online", 1, { ...online, endedAt: T0 + 1, endedBy: "timeout" });
+    expect(stats.active(T0).running).toBe(2);
+  });
+
+  it.skipIf(!DatabaseSync)("reads only the battles it counts, not all there ever were", () => {
+    expect(open().plan().filter((d) => /^SCAN games/.test(d))).toEqual([]);
   });
 });

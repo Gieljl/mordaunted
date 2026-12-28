@@ -86,6 +86,7 @@ export function Setup({
   onOpenLink,
   onBackup,
   onTake,
+  onFind,
   busy,
   error,
   name,
@@ -122,6 +123,8 @@ export function Setup({
   onBackup: () => void;
   /** Take a battle from the waiting room. */
   onTake: (g: OpenBattle) => void;
+  /** Find players: an opponent without picking a battle. */
+  onFind: () => void;
   busy: boolean;
   error: string | null;
   name: string;
@@ -339,7 +342,7 @@ export function Setup({
             )}
             {tab === "online" && (
               <>
-                <WaitingRoom own={online} busy={busy} onTake={onTake} onOpenLink={onOpenLink} />
+                <WaitingRoom own={online} busy={busy} onTake={onTake} onFind={onFind} onOpenLink={onOpenLink} />
                 <div className="md-camp-opts">
                   <BattlefieldPicker scenario={scenario} setScenario={setScenario} />
                   <h3>Your army</h3>
