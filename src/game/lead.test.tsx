@@ -29,7 +29,7 @@ const click = async (el: Element | null | undefined) => {
 };
 const button = (text: RegExp) => [...root.querySelectorAll("button")].find((b) => text.test(b.textContent ?? ""));
 const hex = (h: number) => root.querySelector(`.md-hex[data-hex="${h}"]`);
-const panel = () => root.querySelector(".md-confirm")!.textContent;
+const panel = () => root.querySelector(".md-order")!.textContent;
 const saved = (): GameState => JSON.parse(localStorage.getItem("mordaunted:v1")!).game;
 
 /** The units on the large hex, by name. */
@@ -70,7 +70,7 @@ describe("Lead", () => {
   it("moves the unit tapped on the map to the hex tapped next", async () => {
     await click(root.querySelector('[data-act="guide"]'));
     await click(hex(9));
-    expect(panel()).toContain("Lead Rangers A");
+    expect(panel()).toContain("Tap a hex for Rangers A.");
     // Dashed can be chosen, solid is chosen: the chosen hex trades one for the other.
     const open = root.querySelectorAll(".md-hl-move").length;
     await click(hex(to));
@@ -86,7 +86,7 @@ describe("Lead", () => {
     await vi.waitFor(() => expect(large()).toEqual(expect.arrayContaining(["Elf Archers A", "Elf Archers B"])));
     expect(panel()).toContain("Tap the unit to lead");
     await click(root.querySelector('.md-lift [aria-label="Elf Archers B"]'));
-    expect(panel()).toContain("Lead Elf Archers B");
+    expect(panel()).toContain("Tap a hex for Elf Archers B.");
     expect(large()).toEqual([]);
     // Tapped again: the large hex is back, with no unit chosen.
     await click(hex(17));

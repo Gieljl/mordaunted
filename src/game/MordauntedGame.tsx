@@ -56,8 +56,9 @@ import { think } from "./ai/think";
 import { playingTime } from "./playTime";
 import { Seen, reportBattle, reportDue } from "./battleStats";
 import { ActChip, CardIcon, DieIcon, FactionMark, GiantMark, } from "./Glyph";
-import { ActIcon, ActStamp } from "./ActIcon";
+import { ActStamp } from "./ActIcon";
 import { DefenceSum } from "./Dice";
+import { OrderCard, OrderLine, OrderNote } from "./OrderCard";
 import { ATTACK_END } from "./attackAnim";
 import { MapView } from "./MapView";
 import { startsAbove } from "./facing";
@@ -1660,199 +1661,162 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const notes = toastNotes(shown.events, { sc, viewer, again: inReplay, you: mode === "ai" && !inReplay });
   const bannerKey = `${inReplay ? "analyse" : "live"}-${shown.events[0]?.n ?? 0}`;
 
-  // ---- action panel for the selected card: name, actions as buttons, details on demand (ⓘ)
+  // ---- the chosen card with its actions, and the order that waits for Confirm
+  /** The order to drive a unit back: there is no card for it. */
   let panel: React.ReactNode = null;
-  /** The chosen card with its actions, risen out of the hand. */
+  /** The chosen card, risen out of the hand: with its actions, or with the one chosen. */
   let openCard: React.ReactNode = null;
+  /** "To Village with cover +1.": where a unit goes, with what stands before it. */
+  const toHex = (hex: number, to: React.ReactNode = "To") => {
+    const t = TERRAIN[sc.terrain[hex]!];
+    return (
+      <>
+        {to} <b>{t.name}</b>
+        {t.cover > 0 && ` with cover ${coverLabel(t)}`}.
+      </>
+    );
+  };
   if (driving && routedUnit) {
     // The Stalingrad rule: the routed unit first, before any other card.
-    const name = `${retreat!.side === viewer ? "your own " : ""}${cardDef(routedUnit.id, routedUnit.side).name}`;
+    const name = cardDef(routedUnit.id, routedUnit.side).name;
     panel = (
-      <div className="md-panel md-panel-slim">
-        <div className="md-confirm">
-          <p>
-            <b className="md-confirm-act">Drive back</b> the routed <b style={{ color: sideInk(routedUnit.side) }}>{name}</b>
-            {chosenHex !== null ? (
-              <>
-                {" "}→ <b>{TERRAIN[sc.terrain[chosenHex]!].name}</b>
-              </>
-            ) : (
-              <span className="md-muted">
-                : tap a hex, or leave them.
-              </span>
-            )}
-          </p>
-          <div className="md-row">
-            <button className="md-btn" onClick={() => drive()} title="Leave the routed unit where it stands">
-              Leave them
-            </button>
-            <button className="md-btn md-primary" disabled={chosenHex === null} onClick={() => chosenHex !== null && drive(chosenHex)} title="Drive the routed unit back to the chosen hex">
-              Confirm
-            </button>
-          </div>
-        </div>
-      </div>
+      <OrderCard
+        act="fallback"
+        side={viewer}
+        name="Drive Back"
+        who={retreat!.side === viewer ? `Your own ${name}` : name}
+        back={{ label: "Leave them", title: "Leave the routed unit where it stands", onClick: () => drive() }}
+        confirm={{ title: "Drive the routed unit back to the chosen hex", disabled: chosenHex === null, onClick: () => chosenHex !== null && drive(chosenHex) }}
+      >
+        <OrderLine>{chosenHex !== null ? toHex(chosenHex, "Back to") : "Tap a hex for the routed unit, or leave them."}</OrderLine>
+      </OrderCard>
+    );
+  } else if (selCard && selDef && (leading || pending)) {
+    /** The units that go when it is not the card's own: a unit that is led, or giants together. */
+    const others = pending && actor && actor.id !== selUnit?.id ? new Intl.ListFormat("en-GB").format((pending.movers ?? [actor.id]).map((id) => cardDef(id, viewer).name)) : null;
+    let words: React.ReactNode;
+    if (!pending) words = <OrderLine>{leadAt !== null ? "Tap the unit to lead." : "Tap a unit with a brown ring."}</OrderLine>;
+    else if (chosenHex === null || !actor)
+      words = (
+        <OrderLine>
+          {dash ? "Tap a hex, then a second." : isAim ? "Tap a hex to aim at." : pendingAct === "camp" ? "Tap an objective for your camp." : others ? <>Tap a hex for <b>{others}</b>.</> : "Tap a highlighted hex."}
+        </OrderLine>
+      );
+    else if (isAim) {
+      const there = unitsAt(game, chosenHex);
+      words = (
+        <>
+          <OrderLine>
+            At <b>{TERRAIN[sc.terrain[chosenHex]!].name}</b>, {distance(sc, actor.hex, chosenHex)} hexes away
+            {there.map((u, i) => (
+              <React.Fragment key={u.side + u.id}>
+                {i === 0 ? ", with " : i === there.length - 1 ? " and " : ", "}
+                {u.side === viewer && "your own "}
+                <b style={{ color: sideInk(u.side) }}>{cardDef(u.id, u.side).name}</b>
+              </React.Fragment>
+            ))}
+            .
+          </OrderLine>
+          <OrderNote>A later {actName("mortar", "blast", viewer)} attacks every unit there, yours too.</OrderNote>
+        </>
+      );
+    } else if (pendingAct === "camp")
+      words = (
+        <OrderLine>
+          At <b>{TERRAIN[sc.terrain[chosenHex]!].name}</b>
+          {unitsAt(game, chosenHex).some((u) => u.side === foe) && ", where an enemy stands"}.
+        </OrderLine>
+      );
+    else if (isBlast) {
+      // Every unit on the hex, in the order the engine attacks them: the enemy's first, then your own.
+      const targets = blastTargets(game, viewer);
+      const ground = (u: Unit) => TERRAIN[sc.terrain[u.hex]!].name.toLowerCase();
+      words = (
+        <>
+          <OrderLine>
+            {targets.length} attack{targets.length === 1 ? "" : "s"}, without distance.
+          </OrderLine>
+          <span className="md-blast-list">
+            {targets.map((u, i) => {
+              const o = attackOdds(game, actor, u, "blast");
+              return (
+                <span key={u.side + u.id} className={u.side === viewer ? "md-blast-row md-blast-own" : "md-blast-row"}>
+                  <span className="md-blast-n">{i + 1}</span>
+                  <span className="md-blast-who">
+                    <b style={{ color: sideInk(u.side) }}>{cardDef(u.id, u.side).name}</b>
+                    {u.side === viewer && <span className="md-own-hit">yours</span>}
+                  </span>
+                  <DefenceSum mini ranged={false} armour={o.armor} cover={o.cover} dist={0} terrain={o.hillToHill ? "hill to hill" : ground(u)} />
+                  <b>{pct(o.chance)}</b>
+                </span>
+              );
+            })}
+          </span>
+        </>
+      );
+    } else if (isAttack) {
+      const choices = targetsAt(chosenHex);
+      const target = choices.find((u) => u.id === chosenTarget) ?? choices[0];
+      const o = attackOdds(game, actor, target, pendingAct as "shoot" | "suppress" | "fell");
+      const ground = o.hillToHill ? "hill to hill" : TERRAIN[sc.terrain[target.hex]!].name.toLowerCase();
+      const aim = pendingAct === "suppress" ? "drive it into cover" : "hit";
+      words = (
+        <>
+          <OrderLine>
+            At <b style={{ color: sideInk(foe) }}>{cardDef(target.id, foe).name}</b>.
+          </OrderLine>
+          {/* The defence as the rulebook draws it: armour + cover + distance = the number each die needs. */}
+          <span className="md-odds">
+            <DefenceSum armour={o.armor} cover={o.cover} dist={o.dist} terrain={ground} mini />
+            <span className="md-odds-roll" title={`${o.dice} d10: ${pct(o.chance)} to ${aim}`}>
+              {o.dice} <DieIcon /> · <b>{pct(o.chance)}</b>
+            </span>
+          </span>
+        </>
+      );
+    } else {
+      // Only the scouts' own Dash marks paths: a guided unit marks none.
+      const marks = dash ? newPaths(game, actor, chosenHex, via).length : 0;
+      const dread = scoutCost(game, viewer, marks);
+      // Both hexes lie next to the scouts: they could also go straight to the second one.
+      const detour = via !== undefined && distance(sc, actor.hex, chosenHex) === 1;
+      const goOn = detour ? "Tap again to go straight." : dashGoesOn && "Or tap a second hex.";
+      words = (
+        <>
+          <OrderLine>{toHex(chosenHex, others ? <><b>{others}</b> to</> : via !== undefined ? "Two hexes, to" : "To")}</OrderLine>
+          {(marks > 0 || goOn) && (
+            <OrderNote>
+              {marks > 0 && (dread ? `${marks === 1 ? "A new path puts" : "New paths put"} ${dread} Dread on your discard pile. ` : "No Dread is left: new paths cost nothing. ")}
+              {goOn}
+            </OrderNote>
+          )}
+        </>
+      );
+    }
+    const spec = leading ? leadSpec! : (selDef.actions.find((a) => a.id === pending!.act) ?? pending!.spec);
+    openCard = (
+      <OrderCard
+        act={leading ? "guide" : pending!.act}
+        side={viewer}
+        role={selDef.role}
+        name={spec.name}
+        who={selDef.name}
+        back={{ label: "Back", title: "Choose another action", onClick: leading ? backLead : clearChoice }}
+        confirm={{ title: "Carry out the order", disabled: !canConfirm, onClick: confirmHex }}
+      >
+        {words}
+        {leading && why && <OrderNote>{why}</OrderNote>}
+        {spared.length > 0 && (
+          <OrderNote>
+            <GiantMark /> {[...new Set(spared.map((u) => u.side))].map(giantRule).join(" ")}
+          </OrderNote>
+        )}
+        {selUnit && <UnitState unit={selUnit} ownCard />}
+      </OrderCard>
     );
   } else if (selCard && selDef) {
     let body: React.ReactNode;
-    if (leading && !pending) {
-      body = (
-        <div className="md-confirm">
-          <p>
-            <b className="md-confirm-act">
-              <ActIcon act="guide" size={20} />
-              {leadSpec!.name}
-            </b>{" "}
-            <span className="md-muted">
-              {leadAt !== null ? "Tap the unit to lead." : "Tap a unit with a brown ring."}
-            </span>
-          </p>
-          {why && <p className="md-why">{why}</p>}
-          <div className="md-row">
-            <button className="md-btn" onClick={backLead} title="Choose another action">Back</button>
-            <button className="md-btn md-primary" disabled>Confirm</button>
-          </div>
-        </div>
-      );
-    } else if (pending) {
-      let detail: React.ReactNode = (
-        <span className="md-muted">
-          {dash
-            ? "Tap a hex, then a second."
-            : isAim
-              ? "Tap a hex to aim at."
-              : pendingAct === "camp"
-                ? "Tap an objective for your camp."
-                : "Tap a highlighted hex."}
-        </span>
-      );
-      if (chosenHex !== null && isAim && actor) {
-        const t = TERRAIN[sc.terrain[chosenHex]!];
-        const there = unitsAt(game, chosenHex);
-        detail = (
-          <>
-            <span>
-              → <b>{t.name}</b><span className="md-muted"> · {distance(sc, actor.hex, chosenHex)} hexes away</span>
-              {there.length > 0 && (
-                <>
-                  {" "}·{" "}
-                  {there.map((u, i) => (
-                    <React.Fragment key={u.side + u.id}>
-                      {i > 0 && ", "}
-                      <b style={{ color: sideInk(u.side) }}>{cardDef(u.id, u.side).name}</b>
-                      {u.side === viewer && <span className="md-own-hit"> (yours)</span>}
-                    </React.Fragment>
-                  ))}
-                </>
-              )}
-            </span>
-            <span className="md-confirm-note">A later {actName("mortar", "blast", viewer)} attacks every unit there, yours too.</span>
-          </>
-        );
-      } else if (chosenHex !== null && pendingAct === "camp") {
-        const foes = unitsAt(game, chosenHex).filter((u) => u.side === foe).length;
-        detail = (
-          <span>
-            → <b>{TERRAIN[sc.terrain[chosenHex]!].name}</b>
-            {foes > 0 && <span className="md-muted"> · enemy there</span>}
-          </span>
-        );
-      } else if (chosenHex !== null && isBlast && actor) {
-        // Every unit on the hex, in the order the engine attacks them: the enemy's first, then your own.
-        const targets = blastTargets(game, viewer);
-        const ground = (u: Unit) => TERRAIN[sc.terrain[u.hex]!].name.toLowerCase();
-        detail = (
-          <>
-            <span>
-              {targets.length} attack{targets.length === 1 ? "" : "s"}, no distance:
-            </span>
-            <span className="md-blast-list">
-              {targets.map((u, i) => {
-                const o = attackOdds(game, actor, u, "blast");
-                return (
-                  <span key={u.side + u.id} className={u.side === viewer ? "md-blast-row md-blast-own" : "md-blast-row"}>
-                    <span className="md-blast-n">{i + 1}</span>
-                    <b style={{ color: sideInk(u.side) }}>{cardDef(u.id, u.side).name}</b>
-                    {u.side === viewer && <span className="md-own-hit">yours</span>}
-                    <DefenceSum mini ranged={false} armour={o.armor} cover={o.cover} dist={0} terrain={o.hillToHill ? "hill to hill" : ground(u)} />
-                    <b>{pct(o.chance)}</b>
-                  </span>
-                );
-              })}
-            </span>
-          </>
-        );
-      } else if (chosenHex !== null && isAttack && actor) {
-        const choices = targetsAt(chosenHex);
-        const target = choices.find((u) => u.id === chosenTarget) ?? choices[0];
-        const o = attackOdds(game, actor, target, pendingAct as "shoot" | "suppress" | "fell");
-        const ground = o.hillToHill ? "hill to hill" : TERRAIN[sc.terrain[target.hex]!].name.toLowerCase();
-        const aim = pendingAct === "suppress" ? "drive it into cover" : "hit";
-        detail = (
-          <>
-            <span>
-              at <b>{cardDef(target.id, foe).name}</b>
-            </span>
-            {/* The defence as the rulebook draws it: armour + cover + distance = the number each die needs. */}
-            <span className="md-odds">
-              <DefenceSum armour={o.armor} cover={o.cover} dist={o.dist} terrain={ground} mini />
-              <span className="md-odds-roll" title={`${o.dice} d10: ${pct(o.chance)} to ${aim}`}>
-                {o.dice} <DieIcon /> · <b>{pct(o.chance)}</b>
-              </span>
-            </span>
-          </>
-        );
-      } else if (chosenHex !== null && actor) {
-        const t = TERRAIN[sc.terrain[chosenHex]!];
-        // Only the scouts' own Dash marks paths: a guided unit marks none.
-        const marks = dash ? newPaths(game, actor, chosenHex, via).length : 0;
-        const dread = scoutCost(game, viewer, marks);
-        const viaName = via !== undefined ? TERRAIN[sc.terrain[via]!].name : null;
-        // Both hexes lie next to the scouts: they could also go straight to the second one.
-        const detour = via !== undefined && distance(sc, actor.hex, chosenHex) === 1;
-        const goOn = detour ? "Tap again to go straight." : dashGoesOn && "Or tap a second hex.";
-        // An Advance can move several giants at once: name them all. (Lead has its unit in its title.)
-        const moved = actor.id !== selUnit?.id && !leading ? `${(pending.movers ?? [actor.id]).map((id) => cardDef(id, viewer).name).join(", ")} ` : "";
-        detail = (
-          <>
-            <span>
-              {moved}
-              {viaName && <span className="md-muted">→ {viaName} </span>}→ <b>{t.name}</b>
-              {t.cover > 0 && <span className="md-muted"> · cover {coverLabel(t)}</span>}
-            </span>
-            {(marks > 0 || goOn) && (
-              <span className="md-confirm-note">
-                {marks > 0 && (dread ? `${marks === 1 ? "A new path puts" : "New paths put"} ${dread} Dread on your discard pile. ` : "No Dread is left: new paths cost nothing. ")}
-                {goOn}
-              </span>
-            )}
-          </>
-        );
-      }
-      body = (
-        <div className="md-confirm">
-          <p>
-            <b className="md-confirm-act">
-              <ActIcon act={pending.act} size={20} />
-              {pending.spec.name}
-            </b>{" "}
-            {detail}
-          </p>
-          {leading && why && <p className="md-why">{why}</p>}
-          {spared.length > 0 && (
-            <p className="md-giant-rule">
-              <GiantMark /> {[...new Set(spared.map((u) => u.side))].map(giantRule).join(" ")}
-            </p>
-          )}
-          <div className="md-row">
-            <button className="md-btn" onClick={leading ? backLead : clearChoice} title="Choose another action">Back</button>
-            <button className="md-btn md-primary" disabled={!canConfirm} onClick={confirmHex} data-tut="confirm" title="Carry out the order">
-              Confirm
-            </button>
-          </div>
-        </div>
-      );
-    } else if (game.phase === "bid") {
+    if (game.phase === "bid") {
       body = myTurn ? (
         <div className="md-opts">
           <button className="md-opt" data-tut="bid" title="Give up this card as your bid: the higher initiative goes first" onClick={() => tutAllows(selCard) && dispatch({ t: "bid", side: viewer, cardId: selCard.id })}>
@@ -1896,7 +1860,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       <OpenCard
         type={selCard.type}
         side={viewer}
-        slim={!!pending || leading}
         stats={
           selUnit && (
             <span className="md-muted md-panel-cards" title="Cards of this unit in your deck">

@@ -74,11 +74,9 @@ export function RisenCard({ show, id, fate, children }: {
 }
 
 /** The open card as it looks in the hand, only larger: its picture with the initiative and name, and under it what it can do. */
-export function OpenCard({ type, side, slim, stats, onAbout, onClose, children }: {
+export function OpenCard({ type, side, stats, onAbout, onClose, children }: {
   type: CardType;
   side: Side;
-  /** While a unit or a hex is chosen on the map: no more than the order needs. */
-  slim: boolean;
   stats?: React.ReactNode;
   onAbout: () => void;
   onClose: () => void;
@@ -88,7 +86,7 @@ export function OpenCard({ type, side, slim, stats, onAbout, onClose, children }
   const from = React.useRef<number | null>(null);
   return (
     <div
-      className={`md-panel md-open md-role-${def.role}${slim ? " md-panel-slim" : ""}`}
+      className={`md-panel md-open md-role-${def.role}`}
       style={{ "--side": SIDES[side].color } as React.CSSProperties}
       onPointerDown={(e) => {
         const at = e.target as Element;

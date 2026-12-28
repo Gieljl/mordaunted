@@ -9,6 +9,7 @@ import { CardFace } from "../src/game/CardFace";
 import { CardBack, SmallCard, cardName } from "../src/game/CardPicture";
 import { MapView } from "../src/game/MapView";
 import { Modal } from "../src/game/Modal";
+import { OrderCard, OrderLine, OrderNote } from "../src/game/OrderCard";
 import { DeckPile, DiscardPile } from "../src/game/Piles";
 import { OpenCard } from "../src/game/RisenCard";
 import { OnOff, Setting } from "../src/game/Settings";
@@ -283,7 +284,7 @@ export function StyleSheet() {
         </div>
         <Frame name="the chosen card, with its actions" height={200} table>
           <div className="md-risen md-risen-up">
-            <OpenCard type="adjutantA" side={0} slim={false} onAbout={none} onClose={none}>
+            <OpenCard type="adjutantA" side={0} onAbout={none} onClose={none}>
               <div className="md-opts">
                 {(["move", "shoot", "capture", "hold"] as const).map((act, i) => (
                   <button key={act} className={`md-opt${act === "hold" ? " md-opt-hold" : ""}${i === 2 ? " md-opt-off" : ""}`}>
@@ -295,6 +296,14 @@ export function StyleSheet() {
                 ))}
               </div>
             </OpenCard>
+          </div>
+        </Frame>
+        <Frame name="an order that waits for Confirm: the open card, with the order in the place of its picture" height={170} table>
+          <div className="md-risen md-risen-up">
+            <OrderCard act="move" side={1} name="Prowl" who="Warg Riders A" back={{ label: "Back", title: "", onClick: none }} confirm={{ title: "", disabled: false, onClick: none }}>
+              <OrderLine>Two hexes, to <b>Village</b> with cover +1.</OrderLine>
+              <OrderNote>New paths put 2 Dread on your discard pile.</OrderNote>
+            </OrderCard>
           </div>
         </Frame>
       </Part>

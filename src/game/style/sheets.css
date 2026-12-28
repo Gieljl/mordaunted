@@ -52,9 +52,6 @@
 .md-open > header > div > b {
   font: 700 var(--text-xl) var(--display);
 }
-.md-panel-slim > header {
-  display: none;
-}
 .md-panel-cards {
   display: inline-flex;
   align-items: center;
@@ -126,71 +123,6 @@
   margin-top: var(--space-3) !important;
   font-size: var(--text-s);
   font-style: italic;
-}
-.md-confirm p {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-m);
-}
-.md-confirm-act {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font: 700 var(--text-xl) var(--display);
-}
-.md-odds {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-4);
-}
-.md-odds-roll {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-.md-confirm .md-row {
-  margin-top: var(--space-3);
-}
-/* what the order brings with it, in a sentence of its own under it */
-.md-confirm-note {
-  flex-basis: 100%;
-  color: var(--faded);
-}
-/* a siege engine's Blast: one attack per unit on its hex, the enemy's first, then your own */
-.md-blast-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
-  width: 100%;
-}
-.md-blast-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  padding: var(--space-1) var(--space-2);
-  border-left: 3px solid transparent;
-}
-.md-blast-row .md-sum {
-  margin: 0;
-}
-.md-blast-own {
-  border-left-color: var(--hit);
-  background: color-mix(in srgb, var(--hit) 10%, transparent);
-}
-.md-blast-n {
-  display: inline-grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  border-radius: var(--corner-round);
-  border: 1px solid var(--ink);
-  font-size: var(--text-xs);
-  font-weight: 800;
 }
 /* your own unit under your own Blast */
 .md-own-hit {

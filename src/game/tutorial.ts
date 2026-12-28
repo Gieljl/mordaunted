@@ -269,7 +269,7 @@ export const TUTORIAL: TutorialStep[] = [
   },
   {
     title: actName("riflesB", "shoot", 0),
-    text: `Tap ${n("riflesB")}, choose ${order("riflesB", "shoot")} {dice:1}, tap Bree and press Confirm. The panel shows your chance to hit.`,
+    text: `Tap ${n("riflesB")}, choose ${order("riflesB", "shoot")} {dice:1}, tap Bree and press Confirm. The card shows your chance to hit.`,
     more: `You can attack at any distance: it only makes the target harder to hit.`,
     card: "riflesB",
     acts: ["shoot"],
