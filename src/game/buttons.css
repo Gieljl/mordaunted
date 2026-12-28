@@ -1,6 +1,6 @@
 /* Every button in the game, in one place. There are six kinds, and each has one look:
    - main button (.md-primary): a brown plate, one per screen or dialog; red when what it does cannot be undone (.md-danger)
-   - button (.md-btn): a light plate; the small ones in a bar or a text are 36px high (28px for what folds open a text of the tutorial), the rest 44px
+   - button (.md-btn): a light plate; the small ones in a bar or a text are 36px high (28px for what folds open a text of the tutorial, 22px in the low bar of History), the rest 44px
    - icon button (.md-icon, .md-tools, .md-zoom): a square of 44px with a sign of 20px, or 24px in the bar at the top; on the map 36px, in brown, with a filled brown frame and a sign in ink when it is on, and for a part of the battle (.md-tools) wider, with its name under the sign
    - choice (.md-seg, .md-dock-tabs, ...): no plate but a dashed line under it, as what can be chosen on the map; the chosen one is lighter, with a full brown line
      Tabs (.md-tabs) go to another page, so they look like the tabs of one: the open one is part of the page under it
