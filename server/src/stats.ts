@@ -192,6 +192,17 @@ export interface Lengths {
   medianMs: number | null;
 }
 
+export interface StatsDay {
+  /** YYYY-MM-DD. */
+  day: string;
+  online: number;
+  offline: number;
+  /** Battles with a player there, per country code, counted as `countries` below (missing from a server before it). */
+  countries?: Record<string, number>;
+  /** Battles of that day with no known country. */
+  unknownCountry?: number;
+}
+
 export interface StatsSummary {
   generatedAt: number;
   /** When the first battle was recorded. */
@@ -203,7 +214,7 @@ export interface StatsSummary {
   levels: Array<{ level: string; games: number; finished: number; playerWins: number }>;
   battlefields: Array<{ scenario: string; games: number; finished: number; wins: [number, number]; avgRounds: number | null }>;
   /** Battles begun per day (UTC), the last DAYS days, oldest first. */
-  daily: Array<{ day: string; online: number; offline: number }>;
+  daily: StatsDay[];
   /**
    * Where battles were played from, most first: per country, the battles with a player there (an online battle
    * between two countries counts for both).
@@ -228,6 +239,8 @@ function median(xs: number[]): number | null {
   const mid = s.length >> 1;
   return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
 }
+/** The countries a battle was played from: one, or online also two; none when not known. */
+const countriesOf = (r: GameRecord) => [...new Set([r.country, r.mode === "online" ? r.guestCountry : null].filter((c): c is string => !!c))];
 const nums = (xs: Array<number | null>) => xs.filter((x): x is number => typeof x === "number");
 
 const modeOf = (r: GameRecord): ModeKey => (r.mode === "online" ? (r.clock === "async" ? "online-async" : "online-realtime") : r.mode);
@@ -284,11 +297,15 @@ export function summarize(all: GameRecord[], now: number): StatsSummary {
     });
 
   const today = Date.parse(dayOf(now));
-  const daily = Array.from({ length: DAYS }, (_, i) => ({ day: dayOf(today - (DAYS - 1 - i) * DAY), online: 0, offline: 0 }));
-  const index = new Map(daily.map((d, i) => [d.day, i]));
+  const daily = Array.from({ length: DAYS }, (_, i) => ({ day: dayOf(today - (DAYS - 1 - i) * DAY), online: 0, offline: 0, countries: {} as Record<string, number>, unknownCountry: 0 }));
+  const byDay = new Map(daily.map((d) => [d.day, d]));
   for (const r of games) {
-    const i = index.get(dayOf(begunAt(r)!));
-    if (i !== undefined) daily[i][r.mode === "online" ? "online" : "offline"] += 1;
+    const d = byDay.get(dayOf(begunAt(r)!));
+    if (!d) continue;
+    d[r.mode === "online" ? "online" : "offline"] += 1;
+    const here = countriesOf(r);
+    if (!here.length) d.unknownCountry += 1;
+    for (const country of here) d.countries[country] = (d.countries[country] ?? 0) + 1;
   }
 
   const byCountry = new Map<string, { country: string; online: number; offline: number }>();
@@ -296,7 +313,7 @@ export function summarize(all: GameRecord[], now: number): StatsSummary {
   const international = { battles: 0, known: 0 };
   for (const r of games) {
     const online = r.mode === "online";
-    const here = [...new Set([r.country, online ? r.guestCountry : null].filter((c): c is string => !!c))];
+    const here = countriesOf(r);
     if (!here.length) unknownCountry += 1;
     for (const country of here) {
       const entry = byCountry.get(country) ?? { country, online: 0, offline: 0 };

@@ -8,6 +8,7 @@ import { aiAction } from "../src/game/engine/ai";
 import { type Side, other } from "../src/game/engine/data";
 import { mustAct } from "../src/game/engine/engine";
 import type { OnlineEntry, OpenBattle } from "../src/game/online";
+import { exampleStats } from "./stats";
 import { type CreateOptions, type Match, act, createMatch, joinMatch, replayOf, resign, say, setMuted, undo, viewOf } from "../server/src/match";
 
 const HOST = (import.meta.env.VITE_ONLINE_SERVER as string).replace(/\/+$/, "");
@@ -122,6 +123,7 @@ function answer(path: string, body: { action?: never; text?: string; muted?: boo
     else if (path.endsWith("/mute")) setMuted(match, me, !!body.muted);
     else if (path.endsWith("/history")) return [200, { version: view().version, ...replayOf(match, me) }];
     else if (path === "/waiting") return [200, { games }];
+    else if (path === "/stats") return [200, exampleStats(now)];
     else if (path === "/games") {
       me = body.side === 0 || body.side === 1 ? body.side : 0;
       match = createMatch({ ...body, id: `trial-new-${now}`, scenarioId: body.scenarioId!, clock: body.clock!, hostSide: me, hostToken: "me", hostName: body.name, invite: "invite", seed: 7, now });

@@ -182,8 +182,28 @@ describe("statistics: summary", () => {
 
   it("counts battles per day for the last 30 days", () => {
     expect(s.daily).toHaveLength(30);
-    expect(s.daily[29]).toEqual({ day: "2026-12-10", online: 1, offline: 4 });
-    expect(s.daily[26]).toEqual({ day: "2026-12-07", online: 1, offline: 0 });
+    expect(s.daily[29]).toMatchObject({ day: "2026-12-10", online: 1, offline: 4 });
+    expect(s.daily[26]).toMatchObject({ day: "2026-12-07", online: 1, offline: 0 });
+  });
+
+  it("tells for each day where its battles were played from", () => {
+    const on = (days: number, r: Partial<GameRecord>) => row({ createdAt: T0 - days * DAY, startedAt: T0 - days * DAY, ...r });
+    const { daily } = summarize(
+      [
+        on(0, { country: "NL" }),
+        on(0, { country: "NL", mode: "hotseat" }),
+        on(0, {}), // no country known
+        // Online: between two countries it counts for both, within one once; it belongs to the day it was accepted.
+        on(3, { mode: "online", clock: "async", country: "NL", guestCountry: "BE", startedAt: T0 }),
+        on(1, { mode: "online", clock: "async", country: "DE", guestCountry: "DE" }),
+        on(1, { mode: "online", clock: "async", country: "US", startedAt: null }), // nobody accepted it
+        on(40, { country: "FR" }), // too long ago
+      ],
+      T0,
+    );
+    expect(daily[29]).toEqual({ day: "2026-12-10", online: 1, offline: 3, countries: { NL: 3, BE: 1 }, unknownCountry: 1 });
+    expect(daily[28]).toEqual({ day: "2026-12-09", online: 1, offline: 0, countries: { DE: 1 }, unknownCountry: 0 });
+    expect(daily.slice(0, 28).every((d) => !Object.keys(d.countries!).length && !d.unknownCountry)).toBe(true);
   });
 
   it("tells where battles were played from", () => {

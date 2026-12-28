@@ -13,7 +13,7 @@
 //                                               moment, every screen and theme of it side by side
 //
 //   --at      bid, wait, orders, foe, computer, tutorial, camp, end, lost, rematch (trial/main.tsx);
-//             style: the style sheet, or home: the homepage, both from top to bottom
+//             style: the style sheet, home: the homepage, or stats: the statistics page, all from top to bottom
 //   --map, --side, --round                      the battlefield, your side (0 or 1) and how far the battle is
 //   --screen  phone, small, landscape, landscapeLarge, desktop, desktopLarge (trial/browser.mjs)
 //   --theme   light, dark
@@ -76,7 +76,7 @@ async function take(site, suffix, more = "") {
         // The style sheet scrolls: a screen as high as all of it.
         if (at === "style") await page.setViewportSize({ ...page.viewportSize(), height: await page.evaluate(() => document.querySelector(".trial-sheet").scrollHeight) });
         // The messages of the last order come and go; the pictures are of the battle under them.
-        await page.waitForTimeout(6000);
+        if (at !== "stats") await page.waitForTimeout(6000);
       }
       for (const selector of values.tap) {
         await page.locator(selector).locator("visible=true").first().click({ timeout: 5000 });
@@ -85,7 +85,7 @@ async function take(site, suffix, more = "") {
       const name = [at, screen, ...(theme === "dark" ? [theme] : [])].join("-");
       const file = join(out, `${name}${suffix}.png`);
       // Animations at their end: a message that is only just fading would make two pictures of the same screen differ.
-      await page.screenshot({ path: file, animations: "disabled", fullPage: at === "home" });
+      await page.screenshot({ path: file, animations: "disabled", fullPage: at === "home" || at === "stats" });
       await page.context().close();
       return { name, file, at, screen };
     }),
