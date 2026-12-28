@@ -473,7 +473,72 @@ body {
   transform: translateY(-50%);
 }
 
+/* where players are from per day: a column for each day. The country stays in sight where the days scroll under it */
+.st-days-wrap {
+  --name: 150px;
+  margin-top: var(--space-3);
+}
+.st-days-wrap:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.st-days {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: var(--space-1);
+  font-size: var(--text-s);
+}
+.st-days th,
+.st-days td {
+  padding: 0;
+  font-weight: 400;
+  text-align: center;
+  white-space: nowrap;
+}
+.st-days tbody td {
+  min-width: 20px;
+  height: 26px;
+  font-size: var(--text-xs);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.st-days thead th {
+  color: var(--faded);
+  font-size: var(--text-xs);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.st-days thead th[colspan] {
+  font-weight: 600;
+  text-align: left;
+}
+/* the month stays beside the countries for as long as its days are there */
+.st-days thead th[colspan] span {
+  display: inline-block;
+  position: sticky;
+  left: calc(var(--name) + var(--space-3));
+}
+.st-days tbody th,
+.st-days thead td {
+  position: sticky;
+  left: 0;
+  z-index: var(--layer-over);
+  min-width: var(--name);
+  max-width: var(--name);
+  padding-right: var(--space-3);
+  overflow: hidden;
+  background: var(--card);
+  text-align: left;
+  text-overflow: ellipsis;
+}
+
 @media (max-width: 719px) {
+  .st-days-wrap {
+    --name: 136px;
+  }
+  .st-days tbody td {
+    min-width: 28px;
+    height: 30px;
+    font-size: var(--text-s);
+  }
   .st-country {
     grid-template-columns: 8.6em minmax(0, 1fr);
     gap: var(--space-3);

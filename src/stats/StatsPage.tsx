@@ -12,6 +12,7 @@ import type { ErrorPlace, ErrorRecord } from "../../server/src/errors";
 import type { ModeKey, StatsSummary } from "../../server/src/stats";
 import { SCENARIOS, SIDES } from "../game/engine/data";
 import { SERVER } from "../game/online";
+import { countriesPerDay } from "./perDay";
 
 const TOKEN_KEY = "mordaunted:stats-token";
 
@@ -554,6 +555,7 @@ function Countries({ data }: { data: StatsSummary }) {
               </table>
             </div>
           )}
+          <CountryDays daily={data.daily} />
         </>
       )}
       <p className="st-note">
@@ -568,6 +570,104 @@ function Countries({ data }: { data: StatsSummary }) {
         {unknownCountry > 0 && <> No country known for {n(unknownCountry)} battle{unknownCountry === 1 ? "" : "s"} (most from before countries were recorded).</>}
       </p>
     </section>
+  );
+}
+
+/** The strongest tint of a day, in percent of bark on the card: the number on it keeps a contrast of over 6 to 1. */
+const TINT = 50;
+
+/** Where players are from, day by day: a row for each country and a column for each day, darker for more battles. */
+function CountryDays({ daily }: { daily: StatsSummary["daily"] }) {
+  const [all, setAll] = React.useState(false);
+  const scroller = React.useRef<HTMLDivElement>(null);
+  // The newest day is on the right: on a phone, where the table is wider than the screen, it begins there.
+  React.useLayoutEffect(() => {
+    if (scroller.current) scroller.current.scrollLeft = scroller.current.scrollWidth;
+  }, []);
+
+  const perDay = countriesPerDay(daily);
+  if (!perDay) return null;
+  const { countries, unknown } = perDay;
+  const shown = all ? countries : countries.slice(0, TOP_COUNTRIES);
+  const rest = countries.slice(shown.length);
+  const max = Math.max(1, ...countries.flatMap((c) => c.days));
+  const months = daily.reduce<Array<{ name: string; days: number }>>((list, d) => {
+    const name = new Date(`${d.day}T00:00:00Z`).toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" });
+    if (list.at(-1)?.name === name) list.at(-1)!.days += 1;
+    else list.push({ name, days: 1 });
+    return list;
+  }, []);
+  /** What is no single country has no tint: its numbers are not to be compared with those of a country. */
+  const row = (key: string, name: React.ReactNode, days: number[], tinted: boolean) => (
+    <tr key={key} className={tinted ? undefined : "st-faded"}>
+      <th scope="row">{name}</th>
+      {days.map((v, i) => (
+        <td key={daily[i].day} style={tinted && v > 0 ? { background: `color-mix(in srgb, var(--bark) ${Math.round(8 + (TINT - 8) * (v / max))}%, var(--card))` } : undefined}>
+          {v > 0 && n(v)}
+        </td>
+      ))}
+    </tr>
+  );
+
+  return (
+    <div className="st-daily">
+      <h3>Per day</h3>
+      {countries.length === 0 && !unknown.some(Boolean) ? (
+        <p className="st-faded">No battles in the last 30 days.</p>
+      ) : (
+        <>
+          <div className="st-table-wrap st-days-wrap" ref={scroller} tabIndex={0} role="region" aria-label="Where players are from, per day">
+            <table className="st-days">
+              <thead>
+                <tr>
+                  <td />
+                  {months.map((m) => (
+                    <th key={m.name} scope="colgroup" colSpan={m.days}>
+                      <span>{m.name}</span>
+                    </th>
+                  ))}
+                </tr>
+                <tr>
+                  <td />
+                  {daily.map((d) => (
+                    <th key={d.day} scope="col" aria-label={dayLabel(d.day)}>
+                      {Number(d.day.slice(8))}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((c) =>
+                  row(
+                    c.country,
+                    <>
+                      {flag(c.country) && <span className="st-flag">{flag(c.country)}</span>}
+                      {countryName(c.country)}
+                    </>,
+                    c.days,
+                    true,
+                  ),
+                )}
+                {rest.length > 0 &&
+                  row(
+                    "other",
+                    `${rest.length} other countr${rest.length === 1 ? "y" : "ies"}`,
+                    daily.map((_, i) => rest.reduce((sum, c) => sum + c.days[i], 0)),
+                    false,
+                  )}
+                {unknown.some(Boolean) && row("unknown", "Not known", unknown, false)}
+              </tbody>
+            </table>
+          </div>
+          {countries.length > TOP_COUNTRIES && (
+            <button className="st-link" onClick={() => setAll((v) => !v)} aria-expanded={all}>
+              {all ? "Show fewer countries" : `Show all ${countries.length} countries`}
+            </button>
+          )}
+          <p className="st-note">Battles begun on each of the last 30 days (UTC), newest on the right. The darker, the more battles.</p>
+        </>
+      )}
+    </div>
   );
 }
 

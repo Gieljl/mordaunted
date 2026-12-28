@@ -5,7 +5,8 @@
 // The address says what to show (or, in a build, VITE_TRIAL; see README.md):
 //   at     bid, wait, orders, foe (online, against a computer called Thoran), computer, tutorial, camp,
 //          end, lost (the last order against the computer, won and lost) or rematch (an online battle that is over);
-//          style is no moment but the style sheet: everything the screen is made of (StyleSheet.tsx)
+//          style is no moment but the style sheet: everything the screen is made of (StyleSheet.tsx);
+//          stats is the statistics page, with the figures of battles nobody played
 //   map    the battlefield's id          side   0 the Alliance, 1 the Shadow
 //   round  how far the battle is         bar    a bar on top to go to another moment
 //   tap    what to tap once it is open: a CSS selector, more than once for one after the other
@@ -165,8 +166,18 @@ function tapAll(selectors: string[]): () => void {
   return () => window.clearInterval(t);
 }
 
+/** The statistics page, without the game: the two are never one page on the site, and both have styles for `.st`. */
+async function startStats() {
+  store.setItem("mordaunted:stats-token", "trial");
+  // The page has its own ground, not that of the game.
+  document.body.style.background = "";
+  const { StatsPage } = await import("../src/stats/StatsPage");
+  createRoot(document.getElementById("root")!).render(<StatsPage />);
+}
+
 async function start() {
   server.install();
+  if (asked === "stats") return startStats();
   prepare(first);
   // Only now: the game reads its storage and the server's address as it loads.
   const [{ MordauntedGame }, { ErrorBoundary }] = await Promise.all([import("../src/game/MordauntedGame"), import("../src/game/ErrorBoundary")]);
