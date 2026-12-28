@@ -175,6 +175,8 @@ What the owner has decided. Do not go back on it without asking.
 - **The map gets the room.** Nothing new takes height from it on a phone. On a
   phone on its side the bars, the hand and the chosen card stand in one column
   left of the map (`style/landscape.css`), and the map keeps the whole height.
+- **The card piles lie on the foot of the map, and the battlefield moves up for
+  them** where there is room above it (`clearOfCorners` in `MapView.tsx`).
 - **On a computer nothing lies over the map that can stand beside it.** Messages
   stand in the middle of the bar under the score (`.md-messages`), the hand in
   the middle under the map, and the open card in the row of the hand, never over

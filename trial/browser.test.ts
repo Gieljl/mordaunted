@@ -237,6 +237,44 @@ describe.concurrent("a phone on its side leaves the height to the map", () => {
         }));
 });
 
+/** How many hexes have their middle under a card pile, and whether the whole battlefield is in the map's box. */
+const underPiles = (page: Page) =>
+  page.evaluate(() => {
+    const box = (e: Element) => e.getBoundingClientRect();
+    const map = box(document.querySelector(".md-map")!);
+    const piles = [...document.querySelectorAll(".md-map-piles i, .md-map-piles b")].map(box).filter((r) => r.width);
+    const hexes = [...document.querySelectorAll(".md-map .md-hex")].map(box);
+    return {
+      piles: piles.length > 0,
+      under: hexes.filter((r) => {
+        const [x, y] = [(r.left + r.right) / 2, (r.top + r.bottom) / 2];
+        return piles.some((p) => x > p.left && x < p.right && y > p.top && y < p.bottom);
+      }).length,
+      whole: hexes.every((r) => r.top >= map.top && r.bottom <= map.bottom),
+    };
+  });
+
+// On a phone the piles lie on the foot of the map: the battlefield moves up for them into the room above it.
+describe.concurrent("the card piles lie beside the battlefield on a phone", () => {
+  for (const screen of ["small", "phone"] as const)
+    for (const map of ["osgiliath", "helmsdeep", "wold"])
+      it(`${map}, ${screen}`, ({ expect }) =>
+        onPage({ screen }, async (page) => {
+          await openTrial(page, site.url, `at=orders&map=${map}`);
+          const clear = () => expect.poll(() => underPiles(page), { timeout: 5000 }).toEqual({ piles: true, under: 0, whole: true });
+          await clear();
+          // Zoomed in and shown whole again, or turned round, it lies there too.
+          await page.locator(".md-map").hover();
+          await page.mouse.wheel(0, -400);
+          const whole = page.getByRole("button", { name: "Show whole map" });
+          await whole.click({ timeout: 5000 });
+          await clear();
+          await page.locator(".md-map-turn").click({ timeout: 5000 });
+          await clear();
+          expect(await whole.isDisabled()).toBe(true);
+        }));
+});
+
 /** The buttons on the map: how many show their name, and whether a name is cut off or a message lies over them. */
 const mapButtons = (page: Page) =>
   page.evaluate(() => {
