@@ -296,6 +296,29 @@
     position: relative;
     z-index: var(--layer-menu); /* over a map that is dragged aside, as the bars above and below it */
   }
+  /* the bar is as narrow as the hand, but has the height for two lines: the round or the count, and the time that is nearly out, go under the words */
+  .md-root.md-game .st-looking {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: center;
+  }
+  .md-root.md-game .st-looking p {
+    display: grid;
+    grid-area: 1 / 1 / 3 / 2;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-1) var(--space-3);
+    font-size: var(--text-m);
+  }
+  .md-game .st-looking p > .md-sign {
+    grid-row: 1 / 3;
+  }
+  .md-game .st-looking > .sb-short {
+    grid-area: 2 / 1;
+    place-self: end;
+  }
+  .md-game .st-looking > .md-prompt-btn {
+    grid-area: 1 / 2 / 3 / 3;
+  }
   .md-main:has(> .st-with-log) {
     overflow: visible;
   }

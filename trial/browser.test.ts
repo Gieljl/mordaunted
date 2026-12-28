@@ -145,7 +145,7 @@ async function playOn(page: Page, n: number): Promise<string[]> {
 
 // Tests that run at the same time: expect.poll has to come from the test itself.
 describe.concurrent("every moment of a battle opens", () => {
-  for (const at of ["bid", "wait", "orders", "foe", "computer", "tutorial", "end", "lost", "rematch"])
+  for (const at of ["bid", "wait", "orders", "foe", "away", "computer", "tutorial", "end", "lost", "rematch"])
     for (const screen of screens)
       it(`${at}, ${screen}`, ({ expect }) =>
         onPage({ screen }, async (page) => {
@@ -307,6 +307,33 @@ describe.concurrent("the buttons on the map have their name, in a battle as in H
         await page.getByRole("button", { name: "History" }).click();
         await page.getByRole("button", { name: "Timeline" }).waitFor();
         expect(await mapButtons(page)).toMatchObject({ buttons: 4, names: named ? 4 : 0, cut: 0, under: 0 });
+      }));
+});
+
+describe.concurrent("To battle fits in its bar, also beside the time that is nearly out", () => {
+  const SIZES: [width: number, height: number][] = [[320, 568], [360, 640], [375, 812], [667, 375], [844, 390], [1280, 800]];
+  for (const [width, height] of SIZES)
+    it(`${width} x ${height}`, ({ expect }) =>
+      onPage({ screen: width < 1000 ? "phone" : "desktop" }, async (page) => {
+        await page.setViewportSize({ width, height });
+        await openTrial(page, site.url, "at=away");
+        const button = page.getByRole("button", { name: "To battle" });
+        await button.waitFor();
+        /** The room round the button in the bar, and what stands before it: nothing over it, and in one line each. */
+        const room = () =>
+          page.evaluate(() => {
+            const box = (s: string) => document.querySelector(s)?.getBoundingClientRect();
+            const [bar, at, words, time] = [box(".st-looking")!, box(".st-to-battle")!, box(".st-looking p")!, box(".st-looking .sb-short")];
+            return {
+              air: Math.min(at.top - bar.top, bar.bottom - at.bottom) >= 3 && bar.right - at.right >= 8,
+              clear: Math.max(words.right, time?.right ?? 0) < at.left,
+              time: !!time && time.height < 20 && time.left >= 0,
+            };
+          });
+        expect(await room()).toEqual({ air: true, clear: true, time: false });
+        await page.evaluate(() => (window as unknown as { trial: { setTime(ms: number): void } }).trial.setTime(42 * 60_000));
+        await page.locator(".st-looking .sb-short").waitFor();
+        expect(await room()).toEqual({ air: true, clear: true, time: true });
       }));
 });
 

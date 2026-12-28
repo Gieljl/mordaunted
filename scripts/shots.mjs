@@ -12,7 +12,7 @@
 //                                               the same screens with this added to the address: one picture for each
 //                                               moment, every screen and theme of it side by side
 //
-//   --at      bid, wait, orders, foe, computer, tutorial, camp, end, lost, rematch (trial/main.tsx);
+//   --at      bid, wait, orders, foe, away, computer, tutorial, camp, end, lost, rematch (trial/main.tsx);
 //             style: the style sheet, home: the homepage, or stats: the statistics page, all from top to bottom
 //   --map, --side, --round                      the battlefield, your side (0 or 1) and how far the battle is
 //   --screen  phone, small, landscape, landscapeLarge, desktop, desktopLarge (trial/browser.mjs)

@@ -4,6 +4,7 @@
 //
 // The address says what to show (or, in a build, VITE_TRIAL; see README.md):
 //   at     bid, wait, orders, foe (online, against a computer called Thoran), computer, tutorial, camp,
+//          away (online: History, at what Thoran did while you were away),
 //          end, lost (the last order against the computer, won and lost) or rematch (an online battle that is over);
 //          style is no moment but the style sheet: everything the screen is made of (StyleSheet.tsx);
 //          stats is the statistics page, with the figures of battles nobody played
@@ -25,6 +26,7 @@ const MOMENTS = {
   wait: "Waiting for Thoran's bid",
   orders: "Your orders",
   foe: "Thoran's orders",
+  away: "While you were away",
   computer: "Against the computer",
   tutorial: "The tutorial",
   camp: "The camp",
@@ -126,7 +128,7 @@ function prepare(at: Moment) {
   if (at === "end" || at === "lost") store.setItem("mordaunted:v1", JSON.stringify(beforeTheEnd(at === "end" ? side : other(side))));
   if (at === "camp" || at === "style" || at === "computer" || at === "end" || at === "lost") return;
   server.begin(at === "rematch" ? "over" : at, side, mapAt(at), round);
-  store.setItem("mordaunted:online", JSON.stringify([server.entry()]));
+  store.setItem("mordaunted:online", JSON.stringify([server.entry(at === "away")]));
 }
 
 function press(selector: string, text: RegExp): boolean {

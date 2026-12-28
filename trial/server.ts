@@ -15,8 +15,8 @@ const HOST = (import.meta.env.VITE_ONLINE_SERVER as string).replace(/\/+$/, "");
 const HOUR = 3_600_000;
 export const FOE = "Thoran";
 
-/** Where the battle stands: my bid, waiting for Thoran's bid, my orders, Thoran's, or won by me. */
-export type Stage = "bid" | "wait" | "orders" | "foe" | "over";
+/** Where the battle stands: my bid, waiting for Thoran's bid, my orders, my orders after three or more of Thoran's, Thoran's, or won by me. */
+export type Stage = "bid" | "wait" | "orders" | "away" | "foe" | "over";
 
 let match: Match;
 let me: Side = 0;
@@ -24,6 +24,9 @@ let foeOnline = false;
 let games: OpenBattle[] = [];
 let timer = 0;
 const sockets = new Set<FakeSocket>();
+
+/** How many orders and bids there were when I gave my last one. */
+const lastSeen = (m: Match) => m.actions.findLastIndex((a) => a.side === me) + 1;
 
 /** Is the battle at this stage now, with me to be shown it? */
 function reached(m: Match, stage: Stage): boolean {
@@ -33,6 +36,7 @@ function reached(m: Match, stage: Stage): boolean {
   if (s.phase === "bid") return (stage === "bid" && !s.bidReady[me] && !s.bidReady[foe]) || (stage === "wait" && s.bidReady[me] && !s.bidReady[foe]);
   if (s.retreat?.length) return false;
   if (stage === "orders") return s.active === me && s.players[me].hand.length === 3;
+  if (stage === "away") return s.active === me && m.actions.length - lastSeen(m) >= 3;
   return stage === "foe" && s.active === foe && s.players[foe].hand.length === 2;
 }
 
@@ -64,8 +68,8 @@ export function begin(stage: Stage, side: Side, scenarioId: string, round: numbe
   throw new Error(`No battle on ${scenarioId} gets to "${stage}" in round ${round}.`);
 }
 
-/** The battle as the app keeps it in its list ("mordaunted:online"). */
-export const entry = (): OnlineEntry => ({ id: match.id, token: "me", side: me, scenarioId: match.scenarioId, clock: "async", createdAt: Date.now() - 90 * HOUR, status: match.result ? "over" : "playing", opponent: FOE, seen: match.actions.length });
+/** The battle as the app keeps it in its list ("mordaunted:online"); `away`: this device has not shown Thoran's last orders. */
+export const entry = (away = false): OnlineEntry => ({ id: match.id, token: "me", side: me, scenarioId: match.scenarioId, clock: "async", createdAt: Date.now() - 90 * HOUR, status: match.result ? "over" : "playing", opponent: FOE, seen: away ? lastSeen(match) : match.actions.length });
 
 const view = () => JSON.parse(JSON.stringify(viewOf(match, me)));
 const push = () => sockets.forEach((s) => s.tell({ type: "view", view: view() }));

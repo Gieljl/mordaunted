@@ -49,14 +49,20 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  min-width: 0;
+  min-height: 20px; /* as with its sign, so that the bar keeps its height without it */
   color: inherit;
   white-space: nowrap;
 }
 .md-root .st-looking {
   flex-wrap: nowrap;
 }
+/* too little room: this gives way, never the button after it */
 .st-looking p span {
+  overflow: hidden;
+  min-width: 0;
   font: 400 var(--text-s) var(--book);
+  text-overflow: ellipsis;
 }
 .md-root .st-looking .st-leave {
   width: 28px;
@@ -69,16 +75,17 @@
 .st-looking .st-leave::after {
   inset: -8px;
 }
+/* lower than the bar, so that the bar shows all round it; a finger has 44px */
 .md-root .st-looking .st-to-battle {
   flex: none;
-  min-height: 28px;
-  height: 28px;
+  min-height: 22px;
+  height: 22px;
   padding: 0 var(--space-3);
   background: var(--cream);
   color: var(--bark);
 }
 .st-looking .st-to-battle::after {
-  inset: -8px;
+  inset: -11px -8px;
 }
 /* in the log: from here on it happened while the player was away */
 .md-root .st .st-new {
@@ -415,9 +422,16 @@
   padding: 0 var(--space-3) var(--space-3);
   border-top: 1px solid var(--line);
 }
-/* the smallest phones: room for "To battle", and for one more button on the map */
+/* a phone held upright: room for "To battle", also beside the time that is nearly out */
+@media (max-width: 719px) and (orientation: portrait) {
+  .st-looking:has(.st-to-battle):has(.sb-short) p > .md-sign {
+    display: none;
+  }
+}
+/* the smallest phones: the same, and room for one more button on the map */
 @media (max-width: 359px) {
-  .st-looking:has(.st-to-battle) p > .md-sign {
+  .st-looking:has(.st-to-battle) p > .md-sign,
+  .st-looking:has(.st-to-battle):has(.sb-short) p > span {
     display: none;
   }
 }

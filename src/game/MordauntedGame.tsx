@@ -2161,7 +2161,11 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               </>
             )}
           </p>
-          {timeOf(viewer)?.short && <span className="sb-short">{timeOf(viewer)!.text} left</span>}
+          {timeOf(viewer)?.short && (
+            <span className="sb-short" role="timer" aria-live="off" aria-label={`${timeOf(viewer)!.text} left`} title={`${timeOf(viewer)!.text} left`}>
+              {timeOf(viewer)!.text}
+            </span>
+          )}
           {catching ? (
             <button className="md-prompt-btn st-to-battle" onClick={exitReplay} title="To the battle as it is now">To battle</button>
           ) : (
