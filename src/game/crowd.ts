@@ -18,10 +18,21 @@ export interface Crowd {
 export const crowdKey = (c: Crowd | null | undefined) => (c ? [c.hex, c.kind, c.chosen, ...c.units.map((u) => `${u.side}${u.id}${u.note}`)].join() : "");
 /** How large a counter is drawn there (CSS px). */
 export const FICHE = 52;
-/** The room it takes with its name under it: four fit next to each other on 320 px. */
+/** The room it takes with its name under it, if that is not a long one: four fit next to each other on 320 px. */
 export const CELL = { w: 78, h: FICHE + 24 };
 /** Where one is chosen: the edge round it, as it stands higher, leaves what is above it to read. */
 export const CHOSEN_CELL = { w: 78, h: FICHE + 32 };
+/** The widths of the letters of the large hex (px, Almendra 700 in 14 px), a little more than they are; any other is 7.8. */
+const LETTERS: [string, number][] = [["mwMW", 12.2], ["ADHKOR", 9.2], ["crsCS", 6.2], ["ft", 5.2], ["il", 4.6], [" ", 2.6]];
+/** How wide a unit's name is there (px), never less than it is drawn. */
+export const nameWidth = (name: string) => [...name].reduce((w, c) => w + (LETTERS.find(([of]) => of.includes(c))?.[1] ?? 7.8), 0);
+/** What stays free at least between two names beside each other, so that they do not read as one. */
+const APART = 8;
+/** The width of a cell in which these names have that; `fits`: the usual one is enough. */
+export function widthFor(names: string[]): { w: number; fits: boolean } {
+  const w = Math.max(CELL.w, ...names.map((n) => nameWidth(n) + APART));
+  return { w, fits: w === CELL.w };
+}
 /** Whether units are chosen on this hex, and stay on it chosen. */
 export const chooses = (c: Crowd) => c.kind === "attack" || c.kind === "group";
 
@@ -70,7 +81,8 @@ export function onTile(sides: Side[], turned: boolean, room: { w: number; h: num
         const top = i * cell.h - height / 2;
         const counters = ((n - 1) * cell.w + FICHE) / 2;
         const names = (n * cell.w) / 2 - 6;
-        r = Math.max(r, Math.abs(top) + counters / S3, Math.abs(top + cell.h - 4) + names / S3, ((names + (print.marks ? 38 : 4)) * 2) / S3);
+        // The foot of the names lies inside the rim of the tile, which is a little smaller than the hex.
+        r = Math.max(r, Math.abs(top) + counters / S3, (Math.abs(top + cell.h - 4) + names / S3 + 3) / 0.97, ((names + (print.marks ? 38 : 4)) * 2) / S3);
       });
       const over = Math.max(0, height - room.h) + Math.max(0, Math.max(...rows) * cell.w - room.w);
       const score = Math.max(0, r - largest) * 3 + r + over * 100 + (shared ? 12 : 0);
@@ -85,19 +97,13 @@ export function onTile(sides: Side[], turned: boolean, room: { w: number; h: num
   return { r: Math.min(best!.r, largest), tight: Math.max(0, best!.r - largest), w: Math.max(...rows) * cell.w, h: rows.length * cell.h, spots };
 }
 
-/** The names are bent along a circle of this radius (px). */
-export const NAME_ARC = 62;
 /**
- * Does a unit's name, bent along the foot of its counter, run over the edge of its hex? `r`: from the middle of the hex
- * to a corner; `at`: the middle of the unit's cell, from the middle of the hex; `by`: how large the unit is drawn.
+ * Does a unit's name, under its counter, run over the edge of its hex? `r`: from the middle of the hex to a corner; `at`:
+ * the middle of the unit's cell, from the middle of the hex; `by`: how large the unit is drawn.
  */
 export function overEdge(r: number, at: { x: number; y: number }, name: string, by = 1): boolean {
-  const half = Math.min(CELL.w, name.length * 7) / 2;
-  const foot = CELL.h / 2 - 4;
-  // The foot of the name in its middle and, higher, at both ends; and what is left of the hex at that height, inside its rim.
-  return [0, -half, half].some((dx) => {
-    const x = Math.abs(at.x + dx * by);
-    const y = Math.abs(at.y + (foot - (dx * dx) / (2 * NAME_ARC)) * by);
-    return x > (r * Math.sqrt(3)) / 2 - 3 || y + x / Math.sqrt(3) > r - 3;
-  });
+  const half = nameWidth(name) / 2;
+  const x = Math.abs(at.x) + half * by;
+  const y = Math.abs(at.y + (CELL.h / 2 - 4) * by);
+  return x > (r * Math.sqrt(3)) / 2 - 3 || y + x / Math.sqrt(3) > r - 3;
 }

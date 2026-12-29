@@ -1,5 +1,5 @@
 import * as React from "react";
-import { CELL, CHOSEN_CELL, Crowd, FICHE, NAME_ARC, chooses, crowdKey, onTile, overEdge } from "./crowd";
+import { CELL, CHOSEN_CELL, Crowd, FICHE, chooses, crowdKey, onTile, overEdge, widthFor } from "./crowd";
 import { Side, TERRAIN, UnitId } from "./engine/data";
 import { GameState, strength, unitOf } from "./engine/engine";
 import { AimMark, CampMark, NoGiantsMark, PathMark } from "./Glyph";
@@ -26,26 +26,6 @@ function Fiche({ state, side, id, size = FICHE, ...art }: { state: GameState; si
   );
 }
 
-/**
- * The name of a unit, lettered on the ground as on an old map: in black, along the foot of its counter. `off`: it runs
- * over the edge of the hex, onto the table or the map, where only a light edge round the letters keeps it clear.
- */
-function Lettering({ name, off }: { name: string; off: boolean }) {
-  const path = `md-name-${React.useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  // A piece of a circle, wide enough for every name; the middle of it lies on the base line of the letters.
-  const r = NAME_ARC;
-  return (
-    <svg className={`md-lift-name${off ? " md-lift-name-off" : ""}`} viewBox="-39 0 78 18" width="78" height="18" aria-hidden="true">
-      <path id={path} d={`M${-r} ${14 - r}A${r} ${r} 0 0 0 ${r} ${14 - r}`} fill="none" />
-      <text>
-        <textPath href={`#${path}`} startOffset="50%">
-          {name}
-        </textPath>
-      </text>
-    </svg>
-  );
-}
-
 interface Plan {
   /** The hex and its units that this is for. */
   key: string;
@@ -59,6 +39,8 @@ interface Plan {
   ux: number;
   uy: number;
   spots: { x: number; y: number }[];
+  /** The names are a size smaller: there was no room for long ones beside each other. */
+  small: boolean;
   /** How many times larger the hex is on the map than this one has to be; at least 1. */
   zoomed: number;
 }
@@ -103,14 +85,21 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
           ...(note ? [{ left: note.offsetLeft + note.offsetWidth + EDGE, right, top, bottom: foot }] : []),
         ]),
       );
-      const tried = parts.map((p) => {
-        const got = onTile(sides, !!sc.turned, { w: p.right - p.left, h: p.bottom - p.top }, print, chooses(crowd) ? CHOSEN_CELL : CELL);
-        const [w, h] = [Math.max(got.r * Math.sqrt(3), got.w), Math.max(got.r * 2, got.h)];
-        return { p, ...got, units: { w: got.w, h: got.h }, w, h, out: Math.max(0, w - (p.right - p.left)) + Math.max(0, h - (p.bottom - p.top)) };
-      });
+      const cell = chooses(crowd) ? CHOSEN_CELL : CELL;
+      const tryAll = (w: number, small: boolean) =>
+        parts.map((p) => {
+          const got = onTile(sides, !!sc.turned, { w: p.right - p.left, h: p.bottom - p.top }, print, { ...cell, w });
+          const [width, height] = [Math.max(got.r * Math.sqrt(3), got.w), Math.max(got.r * 2, got.h)];
+          return { p, small, ...got, units: { w: got.w, h: got.h }, w: width, h: height, out: Math.max(0, width - (p.right - p.left)) + Math.max(0, height - (p.bottom - p.top)) };
+        });
+      // Long names beside each other take more room; a map without it has them a size smaller.
+      const names = crowd.kind === "attack" ? { w: cell.w, fits: true } : widthFor(crowd.units.map((u) => u.note));
+      const wide = tryAll(names.w, false);
+      const tried = names.fits ? wide : tryAll(cell.w, true);
       // The first where all of it fits, else the one where most of it does.
-      const best = tried.find((t) => !t.out && !t.tight) ?? tried.reduce((a, b) => (b.out + b.tight < a.out + a.tight ? b : a));
-      const { p, r, w, h, spots } = best;
+      const all = (t: (typeof wide)[number]) => !t.out && !t.tight;
+      const best = wide.find(all) ?? tried.find(all) ?? tried.reduce((a, b) => (b.out + b.tight < a.out + a.tight ? b : a));
+      const { p, r, w, h, spots, small } = best;
       const within = (v: number, a: number, b: number) => (a > b ? (a + b) / 2 : Math.min(b, Math.max(a, v)));
       const to = (w: number, h: number) => ({ dx: within(at.x, p.left + w / 2, p.right - w / 2) - at.x, dy: within(at.y, p.top + h / 2, p.bottom - h / 2) - at.y });
       const zoomed = at.r / r;
@@ -118,8 +107,8 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
       // Where units are chosen with room for the edge round a chosen one, which stands higher.
       const units = to(best.units.w * by, (best.units.h + (chooses(crowd) ? 16 : 0)) * by);
       // As large on the map already: there it stays, unless too little of it is in sight for its units.
-      if (zoomed > 0.95 && Math.hypot(units.dx, units.dy) < at.r * 0.45) setPlan({ key, r, spots, zoomed: Math.max(1, zoomed), dx: 0, dy: 0, from: null, ux: units.dx, uy: units.dy });
-      else setPlan({ key, r, spots, zoomed: Math.max(1, zoomed), ...to(w * Math.max(1, zoomed), h * Math.max(1, zoomed)), from: zoomed, ux: 0, uy: 0 });
+      if (zoomed > 0.95 && Math.hypot(units.dx, units.dy) < at.r * 0.45) setPlan({ key, r, spots, small, zoomed: Math.max(1, zoomed), dx: 0, dy: 0, from: null, ux: units.dx, uy: units.dy });
+      else setPlan({ key, r, spots, small, zoomed: Math.max(1, zoomed), ...to(w * Math.max(1, zoomed), h * Math.max(1, zoomed)), from: zoomed, ux: 0, uy: 0 });
     };
     // Two frames on, so that a panel or a note opening at the same moment is measured.
     const first = requestAnimationFrame(() => {
@@ -154,7 +143,7 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
       }}
     >
       {p && (
-        <div key={key} className={`md-lift md-lift-${crowd.kind}${p.from === null ? " md-lift-stays" : ""}`} style={{ "--dx": `${p.dx.toFixed(1)}px`, "--dy": `${p.dy.toFixed(1)}px`, "--least": p.r.toFixed(1), "--from": (p.from ?? 1).toFixed(3), "--ux": `${p.ux.toFixed(1)}px`, "--uy": `${p.uy.toFixed(1)}px` } as React.CSSProperties}>
+        <div key={key} className={`md-lift md-lift-${crowd.kind}${p.from === null ? " md-lift-stays" : ""}${p.small ? " md-lift-small" : ""}`} style={{ "--dx": `${p.dx.toFixed(1)}px`, "--dy": `${p.dy.toFixed(1)}px`, "--least": p.r.toFixed(1), "--from": (p.from ?? 1).toFixed(3), "--ux": `${p.ux.toFixed(1)}px`, "--uy": `${p.uy.toFixed(1)}px` } as React.CSSProperties}>
           <svg className="md-lift-tile" width="1" height="1" aria-hidden="true">
             <polygon className="md-lift-shadow" points={rim} transform="translate(0 7)" />
             <clipPath id="md-lift-clip">
@@ -214,7 +203,7 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
                   onClick={() => !dragged() && crowd.onPick(u.side, u.id)}
                 >
                   <Fiche state={state} side={u.side} id={u.id} immune={isImmune(u, immune)} chosen={chooses(crowd) && crowd.chosen.includes(u.id)} />
-                  {crowd.kind === "attack" ? <span>{choice.note}</span> : <Lettering name={choice.note} off={off(p.spots[i], choice.note)} />}
+                  {crowd.kind === "attack" ? <span>{choice.note}</span> : <b className={`md-lift-name${off(p.spots[i], choice.note) ? " md-lift-off" : ""}`}>{choice.note}</b>}
                 </button>
               );
             })}

@@ -30,27 +30,19 @@
   height: auto;
   will-change: auto;
 }
-/* The name of a unit: lettered in black on the ground, along the foot of its counter. The ground is pale enough for it (.md-lift-paper). */
-.md-map .md-lift-name {
-  position: static;
-  flex: none;
-  overflow: visible;
-  width: 78px;
-  height: 18px;
+/* The name of a unit: lettered in black on the ground under its counter. The ground is pale enough for it (.md-lift-paper). */
+.md-lift-name {
   margin-top: calc(-1 * var(--space-1));
+  color: var(--print-ink);
   font: 700 var(--text-s) / 1 var(--display);
-  will-change: auto;
+  white-space: nowrap;
 }
-.md-lift-name text {
-  fill: var(--print-ink);
-  text-anchor: middle;
-  word-spacing: 0.16em;
+.md-lift-small .md-lift-name {
+  font-size: var(--text-xs);
 }
-/* over the edge of the hex, on the table or the map */
-.md-lift-name-off text {
-  stroke: var(--print);
-  stroke-width: 3.5;
-  stroke-linejoin: round;
+/* over the edge of the hex, on the table or the map: with a light edge round the letters */
+.md-lift-off {
+  -webkit-text-stroke: 3.5px var(--print);
   paint-order: stroke;
 }
 /* The chance to hit a target: on a parchment tab that sticks out from behind its counter, as the number of cards does at a

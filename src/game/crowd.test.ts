@@ -1,6 +1,6 @@
 // Where the units go on a hex that is drawn large (crowd.ts).
 import type { Side } from "./engine/data";
-import { CELL, onTile, overEdge, rowsOf } from "./crowd";
+import { CELL, nameWidth, onTile, overEdge, rowsOf, widthFor } from "./crowd";
 
 const crowd = (shadow: number, alliance: number) => [...Array<Side>(alliance).fill(0), ...Array<Side>(shadow).fill(1)];
 
@@ -43,6 +43,16 @@ describe("a hex drawn large", () => {
       // The shield is drawn from 44 above the lowest corner (BigHex.tsx).
       expect(lowest + CELL.h / 2 - 4).toBeLessThanOrEqual(r - 44);
     }
+  });
+  it("keeps long names beside each other apart, and leaves short ones as they are", () => {
+    // As wide as Chrome draws them, in 14 px.
+    const drawn = { Spearmen: 61.8, Rangers: 51.5, "Elf Archers": 67.2, "Orc Warband": 81.3, "Warg Riders": 76.9, "Great Orcs": 62.8, "Young Ent": 62.1, "Oak Ent": 48, "Ash Ent": 46.5, Olog: 28.5, "Cave Troll": 61.5, "Stone Troll": 66.5 };
+    for (const [name, width] of Object.entries(drawn)) {
+      expect(nameWidth(name)).toBeGreaterThanOrEqual(width);
+      expect(nameWidth(name)).toBeLessThan(width + 4);
+    }
+    expect(widthFor(["Spearmen", "Elf Archers"])).toEqual({ w: CELL.w, fits: true });
+    expect(widthFor(["Orc Warband", "Orc Warband"]).w).toBeGreaterThan(81.3 + 6);
   });
   it("knows which names run over its edge, where a small map has no room for them", () => {
     const over = (room: { w: number; h: number }) => {
