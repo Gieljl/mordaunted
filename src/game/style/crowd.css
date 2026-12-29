@@ -30,19 +30,29 @@
   height: auto;
   will-change: auto;
 }
-/* The name of a unit: printed on a strip of the note's paper, so it reads on any ground. */
-.md-lift-unit span {
+/* The name of a unit: lettered on the ground along the foot of its counter, with a light edge that keeps it clear of any ground. */
+.md-map .md-lift-name {
+  position: static;
+  flex: none;
+  overflow: visible;
+  width: 78px;
+  height: 18px;
   margin-top: calc(-1 * var(--space-1));
-  padding: 0 var(--space-1) 1px;
-  border-radius: var(--corner-plate);
-  background: var(--paper);
-  box-shadow: var(--lies);
-  font: 600 var(--text-xs) / 1.3 var(--book);
-  white-space: nowrap;
+  font: 700 var(--text-s) / 1 var(--display);
+  will-change: auto;
+}
+.md-lift-name text {
+  fill: var(--name);
+  stroke: var(--print);
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  text-anchor: middle;
+  word-spacing: 0.16em;
 }
 /* The chance to hit a target: on a parchment tab that sticks out from behind its counter, as the number of cards does at a
    pile (piles.css). */
-.md-lift-attack .md-lift-unit span {
+.md-lift-unit span {
   z-index: var(--layer-under);
   display: grid;
   place-items: center;

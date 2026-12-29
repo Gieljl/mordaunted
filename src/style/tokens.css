@@ -99,7 +99,7 @@
   --hit: var(--print-red);
   --hit-ink: var(--print-red);
   /* the letters of a side */
-  --side-ink-0: #18376a;
+  --side-ink-0: var(--print-blue);
   --side-ink-1: var(--print-red);
   /* small brown plates and rules */
   --tan: #b59b6b;
@@ -205,13 +205,14 @@
   --press: #1d1712;
   /* the edge of a printed card, and of the cards under it */
   --edge: #1d171266;
-  /* the light theme's own ink, cardboard, bark and red (the letters of the Shadow), for what does not turn dark with the page */
+  /* the light theme's own ink, cardboard, bark, and red and blue (the letters of the sides), for what does not turn dark with the page */
   --print-ink: #241a10;
   --print-sheet: #e6d6ad;
   --print-vellum: #d6c295;
   --print-plate: #c4b089;
   --print-bark: #5f4730;
   --print-red: #6e160d;
+  --print-blue: #18376a;
   /* of neither side: what any card can do; the tutorial on the homepage */
   --grey: #6d675d;
   --grey-dark: #4b4843;

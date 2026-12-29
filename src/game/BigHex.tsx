@@ -26,6 +26,23 @@ function Fiche({ state, side, id, size = FICHE, ...art }: { state: GameState; si
   );
 }
 
+/** The name of a unit, lettered on the ground as on an old map: in the ink of its side, along the foot of its counter. */
+function Lettering({ name, side }: { name: string; side: Side }) {
+  const path = `md-name-${React.useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  // A piece of a circle, wide enough for every name; the middle of it lies on the base line of the letters.
+  const r = 62;
+  return (
+    <svg className="md-lift-name" viewBox="-39 0 78 18" width="78" height="18" aria-hidden="true">
+      <path id={path} d={`M${-r} ${14 - r}A${r} ${r} 0 0 0 ${r} ${14 - r}`} fill="none" />
+      <text style={{ "--name": `var(--print-${side ? "red" : "blue"})` } as React.CSSProperties}>
+        <textPath href={`#${path}`} startOffset="50%">
+          {name}
+        </textPath>
+      </text>
+    </svg>
+  );
+}
+
 interface Plan {
   /** The hex and its units that this is for. */
   key: string;
@@ -186,7 +203,7 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
                   onClick={() => !dragged() && crowd.onPick(u.side, u.id)}
                 >
                   <Fiche state={state} side={u.side} id={u.id} immune={isImmune(u, immune)} chosen={chooses(crowd) && crowd.chosen.includes(u.id)} />
-                  <span>{choice.note}</span>
+                  {crowd.kind === "attack" ? <span>{choice.note}</span> : <Lettering name={choice.note} side={u.side} />}
                 </button>
               );
             })}
