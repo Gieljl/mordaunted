@@ -110,6 +110,12 @@ What the owner has decided. Do not go back on it without asking.
 - **The end of a battle is no popup** (`BattleEnd.tsx`): it takes the place of
   the hand, so that the whole battlefield stays in view with the last order on
   it. What decided the battle is one sentence (`lastMove.ts`).
+- **"While you were away" closes by itself.** After the last missed order the
+  battle goes on; only a player who takes over (Pause, an arrow) leaves it
+  themselves. The hand under it is the hand as it is now, in full colour, and a
+  tap on a card goes to the battle with that card open. In History a tap on the
+  dimmed hand goes back too. The owner chose this on 29 December 2026 over one
+  large button over the hand.
 - **An order that waits for Confirm is a playing card too** (`OrderCard.tsx`):
   where the open card has its picture, it has the sign and the name of the
   order, with the unit that carries it out, and Back. Under it one sentence of
