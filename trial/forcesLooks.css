@@ -1,0 +1,130 @@
+/* Proposals for the cards of a unit in Forces (LOOKS in ForcesTable.tsx), only until one is chosen. */
+.md-forces {
+  --deck: var(--alliance);
+}
+.md-forces section:has([aria-label^="Dark Lord"]),
+.md-forces section:has([aria-label^="Orc"]) {
+  --deck: var(--shadow);
+}
+.md-forces-key {
+  --deck: var(--print-bark);
+}
+/* real cards, over each other: the backs in play, blank ones in reserve, the lost ones grey and laid askew */
+.fl-row,
+.fl-nums,
+.fl-score {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+.fl-card {
+  box-sizing: border-box;
+  flex: none;
+  width: 13px;
+  height: 18px;
+  border: 1.5px solid var(--print);
+  border-radius: 2.5px;
+  box-shadow: 0 0 0 0.75px var(--press), 1px 1px 1.5px #0004;
+}
+.fl-row .fl-card + .fl-card {
+  margin-left: -8px;
+}
+.fl-card.fl-play {
+  background: var(--deck);
+}
+.fl-card.fl-reserve {
+  background: var(--print);
+  box-shadow: 0 0 0 0.75px color-mix(in srgb, var(--press) 60%, transparent);
+}
+.fl-row .fl-play + .fl-reserve,
+.fl-row .fl-reserve + .fl-lost,
+.fl-row .fl-play + .fl-lost {
+  margin-left: 2px;
+}
+.fl-card.fl-lost {
+  background: linear-gradient(to top right, transparent 43%, var(--print) 43% 57%, transparent 57%), var(--grey);
+  transform: rotate(14deg) scale(0.9);
+}
+.fl-times {
+  margin-left: 2px;
+  font: 700 var(--text-s) / 1 var(--book);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+/* a card for each kind, with how many: always in the same place */
+.fl-nums {
+  gap: 2px;
+}
+.fl-num {
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 15px;
+  height: 21px;
+  border: 1.5px solid var(--print);
+  border-radius: 3px;
+  box-shadow: 0 0 0 0.75px var(--press);
+  font: normal 700 var(--text-s) / 1 var(--book);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.fl-num.fl-play {
+  background: var(--deck);
+  color: var(--print);
+}
+.fl-num.fl-reserve {
+  background: var(--print);
+  color: var(--print-ink);
+}
+.fl-num.fl-lost {
+  background: var(--grey);
+  color: var(--print);
+}
+.fl-num.fl-none {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+/* as the score above the map: what is in play, of all there are; what is lost struck out before it */
+.fl-score {
+  gap: 1px;
+  align-items: baseline;
+}
+.fl-score b {
+  min-width: 9px;
+  color: var(--name, var(--ink));
+  font: 700 var(--text-m) / 1 var(--book);
+  font-variant-numeric: lining-nums tabular-nums;
+  text-align: right;
+}
+.fl-score small {
+  color: var(--faded);
+  font: italic 600 var(--text-xs) / 1 var(--book);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.fl-gone {
+  align-self: center;
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  height: 18px;
+  margin-right: 6px;
+  border-radius: 3px;
+  background: var(--grey);
+  color: var(--print);
+  font: 700 var(--text-xs) / 1 var(--book);
+  font-variant-numeric: lining-nums tabular-nums;
+  text-decoration: none;
+}
+.md-forces-key .fl-gone {
+  margin-right: 0;
+}
+@media (max-width: 359px) {
+  .fl-is-getal .md-force .md-force-name {
+    font-size: var(--text-xs);
+  }
+}
+@media (min-width: 360px) {
+  .fl-letter {
+    display: none;
+  }
+}
