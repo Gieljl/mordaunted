@@ -351,7 +351,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     if (!h?.at || !h.by) return false;
     const first = h.steps.findIndex((_, i) => h.at![i] > seen && h.by![i] !== view.side);
     if (first < 0) return false;
-    setNetHistory({ id: entry.id, version: h.version, steps: h.steps, moves: h.at.at(-1)! });
+    setNetHistory({ id: entry.id, version: h.version, steps: h.steps, moves: view.moves });
     setReplay(first);
     setMissed(first);
     setPlaying(true);
@@ -832,6 +832,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     else if (inspect !== null) setInspect(null);
     else if (pending || leadOn || reinforce) clearChoice();
     else if (sel !== null) setSel(null);
+    else if (replay !== null) exitReplay();
     else return false;
     return true;
   });
@@ -921,9 +922,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const tutorialOpen = React.useRef<string | null>(null);
   const tutorialGo = React.useRef<(step: number) => void>(() => {});
   useTutorialLock(tutorialOnScreen, tutorialOpen, () => setNudge((n) => n + 1));
-
-  // The bar of what just happened (by the events it shows) that made way for the tutorial coach: it does not come back.
-  const bannerGone = React.useRef<GameState["events"] | null>(null);
 
   // The player's latest attack: the tutorial goes over its dice once the banner has faded.
   const [myAttack, setMyAttack] = React.useState<Extract<GameEvent, { kind: "attack" }> | null>(null);
@@ -1024,25 +1022,41 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     if (logLive) void loadHistory();
   }, [logLive, net?.entry.id, net?.view.version]);
 
-  // Coming back to an online battle: the missed orders follow each other by themselves, until the player takes over or the last one is there.
+  // The bar of what just happened (by the events it shows) that made way, for the tutorial coach or for History: it does not come back.
+  const bannerGone = React.useRef<GameState["events"] | null>(null);
+  /** Out of History, to the battle as it is now. What was missed then counts as seen. */
+  const exitReplay = () => {
+    // The last of the missed orders was just on the map: its message does not come up again over the live battle.
+    if (missed !== null) bannerGone.current = game?.events ?? null;
+    setMissed(null);
+    setReplay(null);
+  };
+
+  // Coming back to an online battle: the missed orders follow each other by themselves, and after the last one it is
+  // the battle again. A player who takes over (Pause, an arrow) goes there in their own time.
   const stops = React.useMemo(() => (catching ? stopsOf(battleLog(story), replaySteps.length) : []), [catching, story, replaySteps]);
   const nextStop = catching && replay !== null ? stops.find((s) => s > replay) : undefined;
+  // As it is when the clock below runs out: an order that came in meanwhile is on its way then, and goes first.
+  const caughtUp = React.useRef(() => {});
+  caughtUp.current = () => {
+    if ((net?.view.moves ?? 0) <= (netHistory?.moves ?? 0)) exitReplay();
+  };
   React.useEffect(() => {
     if (!catching || !playing || replay === null || !replaySteps.length) return;
     const attacks = replaySteps[Math.min(replay, replaySteps.length - 1)].events.filter((e) => e.kind === "attack").length;
     const wait = attacks ? ATTACK_END * 1000 + 900 : 2200;
-    const t = window.setTimeout(() => (nextStop === undefined ? setPlaying(false) : setReplay(nextStop)), wait);
+    const t = window.setTimeout(() => (nextStop === undefined ? caughtUp.current() : setReplay(nextStop)), wait);
     return () => window.clearTimeout(t);
   }, [catching, playing, replay, replaySteps, nextStop]);
   // What the opponent does meanwhile follows on it.
   React.useEffect(() => {
     if (!catching || !net || netHistory?.id !== net.entry.id || (net.view.moves ?? 0) <= (netHistory.moves ?? 0)) return;
     let live = true;
-    const { entry } = net;
+    const { entry, view } = net;
     api.history(entry).then(
       (h) => {
         if (!live || !h.at) return;
-        setNetHistory({ id: entry.id, version: h.version, steps: h.steps, moves: h.at.at(-1)! });
+        setNetHistory({ id: entry.id, version: h.version, steps: h.steps, moves: view.moves });
         if (nextStop === undefined) setPlaying(true);
       },
       () => undefined,
@@ -1992,7 +2006,10 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     );
   }
 
-  const bidCard = table.phase === "bid" ? table.bids[viewer] : null;
+  /** The hand on the desk: of the position in History, but what was missed plays out above the hand as it is now. */
+  const desk = catching ? game : table;
+  const deskHand = desk.players[viewer].hand;
+  const bidCard = desk.phase === "bid" ? desk.bids[viewer] : null;
   const holder = shown.initiative;
   /** A warning on the score while a side has no infantry on the board: it loses at the end of the round. */
   const pinnedTag = (side: Side) =>
@@ -2077,13 +2094,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
                 onClose={() => setChatOpen(false)}
               />
   ) : null;
-  /** Out of History, to the battle as it is now. What was missed then counts as seen. */
-  const exitReplay = () => {
-    // The last of the missed orders was just on the map: its message does not come up again over the live battle.
-    if (missed !== null) bannerGone.current = game.events;
-    setMissed(null);
-    setReplay(null);
-  };
   /** Step back through earlier positions. */
   const startAnalyse = async () => {
     if (nothingYet) setNoHistory((n) => n + 1);
@@ -2402,7 +2412,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       </main>
 
       <footer className="md-bottom">
-        <div className={`md-hand-area md-piles-${piles}${inReplay ? " md-hand-off" : ""}`}>
+        <div className={`md-hand-area md-piles-${piles}${inReplay && !catching ? " md-hand-off" : ""}`}>
           {piles === "bar" && <PileBar deck={myTable.deck.length} cards={myTable.discard} side={viewer} open={pileOpen} onOpen={togglePile} />}
           <div
             className="md-hand"
@@ -2413,27 +2423,31 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           >
             {piles === "hand" && <div className="md-piles-col">{deckPile}{discardPile}</div>}
             {bidCard && <CardFace card={bidCard} side={viewer} dim tag="Your bid" />}
-            {myTable.hand.map((card) => (
+            {deskHand.map((card) => (
               <CardFace
                 key={card.id}
                 card={card}
                 side={viewer}
                 // Under a sheet it waits in the hand, and a tap brings it back.
                 selected={card.id === sel && !sheet}
-                deal={inReplay ? undefined : cues.dealt.get(card.id)}
+                deal={inReplay && !catching ? undefined : cues.dealt.get(card.id)}
                 dim={!tutAllows(card)}
                 onClick={() => {
-                  if (inReplay || !tutAllows(card) || driving || ended) return;
+                  if (inReplay) {
+                    // The hand is the way back to the battle: with this card open, if it can still be played.
+                    exitReplay();
+                    if (saved?.tutorial || over || game.retreat?.length || !hand.some((c) => c.id === card.id)) return;
+                  } else if (!tutAllows(card) || driving || ended) return;
                   clearChoice();
                   setInspect(null);
                   setLogOpen(false);
                   setChatOpen(false);
                   closeSheets();
-                  setSel(card.id === sel && !sheet ? null : card.id);
+                  setSel(card.id === sel && !sheet && !inReplay ? null : card.id);
                 }}
               />
             ))}
-            {!myTable.hand.length && !bidCard && <p className="md-muted md-hand-empty">No cards in hand.</p>}
+            {!deskHand.length && !bidCard && <p className="md-muted md-hand-empty">No cards in hand.</p>}
           </div>
         </div>
         <RisenCard show={!!openCard && !inReplay && !sheet && (wide || !logOpen)} id={sel} fate={(id) => {
