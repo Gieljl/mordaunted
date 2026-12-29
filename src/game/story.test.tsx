@@ -110,4 +110,15 @@ describe("the log on screen", () => {
     expect(root.querySelector(".st")).toBeNull();
     expect(prompt()).toBe(before);
   });
+
+  it("goes back to the battle with a tap on a card in the hand, which opens, and with Escape", async () => {
+    await click(root.querySelector(".md-log-btn"));
+    await click(root.querySelector(".md-hand [data-card]"));
+    expect(root.querySelector(".st")).toBeNull();
+    expect(root.querySelectorAll(".md-hand .md-card-sel").length).toBe(1);
+    await click(root.querySelector(".md-log-btn"));
+    expect(root.querySelector(".st")).toBeTruthy();
+    await act(async () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+    expect(root.querySelector(".st")).toBeNull();
+  });
 });

@@ -48,6 +48,17 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-29b",
+    title: "Back to the battle",
+    date: "29 December 2026",
+    items: [
+      { tag: "improved", text: "Back in an online battle, what happened while you were away plays out and the battle then goes on by itself: nothing to close." },
+      { tag: "improved", text: "Tap a card in your hand while you look back in History, and you are back in the battle with that card open." },
+      { tag: "fixed", text: "A card you play lands on your discard pile and stays in sight there. Its number now counts the cards played this round too." },
+      { tag: "improved", text: "Pinned stands over the score of the side without infantry. Tap the score to read what it means." },
+    ],
+  },
+  {
     id: "2026-12-29",
     title: "Banners and reserves",
     date: "29 December 2026",

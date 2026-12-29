@@ -256,7 +256,7 @@ export function ButtonGuide() {
         Every unit's cards: in play, in reserve and lost.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="history" /></span>} name="History.">
-        Goes through every order on the map, one by one.
+        Every order, one by one; tap your hand to leave.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="timeline" /></span>} name="Timeline.">
         The whole battle in History: tap a place to go there.

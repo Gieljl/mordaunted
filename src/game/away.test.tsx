@@ -60,14 +60,17 @@ afterAll(() => {
   vi.unstubAllGlobals();
 });
 
-it("opens History at the first missed order, stops when the player steps, and goes to the battle", async () => {
+/** What this device has stored of how much of the battle it has shown. */
+const stored = () => JSON.parse(localStorage.getItem("mordaunted:online")!)[0].seen;
+
+/** Opens the battle in the game, back after being away. Returns how much of it was seen. */
+async function open(): Promise<number> {
   const seen = awayMatch();
   const { MordauntedGame } = await import("./MordauntedGame");
   const { RELEASES } = await import("./news");
   localStorage.setItem("mordaunted:tutorial-done", "1");
   localStorage.setItem("mordaunted:news-seen", RELEASES[0].id);
   localStorage.setItem("mordaunted:online", JSON.stringify([{ id: "away", token: "me", side: 0, scenarioId: "crossroads", clock: "async", createdAt: T0, status: "playing", opponent: "Anna", myMove: true, seen }]));
-  const stored = () => JSON.parse(localStorage.getItem("mordaunted:online")!)[0].seen;
   root = document.createElement("div");
   document.body.appendChild(root);
   app = createRoot(root);
@@ -75,7 +78,11 @@ it("opens History at the first missed order, stops when the player steps, and go
   await click(button(/^Battles/));
   await click(button(/vs Anna/));
   await settle(200);
+  return seen;
+}
 
+it("opens History at the first missed order, stops when the player steps, and goes to the battle", async () => {
+  const seen = await open();
   const [, count] = bar().match(/^While you were away 1 of (\d+)$/)!;
   expect(Number(count)).toBeGreaterThan(1);
   expect(label("Pause")).toBeTruthy();
@@ -93,5 +100,28 @@ it("opens History at the first missed order, stops when the player steps, and go
   // What the opponent does meanwhile, and the way to the battle: then it all counts as seen.
   await click(button(/^To battle$/));
   expect(root.querySelector(".st")).toBeNull();
+  expect(stored()).toBe(match.actions.length);
+});
+
+it("goes on with the battle by itself after the last missed order", async () => {
+  await open();
+  const count = Number(bar().match(/of (\d+)$/)![1]);
+  // To the last but one by hand, which stops it; then it plays on from there.
+  for (let n = 2; n < count; n++) await click(label("Next order"));
+  await click(label("Pause") ?? label("Play"));
+  if (label("Play")) await click(label("Play"));
+  expect(bar()).toMatch(/^While you were away/);
+  for (let i = 0; i < 60 && root.querySelector(".st"); i++) await settle(200);
+  expect(root.querySelector(".st")).toBeNull();
+  expect(stored()).toBe(match.actions.length);
+}, 20_000);
+
+it("has the hand of now under the missed orders: a tap on a card opens it in the battle", async () => {
+  await open();
+  const cards = [...root.querySelectorAll<HTMLElement>(".md-hand [data-card]")];
+  expect(cards.map((c) => Number(c.dataset.id))).toEqual(viewOf(match, 0).game.players[0].hand.map((c) => c.id));
+  await click(cards[0]);
+  expect(root.querySelector(".st")).toBeNull();
+  expect(root.querySelector(".md-hand .md-card-sel")).toBeTruthy();
   expect(stored()).toBe(match.actions.length);
 });

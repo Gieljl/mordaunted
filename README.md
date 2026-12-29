@@ -104,7 +104,7 @@ You can have several battles running at once, with different people: every invit
 
 **Undo**: a player can take back their last order while it showed them nothing new (`POST /games/:id/undo`): no dice were rolled, no card was drawn, and the turn is still theirs. A bid, and the last order of a turn, stand. `canTakeBack` in the engine decides, for battles online and offline.
 
-**While you were away**: each device remembers how much of a battle it has shown. When the player comes back, *History* opens at the first of the opponent's orders since then and plays them one by one. The player can pause, step through them or go straight to the battle.
+**While you were away**: each device remembers how much of a battle it has shown. When the player comes back, *History* opens at the first of the opponent's orders since then and plays them one by one. After the last one the battle goes on by itself. The player can also pause or step through them, and goes straight to the battle with *To battle* or with a tap on a card in the hand, which opens at once.
 
 **Rematch**: after a battle either player can ask for another one, with the same battlefield, clock and rules and the sides swapped (`POST /games/:id/rematch`). The opponent sees the request in the finished battle and in the list, and gets a notification; accepting it starts the battle.
 
