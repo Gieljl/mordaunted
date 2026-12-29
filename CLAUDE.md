@@ -164,7 +164,10 @@ What the owner has decided. Do not go back on it without asking.
   The chosen one is a little nearer, with the light edge of the large hex round
   it in the counter's own shape: no red round a red one.
   - **Its name is lettered on the ground, as on an old map** (`Lettering`): in
-    Almendra, in the ink of its side, bent along the counter. No label or plate.
+    Almendra, in the black of the playing cards, bent along the counter. No
+    label, no plate and no light edge round the letters: the paper shines
+    through the colours of the tile (`.md-lift-paper`), so that black is clear
+    on every ground. Only a name that has no room on the hex has that edge.
 - **The cards of a unit in Forces are small cards over each other**
   (`ForcesTable.tsx`): in play in the colour of their side, blank in reserve,
   grey and askew when lost. The owner chose this on 29 December 2026 over

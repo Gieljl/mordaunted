@@ -63,12 +63,14 @@ export function onTile(sides: Side[], turned: boolean, room: { w: number; h: num
         [rows[0], rows[1]] = [rows[1], rows[0]];
       }
       const height = rows.length * cell.h;
-      let r = Math.max(84, print.pennant ? height / 2 + 40 : 0, print.shield ? height / 2 + 28 : 0);
+      // A name in the middle of the last row stands right above the shield; two have it between them.
+      const above = rows[rows.length - 1] % 2 ? 40 : 28;
+      let r = Math.max(84, print.pennant ? height / 2 + 40 : 0, print.shield ? height / 2 + above : 0);
       rows.forEach((n, i) => {
         const top = i * cell.h - height / 2;
         const counters = ((n - 1) * cell.w + FICHE) / 2;
         const names = (n * cell.w) / 2 - 6;
-        r = Math.max(r, Math.abs(top) + counters / S3, Math.abs(top + cell.h - 4) + names / S3, ((names + (print.marks ? 33 : 4)) * 2) / S3);
+        r = Math.max(r, Math.abs(top) + counters / S3, Math.abs(top + cell.h - 4) + names / S3, ((names + (print.marks ? 38 : 4)) * 2) / S3);
       });
       const over = Math.max(0, height - room.h) + Math.max(0, Math.max(...rows) * cell.w - room.w);
       const score = Math.max(0, r - largest) * 3 + r + over * 100 + (shared ? 12 : 0);
@@ -81,4 +83,21 @@ export function onTile(sides: Side[], turned: boolean, room: { w: number; h: num
     for (let j = 0; j < size; j++) spots[order[n++]] = { x: (j - (size - 1) / 2) * cell.w, y: (i + 0.5 - rows.length / 2) * cell.h };
   });
   return { r: Math.min(best!.r, largest), tight: Math.max(0, best!.r - largest), w: Math.max(...rows) * cell.w, h: rows.length * cell.h, spots };
+}
+
+/** The names are bent along a circle of this radius (px). */
+export const NAME_ARC = 62;
+/**
+ * Does a unit's name, bent along the foot of its counter, run over the edge of its hex? `r`: from the middle of the hex
+ * to a corner; `at`: the middle of the unit's cell, from the middle of the hex; `by`: how large the unit is drawn.
+ */
+export function overEdge(r: number, at: { x: number; y: number }, name: string, by = 1): boolean {
+  const half = Math.min(CELL.w, name.length * 7) / 2;
+  const foot = CELL.h / 2 - 4;
+  // The foot of the name in its middle and, higher, at both ends; and what is left of the hex at that height, inside its rim.
+  return [0, -half, half].some((dx) => {
+    const x = Math.abs(at.x + dx * by);
+    const y = Math.abs(at.y + (foot - (dx * dx) / (2 * NAME_ARC)) * by);
+    return x > (r * Math.sqrt(3)) / 2 - 3 || y + x / Math.sqrt(3) > r - 3;
+  });
 }

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { CELL, CHOSEN_CELL, Crowd, FICHE, chooses, crowdKey, onTile } from "./crowd";
+import { CELL, CHOSEN_CELL, Crowd, FICHE, NAME_ARC, chooses, crowdKey, onTile, overEdge } from "./crowd";
 import { Side, TERRAIN, UnitId } from "./engine/data";
 import { GameState, strength, unitOf } from "./engine/engine";
 import { AimMark, CampMark, NoGiantsMark, PathMark } from "./Glyph";
@@ -26,15 +26,18 @@ function Fiche({ state, side, id, size = FICHE, ...art }: { state: GameState; si
   );
 }
 
-/** The name of a unit, lettered on the ground as on an old map: in the ink of its side, along the foot of its counter. */
-function Lettering({ name, side }: { name: string; side: Side }) {
+/**
+ * The name of a unit, lettered on the ground as on an old map: in black, along the foot of its counter. `off`: it runs
+ * over the edge of the hex, onto the table or the map, where only a light edge round the letters keeps it clear.
+ */
+function Lettering({ name, off }: { name: string; off: boolean }) {
   const path = `md-name-${React.useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   // A piece of a circle, wide enough for every name; the middle of it lies on the base line of the letters.
-  const r = 62;
+  const r = NAME_ARC;
   return (
-    <svg className="md-lift-name" viewBox="-39 0 78 18" width="78" height="18" aria-hidden="true">
+    <svg className={`md-lift-name${off ? " md-lift-name-off" : ""}`} viewBox="-39 0 78 18" width="78" height="18" aria-hidden="true">
       <path id={path} d={`M${-r} ${14 - r}A${r} ${r} 0 0 0 ${r} ${14 - r}`} fill="none" />
-      <text style={{ "--name": `var(--print-${side ? "red" : "blue"})` } as React.CSSProperties}>
+      <text>
         <textPath href={`#${path}`} startOffset="50%">
           {name}
         </textPath>
@@ -56,6 +59,8 @@ interface Plan {
   ux: number;
   uy: number;
   spots: { x: number; y: number }[];
+  /** How many times larger the hex is on the map than this one has to be; at least 1. */
+  zoomed: number;
 }
 
 /**
@@ -113,8 +118,8 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
       // Where units are chosen with room for the edge round a chosen one, which stands higher.
       const units = to(best.units.w * by, (best.units.h + (chooses(crowd) ? 16 : 0)) * by);
       // As large on the map already: there it stays, unless too little of it is in sight for its units.
-      if (zoomed > 0.95 && Math.hypot(units.dx, units.dy) < at.r * 0.45) setPlan({ key, r, spots, dx: 0, dy: 0, from: null, ux: units.dx, uy: units.dy });
-      else setPlan({ key, r, spots, ...to(w * Math.max(1, zoomed), h * Math.max(1, zoomed)), from: zoomed, ux: 0, uy: 0 });
+      if (zoomed > 0.95 && Math.hypot(units.dx, units.dy) < at.r * 0.45) setPlan({ key, r, spots, zoomed: Math.max(1, zoomed), dx: 0, dy: 0, from: null, ux: units.dx, uy: units.dy });
+      else setPlan({ key, r, spots, zoomed: Math.max(1, zoomed), ...to(w * Math.max(1, zoomed), h * Math.max(1, zoomed)), from: zoomed, ux: 0, uy: 0 });
     };
     // Two frames on, so that a panel or a note opening at the same moment is measured.
     const first = requestAnimationFrame(() => {
@@ -134,6 +139,11 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
   const left = [...aimed.map((side) => <AimMark key={`aim-${side}`} side={side} />), ...camps.map((m, i) => <CampMark key={`camp-${i}`} side={m.side} camp={m.key} />)];
   const right = [...paths].sort((a, b) => (sc.turned ? a - b : b - a));
   const rim = p ? hexPoints(0, 0, (p.r * TILE) / S) : "";
+  /** Does the name of this unit run over the edge? Measured in the size of the hex, in which the units grow less than it does. */
+  const off = (spot: { x: number; y: number }, name: string) => {
+    const by = Math.min(GROWS, p!.zoomed) / p!.zoomed;
+    return overEdge((p!.r * TILE) / S, { x: p!.ux / p!.zoomed + spot.x * by, y: p!.uy / p!.zoomed + spot.y * by }, name, by);
+  };
   return (
     <div
       className="md-lift-layer"
@@ -155,6 +165,7 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
                 <Board sc={sc} ground />
               </g>
             </g>
+            <polygon className="md-lift-paper" points={rim} />
             <polygon className="md-lift-rim-edge" points={rim} />
             <polygon className="md-lift-rim" points={rim} />
             {value !== undefined && (
@@ -203,7 +214,7 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
                   onClick={() => !dragged() && crowd.onPick(u.side, u.id)}
                 >
                   <Fiche state={state} side={u.side} id={u.id} immune={isImmune(u, immune)} chosen={chooses(crowd) && crowd.chosen.includes(u.id)} />
-                  {crowd.kind === "attack" ? <span>{choice.note}</span> : <Lettering name={choice.note} side={u.side} />}
+                  {crowd.kind === "attack" ? <span>{choice.note}</span> : <Lettering name={choice.note} off={off(p.spots[i], choice.note)} />}
                 </button>
               );
             })}

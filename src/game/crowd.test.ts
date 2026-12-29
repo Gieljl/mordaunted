@@ -1,6 +1,6 @@
 // Where the units go on a hex that is drawn large (crowd.ts).
 import type { Side } from "./engine/data";
-import { onTile, rowsOf } from "./crowd";
+import { CELL, onTile, overEdge, rowsOf } from "./crowd";
 
 const crowd = (shadow: number, alliance: number) => [...Array<Side>(alliance).fill(0), ...Array<Side>(shadow).fill(1)];
 
@@ -35,5 +35,21 @@ describe("a hex drawn large", () => {
     const { r, w, h, tight } = onTile(crowd(5, 5), false, { w: 312, h: 260 }, print);
     expect(tight).toBeGreaterThan(0);
     expect([w <= 312, h <= 260, 2 * r <= 260]).toEqual([true, true, true]);
+  });
+  it("has the name in the middle of the last row clear of the shield under it", () => {
+    for (const units of [1, 2, 3]) {
+      const { r, spots } = onTile(crowd(units, 0), false, { w: 330, h: 420 }, print);
+      const lowest = Math.max(...spots.map((at) => at.y));
+      // The shield is drawn from 44 above the lowest corner (BigHex.tsx).
+      expect(lowest + CELL.h / 2 - 4).toBeLessThanOrEqual(r - 44);
+    }
+  });
+  it("knows which names run over its edge, where a small map has no room for them", () => {
+    const over = (room: { w: number; h: number }) => {
+      const { r, spots } = onTile(crowd(0, 6), false, room, print);
+      return spots.map((at) => overEdge(r, at, "Elf Archers"));
+    };
+    expect(over({ w: 330, h: 420 })).toEqual([false, false, false, false, false, false]);
+    expect(over({ w: 312, h: 262 })).toEqual([false, false, false, false, true, true]);
   });
 });

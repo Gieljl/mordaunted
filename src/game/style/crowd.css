@@ -30,7 +30,7 @@
   height: auto;
   will-change: auto;
 }
-/* The name of a unit: lettered on the ground along the foot of its counter, with a light edge that keeps it clear of any ground. */
+/* The name of a unit: lettered in black on the ground, along the foot of its counter. The ground is pale enough for it (.md-lift-paper). */
 .md-map .md-lift-name {
   position: static;
   flex: none;
@@ -42,13 +42,16 @@
   will-change: auto;
 }
 .md-lift-name text {
-  fill: var(--name);
+  fill: var(--print-ink);
+  text-anchor: middle;
+  word-spacing: 0.16em;
+}
+/* over the edge of the hex, on the table or the map */
+.md-lift-name-off text {
   stroke: var(--print);
   stroke-width: 3.5;
   stroke-linejoin: round;
   paint-order: stroke;
-  text-anchor: middle;
-  word-spacing: 0.16em;
 }
 /* The chance to hit a target: on a parchment tab that sticks out from behind its counter, as the number of cards does at a
    pile (piles.css). */
@@ -103,6 +106,11 @@
   height: 1px;
   pointer-events: none;
   will-change: auto;
+}
+/* The paper shines through the colours of the large hex, so that black letters are clear on every ground. */
+.md-lift-paper {
+  fill: var(--print);
+  opacity: 0.6;
 }
 .md-lift-ground {
   fill: transparent;
