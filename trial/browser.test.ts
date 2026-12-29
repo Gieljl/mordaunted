@@ -313,6 +313,42 @@ describe.concurrent("the buttons on the map have their name, in a battle as in H
       }));
 });
 
+// The cards of the reserve lie on the order: whatever is picked and said under them, they stay under the finger.
+describe.concurrent("an order for cards from the reserve keeps its height", () => {
+  const SIZES: [width: number, height: number][] = [[320, 568], [360, 640], [375, 667], [390, 760], [430, 932], [780, 360], [1280, 800]];
+  for (const [width, height] of SIZES)
+    it(`${width} x ${height}`, ({ expect }) =>
+      onPage({ screen: width < 1000 ? "phone" : "desktop" }, async (page) => {
+        await page.setViewportSize({ width, height });
+        await openTrial(page, site.url, "at=reserve");
+        await page.locator('.md-risen-up .md-opt[data-act="reinforce"]').click();
+        await page.locator(".md-reserve-card").first().waitFor();
+        // Until the open card has its place.
+        await page.waitForTimeout(500);
+        const seen = await page.evaluate(async () => {
+          const cards = [...document.querySelectorAll<HTMLElement>(".md-reserve-card")];
+          const words = document.querySelector<HTMLElement>(".md-order-words")!;
+          const seen: { says: string; at: string }[] = [];
+          const look = async () => {
+            await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+            const [order, confirm] = [".md-order", '.md-order [data-tut="confirm"]'].map((s) => document.querySelector(s)!.getBoundingClientRect());
+            seen.push({ says: words.innerText, at: [order.top, order.height, cards[0].getBoundingClientRect().top, confirm.top].map(Math.round).join(" ") });
+          };
+          await look();
+          for (const card of cards)
+            do {
+              card.click();
+              await look();
+            } while (card.getAttribute("aria-pressed") === "true");
+          // Three of one kind each, the last ones off the board.
+          for (const card of cards.slice(-4)) (card.click(), await look());
+          return seen;
+        });
+        expect(new Set(seen.map((s) => s.says)).size).toBeGreaterThan(5);
+        expect([...new Set(seen.map((s) => s.at))]).toHaveLength(1);
+      }));
+});
+
 describe.concurrent("To battle fits in its bar, also beside the time that is nearly out", () => {
   const SIZES: [width: number, height: number][] = [[320, 568], [360, 640], [375, 812], [667, 375], [844, 390], [1280, 800]];
   for (const [width, height] of SIZES)

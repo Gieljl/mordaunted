@@ -83,7 +83,7 @@ describe("an order for cards from the reserve", () => {
     await open("major");
     expect(root.querySelector(".md-backdrop")).toBeNull();
     expect(cards().length).toBeGreaterThan(5);
-    expect(says()).toContain("Tap up to 3 cards from your reserve.");
+    expect(says()).toContain("Pick up to 3 cards.");
     expect(confirm().disabled).toBe(true);
   });
 
@@ -92,12 +92,24 @@ describe("an order for cards from the reserve", () => {
     await tap("Spearmen A");
     await tap("Spearmen A");
     await tap("Rangers A");
-    expect(says()).toContain("Spearmen A twice and Rangers A to your discard pile.");
+    expect(says()).toContain("3 of 3 cards picked.");
+    expect([...root.querySelectorAll(".md-reserve-n")].map((b) => b.textContent)).toEqual(["+2", "+1"]);
     await click(confirm());
     const { reserve, discard } = saved().players[0];
     expect(reserve.riflesA).toBe(before.players[0].reserve.riflesA - 2);
     expect(reserve.pathA).toBe(before.players[0].reserve.pathA - 1);
     expect(discard.map((c) => c.type).sort()).toEqual(["pathA", "riflesA", "riflesA"]);
+  });
+
+  it("tells how to take another of the same card, and how to put it back", async () => {
+    await open("major");
+    await tap("Spearmen A");
+    expect(says()).toContain("Tap a card again for one more of it.");
+    await tap("Spearmen A");
+    await tap("Spearmen A");
+    expect(says()).toContain("Tap a picked card again to put it back.");
+    await tap("Spearmen A");
+    expect(says()).toContain("Pick up to 3 cards.");
   });
 
   it("says that a unit off the board comes back with its card", async () => {

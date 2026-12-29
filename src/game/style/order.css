@@ -146,6 +146,10 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+/* its words take as much room whatever is picked: the cards do not move under your finger */
+.md-reserve + .md-order-body .md-order-note {
+  min-height: 2.6em; /* own size: two lines */
+}
 .md-root .md-reserve-card {
   position: relative;
   display: grid;

@@ -4,8 +4,6 @@ import { OrderCard, OrderLine, OrderNote } from "./OrderCard";
 import { CARDS, CardType, Side, UnitId, cardDef } from "./engine/data";
 import { GameState, reinforceable, strength, unitOf } from "./engine/engine";
 
-const list = (names: string[]) => new Intl.ListFormat("en-GB").format(names);
-
 /** The picks after a tap on a card: one more of it, or none once there is no room or no card for another. */
 export function tapped(picks: CardType[], type: CardType, max: number, reserve: number): CardType[] {
   const n = picks.filter((t) => t === type).length;
@@ -41,6 +39,19 @@ export function ReinforceOrder({ game, side, role, name, who, max, pool, preset,
   const back = chosen.filter((t) => (unit(t)?.hex ?? 0) < 0);
   const rally = chosen.filter((t) => !!unit(t)?.routed);
   const full = picks.length >= max;
+  const last = picks[picks.length - 1];
+  const units = (n: CardType[], one: string, more: string) => (n.length === 1 ? `${called(n[0])} ${one}` : `${n.length} units ${more}`);
+  const note = back.length && rally.length
+    ? `${back.length + rally.length} units come back at your camp or rally.`
+    : back.length
+      ? units(back, "comes back at your camp.", "come back at your camp.")
+      : rally.length
+        ? units(rally, "rallies on the spot.", "rally on the spot.")
+        : !last
+          ? "From your reserve to your discard pile."
+          : !full && count(picks, last) < reserve[last]
+            ? "Tap a card again for one more of it."
+            : "Tap a picked card again to put it back.";
   return (
     <OrderCard
       act="reinforce"
@@ -75,17 +86,11 @@ export function ReinforceOrder({ game, side, role, name, who, max, pool, preset,
         </div>
       }
     >
+      {/* Short, whatever is picked: the words keep one height (order.css), so that the cards stay under your finger. */}
       <OrderLine>
-        {fixed ? "The coach has picked these cards for you." : picks.length ? <><b>{list(chosen.map((t) => called(t) + ["", " twice", " three times"][count(picks, t) - 1]))}</b> to your discard pile.</> : max === 1 ? "Tap a card from your reserve." : `Tap up to ${max} cards from your reserve.`}
+        {fixed ? "The coach has picked these cards for you." : picks.length ? `${picks.length} of ${max} card${max === 1 ? "" : "s"} picked.` : `Pick ${max === 1 ? "a card" : `up to ${max} cards`}.`}
       </OrderLine>
-      {back.length + rally.length > 0 ? (
-        <OrderNote>
-          {back.length > 0 && `${list(back.map(called))} ${back.length > 1 ? "come" : "comes"} back at your camp. `}
-          {rally.length > 0 && `${list(rally.map(called))} ${rally.length > 1 ? "rally" : "rallies"} on the spot.`}
-        </OrderNote>
-      ) : (
-        !fixed && <OrderNote>{full && max > 1 ? "Tap a picked card again to put it back." : `${max === 1 ? "It goes" : "They go"} into your next deck.`}</OrderNote>
-      )}
+      {!fixed && <OrderNote>{note}</OrderNote>}
     </OrderCard>
   );
 }
