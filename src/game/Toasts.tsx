@@ -64,7 +64,7 @@ export interface Note {
   /** The stamp: what was done, or what came of it. */
   icon?: ActIconKind;
   /** The cards it is about, shown as cards. */
-  cards?: { type: CardType; side: Side; dim?: boolean }[];
+  cards?: { type: CardType; side: Side; dim?: boolean; /** More than one of the same: shown once, with how many. */ n?: number }[];
 }
 const RESULT = {
   miss: { head: "Miss", weight: 2, icon: undefined },
@@ -183,7 +183,11 @@ export function toastNotes(events: Ev[], c: Ctx): Note[] {
         const kinds = [...new Set(picks)];
         const back = /returns? to/.test(rest);
         const up = /rall(y|ies)\./.test(rest);
-        return add({ weight: 2, icon: "reinforce", cards: picks.slice(0, 3).map((type) => ({ type, side })), head: cards(picks.length), line: <>{kinds.map((t, i) => { const n = picks.filter((x) => x === t).length; return <React.Fragment key={t}>{i ? ", " : ""}{n > 1 && `${n} × `}<N type={t} side={side} /></React.Fragment>; })}{back && ", back on the board"}{up && (back ? " and rallied" : ", rallied")}</> });
+        const many = (t: CardType) => picks.filter((x) => x === t).length;
+        const then = [back && "back on the board", up && "rallied"].filter(Boolean).join(" and ");
+        // On a phone the pictures say which cards: their names are left out there, and the message is one line high.
+        const names = <span className="tt-names">{kinds.map((t, i) => <React.Fragment key={t}>{i ? ", " : ""}<span className="tt-kind">{many(t) > 1 && `${many(t)} × `}<N type={t} side={side} /></span></React.Fragment>)}{then && ", "}</span>;
+        return add({ weight: 2, icon: "reinforce", cards: kinds.map((type) => ({ type, side, n: many(type) })), head: cards(picks.length), line: <>{names}{then}</> });
       }
       default:
         return whole();
@@ -215,7 +219,7 @@ function Shown({ note, dice, rolling }: { note: Note; dice?: React.ReactNode; ro
         {(note.head || dice) && <div className="tt-top"><b className="tt-head">{rolling ? "Rolling…" : note.head}</b>{dice}</div>}
         {line && <p>{line}</p>}
       </div>
-      {cards && <span className="tt-cards">{cards.map((c, i) => <span key={i} className={c.dim ? "tt-dim" : undefined}><SmallCard type={c.type} side={c.side} width={36} /></span>)}</span>}
+      {cards && <span className="tt-cards">{cards.map((c, i) => <span key={i} className={c.dim ? "tt-dim" : undefined}><SmallCard type={c.type} side={c.side} width={36} />{(c.n ?? 1) > 1 && <b className="tt-many" aria-hidden="true">×{c.n}</b>}</span>)}</span>}
     </div>
   );
 }

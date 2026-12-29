@@ -63,7 +63,7 @@ export interface TutorialStep {
   to?: (game: GameState) => number[];
   /** A Dash of 2 hexes, tapped hex by hex: the hex to go through, tapped first (then a hex of `to`). */
   via?: (game: GameState) => number[];
-  /** Reinforce: the cards the coach picks; the dialog offers just these. */
+  /** Reinforce: the cards the coach picks; the order offers just these. */
   picks?: CardType[];
   /** The step is done once the player makes a matching action. */
   expect?: (action: Action, type: CardType | null) => boolean;
@@ -240,7 +240,7 @@ export const TUTORIAL: TutorialStep[] = [
   },
   {
     title: actName("major", "reinforce", 0),
-    text: `Your {init:7} beat their {init:1}: you go first, and the initiative {lead:0} is yours. Tap your ${n("major")}, choose ${order("major", "reinforce")} and press Add: {cards:3} from your reserve.`,
+    text: `Your {init:7} beat their {init:1}: you go first, and the initiative {lead:0} is yours. Tap your ${n("major")}, choose ${order("major", "reinforce")} and press Confirm: {cards:3} from your reserve.`,
     more: `You get ${n("riflesA")} twice and ${n("heavyA")}. The more cards a unit has, the more often it acts and the more hits it can take.`,
     card: "major",
     acts: ["reinforce"],

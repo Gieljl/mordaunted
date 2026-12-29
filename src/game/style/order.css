@@ -136,3 +136,58 @@
   --foot: var(--space-3);
   width: min(460px, calc(100% - 16px));
 }
+/* ---------- cards from the reserve (ReinforceOrder.tsx): they lie on the order itself, each a button with how many are in play */
+.md-reserve {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(50px, 1fr));
+  gap: var(--space-3) var(--space-3);
+  max-height: min(34vh, 292px); /* own size: a third row that shows in part says that it goes on */
+  padding: var(--space-3) var(--space-2) var(--space-2) var(--space-1);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.md-root .md-reserve-card {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+}
+.md-reserve-card .md-small {
+  width: 100%;
+  max-width: 62px;
+  transition: transform var(--quick) ease;
+}
+/* more of them in the reserve: the next one lies under it */
+.md-reserve-more .md-small {
+  box-shadow: 0 0 0 1px var(--edge), 3px 3px 0 -1px var(--card), 3px 3px 0 var(--edge);
+}
+.md-reserve-card[aria-pressed="true"] .md-small {
+  outline: 3px solid var(--bark);
+  outline-offset: 0;
+  transform: translateY(-3px);
+}
+.md-reserve-card[aria-disabled="true"][aria-pressed="false"] {
+  opacity: 0.5;
+}
+.md-reserve-in {
+  font: 600 var(--text-xs)/1.1 var(--book);
+  font-variant-numeric: lining-nums tabular-nums;
+  white-space: nowrap;
+}
+.md-reserve-n {
+  position: absolute;
+  top: -5px;
+  right: -2px;
+  min-width: 26px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--corner-plate);
+  background: var(--bark);
+  color: var(--cream);
+  font: 700 var(--text-s)/1.2 var(--book);
+  font-variant-numeric: lining-nums tabular-nums;
+}

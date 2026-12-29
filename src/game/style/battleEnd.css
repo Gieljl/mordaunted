@@ -7,6 +7,10 @@
 .md-ended:not(.md-game-wide) .md-zoom {
   visibility: hidden;
 }
+/* and those beside each other above it, not over a wide battlefield */
+.md-ended:not(.md-game-wide) .md-tools {
+  flex-direction: row;
+}
 .be {
   position: relative;
   grid-area: bottom;

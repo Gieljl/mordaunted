@@ -5,7 +5,8 @@ import * as React from "react";
 import { HAND_SIZE, Side } from "./engine/data";
 import { GameEvent, GameState } from "./engine/engine";
 import { Sfx, musicOutput, onAudioUnlocked, playSfx, unlockAudio, useSoundSettings } from "./audio";
-import { DICE_ROLL } from "./attackAnim";
+import { ATTACK_END, DICE_ROLL } from "./attackAnim";
+import { RAISE_END } from "./bannerAnim";
 import { BattleMusic, prepareHall } from "./music";
 
 type IdleWindow = Window & {
@@ -119,16 +120,14 @@ export function useEventSounds(events: Array<GameEvent & { n: number }>, live: b
   }, [events, live]);
 }
 
-/** Time to read what the dice did before the next thing claims the eye. */
-const READ_ROLL = 1.8;
 /** Time to read the end of a round on the banner before the next round opens. */
 const READ_SCORE = 1.1;
 
 /**
  * The sounds of a batch of events, one after the other, and when everything
- * they show (the dice rolling, their result) has played out, in seconds.
+ * they show has played out, in seconds: an attack or a banner until the map is still again.
  */
-function timeline(events: GameEvent[]): { sounds: [Sfx, number][]; done: number } {
+export function timeline(events: GameEvent[]): { sounds: [Sfx, number][]; done: number } {
   const sounds: [Sfx, number][] = [];
   let at = 0;
   let done = 0;
@@ -137,7 +136,7 @@ function timeline(events: GameEvent[]): { sounds: [Sfx, number][]; done: number 
       sounds.push(["dice", at]);
       const result: Sfx = ev.result === "miss" ? "miss" : ev.result === "eliminated" || ev.result === "routed" ? "eliminated" : ev.result === "cover" ? "cover" : "hit";
       sounds.push([result, at + DICE_ROLL]);
-      done = Math.max(done, at + DICE_ROLL + READ_ROLL);
+      done = Math.max(done, at + ATTACK_END);
       at += 1.4;
       continue;
     }
@@ -145,6 +144,7 @@ function timeline(events: GameEvent[]): { sounds: [Sfx, number][]; done: number 
       ev.kind === "bid" ? "flip" : ev.kind === "move" ? "march" : ev.kind === "capture" ? "capture" : ev.kind === "other" && ev.act ? OTHER[ev.act] : undefined;
     if (!sfx) continue;
     sounds.push([sfx, at]);
+    if (ev.kind === "capture") done = Math.max(done, at + RAISE_END);
     at += LENGTH[sfx] ?? 0.3;
   }
   return { sounds, done: Math.max(done, at) };
@@ -152,13 +152,16 @@ function timeline(events: GameEvent[]): { sounds: [Sfx, number][]; done: number 
 
 /**
  * How long a new round waits after the action that ended the last one: until
- * that action has played out (dice rolled and read, moves and captures heard)
- * and the end of the round could be read.
+ * that action has played out (dice rolled, moves and captures heard) and the
+ * end of the round could be read. The message about it is there from the start,
+ * so both go on at once: an attack or a banner takes long enough to read it too.
  */
-function roundWait(events: GameEvent[]): number {
+export function roundWait(events: GameEvent[]): number {
   const end = events.findIndex((e) => e.kind === "score");
   if (end < 0) return 0;
-  return timeline(events.slice(0, end)).done + READ_SCORE;
+  const before = events.slice(0, end);
+  const { done } = timeline(before);
+  return before.some((e) => e.kind === "attack" || e.kind === "capture") ? Math.max(done, READ_SCORE) : done + READ_SCORE;
 }
 
 export interface RoundBanner {
@@ -257,12 +260,14 @@ export function useRoundCues(game: GameState | null, viewer: Side, key: string, 
     return () => window.clearTimeout(t);
   }, [shown]);
 
+  // From the first frame of the new round (before the effect above has run) until the last one has played out.
+  const waits = !!banner && wait > 0 && order.size > 0 && (played.current !== batch || holding === batch);
   return {
     dealt: order,
     dealDelay: delayed ? wait + 0.55 + (banner?.reshuffled ? 0.6 : 0) : 0,
     banner: shown,
     /** The events that ended the last round, while the next round waits for them to play out. */
-    ending: holding && holding === batch && ending.length ? ending : null,
+    ending: waits && ending.length ? ending : null,
   };
 }
 

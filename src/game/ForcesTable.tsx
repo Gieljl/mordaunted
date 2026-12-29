@@ -10,62 +10,82 @@ export const Forces = React.memo(
   (a, b) => a.game === b.game && a.viewer === b.viewer && a.when === b.when,
 );
 
-/** `when`: in Analyse, the moment these forces are from. */
+/** More cards than this of a kind (the supply of Dread): a number and one card. */
+const ROW = 5;
+/** So many small cards beside each other: those in play are printed, those in reserve lie blank, a lost one is struck out. */
+const Cards = ({ n, as }: { n: number; as: "play" | "reserve" | "lost" }) =>
+  n > ROW ? (
+    <span className="md-many">
+      {n}
+      <i className={`md-one md-one-${as}`} />
+    </span>
+  ) : (
+    <>
+      {Array.from({ length: n }, (_, i) => (
+        <i key={i} className={`md-one md-one-${as}`} />
+      ))}
+    </>
+  );
+
+/**
+ * Both armies beside each other, a row for each unit with its cards as small cards. `when`: in Analyse, the moment
+ * these forces are from.
+ */
 export function ForcesTable({ game, viewer, when, onInfo }: { game: GameState; viewer: Side; when?: string; onInfo: (t: CardType, side: Side) => void }) {
   const sc = getScenario(game.scenarioId);
   return (
     <div className="md-forces">
       {when && <p className="md-forces-when" role="status">{when}</p>}
+      <p className="md-forces-key">
+        <span><Cards n={1} as="play" /> In play</span>
+        <span><Cards n={1} as="reserve" /> Reserve</span>
+        <span><Cards n={1} as="lost" /> Lost</span>
+      </p>
       {[viewer, other(viewer)].map((side) => {
         const p = game.players[side];
         const mine = side === viewer;
         return (
-          <section key={side}>
-            <h3 style={{ color: sideInk(side) }}>
-              {SIDES[side].name} {mine ? "(you)" : "(enemy)"}
+          <section key={side} style={{ "--name": sideInk(side) } as React.CSSProperties}>
+            <h3>
+              {SIDES[side].name} <small>{mine ? "(you)" : "(enemy)"}</small>
             </h3>
             <p className="md-muted">
               {mine ? `Deck ${p.deck.length}, discard ${p.discard.length}.` : `${p.hand.length} card${p.hand.length === 1 ? "" : "s"} in hand.`}
               {goalOf(sc, side) === null && (sc.roundCap !== undefined ? ` Holds out for ${sc.roundCap} rounds.` : " Wins by pinning.")}
             </p>
-            <table>
-              <thead>
-                <tr>
-                  <th>Card</th>
-                  <th title="Cards in deck, hand and discard">In play</th>
-                  <th title="Reinforcements still available; for Dread, the supply">Reserve</th>
-                  <th>Lost</th>
-                </tr>
-              </thead>
-              <tbody>
-                {CARD_TYPES.map((type) => {
-                  const inPlay = strength(game, side, type);
-                  // A card this army has never had (such as the siege engine in a battle begun before it came): no row.
-                  if (!inPlay && !p.reserve[type] && !p.lost[type]) return null;
-                  const off = CARDS[type].role === "unit" && unitOf(game, side, type as UnitId).hex < 0;
-                  const routed = CARDS[type].role === "unit" && !!unitOf(game, side, type as UnitId).routed;
-                  return (
-                    <tr key={type} className={off ? "md-off" : undefined} onClick={() => onInfo(type, side)}>
-                      <td>
-                        <span className="md-chip" style={{ background: SIDES[side].color }}>
-                          <Glyph type={type} side={side} size={18} />
-                        </span>
-                        {cardDef(type, side).name}
-                      </td>
-                      <td>
-                        {inPlay}
-                        {off && <span className="md-off-tag" title="Off the board: play one of its cards, or reinforce it, to return at the camp">off</span>}
-                        {routed && <span className="md-off-tag" title="Routed: play one of its cards, or reinforce it, to rally it where it stands">routed</span>}
-                      </td>
-                      <td className={p.reserve[type] > 0 ? "md-reserve" : undefined}>
-                        {p.reserve[type]}
-                      </td>
-                      <td>{p.lost[type]}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            <ul>
+              {CARD_TYPES.map((type) => {
+                const [inPlay, reserve, lost] = [strength(game, side, type), p.reserve[type], p.lost[type]];
+                // A card this army has never had (such as the siege engine in a battle begun before it came): no row.
+                if (!inPlay && !reserve && !lost) return null;
+                const unit = CARDS[type].role === "unit" ? unitOf(game, side, type as UnitId) : null;
+                const state = unit && unit.hex < 0 ? "off the board" : unit?.routed ? "routed" : null;
+                const { name } = cardDef(type, side);
+                return (
+                  <li key={type}>
+                    <button
+                      className={unit && unit.hex < 0 ? "md-force md-off" : "md-force"}
+                      onClick={() => onInfo(type, side)}
+                      aria-label={`${name}: ${inPlay} in play, ${reserve} in reserve, ${lost} lost${state ? `, ${state}` : ""}`}
+                      title={state === "routed" ? "Routed: play one of its cards, or reinforce it, to rally it where it stands" : state ? "Off the board: play one of its cards, or reinforce it, to return at the camp" : undefined}
+                    >
+                      <span className="md-chip" style={{ background: SIDES[side].color }}>
+                        <Glyph type={type} side={side} size={18} />
+                      </span>
+                      <span className="md-force-name">
+                        {name}
+                        {state && <small>{state}</small>}
+                      </span>
+                      <span className="md-force-cards">
+                        <Cards n={inPlay} as="play" />
+                        <Cards n={reserve} as="reserve" />
+                        <Cards n={lost} as="lost" />
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
           </section>
         );
       })}

@@ -31,10 +31,18 @@ export function useEscape(close: (() => boolean) | undefined) {
   }, []);
 }
 
+/** The popups on screen: one that takes the place of another, or lies over it, does not dim the game again. */
+let open = 0;
+
 export function Modal({ title, onClose, children, wide }: { title: string; onClose?: () => void; children: React.ReactNode; wide?: boolean }) {
   useEscape(onClose && (() => (onClose(), true)));
+  const [dimmed] = React.useState(open > 0);
+  React.useEffect(() => {
+    open++;
+    return () => void open--;
+  }, []);
   return (
-    <div className="md-backdrop" onClick={onClose}>
+    <div className={dimmed ? "md-backdrop md-dimmed" : "md-backdrop"} onClick={onClose}>
       <div className={wide ? "md-modal md-modal-wide" : "md-modal"} role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <header>
           <h2>{title}</h2>

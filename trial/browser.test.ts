@@ -49,6 +49,8 @@ const outOfView = (page: Page) =>
   page.evaluate(() =>
     [...document.querySelectorAll(".md-game button")]
       .filter((b) => b.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
+      // Forces scrolls in its column where the screen is too low for the longest armies.
+      .filter((b) => !b.closest(".md-forces"))
       .map((b) => ({ name: b.getAttribute("aria-label") ?? b.textContent!.trim(), at: b.getBoundingClientRect() }))
       // A card may stand partly below the edge: enough of it to tap must show.
       .filter(({ at }) => at.width && at.height && (at.left < -1 || at.right > innerWidth + 1 || at.top < -1 || at.top > innerHeight - 30))
@@ -58,7 +60,8 @@ const outOfView = (page: Page) =>
 /** The pairs of buttons that lie over each other (the cards of the hand may, on a small phone). */
 const overlapping = (page: Page) =>
   page.evaluate(() => {
-    const all = [...document.querySelectorAll(".md-game button:not(.md-hand *)")]
+    // (A row of Forces that is scrolled out of its column lies under nothing: it is not on screen.)
+    const all = [...document.querySelectorAll(".md-game button:not(.md-hand *, .md-forces *)")]
       .filter((b) => b.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
       .map((b) => ({ name: b.getAttribute("aria-label") ?? b.textContent!.trim(), at: b.getBoundingClientRect() }));
     return all.flatMap((a, i) =>
@@ -145,7 +148,7 @@ async function playOn(page: Page, n: number): Promise<string[]> {
 
 // Tests that run at the same time: expect.poll has to come from the test itself.
 describe.concurrent("every moment of a battle opens", () => {
-  for (const at of ["bid", "wait", "orders", "foe", "away", "computer", "rouse", "banner", "tutorial", "end", "lost", "rematch"])
+  for (const at of ["bid", "wait", "orders", "foe", "away", "computer", "rouse", "banner", "reserve", "tutorial", "end", "lost", "rematch"])
     for (const screen of screens)
       it(`${at}, ${screen}`, ({ expect }) =>
         onPage({ screen }, async (page) => {
@@ -153,7 +156,7 @@ describe.concurrent("every moment of a battle opens", () => {
           // Cards that are being dealt come from outside the screen.
           await expect.poll(() => outOfView(page), { timeout: 5000 }).toEqual([]);
           // The guide of the tutorial lies over the battle, and a card that is open over the hand and the foot of the map.
-          if (!["tutorial", "rouse", "banner"].includes(at)) expect(await overlapping(page)).toEqual([]);
+          if (!["tutorial", "rouse", "banner", "reserve"].includes(at)) expect(await overlapping(page)).toEqual([]);
         }));
 });
 

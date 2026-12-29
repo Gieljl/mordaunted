@@ -8,9 +8,11 @@ import { ACT_ICONS, ActStamp } from "../src/game/ActIcon";
 import { CardFace } from "../src/game/CardFace";
 import { CardBack, SmallCard, cardName } from "../src/game/CardPicture";
 import { MapView } from "../src/game/MapView";
+import { Forces } from "../src/game/ForcesTable";
 import { Modal } from "../src/game/Modal";
 import { OrderCard, OrderLine, OrderNote } from "../src/game/OrderCard";
 import { DeckPile, DiscardPile } from "../src/game/Piles";
+import { ReinforceOrder } from "../src/game/ReinforceOrder";
 import { OpenCard } from "../src/game/RisenCard";
 import { OnOff, Setting } from "../src/game/Settings";
 import { Sheet } from "../src/game/Sheet";
@@ -30,6 +32,7 @@ const named = (start: string) => NAMES.filter((n) => n.startsWith(start));
 const SIZES: SignSize[] = [24, 20, 16];
 
 const none = () => {};
+const RESERVE = newGame("walledtown", 1);
 const card = (type: CardType, id: number) => ({ type, id });
 
 const Part = ({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) => (
@@ -251,11 +254,12 @@ export function StyleSheet() {
       </Part>
 
       <Part title="Messages">
-        <Frame name="what just happened" height={190} table>
+        <Frame name="what just happened" height={250} table>
           <BattleToasts
             notes={[
               { key: 1, weight: 1, side: 0, icon: "move", line: <>Rangers to the woods</> },
               { key: 2, weight: 2, side: 1, icon: "rally", head: "+2 cards", line: <>Orc Warband draws</>, cards: [{ type: "riflesA", side: 1 }] },
+              { key: 4, weight: 2, side: 0, icon: "reinforce", head: "+3 cards", line: <>back on the board</>, cards: [{ type: "riflesB", side: 0, n: 2 }, { type: "pathA", side: 0 }] },
               { key: 3, weight: 3, side: 0, icon: "capture", head: "Banner raised", line: <>Spearmen, worth 2 VP</> },
             ]}
           />
@@ -309,6 +313,14 @@ export function StyleSheet() {
               <OrderNote>New paths put 2 Dread on your discard pile.</OrderNote>
             </OrderCard>
           </div>
+        </Frame>
+        <Frame name="an order for cards from the reserve: a tap picks one" height={430} table>
+          <div className="md-risen md-risen-up">
+            <ReinforceOrder game={RESERVE} side={0} role="command" name="Summon" who="King" max={3} onConfirm={none} onBack={none} />
+          </div>
+        </Frame>
+        <Frame name="the cards of both armies" height={430}>
+          <div className="md-sheet-body"><Forces game={RESERVE} viewer={0} onInfo={none} /></div>
         </Frame>
       </Part>
 

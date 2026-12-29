@@ -5,12 +5,8 @@
   border: 0;
   box-shadow: var(--lifted);
 }
-:root .md-pick,
 :root .md-info-acts dd {
   border-bottom-color: transparent;
-}
-:root .md-forces td {
-  border-bottom: 1px solid var(--line-soft);
 }
 :root .md-brief,
 :root .md-tut-card,

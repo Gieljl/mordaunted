@@ -197,6 +197,17 @@
 .md-main:has(> .md-slide-bottom.md-slide-open) .md-map-piles {
   visibility: hidden;
 }
+/* On a phone the open card, a sheet or a note comes up over the foot of the map: what lies there goes, and is not cut in half. */
+.md-map-piles,
+.md-zoom {
+  transition: opacity var(--quick), visibility var(--quick);
+}
+.md-game:not(.md-game-wide):has(.md-risen[aria-hidden="false"]) :is(.md-map-piles, .md-zoom),
+.md-game:not(.md-game-wide) .md-main:has(> .md-slide-bottom.md-slide-open) .md-zoom,
+.md-game:not(.md-game-wide) .md-main:has(.md-inspect) .md-map-piles {
+  opacity: 0;
+  visibility: hidden;
+}
 
 /* in a bar above the hand */
 .md-cardpile-bar {

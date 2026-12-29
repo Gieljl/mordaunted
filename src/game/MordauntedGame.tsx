@@ -144,7 +144,7 @@ import { Modal, useEscape } from "./Modal";
 import { NewsDialog } from "./NewsDialog";
 import { OPENED_FOR_TUTORIAL, OPENED_ON_TAB, OPENED_TO_CONTINUE, OPENED_TO_FIND, SHARED_NO_LINK, TUTORIAL_DONE_KEY, inTutorial, loadTutorialDone, newTutorialSave, opening } from "./opening";
 import { ARMY_KEY, LEVEL_KEY, levelOf } from "./opponent";
-import { ReinforceDialog } from "./ReinforceDialog";
+import { ReinforceOrder } from "./ReinforceOrder";
 import { STORAGE_KEY, Saved, commit, withoutLast } from "./saved";
 import { ScoreInfo } from "./ScoreInfo";
 import { type CampTab, Setup, type StartChoice } from "./Setup";
@@ -830,7 +830,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     else if (logOpen) setLogOpen(false);
     else if (chatOpen) setChatOpen(false);
     else if (inspect !== null) setInspect(null);
-    else if (pending || leadOn) clearChoice();
+    else if (pending || leadOn || reinforce) clearChoice();
     else if (sel !== null) setSel(null);
     else return false;
     return true;
@@ -1391,6 +1391,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   // While a new round waits for the last one to play out, what ended it stays on screen.
   const held = !inReplay && cues.ending && !live.events.length ? cues.ending : null;
   const shown = inReplay ? replaySteps[replayIndex] : held ? { ...live, events: held } : live;
+  /** The last round still plays out: the bars above the map go on to the next one with its cards. */
+  const roundEnds = !inReplay && !!cues.ending;
   /** The cards on the table: those of the battle now, or in Analyse those of the position on screen. */
   const table = inReplay ? replaySteps[replayIndex] : game;
   const tableWhen = inReplay ? `As it was at step ${replayIndex + 1} of ${replaySteps.length}, round ${shown.round}` : undefined;
@@ -1710,6 +1712,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       if (bids) return { icon: "bid", text: selCard ? "Bid this card?" : "Bid a card" };
       if (driving) return { icon: "fallback", text: chosenHex === null ? "Drive back?" : "Confirm" };
       if (leading && (!pending || leadAt !== null)) return { icon: leadSpec!.id, text: together ? "Who goes?" : "Tap a unit" };
+      if (reinforce && selCard) return { icon: "reinforce", text: (reinforce.spec.n ?? 1) > 1 ? "Pick cards" : "Pick a card" };
       if (!pending) return { icon: "orders", text: selCard ? "Pick an action" : hand.length > 1 ? "Play a card" : "Your last card" };
       if (chosenHex === null) return { icon: pending.act, text: dash ? "Tap a first hex" : isAttack || isAim || isBlast ? "Tap a target" : "Tap a hex" };
       return { icon: pending.act, text: !canConfirm ? "Tap a next hex" : dashGoesOn ? "Confirm or go on" : "Confirm" };
@@ -1719,8 +1722,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       return bids ? { icon: "bid", text: "Choosing a bid" } : retreat ? { icon: "fallback", text: "Drives you back" } : { icon: "orders", text: `${left} card${left === 1 ? "" : "s"} to go` };
     };
     const half = (side: Side): SideStatus => {
-      const active = over ? false : bids ? !game.bidReady[side] : game.active === side;
-      const idle: Pick<SideStatus, "icon" | "text"> = bids ? { icon: "done", text: "Bid is in" } : game.players[side].hand.length && !over ? { icon: "wait", text: "Up next" } : { icon: "done", text: "Done" };
+      const active = over || roundEnds ? false : bids ? !game.bidReady[side] : game.active === side;
+      const idle: Pick<SideStatus, "icon" | "text"> = roundEnds ? { icon: "done", text: "Done" } : bids ? { icon: "done", text: "Bid is in" } : game.players[side].hand.length && !over ? { icon: "wait", text: "Up next" } : { icon: "done", text: "Done" };
       return {
         name: side === viewer ? "You" : foeName,
         online: side === foe && net ? foeOnline : null,
@@ -1770,6 +1773,22 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       >
         <OrderLine>{chosenHex !== null ? toHex(chosenHex, "Back to") : "Tap a hex for the routed unit, or leave them."}</OrderLine>
       </OrderCard>
+    );
+  } else if (selCard && selDef && reinforce) {
+    openCard = (
+      <ReinforceOrder
+        key={selCard.id}
+        game={game}
+        side={viewer}
+        role={selDef.role}
+        name={reinforce.spec.name}
+        who={selDef.name}
+        max={reinforce.spec.n ?? 1}
+        pool={reinforce.pool}
+        preset={tutAsks && tutStep!.picks && (!tutStep!.card || selCard.type === tutStep!.card) ? tutStep!.picks : undefined}
+        onBack={() => setReinforce(null)}
+        onConfirm={(picks) => dispatch({ t: "play", side: viewer, cardId: selCard.id, act: "reinforce", picks })}
+      />
     );
   } else if (selCard && selDef && (leading || pending)) {
     /** The units that go when it is not the card's own: a unit that is led, or giants together. */
@@ -2196,7 +2215,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             {scoreBtn(0)}
             {pinnedTag(0)}
           </span>
-          <RoundMark round={shown.round} cap={sc.roundCap} over={shown.phase === "over"} />
+          <RoundMark round={roundEnds ? shown.round - 1 : shown.round} cap={sc.roundCap} over={shown.phase === "over"} />
           <span className="md-score-side">
             {pinnedTag(1)}
             {scoreBtn(1)}
@@ -2450,18 +2469,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       {spot && <Spotlight selector={spot} />}
       {guide}
 
-      {reinforce && selCard && (
-        <ReinforceDialog
-          game={game}
-          side={viewer}
-          title={reinforce.spec.name}
-          max={reinforce.spec.n ?? 1}
-          pool={reinforce.pool}
-          preset={tutAsks && tutStep!.picks && (!tutStep!.card || selCard.type === tutStep!.card) ? tutStep!.picks : undefined}
-          onClose={() => setReinforce(null)}
-          onConfirm={(picks) => dispatch({ t: "play", side: viewer, cardId: selCard.id, act: "reinforce", picks })}
-        />
-      )}
       {menu && (
         <BattleMenu
           net={net?.view ?? null}
