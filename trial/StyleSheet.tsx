@@ -320,7 +320,7 @@ export function StyleSheet() {
           </div>
         </Frame>
         <Frame name="the cards of both armies" height={430}>
-          <div className="md-sheet-body"><Forces game={RESERVE} viewer={0} onInfo={none} /></div>
+          <div className="md-sheet-body"><Forces game={RESERVE} viewer={0} deck={RESERVE.players[0].deck.length} discard={RESERVE.players[0].discard.length} onInfo={none} /></div>
         </Frame>
       </Part>
 

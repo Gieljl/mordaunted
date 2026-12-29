@@ -70,6 +70,7 @@ export function ReinforceOrder({ game, side, role, name, who, max, pool, preset,
             return (
               <button
                 key={type}
+                data-type={type}
                 className={`md-reserve-card${reserve[type] - n > 1 ? " md-reserve-more" : ""}`}
                 aria-pressed={n > 0}
                 aria-disabled={(full && !n && max > 1) || !!fixed || undefined}

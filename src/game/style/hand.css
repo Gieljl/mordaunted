@@ -34,10 +34,9 @@
     margin-right: calc(var(--opened) - var(--in-hand));
   }
 }
-/* Analyse: the hand of that moment, to look at only (it still scrolls; the piles still open) */
+/* History: the hand of that moment, to look at only; a tap on it goes back to the battle */
 .md-hand-off .md-card {
   opacity: 0.6;
-  pointer-events: none;
 }
 .md-root .md-hand-empty {
   align-self: center;

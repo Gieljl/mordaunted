@@ -118,6 +118,7 @@ import { Release, latestReleases, markNewsSeen, newsOnOpening } from "./news";
 import { battleLog, retell, stopsOf } from "./logRows";
 import { setBackView, useBackView } from "./lookBack";
 import { useCardSwipe, useHandGlide } from "./cardMotion";
+import { ThrownCards, usePiles } from "./ToPile";
 import { OpenCard, RisenCard } from "./RisenCard";
 import { Sign } from "./Sign";
 import { Story } from "./Story";
@@ -233,7 +234,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   // What's new since this device last opened the game: shown once, on the start screen.
   const [news, setNews] = React.useState<Release[]>(() => newsOnOpening(OPENED_FOR_TUTORIAL || OPENED_TO_FIND || open.askTutorial));
   const [dialog, setDialog] = React.useState<
-    null | "rules" | "giants" | "settings" | "guide" | "tutorial" | "steps" | "leave" | "news" | "about" | "install" | "new" | "init" | "resign" | "links" | "feedback" | "open" | "backup" | "find" | { pinned: Side } | { score: Side }
+    null | "rules" | "giants" | "settings" | "guide" | "tutorial" | "steps" | "leave" | "news" | "about" | "install" | "new" | "init" | "resign" | "links" | "feedback" | "open" | "backup" | "find" | { score: Side }
   >(open.askTutorial ? "tutorial" : OPENED_TO_FIND ? "find" : news.length ? "news" : null);
   const openNews = () => {
     setNews(latestReleases());
@@ -351,7 +352,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     if (!h?.at || !h.by) return false;
     const first = h.steps.findIndex((_, i) => h.at![i] > seen && h.by![i] !== view.side);
     if (first < 0) return false;
-    setNetHistory({ id: entry.id, version: h.version, steps: h.steps, moves: h.at.at(-1)! });
+    setNetHistory({ id: entry.id, version: h.version, steps: h.steps, moves: view.moves });
     setReplay(first);
     setMissed(first);
     setPlaying(true);
@@ -832,6 +833,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     else if (inspect !== null) setInspect(null);
     else if (pending || leadOn || reinforce) clearChoice();
     else if (sel !== null) setSel(null);
+    else if (replay !== null) exitReplay();
     else return false;
     return true;
   });
@@ -921,9 +923,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const tutorialOpen = React.useRef<string | null>(null);
   const tutorialGo = React.useRef<(step: number) => void>(() => {});
   useTutorialLock(tutorialOnScreen, tutorialOpen, () => setNudge((n) => n + 1));
-
-  // The bar of what just happened (by the events it shows) that made way for the tutorial coach: it does not come back.
-  const bannerGone = React.useRef<GameState["events"] | null>(null);
 
   // The player's latest attack: the tutorial goes over its dice once the banner has faded.
   const [myAttack, setMyAttack] = React.useState<Extract<GameEvent, { kind: "attack" }> | null>(null);
@@ -1024,25 +1023,41 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     if (logLive) void loadHistory();
   }, [logLive, net?.entry.id, net?.view.version]);
 
-  // Coming back to an online battle: the missed orders follow each other by themselves, until the player takes over or the last one is there.
+  // The bar of what just happened (by the events it shows) that made way, for the tutorial coach or for History: it does not come back.
+  const bannerGone = React.useRef<GameState["events"] | null>(null);
+  /** Out of History, to the battle as it is now. What was missed then counts as seen. */
+  const exitReplay = () => {
+    // The last of the missed orders was just on the map: its message does not come up again over the live battle.
+    if (missed !== null) bannerGone.current = game?.events ?? null;
+    setMissed(null);
+    setReplay(null);
+  };
+
+  // Coming back to an online battle: the missed orders follow each other by themselves, and after the last one it is
+  // the battle again. A player who takes over (Pause, an arrow) goes there in their own time.
   const stops = React.useMemo(() => (catching ? stopsOf(battleLog(story), replaySteps.length) : []), [catching, story, replaySteps]);
   const nextStop = catching && replay !== null ? stops.find((s) => s > replay) : undefined;
+  // As it is when the clock below runs out: an order that came in meanwhile is on its way then, and goes first.
+  const caughtUp = React.useRef(() => {});
+  caughtUp.current = () => {
+    if ((net?.view.moves ?? 0) <= (netHistory?.moves ?? 0)) exitReplay();
+  };
   React.useEffect(() => {
     if (!catching || !playing || replay === null || !replaySteps.length) return;
     const attacks = replaySteps[Math.min(replay, replaySteps.length - 1)].events.filter((e) => e.kind === "attack").length;
     const wait = attacks ? ATTACK_END * 1000 + 900 : 2200;
-    const t = window.setTimeout(() => (nextStop === undefined ? setPlaying(false) : setReplay(nextStop)), wait);
+    const t = window.setTimeout(() => (nextStop === undefined ? caughtUp.current() : setReplay(nextStop)), wait);
     return () => window.clearTimeout(t);
   }, [catching, playing, replay, replaySteps, nextStop]);
   // What the opponent does meanwhile follows on it.
   React.useEffect(() => {
     if (!catching || !net || netHistory?.id !== net.entry.id || (net.view.moves ?? 0) <= (netHistory.moves ?? 0)) return;
     let live = true;
-    const { entry } = net;
+    const { entry, view } = net;
     api.history(entry).then(
       (h) => {
         if (!live || !h.at) return;
-        setNetHistory({ id: entry.id, version: h.version, steps: h.steps, moves: h.at.at(-1)! });
+        setNetHistory({ id: entry.id, version: h.version, steps: h.steps, moves: view.moves });
         if (nextStop === undefined) setPlaying(true);
       },
       () => undefined,
@@ -1095,6 +1110,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   turnKey.current = cueKey;
   const turnMap = React.useCallback(() => setTurnedIn((key) => (key === turnKey.current ? null : turnKey.current)), []);
   const cues = useRoundCues(battleOn ? game : null, viewer, cueKey, justStarted, liveCues);
+  /** My piles as they lie on the table; on a phone what comes up over the foot of the map lies over them. */
+  const onTable = usePiles(battleOn ? game : null, viewer, cueKey, { live: liveCues, covered: !!sheet || (!wide && (sel !== null || logOpen)), roundEnds: !!cues.ending });
   // The attack or the banner that ends a battle plays out before the outcome covers the map.
   const settling = useSettling(game);
   useEndSound(game?.phase === "over" && !settling, !game || game.winner === null ? null : mode === "hotseat" ? true : game.winner === viewer, liveCues);
@@ -1422,8 +1439,10 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const foeName = net?.view.names?.[foe] ?? SIDES[foe].name;
   const hand = me.hand;
   const togglePile = () => toggleSheet("pile");
-  const deckPile = <DeckPile count={myTable.deck.length} side={viewer} whole={piles === "map"} />;
-  const discardPile = <DiscardPile cards={myTable.discard} side={viewer} open={pileOpen} whole={piles === "map"} onOpen={togglePile} />;
+  /** What the piles show: in Analyse those of that position. The cards played this round lie on the discard pile too. */
+  const pilesNow = inReplay ? { deck: myTable.deck.length, cards: [...myTable.discard, ...myTable.played] } : onTable;
+  const deckPile = <DeckPile count={pilesNow.deck} side={viewer} whole={piles === "map"} />;
+  const discardPile = <DiscardPile cards={pilesNow.cards} side={viewer} open={pileOpen} whole={piles === "map"} onOpen={togglePile} />;
   const selCard = hand.find((c) => c.id === sel) ?? null;
   const selDef = selCard ? cardDef(selCard.type, viewer) : null;
   const selUnit = selCard && selDef!.role === "unit" ? unitOf(game, viewer, selCard.type as UnitId) : null;
@@ -1992,19 +2011,13 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     );
   }
 
-  const bidCard = table.phase === "bid" ? table.bids[viewer] : null;
+  /** The hand on the desk: of the position in History, but what was missed plays out above the hand as it is now. */
+  const desk = catching ? game : table;
+  const deskHand = desk.players[viewer].hand;
+  const bidCard = desk.phase === "bid" ? desk.bids[viewer] : null;
   const holder = shown.initiative;
-  /** A warning on the score while a side has no infantry on the board: it loses at the end of the round. */
-  const pinnedTag = (side: Side) =>
-    shown.phase !== "over" && isPinned(shown, side) ? (
-      <button
-        className="md-pinned-tag"
-        onClick={() => setDialog({ pinned: side })}
-        title={`Pinned: no ${lookName("rifles", side)} on the board`}
-      >
-        Pinned
-      </button>
-    ) : null;
+  /** A side without infantry on the board: its score says so, and explains it. */
+  const pinned = (side: Side) => shown.phase !== "over" && isPinned(shown, side);
   /** Rounds a side still has to hold out, this one included, on a battlefield with a last round. */
   const roundsLeft = sc.roundCap !== undefined ? Math.max(0, sc.roundCap - shown.round + 1) : null;
   /** A side's score with its goal beside it: "6 /10", or the rounds left to hold out for a side without a goal in points. */
@@ -2014,12 +2027,15 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     const label =
       `${SIDES[side].name}: ${vp} victory point${vp === 1 ? "" : "s"}` +
       (goal !== null ? ` of ${goal}` : roundsLeft !== null ? `, holds out ${roundsLeft} more round${roundsLeft === 1 ? "" : "s"}` : "") +
+      (pinned(side) ? `. Pinned: no ${lookName("rifles", side)} on the board` : "") +
       ". About victory points";
     // The holder of the initiative has its seal here, with the same mark.
     const mark = holder === side ? null : <FactionMark side={side} size={16} />;
     const name = <span className="md-score-name">{SIDES[side].name}</span>;
     const count = (
       <span className="md-score-count">
+        {/* Over the score, as "Round" is over its number. A tap on the score explains it. */}
+        {pinned(side) && <small className="md-pinned-tag">Pinned</small>}
         {/* It counts on with the banner: a new number each time. */}
         <span key={vp} className={counts[side] ? "md-score-n md-score-counts" : "md-score-n"}>
           {vp}
@@ -2077,13 +2093,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
                 onClose={() => setChatOpen(false)}
               />
   ) : null;
-  /** Out of History, to the battle as it is now. What was missed then counts as seen. */
-  const exitReplay = () => {
-    // The last of the missed orders was just on the map: its message does not come up again over the live battle.
-    if (missed !== null) bannerGone.current = game.events;
-    setMissed(null);
-    setReplay(null);
-  };
   /** Step back through earlier positions. */
   const startAnalyse = async () => {
     if (nothingYet) setNoHistory((n) => n + 1);
@@ -2213,11 +2222,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           <span className="md-score-side">
             {holder === 0 && seal}
             {scoreBtn(0)}
-            {pinnedTag(0)}
           </span>
           <RoundMark round={roundEnds ? shown.round - 1 : shown.round} cap={sc.roundCap} over={shown.phase === "over"} />
           <span className="md-score-side">
-            {pinnedTag(1)}
             {scoreBtn(1)}
             {holder === 1 && seal}
           </span>
@@ -2387,7 +2394,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         {!wide && (
           <Slide show={sheet === "forces"} from="bottom" className="md-forces-sheet">
             <Sheet title="Forces" onClose={closeSheets}>
-              <Forces game={table} viewer={viewer} when={tableWhen} onInfo={(type, side) => setInfo({ type, side })} />
+              <Forces game={table} viewer={viewer} deck={pilesNow.deck} discard={pilesNow.cards.length} when={tableWhen} onInfo={(type, side) => setInfo({ type, side })} />
             </Sheet>
           </Slide>
         )}
@@ -2402,8 +2409,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       </main>
 
       <footer className="md-bottom">
-        <div className={`md-hand-area md-piles-${piles}${inReplay ? " md-hand-off" : ""}`}>
-          {piles === "bar" && <PileBar deck={myTable.deck.length} cards={myTable.discard} side={viewer} open={pileOpen} onOpen={togglePile} />}
+        <div className={`md-hand-area md-piles-${piles}${inReplay && !catching ? " md-hand-off" : ""}`}>
+          {piles === "bar" && <PileBar deck={pilesNow.deck} cards={pilesNow.cards} side={viewer} open={pileOpen} onOpen={togglePile} />}
           <div
             className="md-hand"
             ref={handBox}
@@ -2413,33 +2420,38 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           >
             {piles === "hand" && <div className="md-piles-col">{deckPile}{discardPile}</div>}
             {bidCard && <CardFace card={bidCard} side={viewer} dim tag="Your bid" />}
-            {myTable.hand.map((card) => (
+            {deskHand.map((card) => (
               <CardFace
                 key={card.id}
                 card={card}
                 side={viewer}
                 // Under a sheet it waits in the hand, and a tap brings it back.
                 selected={card.id === sel && !sheet}
-                deal={inReplay ? undefined : cues.dealt.get(card.id)}
+                deal={inReplay && !catching ? undefined : cues.dealt.get(card.id)}
                 dim={!tutAllows(card)}
                 onClick={() => {
-                  if (inReplay || !tutAllows(card) || driving || ended) return;
+                  if (inReplay) {
+                    // The hand is the way back to the battle: with this card open, if it can still be played.
+                    exitReplay();
+                    if (saved?.tutorial || over || game.retreat?.length || !hand.some((c) => c.id === card.id)) return;
+                  } else if (!tutAllows(card) || driving || ended) return;
                   clearChoice();
                   setInspect(null);
                   setLogOpen(false);
                   setChatOpen(false);
                   closeSheets();
-                  setSel(card.id === sel && !sheet ? null : card.id);
+                  setSel(card.id === sel && !sheet && !inReplay ? null : card.id);
                 }}
               />
             ))}
-            {!myTable.hand.length && !bidCard && <p className="md-muted md-hand-empty">No cards in hand.</p>}
+            {!deskHand.length && !bidCard && <p className="md-muted md-hand-empty">No cards in hand.</p>}
           </div>
         </div>
+        <ThrownCards flying={onTable.flying} side={viewer} onLand={onTable.land} />
         <RisenCard show={!!openCard && !inReplay && !sheet && (wide || !logOpen)} id={sel} fate={(id) => {
-          const me = game.players[viewer];
-          if (game.bids[viewer]?.id === id || me.hand.some((c) => c.id === id)) return "hand";
-          return [...me.played, ...me.discard].some((c) => c.id === id) ? "pile" : "reserve";
+          // The pile first: the last card of a round may be shuffled and drawn again already.
+          if ([...onTable.cards, ...onTable.flying.map((f) => f.card)].some((c) => c.id === id)) return "pile";
+          return game.bids[viewer]?.id === id || me.hand.some((c) => c.id === id) ? "hand" : "reserve";
         }}>
           {openCard}
         </RisenCard>
@@ -2462,7 +2474,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             )}
           </div>
           <div className="md-dock-body">
-            {chatOpen && chatPanel ? chatPanel : logOpen ? storyPanel(false) : <Forces game={table} viewer={viewer} when={tableWhen} onInfo={(type, side) => setInfo({ type, side })} />}
+            {chatOpen && chatPanel ? chatPanel : logOpen ? storyPanel(false) : <Forces game={table} viewer={viewer} deck={pilesNow.deck} discard={pilesNow.cards.length} when={tableWhen} onInfo={(type, side) => setInfo({ type, side })} />}
           </div>
         </aside>
       )}
@@ -2482,11 +2494,16 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         />
       )}
       {dialog !== null && typeof dialog === "object" && "score" in dialog && (
-        <Modal title="Victory points" onClose={() => setDialog(null)}>
+        <Modal title={pinned(dialog.score) ? "Pinned" : "Victory points"} onClose={() => setDialog(null)}>
+          {pinned(dialog.score) && (
+            <>
+              <PinnedInfo sc={sc} side={dialog.score} />
+              <h3 className="md-pinned-points">Victory points</h3>
+            </>
+          )}
           <ScoreInfo sc={sc} state={shown} side={dialog.score} viewer={mode === "ai" || net ? viewer : null} />
         </Modal>
       )}
-      {dialog !== null && typeof dialog === "object" && "pinned" in dialog && <PinnedInfo sc={sc} side={dialog.pinned} onClose={() => setDialog(null)} />}
       {dialog === "init" && <InitiativeInfo sc={sc} holder={holder} you={holder === viewer && mode === "ai"} onClose={() => setDialog(null)} />}
       {dialog === "feedback" && (
         <Modal title="Send feedback" onClose={() => setDialog(null)}>

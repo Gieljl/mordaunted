@@ -144,6 +144,7 @@
 .md-cardpile-whole .md-init {
   display: none;
 }
+/* as a card that flies there has it when it lands (throwCard in cardMotion.ts) */
 .md-cardpile-whole .md-small .md-pic {
   transform: translateY(-9%) scale(1.22);
 }

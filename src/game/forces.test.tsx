@@ -15,7 +15,7 @@ describe("Forces", () => {
   mine.lost.riflesA = 1;
   unitOf(game, 0, "riflesB").hex = -1;
   const seen: string[] = [];
-  act(() => root.render(<ForcesTable game={game} viewer={0} onInfo={(type, side) => seen.push(`${side} ${type}`)} />));
+  act(() => root.render(<ForcesTable game={game} viewer={0} deck={6} discard={3} onInfo={(type, side) => seen.push(`${side} ${type}`)} />));
   afterAll(() => act(() => root.unmount()));
   const row = (name: string) => box.querySelector<HTMLElement>(`button[aria-label^="${name}:"]`)!;
   const shown = (name: string) => ["play", "reserve", "lost"].map((as) => row(name).querySelectorAll(`.md-one-${as}`).length);

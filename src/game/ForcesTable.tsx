@@ -7,7 +7,7 @@ import { sideInk } from "./theme";
 /** Every unit's cards. Drawn again only when the battle moves on, not on every tap. */
 export const Forces = React.memo(
   ForcesTable,
-  (a, b) => a.game === b.game && a.viewer === b.viewer && a.when === b.when,
+  (a, b) => a.game === b.game && a.viewer === b.viewer && a.deck === b.deck && a.discard === b.discard && a.when === b.when,
 );
 
 /** More cards than this of a kind (the supply of Dread): a number and one card. */
@@ -28,10 +28,10 @@ const Cards = ({ n, as }: { n: number; as: "play" | "reserve" | "lost" }) =>
   );
 
 /**
- * Both armies beside each other, a row for each unit with its cards as small cards. `when`: in Analyse, the moment
- * these forces are from.
+ * Both armies beside each other, a row for each unit with its cards as small cards. `deck` and `discard`: how many cards
+ * the viewer's two piles show. `when`: in Analyse, the moment these forces are from.
  */
-export function ForcesTable({ game, viewer, when, onInfo }: { game: GameState; viewer: Side; when?: string; onInfo: (t: CardType, side: Side) => void }) {
+export function ForcesTable({ game, viewer, deck, discard, when, onInfo }: { game: GameState; viewer: Side; deck: number; discard: number; when?: string; onInfo: (t: CardType, side: Side) => void }) {
   const sc = getScenario(game.scenarioId);
   return (
     <div className="md-forces">
@@ -50,7 +50,7 @@ export function ForcesTable({ game, viewer, when, onInfo }: { game: GameState; v
               {SIDES[side].name} <small>{mine ? "(you)" : "(enemy)"}</small>
             </h3>
             <p className="md-muted">
-              {mine ? `Deck ${p.deck.length}, discard ${p.discard.length}.` : `${p.hand.length} card${p.hand.length === 1 ? "" : "s"} in hand.`}
+              {mine ? `Deck ${deck}, discard ${discard}.` : `${p.hand.length} card${p.hand.length === 1 ? "" : "s"} in hand.`}
               {goalOf(sc, side) === null && (sc.roundCap !== undefined ? ` Holds out for ${sc.roundCap} rounds.` : " Wins by pinning.")}
             </p>
             <ul>

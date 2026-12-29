@@ -1383,7 +1383,7 @@ export function Rules({ control, battle, chapter }: { control?: ControlRule; cha
         <ul>
           <li>On an equal bid, the holder of the initiative goes first and keeps it. Otherwise the higher bid takes it.</li>
           <li>The first side plays all its cards, one action each; then the other side does.</li>
-          <li>A bid card goes to the discard pile at once, without its actions. Cards you play go there at the end of the round.</li>
+          <li>A bid card goes to the discard pile at once, without its actions. Cards you play lie on it too, but a hit cannot take them until the round ends.</li>
           <li>You may take back an order with Undo, as long as it showed you nothing new: no dice rolled and no card was drawn, and your turn is not over.</li>
           <li>A unit that falls back on its last card stays on the map with no cards: it cannot act, and the first hit removes it. Keep a card that reinforces, or nothing brings your reserve in.</li>
         </ul>

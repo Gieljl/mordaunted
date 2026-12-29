@@ -148,7 +148,7 @@ async function playOn(page: Page, n: number): Promise<string[]> {
 
 // Tests that run at the same time: expect.poll has to come from the test itself.
 describe.concurrent("every moment of a battle opens", () => {
-  for (const at of ["bid", "wait", "orders", "foe", "away", "computer", "rouse", "banner", "reserve", "tutorial", "end", "lost", "rematch"])
+  for (const at of ["bid", "wait", "orders", "foe", "away", "computer", "rouse", "banner", "reserve", "pinned", "tutorial", "end", "lost", "rematch"])
     for (const screen of screens)
       it(`${at}, ${screen}`, ({ expect }) =>
         onPage({ screen }, async (page) => {
@@ -157,6 +157,33 @@ describe.concurrent("every moment of a battle opens", () => {
           await expect.poll(() => outOfView(page), { timeout: 5000 }).toEqual([]);
           // The guide of the tutorial lies over the battle, and a card that is open over the hand and the foot of the map.
           if (!["tutorial", "rouse", "banner", "reserve"].includes(at)) expect(await overlapping(page)).toEqual([]);
+        }));
+});
+
+describe.concurrent("a pinned side", () => {
+  for (const screen of screens)
+    for (const side of [0, 1])
+      it(`has the word over its score, clear of everything beside it, and a tap explains it, ${screen}, against side ${1 - side}`, ({ expect }) =>
+        onPage({ screen }, async (page) => {
+          await openTrial(page, site.url, `at=pinned&map=walledtown&side=${side}`);
+          const word = page.locator(".md-pinned-tag");
+          await word.waitFor();
+          await page.evaluate(() => Promise.all([document.fonts.ready, ...document.querySelector(".md-pinned-tag")!.getAnimations().map((a) => a.finished)]));
+          const { off, over } = await page.evaluate(() => {
+            const at = (e: Element) => e.getBoundingClientRect();
+            const word = at(document.querySelector(".md-pinned-tag")!);
+            const round = at(document.querySelector(".md-step-round > small")!);
+            const beside = [...document.querySelectorAll(".md-step-round, .md-init-btn, .md-top .md-icon")].filter((e) => {
+              const b = at(e);
+              return b.left < word.right && b.right > word.left && b.top < word.bottom && b.bottom > word.top;
+            });
+            return { off: Math.abs(word.bottom - round.bottom), over: beside.map((e) => e.className) };
+          });
+          expect(over).toEqual([]);
+          expect(off).toBeLessThanOrEqual(1.5);
+          await word.click();
+          await page.locator(".md-modal").getByText("A pinned side plays on").waitFor();
+          expect(await page.locator(".md-modal").getByText("victory points of 10").count()).toBe(1);
         }));
 });
 
@@ -310,6 +337,47 @@ describe.concurrent("the buttons on the map have their name, in a battle as in H
         await page.getByRole("button", { name: "History" }).click();
         await page.getByRole("button", { name: "Timeline" }).waitFor();
         expect(await mapButtons(page)).toMatchObject({ buttons: 4, names: named ? 4 : 0, cut: 0, under: 0 });
+      }));
+});
+
+// A card that is played flies to the discard pile, lands as the pile shows it, and counts from then on.
+describe.concurrent("a played card lands on the discard pile", () => {
+  for (const screen of ["phone", "small", "landscape", "desktop"] as Screen[])
+    it(screen, ({ expect }) =>
+      onPage({ screen }, async (page) => {
+        await openTrial(page, site.url, "at=reserve");
+        const rally = page.locator('.md-risen-up .md-opt[data-act="rally"]');
+        await rally.waitFor();
+        const seen = await page.evaluate(async () => {
+          const pile = document.querySelector('.md-map-piles [data-pile="discard"]')!;
+          const look = () => ({ n: Number(pile.querySelector("b")!.textContent), top: pile.querySelector(".md-small:last-child .md-small-name")!.textContent });
+          const frame = () => new Promise((r) => requestAnimationFrame(r));
+          const box = (e: Element) => e.getBoundingClientRect();
+          const before = look();
+          document.querySelector<HTMLElement>('.md-risen .md-opt[data-act="rally"]')!.click();
+          while (!document.querySelector(".md-thrown")) await frame();
+          const card = document.querySelector(".md-thrown .md-small")!;
+          const all = document.getAnimations().filter((a) => (a.effect as KeyframeEffect).target?.closest(".md-thrown"));
+          const last = Math.max(...all.map((a) => Number(a.effect!.getComputedTiming().endTime)));
+          // Hanging over the desk, it is whole in view; at the end it lies on the pile.
+          for (const a of all) (a.pause(), (a.currentTime = 239));
+          const hangs = box(card);
+          for (const a of all) a.currentTime = last - 0.01;
+          const [end, under] = [box(card), box(pile.querySelector("i")!)];
+          const during = look();
+          for (const a of all) a.play();
+          while (document.querySelector(".md-thrown")) await frame();
+          return {
+            before, during, after: look(),
+            whole: hangs.left >= 0 && hangs.top >= 0 && hangs.right <= innerWidth && hangs.bottom <= innerHeight,
+            off: Math.max(...(["left", "top", "right", "bottom"] as const).map((s) => Math.abs(end[s] - under[s]))),
+          };
+        });
+        expect(seen.before.top).not.toBe("King");
+        expect(seen.during).toEqual(seen.before);
+        expect(seen.after).toEqual({ n: seen.before.n + 1, top: "King" });
+        expect(seen.whole).toBe(true);
+        expect(seen.off).toBeLessThan(1.5);
       }));
 });
 
