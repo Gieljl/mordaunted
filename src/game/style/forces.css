@@ -87,30 +87,45 @@
 .md-off .md-chip svg {
   opacity: 0.55;
 }
+/* The cards of a unit, over each other as they lie on a table: the longest name fits beside five of them on every screen. */
 .md-force-cards,
 .md-many {
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 2px; /* own size: between cards of 6 by 10 */
 }
 .md-many {
+  gap: var(--space-1);
+  font-weight: 600;
   font-variant-numeric: lining-nums tabular-nums;
 }
-/* one card: printed, blank or struck out */
+.md-one + .md-many,
+.md-many + .md-many {
+  margin-left: var(--space-1);
+}
 .md-one {
   box-sizing: border-box;
-  width: 6px;
-  height: 10px;
-  border: 1px solid var(--name, var(--ink));
-  border-radius: 1.5px; /* own size: a card of 6 by 10 */
+  width: 12px;
+  height: 17px;
+  border: 1.5px solid var(--print);
+  border-radius: 2.5px; /* own size: a card of 12 by 17 */
+  background: var(--print);
+  box-shadow: 0 0 0 0.75px var(--press);
+}
+.md-one + .md-one {
+  margin-left: -6px; /* own size: half of the card under it */
 }
 .md-one-play {
-  background: var(--name, var(--ink));
+  background: var(--side, var(--print-bark));
 }
 .md-one-lost {
-  border-color: var(--faded);
-  background: linear-gradient(to top right, transparent 42%, var(--faded) 42% 58%, transparent 58%);
+  background: linear-gradient(to top right, transparent 43%, var(--print) 43% 57%, transparent 57%), var(--grey);
+  transform: rotate(12deg);
+}
+/* another kind: a little apart */
+.md-one-play + :is(.md-one-reserve, .md-one-lost),
+.md-one-reserve + .md-one-lost {
+  margin-left: -5px; /* own size: as above */
 }
 /* the smallest phones: the name says which unit it is */
 @media (max-width: 359px) {

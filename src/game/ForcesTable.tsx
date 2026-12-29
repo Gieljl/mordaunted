@@ -10,36 +10,14 @@ export const Forces = React.memo(
   (a, b) => a.game === b.game && a.viewer === b.viewer && a.when === b.when,
 );
 
-/** PROPOSALS, only until one is chosen (trial/main.tsx has the switch): how the cards of a unit are shown. */
-export const LOOKS = { nu: "Streepjes", rij: "Kaartjes", getal: "Met getal", score: "Als score" };
-export type Look = keyof typeof LOOKS;
-let look: Look = "nu";
-const listeners = new Set<() => void>();
-export const setLook = (to: Look) => ((look = to), listeners.forEach((l) => l()));
-const useLook = () => React.useSyncExternalStore((l) => (listeners.add(l), () => void listeners.delete(l)), () => look);
-type Kind = "play" | "reserve" | "lost";
-const Row = ({ n, as }: { n: number; as: Kind }) => (n > 6 ? <><i className={`fl-card fl-${as}`} /><b className="fl-times">{n}</b></> : <>{Array.from({ length: n }, (_, i) => <i key={i} className={`fl-card fl-${as}`} />)}</>);
-const Num = ({ n, as }: { n: number; as: Kind }) => <i className={`fl-num fl-${as}${n ? "" : " fl-none"}`}>{n || ""}</i>;
-function Proposal({ look, play, reserve, lost }: { look: Look; play: number; reserve: number; lost: number }) {
-  if (look === "rij") return <span className="fl-row"><Row n={play} as="play" /><Row n={reserve} as="reserve" /><Row n={lost} as="lost" /></span>;
-  if (look === "getal") return <span className="fl-nums"><Num n={play} as="play" /><Num n={reserve} as="reserve" /><Num n={lost} as="lost" /></span>;
-  return <span className="fl-score">{lost > 0 && <s className="fl-gone">{lost}</s>}<b>{play}</b><small>/{play + reserve + lost}</small></span>;
-}
-const ProposalKey = ({ look }: { look: Look }) =>
-  look === "score" ? (
-    <><span><span className="fl-score"><b>3</b><small>/5</small></span> In play, of all</span><span><span className="fl-score"><s className="fl-gone">1</s></span> Lost</span></>
-  ) : (
-    <>{(["play", "reserve", "lost"] as const).map((as, i) => <span key={as}>{look === "rij" ? <i className={`fl-card fl-${as}`} /> : <i className={`fl-num fl-${as}`}>{i ? i : 3}</i>} {["In play", "Reserve", "Lost"][i]}</span>)}</>
-  );
-
 /** More cards than this of a kind (the supply of Dread): a number and one card. */
 const ROW = 5;
-/** So many small cards beside each other: those in play are printed, those in reserve lie blank, a lost one is struck out. */
+/** So many small cards over each other: in play in the colour of their side, blank in reserve, grey and askew when lost. */
 const Cards = ({ n, as }: { n: number; as: "play" | "reserve" | "lost" }) =>
   n > ROW ? (
     <span className="md-many">
-      {n}
       <i className={`md-one md-one-${as}`} />
+      {n}
     </span>
   ) : (
     <>
@@ -55,22 +33,19 @@ const Cards = ({ n, as }: { n: number; as: "play" | "reserve" | "lost" }) =>
  */
 export function ForcesTable({ game, viewer, when, onInfo }: { game: GameState; viewer: Side; when?: string; onInfo: (t: CardType, side: Side) => void }) {
   const sc = getScenario(game.scenarioId);
-  const look = useLook();
   return (
-    <div className={`md-forces fl-is-${look}`}>
+    <div className="md-forces">
       {when && <p className="md-forces-when" role="status">{when}</p>}
       <p className="md-forces-key">
-        {look !== "nu" ? <ProposalKey look={look} /> : <>
         <span><Cards n={1} as="play" /> In play</span>
         <span><Cards n={1} as="reserve" /> Reserve</span>
         <span><Cards n={1} as="lost" /> Lost</span>
-        </>}
       </p>
       {[viewer, other(viewer)].map((side) => {
         const p = game.players[side];
         const mine = side === viewer;
         return (
-          <section key={side} style={{ "--name": sideInk(side) } as React.CSSProperties}>
+          <section key={side} style={{ "--name": sideInk(side), "--side": SIDES[side].color } as React.CSSProperties}>
             <h3>
               {SIDES[side].name} <small>{mine ? "(you)" : "(enemy)"}</small>
             </h3>
@@ -98,15 +73,13 @@ export function ForcesTable({ game, viewer, when, onInfo }: { game: GameState; v
                         <Glyph type={type} side={side} size={18} />
                       </span>
                       <span className="md-force-name">
-                        {look === "getal" ? <>{name.replace(/ [ABC]$/, "")}<span className="fl-letter">{name.match(/ [ABC]$/)?.[0]}</span></> : name}
+                        {name}
                         {state && <small>{state}</small>}
                       </span>
                       <span className="md-force-cards">
-                        {look !== "nu" ? <Proposal look={look} play={inPlay} reserve={reserve} lost={lost} /> : <>
                         <Cards n={inPlay} as="play" />
                         <Cards n={reserve} as="reserve" />
                         <Cards n={lost} as="lost" />
-                        </>}
                       </span>
                     </button>
                   </li>

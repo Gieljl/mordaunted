@@ -21,9 +21,7 @@ import { type Action, type GameState, applyAction, cardOptions, newGame, unitOf 
 import { RELEASES } from "../src/game/news";
 import { useThemeChoice } from "../src/game/theme";
 import * as server from "./server";
-import { LOOKS, type Look, setLook } from "../src/game/ForcesTable";
 import "./trial.css";
-import "./forcesLooks.css";
 
 const MOMENTS = {
   bid: "Your bid",
@@ -205,7 +203,6 @@ async function startStats() {
 }
 
 async function start() {
-  if (q.get("forces")) setLook(q.get("forces") as Look);
   server.install();
   if (asked === "stats") return startStats();
   prepare(first);
@@ -256,13 +253,6 @@ async function start() {
           <label htmlFor="moment">Moment</label>
           <select id="moment" value={at} onChange={(e) => go(e.target.value as Moment)}>
             {Object.entries(MOMENTS).map(([id, name]) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
-          <select aria-label="Forces" defaultValue={q.get("forces") ?? "nu"} onChange={(e) => setLook(e.target.value as Look)}>
-            {Object.entries(LOOKS).map(([id, name]) => (
               <option key={id} value={id}>
                 {name}
               </option>
