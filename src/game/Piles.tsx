@@ -80,14 +80,16 @@ function PileCards({ cards, side, onInfo }: { cards: Card[]; side: Side; onInfo:
   );
 }
 
-/** What lies in the discard pile, and what joins it when the round ends. */
+/** What lies on the discard pile: the cards that are in it, and those played this round, which join it when the round ends. */
 export function PileView({ discard, played, side, onInfo, onClose }: { discard: Card[]; played: Card[]; side: Side; onInfo: (t: CardType) => void; onClose: () => void }) {
   return (
-    <Sheet className="md-cardpile-view" title={`Discard pile · ${discard.length}`} onClose={onClose}>
-      {discard.length ? <PileCards cards={discard} side={side} onInfo={onInfo} /> : <p className="md-muted">Nothing here yet.</p>}
+    <Sheet className="md-cardpile-view" title={`Discard pile · ${discard.length + played.length}`} onClose={onClose}>
+      {discard.length > 0 && <PileCards cards={discard} side={side} onInfo={onInfo} />}
+      {!discard.length && !played.length && <p className="md-muted">Nothing here yet.</p>}
       {played.length > 0 && (
         <>
           <h4>Played this round · {played.length}</h4>
+          <p className="md-muted">A hit cannot take these until the round ends.</p>
           <PileCards cards={played} side={side} onInfo={onInfo} />
         </>
       )}

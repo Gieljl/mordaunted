@@ -195,6 +195,10 @@ What the owner has decided. Do not go back on it without asking.
   them** where there is room above it (`clearOfCorners` in `MapView.tsx`). On a
   phone the piles and the zoom buttons go away while a card, a sheet or a note
   is open over them: never half in sight.
+- **A card that goes to the discard pile lands on it** (`ToPile.tsx`): it flies
+  there as the small card that the pile shows, and only then lies on top and
+  counts. The cards played this round lie on it too, and the piles wait with the
+  new hand until the last card of a round has landed.
 - **What decides a battle is seen before it is said**: the banner goes up, then
   the score counts, and only then comes the end. A new round waits for the last
   attack to finish (`timeline` in `battleSound.ts`).

@@ -1,4 +1,4 @@
-// How the cards of the hand move: pulled up out of the screen's edge when chosen, by a tap or a swipe, back, and away when played.
+// How the cards of the hand move: pulled up out of the screen's edge when chosen, by a tap or a swipe, back, and to the discard pile when played.
 import * as React from "react";
 
 export const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -121,60 +121,107 @@ export function closeCard(el: HTMLElement, id: number): Flight {
   return m.flight();
 }
 
-/** A played card leaves: to the discard pile, or out of the deck for the reserve. */
+/** How long the open card takes to slide away, the card itself to come up from behind it, and then to fly to the pile. */
+const [AWAY, RISE, SWOOP] = [220, 240, 440];
+/** The height of a card of size `own` that comes up from behind something with its edge at `edge`: hidden, and where it hangs, mostly clear of the desk. */
+function rise(edge: number, own: { h: number }, desk: Box): [number, number] {
+  const hidden = edge + own.h / 2 + 6;
+  // On a phone on its side the desk is a column with room for the card.
+  if (desk.h > own.h * 1.3) return [hidden, Math.max(top(desk) + own.h / 2 + 12, hidden - 76)];
+  return [hidden, Math.max(own.h / 2 + 8, Math.min(hidden - 76, top(desk) - own.h / 2 + 24))];
+}
+
+/** The open card has done its work and slides away under the edge. The card itself flies to the discard pile (ToPile.tsx), or goes up here to the reserve. */
 export function leave(el: HTMLElement, to: "pile" | "reserve"): Flight {
   const m = new Moves();
   const from = boxOf(el);
-  const pile = el.closest(".md-game")?.querySelector<HTMLElement>('[data-pile="discard"]');
-  if (!face || (to === "pile" && !pile)) {
-    // Down off the screen.
-    m.run(el, [{ transform: "translateY(0)" }, { transform: `translateY(${Math.max(from.h, innerHeight - top(from) + 24)}px)` }], { duration: 220, easing: "ease-in" });
-    return m.flight();
-  }
-  const at = { x: from.x, y: from.y, w: parseFloat(face.style.width), h: parseFloat(face.style.height) };
-  const copy = m.fly(desk(el), face, at);
-  // First it is a card of the hand again, a little larger; the open card goes only when that lies solid over it.
-  const [LIFT, SIZE] = [-Math.min(110, at.y * 0.25), 1.5];
-  const shrink = { duration: 200, easing: EVEN };
-  const through = (own: Box): Keyframe[] => [
-    { transform: `translate(0, 0) scale(${from.w / own.w}, ${from.h / own.h})` },
-    { transform: `translate(0, ${LIFT}px) scale(${(at.w * SIZE) / own.w}, ${(at.h * SIZE) / own.h})` },
-  ];
-  m.run(el, through(from), shrink);
-  m.run(copy, through(at), shrink);
-  m.run(copy, [{ opacity: 0 }, { opacity: 1, offset: 0.5 }, { opacity: 1 }], { duration: 200 });
-  m.run(el, [{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0, offset: 0.61 }, { opacity: 0 }], { duration: 200 });
-  if (to === "reserve") {
-    m.run(copy, [
-      { transform: `translate(0, ${LIFT}px) scale(${SIZE})`, opacity: 1 },
-      { transform: `translate(0, ${LIFT - 96}px) scale(${SIZE * 0.7})`, opacity: 0 },
-    ], { duration: 280, delay: 230, easing: "ease-in", fill: "forwards" });
-    return m.flight();
-  }
-  // It hangs over the desk for a moment, then swoops to the pile in a bow, with a tail in the colour of its side.
-  const end = boxOf(pile!);
-  const k = Math.min(end.w / at.w, end.h / at.h);
-  const [dx, dy] = [end.x - at.x, end.y - at.y];
-  const bow = (t: number, size = 1) => {
-    const x = 2 * (1 - t) * t * (dx * 0.25 + 60) + t * t * dx;
-    const y = (1 - t) ** 2 * LIFT + 2 * (1 - t) * t * (LIFT - 110) + t * t * dy;
-    // Once round, so that it lands upright, as the card on the pile lies.
-    return `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${(-360 * t * t).toFixed(1)}deg) scale(${((SIZE + (k - SIZE) * t) * size).toFixed(3)})`;
-  };
-  const steps = Array.from({ length: 13 }, (_, n) => n / 12);
-  const swoop: KeyframeAnimationOptions = { duration: 400, easing: "cubic-bezier(.5, 0, .8, .6)", fill: "forwards" };
-  const landing = m.run(copy, steps.map((t) => ({ transform: bow(t), opacity: t === 1 ? 0 : 1 })), { ...swoop, delay: 230 });
-  for (let n = 1; n <= 7; n++) {
-    const dot = document.createElement("i");
-    dot.className = "md-tail";
-    dot.style.setProperty("--side", face.style.getPropertyValue("--side"));
-    m.fly(desk(el), dot, { ...at, w: 34, h: 34 });
-    m.run(dot, steps.map((t) => ({ transform: bow(t, 1.15 - n * 0.09), opacity: t === 0 || t === 1 ? 0 : 0.6 - n * 0.06 })), { ...swoop, fill: "both", delay: 230 + n * 28 });
-  }
-  // The pile gives a little under the card that lands on it.
-  landing.onfinish = () => pile!.animate([{ transform: "none" }, { transform: "scale(1.18)" }, { transform: "none" }], { duration: 220, easing: "ease-out" });
+  m.run(el, [{ transform: "translateY(0)" }, { transform: `translateY(${Math.max(from.h, innerHeight - top(from) + 24)}px)` }], { duration: AWAY, easing: "ease-in" });
+  if (to === "pile" || !face) return m.flight();
+  const own = { w: parseFloat(face.style.width) * 1.5, h: parseFloat(face.style.height) * 1.5 };
+  const [up, hang] = rise(top(from), own, boxOf(desk(el)));
+  face.style.zIndex = "auto";
+  const copy = m.fly(desk(el), face, { x: from.x, y: 0, w: own.w / 1.5, h: own.h / 1.5 });
+  el.before(copy);
+  m.run(copy, [{ transform: `translateY(${up}px) scale(1.5)` }, { transform: `translateY(${hang}px) scale(1.5)` }], { duration: RISE, easing: OUT });
+  m.run(copy, [
+    { transform: `translateY(${hang}px) scale(1.5)`, opacity: 1 },
+    { transform: `translateY(${hang - 96}px) scale(1.05)`, opacity: 0 },
+  ], { duration: 280, delay: RISE + 30, easing: "ease-in", fill: "forwards" });
   return m.flight();
 }
+
+
+/** Where a card for the discard pile comes from: the open card, your bid in the hand, the reserve on an order, or nowhere on the screen. */
+export type From = "order" | "bid" | "reserve" | "above";
+
+/**
+ * A card on its way to the discard pile. It lands as the pile shows it, so that nothing jumps when it lies there: `el` holds
+ * the small card, as large as it gets. The `turn`th from the same place goes a little later; `after`: the card of the order goes first.
+ */
+export function throwCard(el: HTMLElement, { from, turn, after }: { from: From; turn: number; after: boolean }): Flight {
+  const m = new Moves();
+  const game = el.closest(".md-game")!;
+  const pile = game.querySelector<HTMLElement>('[data-pile="discard"]');
+  if (!pile) return m.flight();
+  const own = boxOf(el);
+  const end = boxOf(pile);
+  const k = Math.min(end.w / own.w, end.h / own.h);
+  /** On the map the pile has whole cards, and it stays; a smaller pile only shows that there is one more. */
+  const stays = pile.matches(".md-cardpile-whole") ? 1 : 0;
+  const at = (x: number, y: number, size: number, turned = 0) => `translate(${(x - own.x).toFixed(1)}px, ${(y - own.y).toFixed(1)}px) rotate(${turned.toFixed(1)}deg) scale(${size.toFixed(3)})`;
+
+  if (from === "above") {
+    const delay = (after ? RISE + SWOOP + 60 : 0) + turn * 130;
+    m.run(el, [{ transform: at(end.x + 14, end.y - 84, k * 1.7, 14), opacity: 0 }, { opacity: 1, offset: 0.4 }, { transform: at(end.x, end.y, k), opacity: stays }], { duration: 300, delay, easing: "cubic-bezier(.4, 0, .5, 1)" }).onfinish = () => give(pile);
+    m.run(el.querySelector(".md-init")!, [{ opacity: 0 }, { opacity: 0 }], { duration: 1 });
+    return m.flight();
+  }
+
+  const table = desk(el);
+  const [area, panel] = [boxOf(table), table.querySelector<HTMLElement>(".md-risen")];
+  const picked = from === "reserve" ? panel?.querySelector(`.md-reserve-card[data-type="${el.dataset.type}"] .md-small`) : null;
+  let [x, y, size, delay] = [panel ? boxOf(panel).x : area.x, 0, 1, turn * 80];
+  if (picked) {
+    // Off the order, from where it was picked, over everything.
+    const b = boxOf(picked);
+    [x, y, size] = [b.x, b.y, b.w / own.w];
+    el.style.zIndex = "var(--layer-flight)";
+  } else {
+    // Up from behind the open card, which slides away; or out of the hand, as your bid does.
+    let [up, hang] = rise(top(panel ? boxOf(panel) : area), own, area);
+    const place = from === "bid" || !panel ? places.get(el.dataset.id!) : undefined;
+    if (place) {
+      const hand = table.querySelector(".md-hand")!;
+      x = left(area) + place.x - hand.scrollLeft;
+      size = place.w / own.w;
+      up = top(boxOf(hand)) + 4 + (own.h * size) / 2;
+    }
+    // Beside the edge of the screen it hangs whole.
+    const clear = Math.max(own.w / 2 + 12, Math.min(x, innerWidth - own.w / 2 - 12));
+    m.run(el, [{ transform: at(x, up, size) }, { transform: at(clear, hang, 1) }], { duration: RISE, delay, easing: OUT });
+    [x, y, size] = [clear, hang, 1];
+    delay += RISE;
+  }
+
+  // Then to the pile in a bow, once round, so that it lands upright; from close by it only hops over.
+  const [dx, dy] = [end.x - x, end.y - y];
+  const side = Math.sign(dx);
+  const near = !!picked || Math.abs(dx) < 100;
+  const bow = (t: number) => {
+    const across = 2 * (1 - t) * t * (dx * 0.25 - side * Math.min(60, Math.abs(dx) * 0.4)) + t * t * dx;
+    const down = 2 * (1 - t) * t * Math.min(-70, dy - 70) + t * t * dy;
+    return at(x + across, y + down, size + (k - size) * t, side * (near ? 16 * Math.sin(Math.PI * t) : 360 * t));
+  };
+  const swoop: KeyframeAnimationOptions = { duration: SWOOP, delay, easing: "cubic-bezier(.45, 0, .6, .9)", fill: picked ? "both" : "forwards" };
+  m.run(el, Array.from({ length: 25 }, (_, n) => ({ transform: bow(n / 24), opacity: n === 24 ? stays : 1 })), swoop).onfinish = () => give(pile);
+  // On the pile it shows no initiative, and its picture is a little larger.
+  m.run(el.querySelector(".md-init")!, [{ opacity: 1 }, { opacity: 0, offset: 0.7 }, { opacity: 0 }], swoop);
+  m.run(el.querySelector(".md-pic")!, [{ transform: "none" }, { transform: "none", offset: 0.4 }, { transform: "translateY(-9%) scale(1.22)" }], swoop);
+  m.run(el.querySelector(".md-small")!, [{ borderRadius: "9px" }, { borderRadius: `${(9 / k).toFixed(1)}px` }], swoop);
+  return m.flight();
+}
+/** The pile gives a little under the card that lands on it. */
+const give = (pile: HTMLElement) => pile.animate([{ transform: "none" }, { transform: "scale(1.12)" }, { transform: "none" }], { duration: 220, easing: "ease-out" });
 
 /** A card is also swiped up out of the hand: it follows the finger, and opens when let go high enough. Sideways the hand scrolls. */
 export function useCardSwipe(hand: React.RefObject<HTMLElement | null>) {

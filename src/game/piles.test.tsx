@@ -64,6 +64,21 @@ describe("the draw and the discard pile", () => {
   const sheets = () => [...root.querySelectorAll(".md-slide-open .md-sheet h2")].map((h) => h.textContent);
   const cross = () => root.querySelector<HTMLElement>('.md-slide-open .md-sheet [aria-label="Close"]');
 
+  it("have the cards played this round on the discard pile, told apart when it is laid open", async () => {
+    await act(async () => app.unmount());
+    const battle = structuredClone(battles.amonsul);
+    const me = battle.game.players[0];
+    me.played = me.hand.splice(0, 1);
+    localStorage.setItem("mordaunted:v1", JSON.stringify(battle));
+    app = createRoot(root);
+    await act(async () => app.render(<MordauntedGame onExit={() => {}} />));
+    await click([...root.querySelectorAll("button")].find((b) => /Continue|Resume/.test(b.textContent ?? "")));
+    expect(pile("discard")!.querySelector("b")!.textContent).toBe(String(me.discard.length + 1));
+    await click(pile("discard"));
+    expect(sheets()).toEqual([`Discard pile · ${me.discard.length + 1}`]);
+    expect(root.querySelector(".md-cardpile-view h4")!.textContent).toBe("Played this round · 1");
+  });
+
   it("opens on a tap with every discarded card, each opening its details, and closes on the next", async () => {
     await click(pile("discard"));
     expect(sheets()).toEqual([`Discard pile · ${mine.discard.length}`]);

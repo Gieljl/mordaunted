@@ -55,8 +55,7 @@
   --layer-base: 0;
   --layer-over: 1;
   --layer-corner: 2; /* what stands in a corner of the map: the piles, the zoom */
-  --layer-tail: 3; /* behind a card on its way */
-  --layer-flight: 4;
+  --layer-flight: 4; /* a card on its way */
   --layer-tools: 5;
   --layer-message: 6;
   --layer-round: 7;

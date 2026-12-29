@@ -313,6 +313,47 @@ describe.concurrent("the buttons on the map have their name, in a battle as in H
       }));
 });
 
+// A card that is played flies to the discard pile, lands as the pile shows it, and counts from then on.
+describe.concurrent("a played card lands on the discard pile", () => {
+  for (const screen of ["phone", "small", "landscape", "desktop"] as Screen[])
+    it(screen, ({ expect }) =>
+      onPage({ screen }, async (page) => {
+        await openTrial(page, site.url, "at=reserve");
+        const rally = page.locator('.md-risen-up .md-opt[data-act="rally"]');
+        await rally.waitFor();
+        const seen = await page.evaluate(async () => {
+          const pile = document.querySelector('.md-map-piles [data-pile="discard"]')!;
+          const look = () => ({ n: Number(pile.querySelector("b")!.textContent), top: pile.querySelector(".md-small:last-child .md-small-name")!.textContent });
+          const frame = () => new Promise((r) => requestAnimationFrame(r));
+          const box = (e: Element) => e.getBoundingClientRect();
+          const before = look();
+          document.querySelector<HTMLElement>('.md-risen .md-opt[data-act="rally"]')!.click();
+          while (!document.querySelector(".md-thrown")) await frame();
+          const card = document.querySelector(".md-thrown .md-small")!;
+          const all = document.getAnimations().filter((a) => (a.effect as KeyframeEffect).target?.closest(".md-thrown"));
+          const last = Math.max(...all.map((a) => Number(a.effect!.getComputedTiming().endTime)));
+          // Hanging over the desk, it is whole in view; at the end it lies on the pile.
+          for (const a of all) (a.pause(), (a.currentTime = 239));
+          const hangs = box(card);
+          for (const a of all) a.currentTime = last - 0.01;
+          const [end, under] = [box(card), box(pile.querySelector("i")!)];
+          const during = look();
+          for (const a of all) a.play();
+          while (document.querySelector(".md-thrown")) await frame();
+          return {
+            before, during, after: look(),
+            whole: hangs.left >= 0 && hangs.top >= 0 && hangs.right <= innerWidth && hangs.bottom <= innerHeight,
+            off: Math.max(...(["left", "top", "right", "bottom"] as const).map((s) => Math.abs(end[s] - under[s]))),
+          };
+        });
+        expect(seen.before.top).not.toBe("King");
+        expect(seen.during).toEqual(seen.before);
+        expect(seen.after).toEqual({ n: seen.before.n + 1, top: "King" });
+        expect(seen.whole).toBe(true);
+        expect(seen.off).toBeLessThan(1.5);
+      }));
+});
+
 // The cards of the reserve lie on the order: whatever is picked and said under them, they stay under the finger.
 describe.concurrent("an order for cards from the reserve keeps its height", () => {
   const SIZES: [width: number, height: number][] = [[320, 568], [360, 640], [375, 667], [390, 760], [430, 932], [780, 360], [1280, 800]];

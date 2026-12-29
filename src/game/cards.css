@@ -198,16 +198,20 @@
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
-/* behind a played card that swoops to the pile */
-.md-tail {
+/* a whole card on its way to the discard pile: up from behind the open card, over the hand */
+.md-thrown {
   position: fixed;
-  z-index: var(--layer-tail);
-  width: 34px;
-  height: 34px;
-  border-radius: var(--corner-round);
-  background: var(--side);
+  z-index: var(--layer-corner);
+  left: 0;
+  top: 0;
   pointer-events: none;
   will-change: transform, opacity;
+}
+.md-thrown .md-small {
+  --w: 112px;
+  display: flex;
+  padding: var(--space-2);
+  box-shadow: 0 0 0 1px var(--edge), var(--lifted);
 }
 /* ---------- the chosen card: pulled up out of the edge, with its actions printed on it */
 .md-bottom {
