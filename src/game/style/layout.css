@@ -91,6 +91,7 @@
   font: inherit;
 }
 .md-score-count {
+  position: relative;
   display: inline-flex;
   align-items: baseline;
   gap: 1px;
@@ -144,21 +145,26 @@
   width: 36px;
   height: 36px;
 }
-/* pinned: a side with no infantry on the board */
-.md-root .md-pinned-tag {
-  padding: 1px var(--space-3);
-  border: 0;
-  border-radius: var(--corner-plate);
-  background: var(--bark);
-  color: var(--cream);
-  font: 700 var(--text-xs) var(--book);
-  letter-spacing: 0.03em;
-  animation: md-blink 1.6s ease-in-out infinite; /* own time: a slow pulse */
+/* pinned, a side with no infantry on the board: a word over its score, in its colour, on the line of "Round" */
+.md-pinned-tag {
+  position: absolute;
+  bottom: calc(100% + 1px);
+  left: 0;
+  font: 700 var(--text-xs)/1 var(--book);
+  animation: md-count var(--slide) cubic-bezier(0.2, 0.7, 0.3, 1);
 }
-@keyframes md-blink {
-  50% {
-    opacity: 0.55;
-  }
+/* its score makes room under it, down towards the number of the round */
+.md-root .md-score-btn:has(.md-pinned-tag) {
+  padding-top: var(--space-3);
+}
+/* what the score means, under what pinned means */
+.md-modal .md-pinned-points {
+  margin: var(--space-5) 0 var(--space-3);
+}
+/* both sides keep clear of the round between them */
+.md-score-side:first-child .md-pinned-tag {
+  right: 0;
+  left: auto;
 }
 /* the bar under the score: the status of the battle (statusBar.css), or History */
 .md-prompt {

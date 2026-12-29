@@ -233,7 +233,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   // What's new since this device last opened the game: shown once, on the start screen.
   const [news, setNews] = React.useState<Release[]>(() => newsOnOpening(OPENED_FOR_TUTORIAL || OPENED_TO_FIND || open.askTutorial));
   const [dialog, setDialog] = React.useState<
-    null | "rules" | "giants" | "settings" | "guide" | "tutorial" | "steps" | "leave" | "news" | "about" | "install" | "new" | "init" | "resign" | "links" | "feedback" | "open" | "backup" | "find" | { pinned: Side } | { score: Side }
+    null | "rules" | "giants" | "settings" | "guide" | "tutorial" | "steps" | "leave" | "news" | "about" | "install" | "new" | "init" | "resign" | "links" | "feedback" | "open" | "backup" | "find" | { score: Side }
   >(open.askTutorial ? "tutorial" : OPENED_TO_FIND ? "find" : news.length ? "news" : null);
   const openNews = () => {
     setNews(latestReleases());
@@ -1994,17 +1994,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
 
   const bidCard = table.phase === "bid" ? table.bids[viewer] : null;
   const holder = shown.initiative;
-  /** A warning on the score while a side has no infantry on the board: it loses at the end of the round. */
-  const pinnedTag = (side: Side) =>
-    shown.phase !== "over" && isPinned(shown, side) ? (
-      <button
-        className="md-pinned-tag"
-        onClick={() => setDialog({ pinned: side })}
-        title={`Pinned: no ${lookName("rifles", side)} on the board`}
-      >
-        Pinned
-      </button>
-    ) : null;
+  /** A side without infantry on the board: its score says so, and explains it. */
+  const pinned = (side: Side) => shown.phase !== "over" && isPinned(shown, side);
   /** Rounds a side still has to hold out, this one included, on a battlefield with a last round. */
   const roundsLeft = sc.roundCap !== undefined ? Math.max(0, sc.roundCap - shown.round + 1) : null;
   /** A side's score with its goal beside it: "6 /10", or the rounds left to hold out for a side without a goal in points. */
@@ -2014,12 +2005,15 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     const label =
       `${SIDES[side].name}: ${vp} victory point${vp === 1 ? "" : "s"}` +
       (goal !== null ? ` of ${goal}` : roundsLeft !== null ? `, holds out ${roundsLeft} more round${roundsLeft === 1 ? "" : "s"}` : "") +
+      (pinned(side) ? `. Pinned: no ${lookName("rifles", side)} on the board` : "") +
       ". About victory points";
     // The holder of the initiative has its seal here, with the same mark.
     const mark = holder === side ? null : <FactionMark side={side} size={16} />;
     const name = <span className="md-score-name">{SIDES[side].name}</span>;
     const count = (
       <span className="md-score-count">
+        {/* Over the score, as "Round" is over its number. A tap on the score explains it. */}
+        {pinned(side) && <small className="md-pinned-tag">Pinned</small>}
         {/* It counts on with the banner: a new number each time. */}
         <span key={vp} className={counts[side] ? "md-score-n md-score-counts" : "md-score-n"}>
           {vp}
@@ -2213,11 +2207,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           <span className="md-score-side">
             {holder === 0 && seal}
             {scoreBtn(0)}
-            {pinnedTag(0)}
           </span>
           <RoundMark round={roundEnds ? shown.round - 1 : shown.round} cap={sc.roundCap} over={shown.phase === "over"} />
           <span className="md-score-side">
-            {pinnedTag(1)}
             {scoreBtn(1)}
             {holder === 1 && seal}
           </span>
@@ -2482,11 +2474,16 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         />
       )}
       {dialog !== null && typeof dialog === "object" && "score" in dialog && (
-        <Modal title="Victory points" onClose={() => setDialog(null)}>
+        <Modal title={pinned(dialog.score) ? "Pinned" : "Victory points"} onClose={() => setDialog(null)}>
+          {pinned(dialog.score) && (
+            <>
+              <PinnedInfo sc={sc} side={dialog.score} />
+              <h3 className="md-pinned-points">Victory points</h3>
+            </>
+          )}
           <ScoreInfo sc={sc} state={shown} side={dialog.score} viewer={mode === "ai" || net ? viewer : null} />
         </Modal>
       )}
-      {dialog !== null && typeof dialog === "object" && "pinned" in dialog && <PinnedInfo sc={sc} side={dialog.pinned} onClose={() => setDialog(null)} />}
       {dialog === "init" && <InitiativeInfo sc={sc} holder={holder} you={holder === viewer && mode === "ai"} onClose={() => setDialog(null)} />}
       {dialog === "feedback" && (
         <Modal title="Send feedback" onClose={() => setDialog(null)}>

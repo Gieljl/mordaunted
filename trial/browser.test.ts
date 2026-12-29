@@ -148,7 +148,7 @@ async function playOn(page: Page, n: number): Promise<string[]> {
 
 // Tests that run at the same time: expect.poll has to come from the test itself.
 describe.concurrent("every moment of a battle opens", () => {
-  for (const at of ["bid", "wait", "orders", "foe", "away", "computer", "rouse", "banner", "reserve", "tutorial", "end", "lost", "rematch"])
+  for (const at of ["bid", "wait", "orders", "foe", "away", "computer", "rouse", "banner", "reserve", "pinned", "tutorial", "end", "lost", "rematch"])
     for (const screen of screens)
       it(`${at}, ${screen}`, ({ expect }) =>
         onPage({ screen }, async (page) => {
@@ -157,6 +157,33 @@ describe.concurrent("every moment of a battle opens", () => {
           await expect.poll(() => outOfView(page), { timeout: 5000 }).toEqual([]);
           // The guide of the tutorial lies over the battle, and a card that is open over the hand and the foot of the map.
           if (!["tutorial", "rouse", "banner", "reserve"].includes(at)) expect(await overlapping(page)).toEqual([]);
+        }));
+});
+
+describe.concurrent("a pinned side", () => {
+  for (const screen of screens)
+    for (const side of [0, 1])
+      it(`has the word over its score, clear of everything beside it, and a tap explains it, ${screen}, against side ${1 - side}`, ({ expect }) =>
+        onPage({ screen }, async (page) => {
+          await openTrial(page, site.url, `at=pinned&map=walledtown&side=${side}`);
+          const word = page.locator(".md-pinned-tag");
+          await word.waitFor();
+          await page.evaluate(() => Promise.all([document.fonts.ready, ...document.querySelector(".md-pinned-tag")!.getAnimations().map((a) => a.finished)]));
+          const { off, over } = await page.evaluate(() => {
+            const at = (e: Element) => e.getBoundingClientRect();
+            const word = at(document.querySelector(".md-pinned-tag")!);
+            const round = at(document.querySelector(".md-step-round > small")!);
+            const beside = [...document.querySelectorAll(".md-step-round, .md-init-btn, .md-top .md-icon")].filter((e) => {
+              const b = at(e);
+              return b.left < word.right && b.right > word.left && b.top < word.bottom && b.bottom > word.top;
+            });
+            return { off: Math.abs(word.bottom - round.bottom), over: beside.map((e) => e.className) };
+          });
+          expect(over).toEqual([]);
+          expect(off).toBeLessThanOrEqual(1.5);
+          await word.click();
+          await page.locator(".md-modal").getByText("A pinned side plays on").waitFor();
+          expect(await page.locator(".md-modal").getByText("victory points of 10").count()).toBe(1);
         }));
 });
 

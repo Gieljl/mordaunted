@@ -120,6 +120,9 @@ What the owner has decided. Do not go back on it without asking.
   (`ReinforceOrder.tsx`): the reserve lies on it as cards, and a tap on one picks
   it, another tap one more of it. No popup. Its height never changes with what
   is picked: the sentence under it always has room for two lines.
+- **Pinned is a word over the score**, in the colour of its side and on the line of
+  "Round": no label, no sign, no pulse. The score is one button; its popup then
+  explains Pinned first.
 - **An explanation is a plain sentence on a line of its own**, such as
   `.md-order-note`: not in a chip, and no longer than it must be.
 - **In the camp and in Settings an explanation is one sentence of at most 25
