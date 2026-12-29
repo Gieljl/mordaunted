@@ -8,19 +8,6 @@
     gap: var(--space-2);
     font-size: var(--text-xl);
   }
-  /* under the score: beside it there is no room */
-  .md-root .md-pinned-tag {
-    position: absolute;
-    z-index: var(--layer-over);
-    top: calc(50% + 11px);
-    right: 0;
-    padding: 0 var(--space-2) 1px;
-    font-size: var(--text-xs);
-  }
-  .md-root .md-score-side:last-child .md-pinned-tag {
-    right: auto;
-    left: 0;
-  }
   .md-score-name {
     display: none;
   }

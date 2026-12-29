@@ -1,14 +1,14 @@
-// What the marks in the top bar mean: a tap on them explains it (the score itself: ScoreInfo.tsx).
+// What the top bar says: a tap on it explains it (the points themselves: ScoreInfo.tsx).
 
 import { FactionMark } from "./Glyph";
 import { Modal } from "./Modal";
 import { SIDES, Scenario, Side, lookName } from "./engine/data";
 import { sideInk } from "./theme";
 
-/** A side is pinned: it has no infantry on the board. */
-export function PinnedInfo({ sc, side, onClose }: { sc: Scenario; side: Side; onClose: () => void }) {
+/** A side is pinned: it has no infantry on the board. Stands above what its score means, in the same popup. */
+export function PinnedInfo({ sc, side }: { sc: Scenario; side: Side }) {
   return (
-    <Modal title="Pinned" onClose={onClose}>
+    <>
       <p>
         <b style={{ color: sideInk(side) }}>{SIDES[side].name}</b> has no {lookName("rifles", side)} on the board.
       </p>
@@ -21,7 +21,7 @@ export function PinnedInfo({ sc, side, onClose }: { sc: Scenario; side: Side; on
         <li>Reinforce brings infantry back at the camp, and so does playing a card it still has.</li>
         <li>Both sides pinned: most victory points win; on a tie, the initiative.</li>
       </ul>
-    </Modal>
+    </>
   );
 }
 
