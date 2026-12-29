@@ -75,19 +75,20 @@ function Colours() {
   );
 }
 
-/** The hex of a battlefield with the most units on it, tapped: to look at, or to choose the target of an attack. */
-function LargeHex({ kind }: { kind: "look" | "attack" }) {
+/** The hex of a battlefield with the most units on it, tapped: to look at, to choose the target of an attack, or to choose who goes. */
+function LargeHex({ kind }: { kind: "look" | "attack" | "group" }) {
   const game = React.useMemo(() => {
     const start = newGame("entwash", 7);
     // One of them takes cover: grey.
     return { ...start, units: start.units.map((u) => (u.side === 0 && u.id === "pathA" ? { ...u, takingCover: true } : u)) };
   }, []);
-  const [target, setTarget] = React.useState<UnitId>("riflesA");
+  const [chosen, setChosen] = React.useState<UnitId[]>(kind === "look" ? [] : ["riflesA"]);
+  const pick = (id: UnitId) => setChosen((now) => (kind === "look" ? [] : kind === "attack" ? [id] : now.includes(id) ? now.filter((c) => c !== id) : [...now, id]));
   const crowded = (hex: number) => unitsAt(game, hex).length;
   const hex = game.units.flatMap((u) => (u.hex >= 0 ? [u.hex] : [])).reduce((a, b) => (crowded(b) > crowded(a) ? b : a));
   const units = unitsAt(game, hex).map(({ side, id }) => ({ side, id, name: cardDef(id, side).name, note: kind === "attack" ? "30%" : cardName(cardDef(id, side).name) }));
   return (
-    <MapView state={game} scenario={getScenario("entwash")} targets={[]} targetKind={null} chosenHex={null} focusHex={null} inspectHex={hex} onHexTap={none} still crowd={{ hex, units, kind, chosen: kind === "attack" ? target : null, onPick: (_, id) => setTarget(id), onClose: none }} />
+    <MapView state={game} scenario={getScenario("entwash")} targets={[]} targetKind={null} chosenHex={null} focusHex={null} inspectHex={hex} onHexTap={none} still crowd={{ hex, units, kind, chosen, onPick: (_, id) => pick(id), onClose: none }} />
   );
 }
 
@@ -175,6 +176,9 @@ export function StyleSheet() {
         </Frame>
         <Frame name="the target of an attack: the chance to hit it on a tab, a light edge round the chosen one" height={330} table>
           <LargeHex kind="attack" />
+        </Frame>
+        <Frame name="who goes along: any number of them, each with the light edge" height={330} table>
+          <LargeHex kind="group" />
         </Frame>
       </Part>
 

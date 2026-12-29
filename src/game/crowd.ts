@@ -1,16 +1,16 @@
 import type { Side, UnitId } from "./engine/data";
 
 /**
- * The units of one hex at a size to read and to tap: those of a hex you look at, the targets of an attack, or the
- * units that Lead can move. The hex itself comes large out of the map for it (BigHex.tsx).
+ * The units of one hex at a size to read and to tap: those of a hex you look at, the targets of an attack, the
+ * units that Lead can move, or the giants of which any number go together (Rouse). The hex itself comes large out of the map for it (BigHex.tsx).
  */
 export interface Crowd {
   hex: number;
   /** In drawing order; `note` is printed under the counter: the unit's name, or the chance to hit it. */
   units: { side: Side; id: UnitId; name: string; note: string }[];
-  kind: "look" | "attack" | "lead";
-  /** The target that is chosen, in an attack. */
-  chosen: UnitId | null;
+  kind: "look" | "attack" | "lead" | "group";
+  /** The target that is chosen, in an attack, or the giants that go. */
+  chosen: UnitId[];
   onPick: (side: Side, id: UnitId) => void;
   /** Done with this hex: nothing chosen on it. */
   onClose: () => void;
@@ -20,8 +20,10 @@ export const crowdKey = (c: Crowd | null | undefined) => (c ? [c.hex, c.kind, c.
 export const FICHE = 52;
 /** The room it takes with its name under it: four fit next to each other on 320 px. */
 export const CELL = { w: 78, h: FICHE + 24 };
-/** And a target: the edge round the chosen one, which stands higher, leaves the chance above it to read. */
-export const TARGET_CELL = { w: 78, h: FICHE + 32 };
+/** Where one is chosen: the edge round it, as it stands higher, leaves what is above it to read. */
+export const CHOSEN_CELL = { w: 78, h: FICHE + 32 };
+/** Whether units are chosen on this hex, and stay on it chosen. */
+export const chooses = (c: Crowd) => c.kind === "attack" || c.kind === "group";
 
 /**
  * Rows for these units, at most `most` in a row: one side after the other, the Shadow above (below on a map turned

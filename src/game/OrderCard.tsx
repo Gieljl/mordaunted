@@ -17,7 +17,8 @@ export function OrderCard({ act, side, role, name, who, back, confirm, children 
   who: string;
   /** The way out of it. */
   back: { label: string; title: string; onClick: () => void };
-  confirm: { title: string; disabled: boolean; onClick: () => void };
+  /** The order is given; with a `label` of its own while something else is to be done first. */
+  confirm: { label?: string; title: string; disabled: boolean; onClick: () => void };
   children: React.ReactNode;
 }) {
   return (
@@ -36,7 +37,7 @@ export function OrderCard({ act, side, role, name, who, back, confirm, children 
         <div className="md-order-words">{children}</div>
         <div className="md-order-go">
           <button className="md-btn md-primary" disabled={confirm.disabled} onClick={confirm.onClick} data-tut="confirm" title={confirm.title}>
-            Confirm
+            {confirm.label ?? "Confirm"}
           </button>
         </div>
       </div>

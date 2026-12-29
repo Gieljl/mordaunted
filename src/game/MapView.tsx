@@ -5,6 +5,8 @@ import { AttackFx, UnitMotion, reduceMotion, usePlayback } from "./AttackFx";
 import { lostReach } from "./lostCard";
 import { ReturnFx, ReturnMotion } from "./ReturnFx";
 import { Arrival, Return, useReturns } from "./returnAnim";
+import { Raise, useRaises } from "./bannerAnim";
+import { BannerFx } from "./BannerFx";
 import { ATTACK_END, Fight, Scene, gentle, targetSide } from "./attackAnim";
 import { AimMark, CampMark, GiantSign, NoGiantsMark, GlyphShape, PathMark, VELLUM } from "./Glyph";
 import { COVER_Y, HILL_SHIELDS, HexLayout, PENNANT_Y, WALL_RADIUS, layoutHex } from "./hexLayout";
@@ -677,13 +679,13 @@ function Stream({ sc, hex, bridge }: { sc: Scenario; hex: number; bridge: boolea
  * vellum while nobody holds it, the holder's colour once they raise their
  * banner there.
  */
-export function Pennant({ x, y, value, owner }: { x: number; y: number; value: number; owner: Side | undefined }) {
+export function Pennant({ x, y, value, owner, cloth = "M-6 -7.5H6V7.5L0 3.6L-6 7.5Z" }: { x: number; y: number; value: number; owner: Side | undefined; cloth?: string }) {
   const held = owner !== undefined;
   return (
     <g transform={`translate(${x} ${y + PENNANT_Y})`} pointerEvents="none">
-      <path d="M-6 -7.5H6V7.5L0 3.6L-6 7.5Z" fill="#1d150c" opacity="0.25" transform="translate(0.8 1)" />
+      <path d={cloth} fill="#1d150c" opacity="0.25" transform="translate(0.8 1)" />
       <path
-        d="M-6 -7.5H6V7.5L0 3.6L-6 7.5Z"
+        d={cloth}
         fill={held ? SIDES[owner].color : "#eee2bf"}
         stroke={held ? SIDES[owner].dark : "#5b4a31"}
         strokeWidth="1"
@@ -1155,6 +1157,8 @@ export interface MapScene extends MapProps {
   scene: Scene | null;
   /** Units on their way back to the board. */
   arrivals: Arrival[];
+  /** Banners being raised. */
+  raises: Raise[];
   /** The latest attack, also with the animations off: its hexes come into view. */
   clash: Clash | null;
   /** The last move or attack, drawn as a line; null for none. */
@@ -1396,12 +1400,13 @@ export const Board = React.memo(function Board({ sc, ground }: { sc: Scenario; g
   );
 });
 
-/** The objectives' pennants, in the colour of the side that controls each. */
-const Pennants = React.memo(function Pennants({ sc, flags }: { sc: Scenario; flags: GameState["flags"] }) {
+/** The objectives' pennants, in the colour of the side that controls each; not the ones being raised (BannerFx.tsx). */
+const Pennants = React.memo(function Pennants({ sc, flags, raises }: { sc: Scenario; flags: GameState["flags"]; raises: Raise[] }) {
   return (
     <g pointerEvents="none">
       {Object.entries(sc.objectives).map(([key, value]) => {
         const hex = Number(key);
+        if (raises.some((r) => r.hex === hex)) return null;
         const { x, y } = hexCenter(sc, hex);
         return <Pennant key={hex} x={x} y={y} value={value} owner={flags[hex] as Side | undefined} />;
       })}
@@ -1717,6 +1722,7 @@ export const MapView = React.memo(function MapView(props: MapProps) {
   const { shown: played, fight, last } = usePlayback(props.state, props.previous);
   const waiting = played !== props.state;
   const { shown, returns } = useReturns(props.state, played, fight, look.attacks && !reduceMotion(), props.previous);
+  const raises = useRaises(props.state, played, look.attacks && !reduceMotion(), props.previous);
   const [aim0, aim1] = [aimOf(shown, 0), aimOf(shown, 1)];
   const giants = !!shown.reinforcements;
   // A pair that only changes when a marker moves, so that the layout does too.
@@ -1774,7 +1780,7 @@ export const MapView = React.memo(function MapView(props: MapProps) {
       {flat3d}
     </>
   );
-  const map: MapScene = { ...props, scenario: sc, state: shown, targets: props.targets.length && !waiting ? props.targets : NO_TARGETS, crowd: scene ? null : props.crowd, scene, arrivals, clash, trail, aims, byHex, layouts, toggle };
+  const map: MapScene = { ...props, scenario: sc, state: shown, targets: props.targets.length && !waiting ? props.targets : NO_TARGETS, crowd: scene ? null : props.crowd, scene, arrivals, raises, clash, trail, aims, byHex, layouts, toggle };
   if (wanted && Table) return <Table {...map} onFail={fail} />;
   return (
     <>
@@ -1789,7 +1795,7 @@ export const MapView = React.memo(function MapView(props: MapProps) {
 }, sameMap);
 
 function FlatMap(props: MapScene) {
-  const { state, scenario: sc, targets, targetKind, chosenHex, route, focusHex, inspectHex, scene, arrivals, aims, byHex, layouts } = props;
+  const { state, scenario: sc, targets, targetKind, chosenHex, route, focusHex, inspectHex, scene, arrivals, raises, aims, byHex, layouts } = props;
   const { W, H } = mapSize(sc);
   const boxRef = React.useRef<HTMLDivElement>(null);
   const svgRef = React.useRef<SVGSVGElement>(null);
@@ -2344,7 +2350,7 @@ function FlatMap(props: MapScene) {
         {/* Turned round, everything is drawn afresh: no unit glides across the map to its new place. */}
         <g key={sc.turned ? "south" : "north"} className="md-map-face">
         <Board sc={sc} />
-        <Pennants sc={sc} flags={state.flags} />
+        <Pennants sc={sc} flags={state.flags} raises={raises} />
         <Highlights sc={sc} targets={crowd ? targets.filter((h) => h !== crowd.hex) : targets} picks={props.picks} targetKind={targetKind} focusHex={focusHex} inspectHex={crowd ? null : inspectHex} chosenHex={crowd ? null : chosenHex} route={route} />
         {route && route.length > 1 && <Route sc={sc} route={route} part="line" />}
         {arrivals.length > 0 && <ReturnFx arrivals={arrivals} />}
@@ -2353,6 +2359,7 @@ function FlatMap(props: MapScene) {
         {scene && <AttackFx scene={scene} part="under" />}
         <Tokens state={state} sc={sc} layouts={layouts} byHex={byHex} scene={scene} arrivals={arrivals} immune={props.immune} />
         {scene && <AttackFx scene={scene} part="over" />}
+        {raises.length > 0 && <BannerFx banners={raises.map((r) => ({ ...r, ...hexCenter(sc, r.hex), value: sc.objectives[r.hex] }))} />}
         {route && route.length > 1 && <Route sc={sc} route={route} part="marks" />}
         </g>
       </svg>

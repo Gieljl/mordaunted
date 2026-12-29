@@ -51,6 +51,7 @@ import {
 import { ATTACK_END, DICE_ROLL, Frame, Pt, Scene, Weapon, attackFrame, boltPath, dropColour, ease, fiery, gentle, noise, targetSide, unitKey } from "./attackAnim";
 import { TABLE_HIGHER, cardSpot, lostFrame } from "./lostCard";
 import { Arrival, returnEnds, returnFrame, returnTime } from "./returnAnim";
+import { FLIES, Raise, raiseEnds, raiseFrame, raiseTime } from "./bannerAnim";
 
 /** Both sides of the card a unit loses. */
 interface CardPrints {
@@ -77,6 +78,13 @@ export interface Piece extends Pt {
   print: Print;
   /** A camp with a company letter on its corner. */
   letter?: boolean;
+}
+
+/** A banner being raised: where its place on the board is, the banner that comes down and the one that goes up. */
+export interface Hoist extends Pt {
+  raise: Raise;
+  old: Piece;
+  now: Piece;
 }
 
 /** How thick each kind of piece is: a counter as a poker chip, the smaller pieces thinner. */
@@ -124,6 +132,8 @@ export class Table {
   private marks: Mesh<PlaneGeometry, MeshBasicMaterial> | null = null;
   private fight: { scene: Scene; cards: (CardPrints | null)[] } | null = null;
   private back: Arrival[] = [];
+  /** The banners being raised, with what stands on the table for each. */
+  private hoists: { raise: Raise; at: Pt; old: Group; now: Group; pole: Group }[] = [];
   private frame = 0;
   private glide: { from: typeof START; to: typeof START; since: number; ms: number } | null = null;
   /** Where the camera was before the board made room, to go back to; null once the player moves it. */
@@ -333,6 +343,55 @@ export class Table {
       }
     }
   }
+  /** Banners being raised: their pole, the old one and the new one stand on the table until they are up. */
+  hoist(all: Hoist[]) {
+    if (all.map((h) => h.raise.start).join() === this.hoists.map((h) => h.raise.start).join()) return;
+    for (const h of this.hoists) {
+      for (const g of [h.old, h.now]) ((g.children[1] as Mesh).material as Material).dispose();
+      this.scene.remove(h.old, h.now, h.pole);
+    }
+    this.hoists = all.map(({ raise, old, now, x, y }) => {
+      const pole = new Group();
+      pole.add(this.solid("pole", () => new CylinderGeometry(1.1, 1.1, 1, 10).translate(0, 0.5, 0), "#8a5b38"), this.solid("knob", () => new SphereGeometry(2.6, 16, 12), "#e0b64c"));
+      const group = this.build(now);
+      // Upright it catches less light than lying down: its colours stay as they are.
+      const { material } = group.children[1] as Mesh<BufferGeometry, MeshStandardMaterial>;
+      material.emissiveMap = material.map;
+      material.emissive.set("#ffffff");
+      material.emissiveIntensity = 0;
+      // The bar it hangs from.
+      group.add(this.solid("bar", () => new CylinderGeometry(0.7, 0.7, 16, 8).rotateZ(Math.PI / 2), "#e0b64c", 0, 0.6, -8));
+      const h = { raise, at: { x: x - this.W / 2, y: y - this.H / 2 }, old: this.build(old), now: group, pole };
+      this.scene.add(h.old, h.now, h.pole);
+      return h;
+    });
+    this.redraw();
+  }
+  private drawHoists() {
+    const turn = rad(this.view.turn);
+    // Upright, leaning back so far that the player always sees its face.
+    const upright = rad(Math.min(90, this.view.tilt + 22));
+    for (const { raise, at, old, now, pole } of this.hoists) {
+      const f = raiseFrame(raiseTime(raise));
+      old.position.set(at.x, 0, at.y);
+      old.rotation.set(0, turn, 0);
+      old.scale.setScalar(Math.max(0.01, 1 - f.old));
+      old.visible = f.old < 1;
+      const high = 58 * f.pole;
+      // The pole stands behind its banner.
+      const [bx, bz] = [at.x - Math.sin(turn) * 4 * (1 - f.home), at.y - Math.cos(turn) * 4 * (1 - f.home)];
+      pole.position.set(bx, 0, bz);
+      pole.visible = f.pole > 0.02;
+      pole.children[0].scale.set(1, Math.max(0.01, high), 1);
+      pole.children[1].position.y = high;
+      now.visible = f.shows > 0;
+      now.position.set(at.x, (58 - 8 * FLIES) * f.up, at.y);
+      now.rotation.set(upright * Math.min(1, f.up * 2.5), turn + 0.12 * f.wave * Math.sin(f.phase * 0.7) * (1 - f.home), 0);
+      now.scale.setScalar(f.size);
+      now.children[2].visible = f.home < 0.9;
+      (now.children[1] as Mesh<BufferGeometry, MeshStandardMaterial>).material.emissiveIntensity = 0.5 * Math.min(1, f.up * 2.5);
+    }
+  }
   private cardPicture = (c: Print) => this.texture(c.key, c.svg, "-13 -17.5 26 35", 416, 560);
 
   private clearAir() {
@@ -535,9 +594,11 @@ export class Table {
       if (!this.fight || t >= ATTACK_END) this.clearAir();
       this.drawReturns();
     }
+    const raising = this.hoists.some((h) => raiseEnds(h.raise) > now);
+    this.drawHoists();
     this.renderer.render(this.scene, this.camera);
     this.onDraw();
-    if (moving || returning || this.glide || t < ATTACK_END + 0.1) this.redraw();
+    if (moving || returning || raising || this.glide || t < ATTACK_END + 0.1) this.redraw();
   };
 
   // ---------- the camera
@@ -697,6 +758,7 @@ export class Table {
     this.gone = true;
     cancelAnimationFrame(this.frame);
     this.clearAir();
+    this.hoist([]);
     for (const id of [...this.pieces.keys()]) this.drop(id);
     for (const m of [this.board, this.marks]) (m?.geometry.dispose(), m?.material.dispose());
     for (const t of this.prints.values()) t.dispose();

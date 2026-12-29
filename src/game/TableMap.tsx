@@ -41,18 +41,18 @@ interface Laid extends Omit<Piece, "print"> {
   node: React.ReactNode;
 }
 
-/** Everything that lies on the board. */
-function piecesOf({ state, scenario: sc, layouts, byHex, aims, immune }: MapScene, camp: (typeof CAMP_STYLES)[number]): Laid[] {
+/** The banner on an objective, or the bare pennant. */
+const flagOf = (hex: number, value: number, owner: Side | undefined, at: { x: number; y: number }): Laid => ({ id: `flag-${hex}`, kind: "flag", ...at, scale: 1, round: false, edge: owner === undefined ? "#5b4a31" : SIDES[owner].dark, art: `flag-${value}-${owner}`, half: 10, node: <Pennant x={0} y={-PENNANT_Y} value={value} owner={owner} /> });
+
+/** Everything that lies on the board, but for the banners being raised. */
+function piecesOf({ state, scenario: sc, layouts, byHex, aims, immune, raises }: MapScene, camp: (typeof CAMP_STYLES)[number]): Laid[] {
   const out: Laid[] = [];
   const camps = campMarks(sc, !!state.reinforcements, state.camps);
   for (const [hex, l] of layouts) {
     const c = hexCenter(sc, hex);
     const at = (spot: { x: number; y: number }) => ({ x: c.x + spot.x, y: c.y + spot.y });
     const value = sc.objectives[hex];
-    if (value !== undefined) {
-      const owner = state.flags[hex] as Side | undefined;
-      out.push({ id: `flag-${hex}`, kind: "flag", ...at({ x: 0, y: PENNANT_Y }), scale: 1, round: false, edge: owner === undefined ? "#5b4a31" : SIDES[owner].dark, art: `flag-${value}-${owner}`, half: 10, node: <Pennant x={0} y={-PENNANT_Y} value={value} owner={owner} /> });
-    }
+    if (value !== undefined && !raises.some((r) => r.hex === hex)) out.push(flagOf(hex, value, state.flags[hex] as Side | undefined, at({ x: 0, y: PENNANT_Y })));
     (camps.get(hex) ?? []).forEach(({ side, key }, i) => {
       const spot = l.camps[i];
       if (!spot) return;
@@ -92,7 +92,7 @@ function piecesOf({ state, scenario: sc, layouts, byHex, aims, immune }: MapScen
 }
 
 export function TableMap(props: MapScene & { onFail: () => void }) {
-  const { scenario: sc, targets, targetKind, chosenHex, route, focusHex, inspectHex, scene, arrivals, trail, onFail } = props;
+  const { scenario: sc, targets, targetKind, chosenHex, route, focusHex, inspectHex, scene, arrivals, raises, trail, onFail } = props;
   const { W, H } = mapSize(sc);
   const camp = useCampStyle();
   useThemeChoice();
@@ -152,7 +152,13 @@ export function TableMap(props: MapScene & { onFail: () => void }) {
   const pieces = piecesOf(props, camp);
   const events = scene?.fight.events ?? [];
   // One drawing for all pieces that look the same.
-  const arts = new Map(pieces.map((p) => [p.art, p.node]));
+  const hoists = raises.map((raise) => {
+    const c = hexCenter(sc, raise.hex);
+    const at = { x: c.x, y: c.y + PENNANT_Y };
+    const [old, now] = [raise.from, raise.to].map((owner) => flagOf(raise.hex, sc.objectives[raise.hex], owner, at));
+    return { raise, ...at, old, now };
+  });
+  const arts = new Map([...pieces, ...hoists.flatMap((h) => [h.old, h.now])].map((p) => [p.art, p.node]));
   const cardArt = (i: number) => (events[i].result === "hit" ? `card-${targetSide(events[i])}-${events[i].target}` : null);
   const backArt = (i: number) => `cardback-${targetSide(events[i])}`;
   events.forEach((e, i) => {
@@ -176,7 +182,9 @@ export function TableMap(props: MapScene & { onFail: () => void }) {
   React.useLayoutEffect(() => {
     const t = table.current;
     if (!t) return;
-    t.setPieces(pieces.map(({ art, half, node: _, ...p }) => ({ ...p, print: print(art, half) })));
+    const piece = ({ art, half, node: _, ...p }: Laid): Piece => ({ ...p, print: print(art, half) });
+    t.setPieces(pieces.map(piece));
+    t.hoist(hoists.map((h) => ({ ...h, old: piece(h.old), now: piece(h.now) })));
     const svg = drawing(get("marks"));
     // Empty groups draw nothing.
     const some = /<(polygon|polyline|circle|path)/.test(svg) ? svg : "";

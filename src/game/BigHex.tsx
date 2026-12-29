@@ -1,5 +1,5 @@
 import * as React from "react";
-import { CELL, Crowd, FICHE, TARGET_CELL, crowdKey, onTile } from "./crowd";
+import { CELL, CHOSEN_CELL, Crowd, FICHE, chooses, crowdKey, onTile } from "./crowd";
 import { Side, TERRAIN, UnitId } from "./engine/data";
 import { GameState, strength, unitOf } from "./engine/engine";
 import { AimMark, CampMark, NoGiantsMark, PathMark } from "./Glyph";
@@ -60,7 +60,7 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
   const aimed = ([0, 1] as Side[]).filter((side) => aims[side] === hex);
   const { cover, hill } = TERRAIN[terrain];
   const key = [hex, ...here.map((u) => `${u.side}${u.id}`)].join();
-  const measured = crowdKey({ ...crowd, chosen: null });
+  const measured = crowdKey({ ...crowd, chosen: [] });
   React.useLayoutEffect(() => {
     let second = 0;
     const measure = () => {
@@ -82,7 +82,7 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
         ]),
       );
       const tried = parts.map((p) => {
-        const got = onTile(sides, !!sc.turned, { w: p.right - p.left, h: p.bottom - p.top }, print, crowd.kind === "attack" ? TARGET_CELL : CELL);
+        const got = onTile(sides, !!sc.turned, { w: p.right - p.left, h: p.bottom - p.top }, print, chooses(crowd) ? CHOSEN_CELL : CELL);
         const [w, h] = [Math.max(got.r * Math.sqrt(3), got.w), Math.max(got.r * 2, got.h)];
         return { p, ...got, units: { w: got.w, h: got.h }, w, h, out: Math.max(0, w - (p.right - p.left)) + Math.max(0, h - (p.bottom - p.top)) };
       });
@@ -93,8 +93,8 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
       const to = (w: number, h: number) => ({ dx: within(at.x, p.left + w / 2, p.right - w / 2) - at.x, dy: within(at.y, p.top + h / 2, p.bottom - h / 2) - at.y });
       const zoomed = at.r / r;
       const by = Math.min(GROWS, Math.max(1, zoomed));
-      // In an attack with room for the edge round the chosen one, which stands higher.
-      const units = to(best.units.w * by, (best.units.h + (crowd.kind === "attack" ? 16 : 0)) * by);
+      // Where units are chosen with room for the edge round a chosen one, which stands higher.
+      const units = to(best.units.w * by, (best.units.h + (chooses(crowd) ? 16 : 0)) * by);
       // As large on the map already: there it stays, unless too little of it is in sight for its units.
       if (zoomed > 0.95 && Math.hypot(units.dx, units.dy) < at.r * 0.45) setPlan({ key, r, spots, dx: 0, dy: 0, from: null, ux: units.dx, uy: units.dy });
       else setPlan({ key, r, spots, ...to(w * Math.max(1, zoomed), h * Math.max(1, zoomed)), from: zoomed, ux: 0, uy: 0 });
@@ -181,11 +181,11 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
                   key={`${u.side}${u.id}`}
                   className="md-lift-unit"
                   style={style}
-                  aria-pressed={crowd.kind === "attack" ? crowd.chosen === u.id : undefined}
+                  aria-pressed={chooses(crowd) ? crowd.chosen.includes(u.id) : undefined}
                   aria-label={crowd.kind !== "attack" ? choice.name : `${choice.name}, ${choice.note}`}
                   onClick={() => !dragged() && crowd.onPick(u.side, u.id)}
                 >
-                  <Fiche state={state} side={u.side} id={u.id} immune={isImmune(u, immune)} chosen={crowd.kind === "attack" && crowd.chosen === u.id} />
+                  <Fiche state={state} side={u.side} id={u.id} immune={isImmune(u, immune)} chosen={chooses(crowd) && crowd.chosen.includes(u.id)} />
                   <span>{choice.note}</span>
                 </button>
               );
