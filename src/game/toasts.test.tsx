@@ -34,6 +34,17 @@ describe("the messages over the map", () => {
     expect(box.querySelector(".tt-w3")).not.toBeNull();
   });
 
+  it("shows cards from the reserve once each, with how many", () => {
+    const text = "Alliance King: Summon. Spearmen A, Rangers A, Spearmen A added to the discard pile.";
+    expect(show([{ kind: "other", side: 0, act: "reinforce", text }])[0]).toMatch(/^\+3 cards2 × Spearmen A, Rangers A/);
+    expect(box.querySelectorAll(".tt-cards .md-small")).toHaveLength(2);
+    expect([...box.querySelectorAll(".tt-many")].map((e) => e.textContent)).toEqual(["×2"]);
+    // On a phone the names are left out (toasts.css), what else happened stays.
+    show([{ kind: "other", side: 0, act: "reinforce", text: `${text} Spearmen A returns to the camp.` }]);
+    expect(box.querySelector(".tt-names")!.textContent).toBe("2 × Spearmen A, Rangers A, ");
+    expect(box.querySelector(".tt p")!.textContent).toMatch(/, back on the board$/);
+  });
+
   it("tells a return to the board along with the order it was for", () => {
     const [text, ...more] = show([
       { kind: "other", side: 1, text: "Shadow Orc Warband A returns to the camp." },

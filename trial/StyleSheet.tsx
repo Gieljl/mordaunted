@@ -8,9 +8,11 @@ import { ACT_ICONS, ActStamp } from "../src/game/ActIcon";
 import { CardFace } from "../src/game/CardFace";
 import { CardBack, SmallCard, cardName } from "../src/game/CardPicture";
 import { MapView } from "../src/game/MapView";
+import { Forces } from "../src/game/ForcesTable";
 import { Modal } from "../src/game/Modal";
 import { OrderCard, OrderLine, OrderNote } from "../src/game/OrderCard";
 import { DeckPile, DiscardPile } from "../src/game/Piles";
+import { ReinforceOrder } from "../src/game/ReinforceOrder";
 import { OpenCard } from "../src/game/RisenCard";
 import { OnOff, Setting } from "../src/game/Settings";
 import { Sheet } from "../src/game/Sheet";
@@ -30,6 +32,7 @@ const named = (start: string) => NAMES.filter((n) => n.startsWith(start));
 const SIZES: SignSize[] = [24, 20, 16];
 
 const none = () => {};
+const RESERVE = newGame("walledtown", 1);
 const card = (type: CardType, id: number) => ({ type, id });
 
 const Part = ({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) => (
@@ -75,19 +78,20 @@ function Colours() {
   );
 }
 
-/** The hex of a battlefield with the most units on it, tapped: to look at, or to choose the target of an attack. */
-function LargeHex({ kind }: { kind: "look" | "attack" }) {
+/** The hex of a battlefield with the most units on it, tapped: to look at, to choose the target of an attack, or to choose who goes. */
+function LargeHex({ kind }: { kind: "look" | "attack" | "group" }) {
   const game = React.useMemo(() => {
     const start = newGame("entwash", 7);
     // One of them takes cover: grey.
     return { ...start, units: start.units.map((u) => (u.side === 0 && u.id === "pathA" ? { ...u, takingCover: true } : u)) };
   }, []);
-  const [target, setTarget] = React.useState<UnitId>("riflesA");
+  const [chosen, setChosen] = React.useState<UnitId[]>(kind === "look" ? [] : ["riflesA"]);
+  const pick = (id: UnitId) => setChosen((now) => (kind === "look" ? [] : kind === "attack" ? [id] : now.includes(id) ? now.filter((c) => c !== id) : [...now, id]));
   const crowded = (hex: number) => unitsAt(game, hex).length;
   const hex = game.units.flatMap((u) => (u.hex >= 0 ? [u.hex] : [])).reduce((a, b) => (crowded(b) > crowded(a) ? b : a));
   const units = unitsAt(game, hex).map(({ side, id }) => ({ side, id, name: cardDef(id, side).name, note: kind === "attack" ? "30%" : cardName(cardDef(id, side).name) }));
   return (
-    <MapView state={game} scenario={getScenario("entwash")} targets={[]} targetKind={null} chosenHex={null} focusHex={null} inspectHex={hex} onHexTap={none} still crowd={{ hex, units, kind, chosen: kind === "attack" ? target : null, onPick: (_, id) => setTarget(id), onClose: none }} />
+    <MapView state={game} scenario={getScenario("entwash")} targets={[]} targetKind={null} chosenHex={null} focusHex={null} inspectHex={hex} onHexTap={none} still crowd={{ hex, units, kind, chosen, onPick: (_, id) => pick(id), onClose: none }} />
   );
 }
 
@@ -176,6 +180,9 @@ export function StyleSheet() {
         <Frame name="the target of an attack: the chance to hit it on a tab, a light edge round the chosen one" height={330} table>
           <LargeHex kind="attack" />
         </Frame>
+        <Frame name="who goes along: any number of them, each with the light edge" height={330} table>
+          <LargeHex kind="group" />
+        </Frame>
       </Part>
 
       <Part title="Rows">
@@ -247,11 +254,12 @@ export function StyleSheet() {
       </Part>
 
       <Part title="Messages">
-        <Frame name="what just happened" height={190} table>
+        <Frame name="what just happened" height={250} table>
           <BattleToasts
             notes={[
               { key: 1, weight: 1, side: 0, icon: "move", line: <>Rangers to the woods</> },
               { key: 2, weight: 2, side: 1, icon: "rally", head: "+2 cards", line: <>Orc Warband draws</>, cards: [{ type: "riflesA", side: 1 }] },
+              { key: 4, weight: 2, side: 0, icon: "reinforce", head: "+3 cards", line: <>back on the board</>, cards: [{ type: "riflesB", side: 0, n: 2 }, { type: "pathA", side: 0 }] },
               { key: 3, weight: 3, side: 0, icon: "capture", head: "Banner raised", line: <>Spearmen, worth 2 VP</> },
             ]}
           />
@@ -305,6 +313,14 @@ export function StyleSheet() {
               <OrderNote>New paths put 2 Dread on your discard pile.</OrderNote>
             </OrderCard>
           </div>
+        </Frame>
+        <Frame name="an order for cards from the reserve: a tap picks one" height={430} table>
+          <div className="md-risen md-risen-up">
+            <ReinforceOrder game={RESERVE} side={0} role="command" name="Summon" who="King" max={3} onConfirm={none} onBack={none} />
+          </div>
+        </Frame>
+        <Frame name="the cards of both armies" height={430}>
+          <div className="md-sheet-body"><Forces game={RESERVE} viewer={0} onInfo={none} /></div>
         </Frame>
       </Part>
 

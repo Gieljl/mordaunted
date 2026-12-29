@@ -155,7 +155,23 @@
   margin: -1px calc(var(--space-3) * -1) -1px var(--space-1);
 }
 .tt-cards > span {
+  position: relative;
   display: flex;
+}
+/* more than one of the same card: how many, on its corner */
+.tt .tt-many {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  padding: 0 var(--space-1);
+  border-radius: var(--corner-plate);
+  background: var(--ink);
+  color: var(--slip);
+  font: 700 var(--text-xs)/1.35 var(--book);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.tt-kind {
+  white-space: nowrap;
 }
 .tt-dim {
   opacity: 0.5;
@@ -170,6 +186,14 @@
   width: 42cqw;
   height: 42cqw;
   font-size: 38cqw;
+}
+/* its company has to be read here: on a phone the names are left out */
+.tt .md-small .md-co {
+  right: 0;
+  bottom: 0;
+  width: 38cqw;
+  height: 38cqw;
+  font-size: 29cqw;
 }
 /* a miss, and dice still rolling: as high, but with a pale stamp */
 .tt-dull .md-stamp {
@@ -380,6 +404,14 @@
   .md-root .md-chat-toast {
     left: calc(50% + 4px - var(--beside-tools) / 2);
     max-width: calc(100% - 8px - var(--beside-tools));
+  }
+  /* cards for the discard pile: the pictures beside it say which (a screen reader still reads the names) */
+  .tt-names {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 @media (max-width: 359px) {

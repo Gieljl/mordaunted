@@ -5,6 +5,8 @@
 // The address says what to show (or, in a build, VITE_TRIAL; see README.md):
 //   at     bid, wait, orders, foe (online, against a computer called Thoran), computer, tutorial, camp,
 //          away (online: History, at what Thoran did while you were away),
+//          rouse, banner, reserve (against the computer: the Ents in their camp with the Ent Elder in the hand, a banner to
+//          take from the enemy, and the King with the whole reserve to pick from, each with its card open),
 //          end, lost (the last order against the computer, won and lost) or rematch (an online battle that is over);
 //          style is no moment but the style sheet: everything the screen is made of (StyleSheet.tsx);
 //          stats is the statistics page, with the figures of battles nobody played
@@ -15,7 +17,7 @@ import * as React from "react";
 import { createRoot } from "react-dom/client";
 import { aiAction } from "../src/game/engine/ai";
 import { type Side, other } from "../src/game/engine/data";
-import { type Action, applyAction, newGame } from "../src/game/engine/engine";
+import { type Action, type GameState, applyAction, cardOptions, newGame, unitOf } from "../src/game/engine/engine";
 import { RELEASES } from "../src/game/news";
 import { useThemeChoice } from "../src/game/theme";
 import * as server from "./server";
@@ -28,6 +30,9 @@ const MOMENTS = {
   foe: "Thoran's orders",
   away: "While you were away",
   computer: "Against the computer",
+  rouse: "Rouse the Ents",
+  banner: "Raise a banner",
+  reserve: "Cards from the reserve",
   tutorial: "The tutorial",
   camp: "The camp",
   end: "The end: won",
@@ -42,7 +47,7 @@ const asked = q.get("at");
 const first: Moment = asked && asked in MOMENTS ? (asked as Moment) : "orders";
 const side: Side = q.get("side") === "1" ? 1 : 0;
 /** The battlefield; at the end of a battle one that both sides win now and then. */
-const mapAt = (at: Moment) => q.get("map") ?? (at === "end" || at === "lost" || at === "rematch" ? "crossroads" : "osgiliath");
+const mapAt = (at: Moment) => q.get("map") ?? (at === "rouse" ? "wold" : at === "end" || at === "lost" || at === "rematch" ? "crossroads" : "osgiliath");
 const round = Number(q.get("round") ?? 3);
 
 /** A page without storage (an artifact, say) keeps the battle in memory. */
@@ -71,15 +76,34 @@ const store = storage();
 /** The last order of the battle that is on screen: the moments at the end begin just before it. */
 let lastOrder: { card: string; act: string } | null = null;
 
+/** The card that opens by itself at this moment. */
+let opens: string | null = null;
+
+type Cards = GameState["players"][0]["hand"];
+/** The cards in my hand that this moment is about. */
+const ABOUT: Partial<Record<Moment, (game: GameState) => Cards>> = {
+  // Three Ents together that can go.
+  rouse: (game) => game.players[side].hand.filter((c) => c.type === "giantCommander" && cardOptions(game, side, c).some((o) => o.enabled && o.movers?.length === 3)),
+  // A command that takes cards from the whole reserve.
+  reserve: (game) => game.players[side].hand.filter((c) => c.type === "major"),
+  // The enemy's banner on an objective, and it does not end the battle.
+  banner: (game) =>
+    game.players[side].hand.filter((c) =>
+      cardOptions(game, side, c).some((o) => o.act === "capture" && o.enabled && game.flags[unitOf(game, side, c.type as "riflesA").hex] === other(side) && applyAction(game, { t: "play", side, cardId: c.id, act: "capture" }).phase !== "over"),
+    ),
+};
+
 /** A battle against the computer, played from its opening to my orders in round `round`: History and Undo work in it. */
-function againstComputer() {
-  const map = mapAt("computer");
+function againstComputer(at: Moment) {
+  const map = mapAt(at);
+  const about = ABOUT[at];
   for (let seed = 7; seed < 80; seed++) {
     const start = newGame(map, seed);
     const actions: Action[] = [];
     let game = start;
     while (game.phase !== "over" && actions.length < 400) {
-      if (game.round >= round && game.phase === "play" && game.active === side && game.players[side].hand.length === 3 && !game.retreat?.length) {
+      if (game.round >= round && game.phase === "play" && game.active === side && game.players[side].hand.length === 3 && !game.retreat?.length && (!about || about(game).length)) {
+        opens = about?.(game)[0].type ?? null;
         const now = Date.now();
         return { mode: "ai", ai: "veteran", me: side, start, actions, game, startedAt: now - actions.length * 20_000, times: actions.map((_, i) => now - (actions.length - i) * 20_000) };
       }
@@ -124,9 +148,10 @@ function prepare(at: Moment) {
   store.setItem("mordaunted:news-seen", RELEASES[0].id);
   if (at === "tutorial") return store.removeItem("mordaunted:tutorial-done");
   store.setItem("mordaunted:tutorial-done", "1");
-  if (at === "computer") store.setItem("mordaunted:v1", JSON.stringify(againstComputer()));
+  opens = null;
+  if (at === "computer" || at === "rouse" || at === "banner" || at === "reserve") store.setItem("mordaunted:v1", JSON.stringify(againstComputer(at)));
   if (at === "end" || at === "lost") store.setItem("mordaunted:v1", JSON.stringify(beforeTheEnd(at === "end" ? side : other(side))));
-  if (at === "camp" || at === "style" || at === "computer" || at === "end" || at === "lost") return;
+  if (at === "camp" || at === "style" || at === "computer" || at === "rouse" || at === "banner" || at === "reserve" || at === "end" || at === "lost") return;
   server.begin(at === "rematch" ? "over" : at, side, mapAt(at), round);
   store.setItem("mordaunted:online", JSON.stringify([server.entry(at === "away")]));
 }
@@ -149,7 +174,7 @@ function finish(tries: number): boolean {
 /** One step from the camp towards the battle: called until the battle is on screen. */
 function enter(at: Moment) {
   if (at === "tutorial") press("button", /tutorial/i);
-  else if (at === "computer" || at === "end" || at === "lost") press(".md-choice", /Continue/);
+  else if (at === "computer" || at in ABOUT || at === "end" || at === "lost") press(".md-choice", /Continue/);
   else press(".md-choice", new RegExp(`vs ${server.FOE}`)) || press(".md-tab", /^Battles/);
 }
 
@@ -196,7 +221,7 @@ async function start() {
         else if (!document.querySelector(".md-game")) enter(at);
         else if (at !== "end" || finish(tries)) {
           window.clearInterval(t);
-          stop = tapAll(taps);
+          stop = tapAll([...(opens ? [`.md-hand [data-card="${opens}"]`] : []), ...taps]);
         }
       }, 50);
       return () => {

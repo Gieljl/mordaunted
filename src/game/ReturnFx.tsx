@@ -5,7 +5,7 @@ import { Arrival, returnEnds, returnFrame, returnTime } from "./returnAnim";
 import { ease, noise, unitKey } from "./attackAnim";
 
 /** Drawn again on every frame until this moment (performance.now()). */
-function useFrames(end: number) {
+export function useFrames(end: number) {
   const [, tick] = React.useReducer((n: number) => n + 1, 0);
   React.useEffect(() => {
     let frame = 0;

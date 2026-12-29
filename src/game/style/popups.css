@@ -8,19 +8,30 @@
   justify-content: center;
   padding: var(--space-5);
   background: var(--pop-dim);
+  animation: md-dim var(--quick) ease-out;
 }
+/* a popup comes up as a sheet does, but from nearby: it is there at once */
+.md-backdrop > .md-modal {
+  animation: md-pop-up var(--slide) cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.md-dimmed {
+  animation: none;
+}
+/* the cards of the other player are under it: never see-through */
 .md-handover {
   background-color: var(--desk);
+  animation: none;
 }
-/* A dialog's buttons, kept at its foot while its body scrolls (the body's padding is 16px). */
-.md-modal-foot {
-  position: sticky;
-  bottom: -16px;
-  z-index: var(--layer-over);
-  margin: var(--space-4) calc(var(--space-5) * -1) calc(var(--space-5) * -1);
-  padding: var(--space-4) var(--space-5);
-  border-top: 1px solid var(--line);
-  background-color: var(--pop);
+@keyframes md-dim {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes md-pop-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
 }
 .md-handover .md-modal-body h2 {
   margin-bottom: var(--space-3);
@@ -32,43 +43,4 @@
 }
 .md-rules p {
   margin: var(--space-3) 0;
-}
-.md-pick-list {
-  display: flex;
-  flex-direction: column;
-  margin: var(--space-3) 0;
-  border-top: 1px solid var(--ink);
-}
-.md-pick {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-2) var(--space-3) var(--space-3);
-  border-bottom: 1px dotted var(--faded);
-  border-left: 3px solid transparent;
-}
-.md-pick-on {
-  border-left-color: var(--bark);
-  background: var(--chosen);
-}
-.md-pick-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  font-size: var(--text-s);
-}
-.md-pick-text b {
-  font: 700 var(--text-l) var(--display);
-}
-.md-stepper {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-.md-stepper b {
-  min-width: 18px;
-  text-align: center;
-  font: 700 var(--text-l) var(--book);
-  font-variant-numeric: lining-nums tabular-nums;
 }

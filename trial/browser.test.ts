@@ -49,6 +49,8 @@ const outOfView = (page: Page) =>
   page.evaluate(() =>
     [...document.querySelectorAll(".md-game button")]
       .filter((b) => b.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
+      // Forces scrolls in its column where the screen is too low for the longest armies.
+      .filter((b) => !b.closest(".md-forces"))
       .map((b) => ({ name: b.getAttribute("aria-label") ?? b.textContent!.trim(), at: b.getBoundingClientRect() }))
       // A card may stand partly below the edge: enough of it to tap must show.
       .filter(({ at }) => at.width && at.height && (at.left < -1 || at.right > innerWidth + 1 || at.top < -1 || at.top > innerHeight - 30))
@@ -58,7 +60,8 @@ const outOfView = (page: Page) =>
 /** The pairs of buttons that lie over each other (the cards of the hand may, on a small phone). */
 const overlapping = (page: Page) =>
   page.evaluate(() => {
-    const all = [...document.querySelectorAll(".md-game button:not(.md-hand *)")]
+    // (A row of Forces that is scrolled out of its column lies under nothing: it is not on screen.)
+    const all = [...document.querySelectorAll(".md-game button:not(.md-hand *, .md-forces *)")]
       .filter((b) => b.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
       .map((b) => ({ name: b.getAttribute("aria-label") ?? b.textContent!.trim(), at: b.getBoundingClientRect() }));
     return all.flatMap((a, i) =>
@@ -145,15 +148,15 @@ async function playOn(page: Page, n: number): Promise<string[]> {
 
 // Tests that run at the same time: expect.poll has to come from the test itself.
 describe.concurrent("every moment of a battle opens", () => {
-  for (const at of ["bid", "wait", "orders", "foe", "away", "computer", "tutorial", "end", "lost", "rematch"])
+  for (const at of ["bid", "wait", "orders", "foe", "away", "computer", "rouse", "banner", "reserve", "tutorial", "end", "lost", "rematch"])
     for (const screen of screens)
       it(`${at}, ${screen}`, ({ expect }) =>
         onPage({ screen }, async (page) => {
           await openTrial(page, site.url, `at=${at}`);
           // Cards that are being dealt come from outside the screen.
           await expect.poll(() => outOfView(page), { timeout: 5000 }).toEqual([]);
-          // The guide of the tutorial lies over the battle.
-          if (at !== "tutorial") expect(await overlapping(page)).toEqual([]);
+          // The guide of the tutorial lies over the battle, and a card that is open over the hand and the foot of the map.
+          if (!["tutorial", "rouse", "banner", "reserve"].includes(at)) expect(await overlapping(page)).toEqual([]);
         }));
 });
 
@@ -307,6 +310,42 @@ describe.concurrent("the buttons on the map have their name, in a battle as in H
         await page.getByRole("button", { name: "History" }).click();
         await page.getByRole("button", { name: "Timeline" }).waitFor();
         expect(await mapButtons(page)).toMatchObject({ buttons: 4, names: named ? 4 : 0, cut: 0, under: 0 });
+      }));
+});
+
+// The cards of the reserve lie on the order: whatever is picked and said under them, they stay under the finger.
+describe.concurrent("an order for cards from the reserve keeps its height", () => {
+  const SIZES: [width: number, height: number][] = [[320, 568], [360, 640], [375, 667], [390, 760], [430, 932], [780, 360], [1280, 800]];
+  for (const [width, height] of SIZES)
+    it(`${width} x ${height}`, ({ expect }) =>
+      onPage({ screen: width < 1000 ? "phone" : "desktop" }, async (page) => {
+        await page.setViewportSize({ width, height });
+        await openTrial(page, site.url, "at=reserve");
+        await page.locator('.md-risen-up .md-opt[data-act="reinforce"]').click();
+        await page.locator(".md-reserve-card").first().waitFor();
+        // Until the open card has its place.
+        await page.waitForTimeout(500);
+        const seen = await page.evaluate(async () => {
+          const cards = [...document.querySelectorAll<HTMLElement>(".md-reserve-card")];
+          const words = document.querySelector<HTMLElement>(".md-order-words")!;
+          const seen: { says: string; at: string }[] = [];
+          const look = async () => {
+            await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+            const [order, confirm] = [".md-order", '.md-order [data-tut="confirm"]'].map((s) => document.querySelector(s)!.getBoundingClientRect());
+            seen.push({ says: words.innerText, at: [order.top, order.height, cards[0].getBoundingClientRect().top, confirm.top].map(Math.round).join(" ") });
+          };
+          await look();
+          for (const card of cards)
+            do {
+              card.click();
+              await look();
+            } while (card.getAttribute("aria-pressed") === "true");
+          // Three of one kind each, the last ones off the board.
+          for (const card of cards.slice(-4)) (card.click(), await look());
+          return seen;
+        });
+        expect(new Set(seen.map((s) => s.says)).size).toBeGreaterThan(5);
+        expect([...new Set(seen.map((s) => s.at))]).toHaveLength(1);
       }));
 });
 

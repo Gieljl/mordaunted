@@ -116,6 +116,10 @@ What the owner has decided. Do not go back on it without asking.
   what it comes down to, without arrows or dots, with Confirm beside it. The
   owner chose this on 28 December 2026 over keeping the stamps in sight: it is
   the lowest, and the map is what you look at then.
+- **An order for cards from the reserve is such a card too**
+  (`ReinforceOrder.tsx`): the reserve lies on it as cards, and a tap on one picks
+  it, another tap one more of it. No popup. Its height never changes with what
+  is picked: the sentence under it always has room for two lines.
 - **An explanation is a plain sentence on a line of its own**, such as
   `.md-order-note`: not in a chip, and no longer than it must be.
 - **In the camp and in Settings an explanation is one sentence of at most 25
@@ -159,6 +163,17 @@ What the owner has decided. Do not go back on it without asking.
   from behind its counter, as the number of cards does at a pile: no pennant.
   The chosen one is a little nearer, with the light edge of the large hex round
   it in the counter's own shape: no red round a red one.
+  - **Its name is lettered on the ground, as on an old map** (`BigHex.tsx`): in
+    Almendra, in the black of the playing cards, straight under the counter. No
+    label, no plate, no arc and no light edge round the letters: the paper
+    shines through the colours of the tile (`.md-lift-paper`), so that black is
+    clear on every ground. Only a name that has no room on the hex has that
+    edge. Two names beside each other never read as one (`widthFor`).
+- **The cards of a unit in Forces are small cards over each other**
+  (`ForcesTable.tsx`): in play in the colour of their side, blank in reserve,
+  grey and askew when lost. The owner chose this on 29 December 2026 over
+  strokes, one card with a number, and a score. Both armies stand beside each
+  other and no name is cut off, also at 320 px.
 - **A new icon is like the ones beside it.** A part of the game (an action, a
   unit, the rulebook, Settings, History, the chat, and what stands beside them
   on the map) is a woodcut: slim shapes with a shaded right half and no
@@ -177,7 +192,12 @@ What the owner has decided. Do not go back on it without asking.
   phone on its side the bars, the hand and the chosen card stand in one column
   left of the map (`style/landscape.css`), and the map keeps the whole height.
 - **The card piles lie on the foot of the map, and the battlefield moves up for
-  them** where there is room above it (`clearOfCorners` in `MapView.tsx`).
+  them** where there is room above it (`clearOfCorners` in `MapView.tsx`). On a
+  phone the piles and the zoom buttons go away while a card, a sheet or a note
+  is open over them: never half in sight.
+- **What decides a battle is seen before it is said**: the banner goes up, then
+  the score counts, and only then comes the end. A new round waits for the last
+  attack to finish (`timeline` in `battleSound.ts`).
 - **On a computer nothing lies over the map that can stand beside it.** Messages
   stand in the middle of the bar under the score (`.md-messages`), the hand in
   the middle under the map, and the open card in the row of the hand, never over

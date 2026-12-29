@@ -1,5 +1,5 @@
 import * as React from "react";
-import { CELL, Crowd, FICHE, TARGET_CELL, crowdKey, onTile } from "./crowd";
+import { CELL, CHOSEN_CELL, Crowd, FICHE, chooses, crowdKey, onTile, overEdge, widthFor } from "./crowd";
 import { Side, TERRAIN, UnitId } from "./engine/data";
 import { GameState, strength, unitOf } from "./engine/engine";
 import { AimMark, CampMark, NoGiantsMark, PathMark } from "./Glyph";
@@ -39,6 +39,10 @@ interface Plan {
   ux: number;
   uy: number;
   spots: { x: number; y: number }[];
+  /** The names are a size smaller: there was no room for long ones beside each other. */
+  small: boolean;
+  /** How many times larger the hex is on the map than this one has to be; at least 1. */
+  zoomed: number;
 }
 
 /**
@@ -60,7 +64,7 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
   const aimed = ([0, 1] as Side[]).filter((side) => aims[side] === hex);
   const { cover, hill } = TERRAIN[terrain];
   const key = [hex, ...here.map((u) => `${u.side}${u.id}`)].join();
-  const measured = crowdKey({ ...crowd, chosen: null });
+  const measured = crowdKey({ ...crowd, chosen: [] });
   React.useLayoutEffect(() => {
     let second = 0;
     const measure = () => {
@@ -81,23 +85,30 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
           ...(note ? [{ left: note.offsetLeft + note.offsetWidth + EDGE, right, top, bottom: foot }] : []),
         ]),
       );
-      const tried = parts.map((p) => {
-        const got = onTile(sides, !!sc.turned, { w: p.right - p.left, h: p.bottom - p.top }, print, crowd.kind === "attack" ? TARGET_CELL : CELL);
-        const [w, h] = [Math.max(got.r * Math.sqrt(3), got.w), Math.max(got.r * 2, got.h)];
-        return { p, ...got, units: { w: got.w, h: got.h }, w, h, out: Math.max(0, w - (p.right - p.left)) + Math.max(0, h - (p.bottom - p.top)) };
-      });
+      const cell = chooses(crowd) ? CHOSEN_CELL : CELL;
+      const tryAll = (w: number, small: boolean) =>
+        parts.map((p) => {
+          const got = onTile(sides, !!sc.turned, { w: p.right - p.left, h: p.bottom - p.top }, print, { ...cell, w });
+          const [width, height] = [Math.max(got.r * Math.sqrt(3), got.w), Math.max(got.r * 2, got.h)];
+          return { p, small, ...got, units: { w: got.w, h: got.h }, w: width, h: height, out: Math.max(0, width - (p.right - p.left)) + Math.max(0, height - (p.bottom - p.top)) };
+        });
+      // Long names beside each other take more room; a map without it has them a size smaller.
+      const names = crowd.kind === "attack" ? { w: cell.w, fits: true } : widthFor(crowd.units.map((u) => u.note));
+      const wide = tryAll(names.w, false);
+      const tried = names.fits ? wide : tryAll(cell.w, true);
       // The first where all of it fits, else the one where most of it does.
-      const best = tried.find((t) => !t.out && !t.tight) ?? tried.reduce((a, b) => (b.out + b.tight < a.out + a.tight ? b : a));
-      const { p, r, w, h, spots } = best;
+      const all = (t: (typeof wide)[number]) => !t.out && !t.tight;
+      const best = wide.find(all) ?? tried.find(all) ?? tried.reduce((a, b) => (b.out + b.tight < a.out + a.tight ? b : a));
+      const { p, r, w, h, spots, small } = best;
       const within = (v: number, a: number, b: number) => (a > b ? (a + b) / 2 : Math.min(b, Math.max(a, v)));
       const to = (w: number, h: number) => ({ dx: within(at.x, p.left + w / 2, p.right - w / 2) - at.x, dy: within(at.y, p.top + h / 2, p.bottom - h / 2) - at.y });
       const zoomed = at.r / r;
       const by = Math.min(GROWS, Math.max(1, zoomed));
-      // In an attack with room for the edge round the chosen one, which stands higher.
-      const units = to(best.units.w * by, (best.units.h + (crowd.kind === "attack" ? 16 : 0)) * by);
+      // Where units are chosen with room for the edge round a chosen one, which stands higher.
+      const units = to(best.units.w * by, (best.units.h + (chooses(crowd) ? 16 : 0)) * by);
       // As large on the map already: there it stays, unless too little of it is in sight for its units.
-      if (zoomed > 0.95 && Math.hypot(units.dx, units.dy) < at.r * 0.45) setPlan({ key, r, spots, dx: 0, dy: 0, from: null, ux: units.dx, uy: units.dy });
-      else setPlan({ key, r, spots, ...to(w * Math.max(1, zoomed), h * Math.max(1, zoomed)), from: zoomed, ux: 0, uy: 0 });
+      if (zoomed > 0.95 && Math.hypot(units.dx, units.dy) < at.r * 0.45) setPlan({ key, r, spots, small, zoomed: Math.max(1, zoomed), dx: 0, dy: 0, from: null, ux: units.dx, uy: units.dy });
+      else setPlan({ key, r, spots, small, zoomed: Math.max(1, zoomed), ...to(w * Math.max(1, zoomed), h * Math.max(1, zoomed)), from: zoomed, ux: 0, uy: 0 });
     };
     // Two frames on, so that a panel or a note opening at the same moment is measured.
     const first = requestAnimationFrame(() => {
@@ -117,6 +128,11 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
   const left = [...aimed.map((side) => <AimMark key={`aim-${side}`} side={side} />), ...camps.map((m, i) => <CampMark key={`camp-${i}`} side={m.side} camp={m.key} />)];
   const right = [...paths].sort((a, b) => (sc.turned ? a - b : b - a));
   const rim = p ? hexPoints(0, 0, (p.r * TILE) / S) : "";
+  /** Does the name of this unit run over the edge? Measured in the size of the hex, in which the units grow less than it does. */
+  const off = (spot: { x: number; y: number }, name: string) => {
+    const by = Math.min(GROWS, p!.zoomed) / p!.zoomed;
+    return overEdge((p!.r * TILE) / S, { x: p!.ux / p!.zoomed + spot.x * by, y: p!.uy / p!.zoomed + spot.y * by }, name, by);
+  };
   return (
     <div
       className="md-lift-layer"
@@ -127,7 +143,7 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
       }}
     >
       {p && (
-        <div key={key} className={`md-lift md-lift-${crowd.kind}${p.from === null ? " md-lift-stays" : ""}`} style={{ "--dx": `${p.dx.toFixed(1)}px`, "--dy": `${p.dy.toFixed(1)}px`, "--least": p.r.toFixed(1), "--from": (p.from ?? 1).toFixed(3), "--ux": `${p.ux.toFixed(1)}px`, "--uy": `${p.uy.toFixed(1)}px` } as React.CSSProperties}>
+        <div key={key} className={`md-lift md-lift-${crowd.kind}${p.from === null ? " md-lift-stays" : ""}${p.small ? " md-lift-small" : ""}`} style={{ "--dx": `${p.dx.toFixed(1)}px`, "--dy": `${p.dy.toFixed(1)}px`, "--least": p.r.toFixed(1), "--from": (p.from ?? 1).toFixed(3), "--ux": `${p.ux.toFixed(1)}px`, "--uy": `${p.uy.toFixed(1)}px` } as React.CSSProperties}>
           <svg className="md-lift-tile" width="1" height="1" aria-hidden="true">
             <polygon className="md-lift-shadow" points={rim} transform="translate(0 7)" />
             <clipPath id="md-lift-clip">
@@ -138,6 +154,7 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
                 <Board sc={sc} ground />
               </g>
             </g>
+            <polygon className="md-lift-paper" points={rim} />
             <polygon className="md-lift-rim-edge" points={rim} />
             <polygon className="md-lift-rim" points={rim} />
             {value !== undefined && (
@@ -181,12 +198,12 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
                   key={`${u.side}${u.id}`}
                   className="md-lift-unit"
                   style={style}
-                  aria-pressed={crowd.kind === "attack" ? crowd.chosen === u.id : undefined}
+                  aria-pressed={chooses(crowd) ? crowd.chosen.includes(u.id) : undefined}
                   aria-label={crowd.kind !== "attack" ? choice.name : `${choice.name}, ${choice.note}`}
                   onClick={() => !dragged() && crowd.onPick(u.side, u.id)}
                 >
-                  <Fiche state={state} side={u.side} id={u.id} immune={isImmune(u, immune)} chosen={crowd.kind === "attack" && crowd.chosen === u.id} />
-                  <span>{choice.note}</span>
+                  <Fiche state={state} side={u.side} id={u.id} immune={isImmune(u, immune)} chosen={chooses(crowd) && crowd.chosen.includes(u.id)} />
+                  {crowd.kind === "attack" ? <span>{choice.note}</span> : <b className={`md-lift-name${off(p.spots[i], choice.note) ? " md-lift-off" : ""}`}>{choice.note}</b>}
                 </button>
               );
             })}

@@ -276,6 +276,11 @@
   .md-game .md-main > .st-bar {
     padding-right: var(--right);
   }
+  /* the open card lies over the hand here, beside the map: nothing on the map makes way for it */
+  .md-root.md-game:has(.md-risen[aria-hidden="false"]) :is(.md-map-piles, .md-zoom) {
+    opacity: 1;
+    visibility: visible;
+  }
   /* Forces is long and the screen is low: it comes from the left, out from under the hand, as high as the map */
   .md-game .md-forces-sheet {
     top: 0;

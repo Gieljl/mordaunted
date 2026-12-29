@@ -133,15 +133,6 @@
   border-radius: var(--corner-plate);
   background: var(--plate-btn);
 }
-.md-root .md-stepper button {
-  width: 44px;
-  height: 44px;
-  border: 0;
-  border-radius: var(--corner-plate);
-  background: var(--plate-btn);
-  font-size: var(--text-xl);
-  line-height: 1;
-}
 /* on the map they need a plate of their own */
 .md-tools button,
 .md-zoom button {
@@ -157,8 +148,7 @@
   color: var(--ink);
 }
 @media (hover: hover) {
-  .md-root .md-icon:hover:not(:disabled),
-  .md-root .md-stepper button:hover:not(:disabled) {
+  .md-root .md-icon:hover:not(:disabled) {
     background: var(--plate-btn-hover);
   }
   .md-tools button:hover:not(:disabled):not([aria-disabled="true"]),
@@ -435,7 +425,6 @@
 .md-root .md-icon:disabled,
 .md-root .md-prompt-btn:disabled,
 .md-root .md-chat-quick button:disabled,
-.md-root .md-stepper button:disabled,
 .md-root .md-steplist button:disabled,
 .md-tools button:disabled,
 .md-tools button[aria-disabled="true"],

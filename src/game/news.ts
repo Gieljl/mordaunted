@@ -48,6 +48,18 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-29",
+    title: "Banners and reserves",
+    date: "29 December 2026",
+    items: [
+      { tag: "new", text: "Raise Banner is seen on the battlefield: the banner goes up, then the score counts, and only then does a won battle end." },
+      { tag: "improved", text: "Cards from the reserve are picked on the order itself, with the battlefield in view. Tap a card again for one more of it." },
+      { tag: "improved", text: "The Ent Elder has one Rouse button: choose the Ent on its hex." },
+      { tag: "improved", text: "Forces shows both armies side by side, with the cards of every unit: in play, in reserve and lost." },
+      { tag: "improved", text: "A new round starts sooner after an attack." },
+    ],
+  },
+  {
     id: "2026-12-28b",
     title: "Find players",
     date: "28 December 2026",

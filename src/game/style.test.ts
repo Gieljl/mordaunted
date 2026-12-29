@@ -82,7 +82,7 @@ const all = Object.entries(styles).flatMap(([file, text]) => declarations(file, 
 const wrong = (property: RegExp, bad: (d: Declaration) => boolean) => all.filter((d) => property.test(d.property) && bad(d)).map((d) => `${d.at} ${d.property}: ${d.value}`);
 
 /** Pictures with colours of their own: the map and its pieces, the attacks on it, the 3D table and the drawing on a card. */
-const DRAWINGS = ["AttackFx.tsx", "CardPicture.tsx", "Glyph.tsx", "MapView.tsx", "ReturnFx.tsx", "TableMap.tsx", "attackAnim.ts", "emblems.tsx", "engine/data.ts", "lostCard.ts", "table3d.ts"];
+const DRAWINGS = ["AttackFx.tsx", "BannerFx.tsx", "CardPicture.tsx", "Glyph.tsx", "MapView.tsx", "ReturnFx.tsx", "TableMap.tsx", "attackAnim.ts", "emblems.tsx", "engine/data.ts", "lostCard.ts", "table3d.ts"];
 const COLOUR = /(?<![\w&/])#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})\b(?!-)|\b(?:rgb|hsl|hwb|lab|lch|oklab|oklch)a?\(/gi;
 
 describe("the style comes from src/style/tokens.css", () => {
@@ -165,7 +165,7 @@ describe("each kind of letters has its own part", () => {
     // titles
     /\bh[1-4]$/, /-title$/, /-head$/, /^\.md-round-banner b$/, /^\.tt-said > b$/, /^\.md-prompt p$/, /^\.md-strip b$/, /^\.md-round b$/, /^\.md-control-steps b$/, /^\.hn-(label|continue) b$/, /^\.md-news figcaption b$/, /^\.md-open > header > div > b$/, /^\.md-inspect > b$/,
     // names
-    /-name( b)?$/, /-who( b)?$/, /-act$/, /-acts dt$/, /^\.md-tok-band$/, /^\.md-field-tile b$/, /^\.md-pick-text b$/,
+    /-name( b)?$/, /-who( b)?$/, /-act$/, /-acts dt$/, /^\.md-tok-band$/, /^\.md-field-tile b$/,
     // the letter sizes on the style sheet
     /^\.trial-text b$/,
   ];
@@ -185,7 +185,7 @@ describe("each kind of letters has its own part", () => {
   it("digits that change under your eyes all have one width", () => {
     // On the rule itself: `font:` puts it back to how the letters came.
     const fixed = rulesWith(/font-variant-numeric: lining-nums tabular-nums/g).map(({ selector }) => selector);
-    for (const place of [".md-score-count", ".md-goal", ".md-step-round b", ".md-root .sb-words", ".st-looking .sb-short", ".md-cardpile b", ".md-stepper b", ".be-score"]) expect(fixed).toContain(place);
+    for (const place of [".md-score-count", ".md-goal", ".md-step-round b", ".md-root .sb-words", ".st-looking .sb-short", ".md-cardpile b", ".md-reserve-n", ".be-score"]) expect(fixed).toContain(place);
   });
 });
 

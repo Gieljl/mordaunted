@@ -7,7 +7,7 @@ import { SIDES, type Side } from "./engine/data";
  * the name of the order, with who carries it out. Under it stand its words: what it comes down to (`OrderLine`), and
  * what it brings with it (`OrderNote`). As low as it can be: the map is what you are looking at now.
  */
-export function OrderCard({ act, side, role, name, who, back, confirm, children }: {
+export function OrderCard({ act, side, role, name, who, back, confirm, above, children }: {
   act: ActIconKind;
   side: Side;
   /** The kind of card it is on (cards.css): a command is on darker card. */
@@ -17,7 +17,10 @@ export function OrderCard({ act, side, role, name, who, back, confirm, children 
   who: string;
   /** The way out of it. */
   back: { label: string; title: string; onClick: () => void };
-  confirm: { title: string; disabled: boolean; onClick: () => void };
+  /** The order is given; with a `label` of its own while something else is to be done first. */
+  confirm: { label?: string; title: string; disabled: boolean; onClick: () => void };
+  /** What there is to choose from on the card itself, between the order and its words. */
+  above?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
@@ -32,11 +35,12 @@ export function OrderCard({ act, side, role, name, who, back, confirm, children 
           {back.label}
         </button>
       </div>
+      {above}
       <div className="md-order-body">
         <div className="md-order-words">{children}</div>
         <div className="md-order-go">
           <button className="md-btn md-primary" disabled={confirm.disabled} onClick={confirm.onClick} data-tut="confirm" title={confirm.title}>
-            Confirm
+            {confirm.label ?? "Confirm"}
           </button>
         </div>
       </div>
