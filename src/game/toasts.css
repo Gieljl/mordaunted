@@ -1,19 +1,43 @@
 /* The messages over the map: slips of the playing cards, each with the stamp of what was done on it. */
-/* what just happened, one under the other; the map makes room for it (coveredTop in MapView.tsx) */
+/* what just happened, one under the other */
 .md-banner {
-  position: absolute;
-  top: var(--head);
-  left: var(--beside-piles);
-  right: var(--beside-piles);
-  z-index: var(--layer-message);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--space-2);
   width: fit-content;
-  margin: 0 auto;
+  max-width: 100%;
   pointer-events: none;
   animation: md-drop var(--slide) ease-out, md-fade var(--slow) ease-in 7s forwards; /* own time: as long as it takes to read */
+}
+/* on a phone: at the foot of the map, in the middle, beside the column of buttons, and above what is open over that foot (--over-foot,
+   footRoom.ts). The map makes room for an attack (messageTop in MapView.tsx) */
+.md-at-foot {
+  position: absolute;
+  left: 8px;
+  right: calc(var(--map-btn) + 16px);
+  bottom: calc(var(--over-foot) + 8px);
+  z-index: var(--layer-message);
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: var(--space-2);
+  pointer-events: none;
+  transition: bottom var(--slide);
+}
+.md-at-foot > :is(button, .md-net-error) {
+  pointer-events: auto;
+}
+/* a sheet as high as the map leaves no room for them */
+.md-main[data-foot="full"] > .md-at-foot {
+  visibility: hidden;
+}
+/* they come up from the foot */
+.md-root .md-at-foot > :is(.md-banner, .md-chat-toast) {
+  animation-name: md-rise, md-fade;
+}
+.md-root .md-at-foot > .md-chat-toast {
+  animation-name: md-rise;
 }
 /* on a computer: in the middle of the bar under the score, between the words of the two sides, and beside each other; the map stays clear */
 .md-messages {
@@ -31,11 +55,9 @@
   pointer-events: none;
 }
 .md-root .md-messages > :is(.md-banner, .md-chat-toast, .md-net-error) {
-  position: static;
   flex: 0 1 auto;
   min-width: 0;
   max-width: 100%;
-  transform: none;
 }
 .md-root .md-messages > :is(.md-chat-toast, .md-net-error) {
   max-width: 520px;
@@ -47,9 +69,6 @@
 }
 .md-messages > :is(button, .md-net-error) {
   pointer-events: auto;
-}
-.md-root .md-messages .md-chat-toast {
-  animation-name: md-drop;
 }
 .md-messages :is(.tt, .md-chat-toast, .md-net-error) {
   min-width: 0;
@@ -320,16 +339,12 @@
 
 /* ---------- a chat message, and History while it is still empty */
 .md-root .md-chat-toast {
-  position: absolute;
-  top: var(--head);
-  left: 50%;
-  z-index: var(--layer-message);
   display: flex;
   align-items: center;
   gap: var(--space-3);
   box-sizing: border-box;
   width: max-content;
-  max-width: min(100% - 2 * var(--beside-piles), 420px);
+  max-width: min(100%, 420px);
   padding: var(--space-2) var(--space-4) var(--space-2) var(--space-3);
   border: 0;
   border-radius: var(--corner-card);
@@ -339,8 +354,7 @@
   font: var(--text-s)/1.25 var(--book);
   text-align: left;
   overflow-wrap: anywhere;
-  transform: translateX(-50%);
-  animation: md-toast-in var(--slide) ease-out;
+  animation: md-drop var(--slide) ease-out;
 }
 .md-chat-toast .md-stamp {
   width: 36px;
@@ -361,32 +375,27 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
-@keyframes md-toast-in {
+@keyframes md-rise {
   from {
     opacity: 0;
-    transform: translate(-50%, -8px);
+    transform: translateY(12px);
   }
 }
 
 /* ---------- something is wrong with the connection */
 .md-net-error {
-  position: absolute;
-  left: 50%;
-  bottom: 10px;
-  z-index: var(--layer-tools);
   display: flex;
   align-items: center;
   gap: var(--space-3);
   box-sizing: border-box;
   width: max-content;
-  max-width: min(520px, calc(100% - 20px));
+  max-width: min(520px, 100%);
   padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
   border-radius: var(--corner-card);
   background: var(--slip);
   box-shadow: 0 0 0 1px var(--edge), var(--lies);
   color: var(--ink);
   font-size: var(--text-s);
-  transform: translateX(-50%);
 }
 
 @media (max-width: 719px) {

@@ -5,7 +5,7 @@
 }
 /* the map is low here on a phone: only what looks at the battle stays on it */
 .md-ended:not(.md-game-wide) .md-zoom {
-  visibility: hidden;
+  display: none;
 }
 .be {
   position: relative;

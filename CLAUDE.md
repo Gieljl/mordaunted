@@ -205,10 +205,18 @@ What the owner has decided. Do not go back on it without asking.
   back, arrows, zoom, menu) is lines (`LINES` there). A sign has one of three
   sizes, 16, 20 or 24, and at each its lines are as thick. The style sheet shows
   them all in one grid: compare a new one there.
-- **A map button for a part of the battle has its name under the sign**, in the
-  battle as in History. Only a phone narrower than 360 px has no room for it.
-  They stand at the bottom left of the map, the zoom at the bottom right, in one
-  row on a phone and above each other on a phone on its side.
+- **The buttons on the map stand in one column at its bottom right, all as large
+  and without words** (`--map-btn` in `style/map.css`): Forces, History and Chat
+  above the map's own (compass, 3D, whole map), in the battle as in History. The
+  owner chose this on 30 December 2026 over names under the signs, a row at the
+  foot and a column on each side. The Button guide in Settings names them, and
+  the tutorial shows their signs in its words (`{sign:helm}`).
+- **On a phone a message comes at the foot of the map, in the middle**
+  (`.md-at-foot` in `toasts.css`), beside that column, with the dice of an attack
+  above it. The owner chose this with the column. It lies above what is open over
+  the foot (an open card, a sheet, the note on a hex, the strip of History:
+  `footRoom.ts`), and an attack comes out from under it (`messageTop` in
+  `MapView.tsx`).
 - **The rules are shown with the pieces of the game**: its cards, hexes and
   units, not an icon with a heading and a sentence. The homepage and "The rules
   in brief" are the same strip (`InBrief.tsx`). The print on those pieces is in
@@ -219,16 +227,18 @@ What the owner has decided. Do not go back on it without asking.
 - **The card piles of both sides lie at the head of the map, beside each other**,
   each under the name of its side, and what the enemy plays by its piles
   (`FoeCards.tsx`). The owner chose this on 30 December 2026 over the piles at the
-  foot, and the buttons at the head or all on the right.
+  foot.
   - The enemy's discard pile is closed: the rules of Undaunted do not say whether
     you may look through it, and its designers play that you may not.
-  - Messages keep clear of the piles (`--head` and `--beside-piles` in `piles.css`):
-    between them on a wide screen and on a phone on its side, under them on a
-    phone held upright. `coveredTop` in `MapView.tsx` reads the same `--head`.
+  - On a phone held upright the piles are as wide as the map: an attack and a
+    large hex keep clear of them (`--head` in `piles.css`, `coveredTop` in
+    `MapView.tsx`). What the enemy plays lies between the piles there, and down
+    the side of the map on a wide screen.
   - The battlefield moves up or down for the piles and the buttons where it has
     room (`clearOfCorners` in `MapView.tsx`).
-  - On a phone the buttons at the foot go away while a card is open over them, and
-    the piles too while a sheet is: never half in sight.
+  - On a phone the buttons go away while a card is open over the foot of the map,
+    and the piles too while a sheet is: never half in sight. A message then has
+    the whole width.
 - **The cards you play lie beside your hand until your turn ends**
   (`PlayedCards` in `Piles.tsx`), small and over each other, as in Undaunted's
   play area. The owner asked for this on 30 December 2026: they are not on the
@@ -242,7 +252,7 @@ What the owner has decided. Do not go back on it without asking.
   (`CLEARED` in `cardMotion.ts`).
 - **The dice of an attack are thrown over the battlefield, large** (`DiceRoll.tsx`):
   they roll over the map from the attacker's side of the table and come to rest one
-  after the other under the message. A hit turns red, larger, with a light edge; a miss
+  after the other by the message: above it on a phone, under it on a computer. A hit turns red, larger, with a light edge; a miss
   is pale and small. Under them stands which numbers hit, and the attack lands with the
   last die (`lateBy`). The owner chose this on 30 December 2026 over a tray with a
   compartment for each die and a ruler with the numbers.

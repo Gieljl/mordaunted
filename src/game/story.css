@@ -13,13 +13,12 @@
 .md-main:has(> .st, > .st-over) :is(.md-map-piles, .md-foe) {
   display: none;
 }
-/* the buttons stay on the foot of the map, which ends above the order */
+/* the buttons stay on the foot of the map, which ends above the order: a column on its right, on a line of no height */
 .md-main:has(> .st, > .st-over) > .md-tools {
   position: relative;
   order: 1;
   flex: none;
-  align-self: flex-start;
-  align-items: flex-end; /* they stand on this line of no height */
+  align-self: flex-end;
   justify-content: flex-end;
   height: 0;
 }

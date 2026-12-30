@@ -119,6 +119,7 @@ import { Sign } from "./Sign";
 import { Story } from "./Story";
 import { AddToHome } from "./AddToHome";
 import { BattleToasts, ChatToast, DiceLookingBack, NoHistoryToast, RoundToast, toastNotes } from "./Toasts";
+import { useFootRoom } from "./footRoom";
 import { resumeAt } from "./versionCheck";
 import { About } from "./About";
 import { useAudioUnlock, useBattleMusic, useEndSound, useEventSounds, useRoundCues } from "./battleSound";
@@ -254,6 +255,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   /** On a wide screen: which tab the column beside the map shows. */
   const wide = useMedia(WIDE);
   const handBox = React.useRef<HTMLDivElement>(null);
+  const mainBox = React.useRef<HTMLElement>(null);
+  useFootRoom(mainBox);
   useHandGlide(handBox);
   useCardSwipe(handBox);
   const [chatOpen, setChatOpen] = React.useState(false);
@@ -2189,7 +2192,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   /** What comes and goes: what just happened, a line of the chat, no connection. */
   const messages = (
     <>
-      {notes.length > 0 && !barAway && !lookingBack && !(over && !settling) && <BattleToasts key={bannerKey} notes={notes} viewer={viewer} />}
+      {notes.length > 0 && !barAway && !lookingBack && !(over && !settling) && <BattleToasts key={bannerKey} notes={notes} viewer={viewer} foot={!wide} />}
       {net && netError && (
         <div className="md-net-error" role="alert">
           <ActStamp act="nolink" />
@@ -2288,7 +2291,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       {/* A computer has room for them in the middle of the bar, clear of the map; elsewhere they lie over the map. */}
       {wide && <div className="md-messages">{messages}</div>}
 
-      <main className="md-main">
+      <main className="md-main" ref={mainBox}>
         <MapView
           state={shown}
           scenario={sc}
@@ -2315,23 +2318,25 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           previous={inReplay ? (replaySteps[replayIndex - 1] ?? null) : undefined}
         />
         {cues.banner && <RoundToast key={cues.banner.n} {...cues.banner} side={viewer} />}
-        {!wide && messages}
-        {diceBack.length > 0 && <DiceLookingBack key={bannerKey} attacks={diceBack} viewer={viewer} />}
+        {/* On a phone they come at the foot of the map, in the middle, beside the buttons. */}
+        {!wide && (
+          <div className="md-at-foot">
+            {messages}
+            {diceBack.length > 0 && <DiceLookingBack key={bannerKey} attacks={diceBack} viewer={viewer} />}
+          </div>
+        )}
         {inspect !== null && <HexNote hex={inspect} sc={sc} state={shown} onInfo={(type, side) => setInfo({ type, side })} onClose={() => setInspect(null)} />}
         <div className="md-tools" data-tut={wide ? undefined : "tools"}>
           {!wide && <button className="md-forces-btn" onClick={() => toggleSheet("forces")} aria-pressed={sheet === "forces"} aria-label="Forces" title="Forces: every unit's cards, in play, in reserve and lost" data-tut="forces">
             <Sign of="helm" />
-            <span>Forces</span>
           </button>}
           {lookingBack && !wide && (
             <>
               <button aria-pressed={back.time} onClick={() => setBackView({ time: !back.time })} aria-label="Timeline" title="Timeline">
                 <Sign of="timeline" />
-                <span>Timeline</span>
               </button>
               <button aria-pressed={back.log} onClick={() => setBackView({ log: !back.log })} aria-label="Log" title="Log">
                 <Sign of="log" />
-                <span>Log</span>
               </button>
             </>
           )}
@@ -2346,7 +2351,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               title={playing ? "Stop at this order" : "Play what happened while you were away"}
             >
               <Sign of={playing ? "pause" : "play"} />
-              <span>{playing ? "Pause" : "Play"}</span>
             </button>
           )}
           {!lookingBack && (
@@ -2366,7 +2370,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               title="History: look back at every order"
             >
               <Sign of="history" />
-              <span>{analyseBusy ? "Loading" : "History"}</span>
             </button>
           )}
           {net && (
@@ -2378,7 +2381,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               title="Chat with your opponent"
             >
               <Sign of="chat" />
-              <span>Chat</span>
               {chatUnread && <i className="md-dot" aria-hidden="true" />}
             </button>
           )}

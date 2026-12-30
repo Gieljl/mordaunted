@@ -224,27 +224,24 @@
 .md-map-piles[data-side="1"] {
   flex-direction: row-reverse;
 }
-/* --head: where a message over the map begins, --beside-piles: what it keeps free on both sides. Between the piles on a wide screen and on a phone
-   on its side; held upright a phone has no room for it there, and it comes under them. */
+/* --head: how far down they lie over the head of the map where it is no wider than they are, on a phone held upright. An attack and a
+   large hex keep clear of it (coveredTop in MapView.tsx) */
 .md-game {
-  --head: 8px;
-  --beside-piles: 116px;
+  --head: 0px;
 }
 @media (max-width: 719px) {
   .md-game {
-    --head: 58px;
-    --beside-piles: 8px;
+    --head: 50px;
   }
 }
 @media (max-width: 359px) {
   .md-game {
-    --head: 53px;
+    --head: 45px;
   }
 }
 /* in History and at the end no piles are shown */
 .md-game:is(.st-history, .md-ended) {
-  --head: 8px;
-  --beside-piles: 8px;
+  --head: 0px;
 }
 /* On a phone the open card or a sheet comes up over the foot of the map: what lies there goes, and is not cut in half. A sheet can come up to the piles too. */
 .md-map-piles,
@@ -257,6 +254,11 @@
 .md-game:not(.md-game-wide) .md-main:has(> .md-slide-bottom.md-slide-open) :is(.md-tools, .md-zoom, .md-map-piles, .md-foe) {
   opacity: 0;
   visibility: hidden;
+}
+/* a message then has the whole width */
+.md-game:not(.md-game-wide):has(.md-risen[aria-hidden="false"]) .md-at-foot,
+.md-game .md-main:has(> .md-slide-bottom.md-slide-open) > .md-at-foot {
+  right: 8px;
 }
 
 /* in a bar above the hand */

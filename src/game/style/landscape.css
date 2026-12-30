@@ -229,7 +229,7 @@
     transform: translateY(240%);
   }
 
-  /* ---------- on the map: the piles in its upper corners, and down its left side the buttons */
+  /* ---------- on the map: the piles in its upper corners, and down its right side the buttons */
   .md-game .md-map:not(.md-table) {
     width: auto;
     margin: 0 calc(var(--beside) + var(--right)) 0 var(--beside);
@@ -241,15 +241,14 @@
     position: absolute;
     inset: 0 calc(0px - var(--beside) - var(--right)) 0 calc(0px - var(--beside));
   }
+  /* the column of buttons under the piles: as large as six of them fit there, eight with a mouse */
   .md-game {
-    --head: 8px;
-    --beside-piles: 96px;
+    --map-btn: min(40px, calc((100dvh - 84px) / 6 - var(--space-2)));
   }
-  .md-game .md-tools {
-    flex-direction: column;
-  }
-  .md-game .md-tools button {
-    height: 40px;
+  @media (pointer: fine) {
+    .md-game {
+      --map-btn: min(40px, calc((100dvh - 84px) / 8 - var(--space-2)));
+    }
   }
   /* (no bar over the map for the piles to hang from) */
   .md-game :is(.md-map-piles, .md-foe) {
@@ -258,24 +257,23 @@
   .md-game :is(.md-map-piles, .md-foe)[data-side="1"] {
     right: calc(10px + var(--right));
   }
-  .md-game .md-zoom {
+  .md-game :is(.md-tools, .md-zoom) {
     right: calc(8px + var(--right));
-    bottom: 8px;
-    flex-direction: column;
   }
   .md-game .md-map:not(.md-table) .md-zoom {
     right: calc(8px - var(--beside));
   }
-  .md-game .md-banner {
-    right: calc(var(--beside-piles) + var(--right));
+  /* what the enemy plays: between the piles, which lie as wide as the map here */
+  .md-game .md-foe {
+    --step: clamp(6px, (100vw - var(--column) - var(--left) - var(--right) - 5 * var(--w) - 84px) / max(1, var(--n) - 1), 22px);
   }
-  .md-root.md-game .md-chat-toast {
-    left: calc(50% - var(--right) / 2);
+  /* a message beside that column, also with a card open: that lies beside the map here. Only a sheet takes the buttons away */
+  .md-game .md-at-foot,
+  .md-root.md-game:has(.md-risen[aria-hidden="false"]) .md-at-foot {
+    right: calc(var(--map-btn) + 16px + var(--right));
   }
-  /* a note: beside the buttons */
-  .md-game:not(.md-game-wide) :is(.md-inspect, .md-map-note) {
-    left: 76px;
-    bottom: 8px;
+  .md-game .md-main:has(> .md-slide-bottom.md-slide-open) > .md-at-foot {
+    right: calc(8px + var(--right));
   }
   /* what slides over it: as high as it needs, with a strip of the map above it, and clear of the notch too */
   .md-game .md-sheet {

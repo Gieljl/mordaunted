@@ -1314,16 +1314,29 @@ export function openHeight(el: HTMLElement): number {
   return bottom;
 }
 
-/** How far down the message of what just happened, with its dice, reaches over the map's box (CSS px from its top); 0 without one. */
+/** How far down the head of the map's box is taken (CSS px from its top): by the card piles on a phone held upright, by the dice of an attack on a computer. */
 export function coveredTop(el: HTMLElement): number {
-  const banner = el.closest(".md-main")?.querySelector<HTMLElement>(".md-banner");
-  // Its place in the layout, without the drop it comes in with.
-  if (banner) return banner.offsetTop + banner.offsetHeight;
   // On a computer the message is in the bar, and only its dice lie on the map.
   const dice = el.closest(".md-root")?.querySelector(".md-messages .md-throw");
   if (dice) return Math.max(0, dice.getBoundingClientRect().bottom - el.getBoundingClientRect().top);
-  // On a phone the piles lie there, where the messages come under them (--head in piles.css).
-  return Math.max(0, (Number.parseFloat(getComputedStyle(el).getPropertyValue("--head")) || 0) - 8);
+  // On a phone the piles lie there, as wide as the map (--head in piles.css).
+  return Math.max(0, Number.parseFloat(getComputedStyle(el).getPropertyValue("--head")) || 0);
+}
+
+/**
+ * How far down the map's box is free of the message of what just happened, which lies at its foot on a phone with its dice
+ * (CSS px from its top): the whole box without one, or once it has faded.
+ */
+export function messageTop(el: HTMLElement): number {
+  const { top, height } = el.getBoundingClientRect();
+  const foot = el.closest(".md-main")?.querySelector<HTMLElement>(":scope > .md-at-foot");
+  const banner = foot?.querySelector<HTMLElement>(".md-banner");
+  // (It stays where it was once it has faded: md-fade in toasts.css.)
+  const faded = banner?.getAnimations?.().some((a) => (a as CSSAnimation).animationName === "md-fade" && a.playState === "finished");
+  if (!foot || !banner || faded) return height;
+  // Its place in the layout, without the rise it comes in with.
+  const frame = (foot.offsetParent ?? foot).getBoundingClientRect();
+  return Math.min(height, Math.max(0, frame.top + foot.offsetTop + banner.offsetTop - top));
 }
 
 /** The card piles at the head of the map: the enemy's are always there. */
@@ -2284,7 +2297,7 @@ function FlatMap(props: MapScene) {
     };
   };
 
-  // An attack: attacker and target slide out from under the message with the dice (and any panel), with room for
+  // An attack: attacker and target slide out from under the message with the dice (and any panel, and the piles), with room for
   // the card that flies off. Zoomed in too far for both, the map zooms out as far as it must.
   const { clash } = props;
   React.useEffect(() => {
@@ -2308,7 +2321,7 @@ function FlatMap(props: MapScene) {
         const top = oy + Math.min(a.y - S, b.y - CARD_ROOM) * fit;
         const bottom = oy + (Math.max(a.y, b.y) + S) * fit;
         const EDGE = 8;
-        const low = Math.min(h, free.current) - EDGE;
+        const low = Math.min(h, free.current, messageTop(el)) - EDGE;
         const high = Math.min(coveredTop(el) + EDGE, low - 60);
         // A map made smaller for an earlier attack grows back as far as this one allows.
         const k = Math.max(LEAST, Math.min(Math.max(1, v.k), (w - 2 * EDGE) / (right - left), (low - high) / (bottom - top)));

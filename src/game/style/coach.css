@@ -81,6 +81,16 @@
 .md-ico-glyph {
   display: inline-flex;
 }
+.md-ico-sign {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--corner-plate);
+  background: var(--on-map);
+  box-shadow: 0 0 0 1px var(--edge);
+  color: var(--bark);
+}
 .md-ico-lead {
   display: inline-grid;
   place-items: center;

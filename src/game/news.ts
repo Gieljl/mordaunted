@@ -55,7 +55,8 @@ export const RELEASES: Release[] = [
       { tag: "new", text: "The cards you play lie beside your hand during your turn. Tap them to look at them." },
       { tag: "changed", text: "When your turn ends they go to your discard pile together, as in Undaunted. From then on a hit can take them. Before, they were safe until the end of the round. Battles that are under way keep the old rule." },
       { tag: "new", text: "You see the enemy's cards too: its draw pile, its discard pile (closed) and the cards it plays this turn. Tap those to look at them." },
-      { tag: "changed", text: "The piles of both sides lie beside each other at the top of the map. Forces, History and Chat are at the bottom left, and on a phone the messages come below the piles." },
+      { tag: "changed", text: "The piles of both sides lie beside each other at the top of the map. Its buttons stand in one column at the bottom right, all as large and without words; the Button guide in Settings names them." },
+      { tag: "changed", text: "On a phone messages and the dice of an attack come at the foot of the map, in the middle. They move up above an open card." },
     ],
   },
   {

@@ -327,7 +327,7 @@ const underPiles = (page: Page) =>
     };
   });
 
-// On a phone the piles lie at the head of the map, and the buttons at its foot: the battlefield moves aside for them into the room there is.
+// On a phone the piles lie at the head of the map, and the buttons down its right side: the battlefield moves aside for them into the room there is.
 describe.concurrent("the card piles lie beside the battlefield on a phone", () => {
   for (const screen of ["small", "phone"] as const)
     for (const map of ["osgiliath", "helmsdeep", "wold"])
@@ -348,38 +348,52 @@ describe.concurrent("the card piles lie beside the battlefield on a phone", () =
         }));
 });
 
-/** The buttons on the map: how many show their name, and whether a name is cut off or a message lies over them. */
+/** The buttons on the map that are in sight: their sizes and right edges, what they say, and whether one lies over another, off the map or under a message. */
 const mapButtons = (page: Page) =>
   page.evaluate(() => {
     const box = (e: Element) => e.getBoundingClientRect();
-    const buttons = [...document.querySelectorAll(".md-tools button")];
-    const names = buttons.map((b) => b.querySelector("span:last-of-type")!).filter((n) => box(n).width > 0);
+    const meets = (a: DOMRect, b: DOMRect) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+    // From the top down.
+    const buttons = [...document.querySelectorAll<HTMLElement>(".md-tools button, .md-zoom button")].filter((b) => b.checkVisibility({ visibilityProperty: true })).sort((a, b) => box(a).top - box(b).top);
+    const boxes = buttons.map(box);
+    const main = box(document.querySelector(".md-main")!);
     const messages = [...document.querySelectorAll(".md-banner .tt")].map(box);
+    const round = (n: number) => Math.round(n);
     return {
       buttons: buttons.length,
-      names: names.length,
-      cut: names.filter((n) => box(n).left < box(n.parentElement!).left + 3 || box(n).right > box(n.parentElement!).right - 3).length,
+      own: buttons.filter((b) => b.closest(".md-tools")).length,
+      sizes: [...new Set(boxes.map((b) => `${round(b.width)}x${round(b.height)}`))],
+      rights: [...new Set(boxes.map((b) => round(main.right - b.right)))],
+      // Forces, History and Chat stand above the map's own, in one column to the foot of the map.
+      order: buttons.map((b) => (b.closest(".md-tools") ? "tools" : "zoom")).join(" ").replace(/(\w+)( \1)+/g, "$1"),
+      foot: round(box(document.querySelector(".md-map")!).bottom - Math.max(...boxes.map((b) => b.bottom))),
+      words: buttons.map((b) => b.textContent!.trim()).join(""),
+      named: buttons.filter((b) => b.getAttribute("aria-label") && b.title).length,
+      over: boxes.filter((b, i) => boxes.some((c, j) => j > i && meets(b, c))).length,
+      off: boxes.filter((b) => b.top < main.top || b.bottom > main.bottom || b.right > main.right).length,
       messages: messages.length,
-      under: buttons.map(box).filter((b) => messages.some((m) => m.right > b.left && m.left < b.right && m.bottom > b.top && m.top < b.bottom)).length,
+      under: boxes.filter((b) => messages.some((m) => meets(m, b))).length,
     };
   });
 
-describe.concurrent("the buttons on the map have their name, in a battle as in History", () => {
-  // From the narrowest phone that has room for the names.
-  const PHONES: [name: string, width: number, height: number, names: boolean][] = [["320", 320, 568, false], ["360", 360, 640, true], ["390", 390, 760, true], ["780 on its side", 780, 360, true]];
-  for (const [name, width, height, named] of PHONES)
+describe.concurrent("the buttons on the map stand in one column at its bottom right, all as large and without words, in a battle as in History", () => {
+  const PHONES: [name: string, width: number, height: number, size: number][] = [["320", 320, 568, 36], ["360", 360, 640, 40], ["390", 390, 760, 40], ["780 on its side", 780, 360, 40], ["568 on its side", 568, 320, 35]];
+  for (const [name, width, height, size] of PHONES)
     it(name, ({ expect }) =>
       onPage({ screen: "phone" }, async (page) => {
         await page.setViewportSize({ width, height });
         await openTrial(page, site.url, "at=orders");
         // The message on who goes first, with its two cards, is the widest there is.
         await page.locator(".md-banner .tt-cards").first().waitFor();
+        const column = { sizes: [`${size}x${size}`], rights: [8], foot: 8, words: "", over: 0, off: 0, under: 0 };
         const battle = await mapButtons(page);
-        expect(battle).toMatchObject({ buttons: 3, names: named ? 3 : 0, cut: 0, under: 0 });
+        // Forces, History and Chat; the compass, the 3D table and the whole map.
+        expect(battle).toMatchObject({ ...column, buttons: 6, own: 3, named: 6, order: "tools zoom" });
         expect(battle.messages).toBeGreaterThan(0);
         await page.getByRole("button", { name: "History" }).click();
         await page.getByRole("button", { name: "Timeline" }).waitFor();
-        expect(await mapButtons(page)).toMatchObject({ buttons: 4, names: named ? 4 : 0, cut: 0, under: 0 });
+        // Forces, Timeline, Log and Chat: the map's own are not shown there.
+        expect(await mapButtons(page)).toMatchObject({ ...column, buttons: 4, own: 4, named: 4, order: "tools" });
       }));
 });
 

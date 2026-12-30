@@ -121,8 +121,8 @@
   transition: opacity var(--quick);
 }
 
-/* on a wide screen, and on a phone on its side, the messages stand between the piles: what is played lies down the side of the map */
-@media (min-width: 720px), (orientation: landscape) and (max-height: 520px) {
+/* on a wide screen the map has room beside it: what is played lies down its side, under the piles */
+@media (min-width: 720px) and (min-height: 600px) {
   .md-foe {
     --step: 18px;
     gap: var(--space-6);

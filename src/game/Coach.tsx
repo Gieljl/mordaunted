@@ -12,6 +12,7 @@ import { CampMark, CardIcon, DieIcon, FactionMark, Glyph, HexIcon, PathMark, Pen
 import { ActStamp } from "./ActIcon";
 import { DefenceSum, DieFaces } from "./Dice";
 import { Die } from "./Die";
+import { Sign, SignName } from "./Sign";
 import { HexTile, TokenArt } from "./MapView";
 import { DiceLesson, RollLesson } from "./Rulebook";
 import { sideInk } from "./theme";
@@ -97,6 +98,8 @@ export const COACH_ICONS: Record<string, (value: string) => Icon> = {
     const [id] = a.split(":");
     return { node: <ActStamp act={id as ActionId} side={0} size={24} />, label: "" };
   },
+  /** A button on the map, which has no name on it: its sign, on a plate as there. {sign:helm} */
+  sign: (v) => ({ node: <span className="md-ico-sign"><Sign of={v as SignName} size={16} /></span>, label: "" }),
   path: () => ({ node: mark(<PathMark x={0} y={0} side={0} title="Your path" scale={1.4} />), label: "" }),
   camp: () => ({ node: mark(<CampMark side={0} />), label: "" }),
   dread: () => ({ node: glyph("static", 0), label: "" }),
