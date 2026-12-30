@@ -63,7 +63,12 @@ const overlapping = (page: Page) =>
     // (A row of Forces that is scrolled out of its column lies under nothing: it is not on screen.)
     const all = [...document.querySelectorAll(".md-game button:not(.md-hand *, .md-forces *)")]
       .filter((b) => b.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
-      .map((b) => ({ name: b.getAttribute("aria-label") ?? b.textContent!.trim(), at: b.getBoundingClientRect() }));
+      .map((b) => {
+        const { left, top, right, bottom } = b.getBoundingClientRect();
+        // The piles hang from under the bar: what the map cuts off of them is not there.
+        const cut = b.closest(".md-main")?.getBoundingClientRect();
+        return { name: b.getAttribute("aria-label") ?? b.textContent!.trim(), at: { left, right, top: Math.max(top, cut?.top ?? top), bottom } };
+      });
     return all.flatMap((a, i) =>
       all
         .slice(i + 1)
