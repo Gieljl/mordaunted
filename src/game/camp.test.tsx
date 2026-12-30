@@ -141,7 +141,7 @@ describe("the camp", () => {
     await click(button("Skirmish"));
     expect(root.querySelector(".md-start")?.textContent).toContain("This replaces your skirmish in progress.");
     await click(button("Battles"));
-    await click(button(/Continue/));
+    await click(root.querySelector<HTMLElement>("[data-battle=skirmish]")!);
     expect(root.querySelector(".md-menu-btn")).not.toBeNull();
   });
 

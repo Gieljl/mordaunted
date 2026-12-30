@@ -93,6 +93,12 @@ What the owner has decided. Do not go back on it without asking.
 - **What starts a battle is always in sight in Camp** (`StartBar.tsx`), with one
   line on what it starts. Skirmish and Online ask the same things in the same
   order: battlefield, army, opponent, Reinforcements, Control rule.
+- **The battles in Camp stand in groups by whose move it is** (`BattleList.tsx`):
+  Your move, Their move, Waiting for an opponent, Finished. What waits for the
+  player lies on a plate, with the time left. A battle has the mark of the
+  player's own side with "You" under it, and beside it "vs" and the opponent:
+  a mark or a name alone was not clear. The owner chose this on 30 December
+  2026 over a small score for every battle.
 - **One main button (`.md-primary`) per screen.** Where the tutorial is offered,
   that is the one.
 - **A moment without anything to show has a print**: a stamp in `PRINTS`

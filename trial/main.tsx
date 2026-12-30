@@ -21,7 +21,6 @@ import { createRoot } from "react-dom/client";
 import { aiAction } from "../src/game/engine/ai";
 import { type Side, other } from "../src/game/engine/data";
 import { type Action, type GameState, applyAction, cardOptions, isPinned, newGame, unitOf } from "../src/game/engine/engine";
-import { type BattleLook, setBattleLook, useBattleLook } from "../src/game/BattleList";
 import { RELEASES } from "../src/game/news";
 import { useThemeChoice } from "../src/game/theme";
 import { setWorld } from "../src/game/world";
@@ -79,8 +78,6 @@ function storage(): Storage {
   }
 }
 const store = storage();
-const look = q.get("list");
-if (look === "groups" || look === "boards") setBattleLook(look);
 if (q.has("world")) setWorld(q.get("world") === "roman" ? "roman" : "middleEarth");
 
 /** The last order of the battle that is on screen: the moments at the end begin just before it. */
@@ -202,8 +199,8 @@ function finish(tries: number): boolean {
 /** One step from the camp towards the battle: called until the battle is on screen. */
 function enter(at: Moment) {
   if (at === "tutorial") press("button", /tutorial/i);
-  else if (at === "computer" || at === "pinned" || at in ABOUT || at === "end" || at === "lost") press(".md-choice", /Continue/) || press("[data-battle=skirmish]", /./);
-  else press(".md-choice, [data-battle]", new RegExp(server.FOE)) || press(".md-tab", /^Battles/);
+  else if (at === "computer" || at === "pinned" || at in ABOUT || at === "end" || at === "lost") press("[data-battle=skirmish]", /./);
+  else press("[data-battle]", new RegExp(server.FOE)) || press(".md-tab", /^Battles/);
 }
 
 /** Taps these one after the other, each as soon as it is there. Returns how to stop. */
@@ -264,24 +261,6 @@ async function start() {
     );
   }
 
-  /** PROPOSAL: a bar to compare the looks of the list of battles. */
-  function LookBar({ children }: { children: React.ReactNode }) {
-    const look = useBattleLook();
-    return (
-      <>
-        <div className="trial-bar md-root">
-          <label htmlFor="look">The list</label>
-          <select id="look" value={look} onChange={(e) => setBattleLook(e.target.value as BattleLook)}>
-            <option value="groups">A: in groups</option>
-            <option value="boards">B: as scores</option>
-            <option value="now">As it is now</option>
-          </select>
-        </div>
-        <div className="trial-game">{children}</div>
-      </>
-    );
-  }
-
   function Trial() {
     useThemeChoice();
     const [{ at, taps, n }, setAt] = React.useState({ at: first, taps: q.getAll("tap"), n: 0 });
@@ -293,7 +272,6 @@ async function start() {
     };
     const game = at === "style" ? <StyleSheet /> : <Game key={n} at={at} taps={taps} onExit={() => go(at)} />;
     if (!q.has("bar")) return game;
-    if (q.has("list")) return <LookBar>{game}</LookBar>;
     return (
       <>
         <div className="trial-bar md-root">

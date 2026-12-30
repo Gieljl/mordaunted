@@ -111,9 +111,6 @@
   padding: 0 var(--space-2);
   font-size: var(--text-xs);
 }
-.md-modal .md-online-list {
-  margin-top: var(--space-3);
-}
 .md-modal h3 {
   margin-top: var(--space-4);
 }

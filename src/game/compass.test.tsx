@@ -42,7 +42,7 @@ async function battle(active: Side, check: (root: HTMLElement, north: () => bool
   };
   try {
     await act(async () => app.render(<MordauntedGame onExit={() => {}} />));
-    await act(async () => [...root.querySelectorAll("button")].find((b) => /Continue|Resume/.test(b.textContent ?? ""))!.click());
+    await act(async () => root.querySelector<HTMLElement>("[data-battle=skirmish]")!.click());
     await check(root, north);
   } finally {
     await act(async () => app.unmount());

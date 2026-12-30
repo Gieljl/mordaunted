@@ -38,7 +38,7 @@ test("in the battle it says what to do, step by step", async () => {
   localStorage.setItem("mordaunted:tutorial-done", "1");
   localStorage.setItem("mordaunted:news-seen", RELEASES[0].id);
   await act(async () => app.render(<MordauntedGame onExit={() => {}} />));
-  await click([...root.querySelectorAll("button")].find((b) => /Continue|Resume/.test(b.textContent ?? "")));
+  await click(root.querySelector("[data-battle=skirmish]"));
   expect(halves()).toEqual([["You", "Play a card", true], ["Shadow", "Done", false]]);
   expect(root.querySelector(".md-step-round")!.textContent).toContain(`Round ${battles.osgiliath.game.round}`);
   // A card opened, one of its actions chosen: the next thing to do.

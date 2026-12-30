@@ -144,10 +144,3 @@
   border-radius: var(--corner-round);
   background: var(--bark);
 }
-.md-list-chat {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--bark);
-  font-weight: 700;
-}

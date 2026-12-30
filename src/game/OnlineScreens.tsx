@@ -35,10 +35,6 @@ import {
   parseLink,
   pushSupport,
   seatUrl,
-  timeLeft,
-  badgeCount,
-  badgeGames,
-  unreadChat,
 } from "./online";
 import { useOffline } from "./offline";
 import { Sign } from "./Sign";
@@ -726,83 +722,6 @@ export function SeatScreen({
         </button>
       </div>
     </div>
-  );
-}
-
-/** This device's online battles, your move first. */
-export function OnlineList({
-  games,
-  now,
-  current,
-  title = "Your online battles",
-  onOpen,
-  onForget,
-}: {
-  games: OnlineEntry[];
-  now: number;
-  /** The battle on screen right now, if any. */
-  current?: string;
-  title?: string;
-  onOpen: (e: OnlineEntry) => void;
-  onForget: (e: OnlineEntry) => void;
-}) {
-  if (!games.length) return null;
-  const mine = badgeCount(badgeGames(games));
-  return (
-    <>
-      {title && (
-        <h3>
-          {title}
-          {mine > 0 && <span className="md-badge" aria-label={`${mine} waiting for you`}>{mine}</span>}
-        </h3>
-      )}
-      <ul className="md-online-list">
-        {games.map((g) => {
-          const sc = getScenario(g.scenarioId);
-          const status = g.gone
-            ? "No longer on the server"
-            : g.status === "over"
-              ? `${g.won ? "Won" : "Lost"}${g.rematch ? " · rematch?" : ""}`
-              : g.status === "waiting"
-                ? g.open
-                  ? "In the waiting room"
-                  : "Invite sent, waiting for opponent"
-                : g.myMove
-                  ? <>Your move{g.deadline ? <> · <Sign of="clock" size={16} /> {timeLeft(g.deadline, now)}</> : ""}</>
-                  : "Their move";
-          const here = g.id === current;
-          return (
-            <li key={g.id}>
-              <button
-                className={`md-choice${g.myMove && !g.gone ? " md-choice-on" : ""}${g.gone || g.status === "over" ? " md-choice-done" : ""}`}
-                onClick={() => onOpen(g)}
-                disabled={here || g.gone}
-                aria-current={here ? "page" : undefined}
-              >
-                <b>
-                  {g.opponent ? `vs ${g.opponent}` : g.status === "waiting" ? g.open ? "Open to anyone" : "Open invite" : "vs unnamed opponent"}
-                  {here && <span className="md-muted"> · on screen</span>}
-                </b>
-                <span>
-                  {sc.name} · you lead the {SIDES[g.side].name} · {CLOCKS[g.clock].name}
-                </span>
-                <span className={g.myMove && !g.gone ? "md-list-move" : "md-muted"}>{status}</span>
-                {!here && !g.gone && unreadChat(g) && (
-                  <span className="md-list-chat">
-                    <Sign of="chat" size={16} /> New message
-                  </span>
-                )}
-              </button>
-              {(g.status === "over" || g.status === "waiting" || g.gone) && !here && (
-                <button className="md-icon" onClick={() => onForget(g)} aria-label={`Remove the battle on ${sc.name} from this list`} title="Remove from this list">
-                  <Sign of="close" />
-                </button>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </>
   );
 }
 

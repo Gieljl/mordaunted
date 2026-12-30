@@ -61,7 +61,7 @@ it("Play again begins the same battle anew: battlefield, rules, opponent and arm
   document.body.appendChild(root);
   app = createRoot(root);
   await act(async () => app.render(<MordauntedGame onExit={() => {}} />));
-  await click(button(/Continue/));
+  await click(root.querySelector("[data-battle=skirmish]"));
   await click(root.querySelector(".md-hand .md-card"));
   await click(button(/^Discard/));
   expect(stored().game.phase).toBe("over");

@@ -5,6 +5,7 @@
 // `yarn trial`, ?at=style, or `yarn shots --at style`.
 import * as React from "react";
 import { ACT_ICONS, ActStamp } from "../src/game/ActIcon";
+import { BattleList, onlineRow } from "../src/game/BattleList";
 import { CardFace } from "../src/game/CardFace";
 import { CardBack, SmallCard, cardName } from "../src/game/CardPicture";
 import { MapView } from "../src/game/MapView";
@@ -23,6 +24,7 @@ import { BattleToasts, ChatToast, NoHistoryToast, RoundToast } from "../src/game
 import { type CardType, type UnitId } from "../src/game/engine/data";
 import { newGame, unitsAt } from "../src/game/engine/engine";
 import { cardDef, getScenario } from "../src/game/world";
+import type { OnlineEntry } from "../src/game/online";
 import { type ThemeChoice, setThemeChoice, useThemeChoice } from "../src/game/theme";
 import tokens from "../src/style/tokens.css?raw";
 import "./styleSheet.css";
@@ -34,6 +36,8 @@ const SIZES: SignSize[] = [24, 20, 16];
 
 const none = () => {};
 const RESERVE = newGame("walledtown", 1);
+const battle = (id: string, more: Partial<OnlineEntry>) => onlineRow({ id, token: "", side: 0, scenarioId: "osgiliath", clock: "async", createdAt: 0, status: "playing", opponent: "Thoran", round: 4, ...more }, 0, none, none);
+const BATTLES = [battle("mine", { side: 1, myMove: true, deadline: 21.5 * 3_600_000, foeChat: 1 }), battle("theirs", {}), battle("invite", { status: "waiting" }), battle("over", { status: "over", won: true })];
 const card = (type: CardType, id: number) => ({ type, id });
 
 const Part = ({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) => (
@@ -122,18 +126,19 @@ function Choices() {
       </div>
       <ul className="md-online-list">
         <li>
-          <button className="md-choice md-choice-on">
-            <b>A row that asks for you</b>
+          <button className="md-choice">
+            <b>A row</b>
             <span>With a line of its own under its name</span>
           </button>
         </li>
         <li>
           <button className="md-choice">
-            <b>A row</b>
-            <span>The same, that can wait</span>
+            <b>Another row</b>
+            <span>The same</span>
           </button>
         </li>
       </ul>
+      <BattleList rows={BATTLES} />
       <Setting name="A setting" note="What it does, in one sentence, where its name does not say enough.">
         <OnOff label="A setting" on={on} set={setOn} />
       </Setting>

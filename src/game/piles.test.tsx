@@ -39,7 +39,7 @@ beforeEach(async () => {
   document.body.appendChild(root);
   app = createRoot(root);
   await act(async () => app.render(<MordauntedGame onExit={() => {}} />));
-  await click([...root.querySelectorAll("button")].find((b) => /Continue|Resume/.test(b.textContent ?? "")));
+  await click(root.querySelector("[data-battle=skirmish]"));
 });
 afterEach(async () => {
   await act(async () => app.unmount());
@@ -72,7 +72,7 @@ describe("the draw and the discard pile", () => {
     localStorage.setItem("mordaunted:v1", JSON.stringify(battle));
     app = createRoot(root);
     await act(async () => app.render(<MordauntedGame onExit={() => {}} />));
-    await click([...root.querySelectorAll("button")].find((b) => /Continue|Resume/.test(b.textContent ?? "")));
+    await click(root.querySelector("[data-battle=skirmish]"));
     expect(pile("discard")!.querySelector("b")!.textContent).toBe(String(me.discard.length + 1));
     await click(pile("discard"));
     expect(sheets()).toEqual([`Discard pile · ${me.discard.length + 1}`]);

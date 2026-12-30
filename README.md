@@ -81,7 +81,7 @@ yarn build      # typecheck and build into dist/
 
 `trial/` opens the real game at a chosen moment of a battle, to try out a change without playing up to it. It is not part of the site.
 
-- `yarn trial` serves it: `/mordaunted/trial/?at=orders&map=osgiliath`. `at` is one of `bid`, `wait`, `orders`, `foe` (online, against a computer, on a server inside the page), `computer`, `tutorial`, `camp`, `end` and `lost` (the last order against the computer, won and lost) and `rematch` (an online battle that is over), `style` for the style sheet with everything the screen is made of, or `stats` for the statistics page with made-up figures; `side`, `round` and `bar` are explained in `trial/main.tsx`.
+- `yarn trial` serves it: `/mordaunted/trial/?at=orders&map=osgiliath`. `at` is one of `bid`, `wait`, `orders`, `foe` (online, against a computer, on a server inside the page), `computer`, `tutorial`, `camp`, `battles` (the camp, with a battle in every group of its list), `end` and `lost` (the last order against the computer, won and lost) and `rematch` (an online battle that is over), `style` for the style sheet with everything the screen is made of, or `stats` for the statistics page with made-up figures; `side`, `round` and `bar` are explained in `trial/main.tsx`.
 - `yarn trial:build` builds it into `dist-trial/`, to put anywhere. What it opens with comes from `VITE_TRIAL`: `VITE_TRIAL="at=orders&map=wold" yarn trial:build`.
 - `yarn shots` takes screenshots of it on phones and a computer, `yarn shots --before` with the version before your change beside them (in `shots/`).
 
