@@ -76,7 +76,7 @@ export function onlineRow(g: OnlineEntry, now: number, onOpen: (g: OnlineEntry) 
   };
 }
 
-/** The battles on this device in groups: what waits for me stands on top, on a plate. */
+/** The battles on this device in groups: what waits for me stands on top, on a lighter row. */
 export function BattleList({ rows }: { rows: BattleRow[] }) {
   return (
     <>
