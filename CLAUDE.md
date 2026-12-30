@@ -229,6 +229,10 @@ What the owner has decided. Do not go back on it without asking.
   - A Blast has a die in the message of each unit. History throws them again: over the
     battlefield on a phone, in the log on a computer.
   - There is one die, `Die.tsx`, also in the rulebook and the tutorial.
+- **A unit that goes off the board is tipped up and flung over its edge**
+  (`offBoard.ts`): one side of its counter comes up, as by a finger under it, and it
+  turns over and over in the air. The owner asked for this on 30 December 2026: falling
+  over and fading was easily missed. It lasts no longer than an attack (`ATTACK_END`).
 - **What decides a battle is seen before it is said**: the banner goes up, then
   the score counts, and only then comes the end. A new round waits for the last
   attack to finish (`timeline` in `battleSound.ts`).
