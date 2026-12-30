@@ -112,8 +112,20 @@ describe("an order for cards from the reserve", () => {
     expect(says()).toContain("Pick up to 3 cards.");
   });
 
-  it("says that a unit off the board comes back with its card", async () => {
+  it("says that a unit off the board comes once its card is played, and leaves it off", async () => {
     await open("major", (game) => void (unitOf(game, 0, "riflesB").hex = -1));
+    await tap("Spearmen B");
+    expect(says()).toContain("Spearmen B comes to your camp once you play its card.");
+    await click(confirm());
+    expect(unitOf(saved(), 0, "riflesB").hex).toBe(-1);
+    expect(saved().players[0].discard.map((c) => c.type)).toEqual(["riflesB"]);
+  });
+
+  it("puts it in the camp at once in a battle begun before that was the rule, and says so", async () => {
+    await open("major", (game) => {
+      delete game.joinOnPlay;
+      unitOf(game, 0, "riflesB").hex = -1;
+    });
     await tap("Spearmen B");
     expect(says()).toContain("Spearmen B comes back at your camp.");
     await click(confirm());

@@ -411,7 +411,7 @@ export function warningNotice(m: Match, side: Side): { title: string; body: stri
 }
 
 /** The opening position. An online battle keeps the rules it was created with, so they are the rules of the opening too. */
-const openingOf = (m: Match) => newGame(m.scenarioId, m.seed!, { control: controlRule(m.state), reinforcements: !!m.state.reinforcements, turnDiscard: !!m.state.turnDiscard });
+const openingOf = (m: Match) => newGame(m.scenarioId, m.seed!, { control: controlRule(m.state), reinforcements: !!m.state.reinforcements, turnDiscard: !!m.state.turnDiscard, joinOnPlay: !!m.state.joinOnPlay });
 
 /**
  * Every earlier position as this side saw it, for analysis: the positions

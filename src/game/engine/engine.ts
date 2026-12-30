@@ -200,6 +200,12 @@ export interface GameState {
    * or History and Undo, which play the battle again from its start, would part ways with it.
    */
   turnDiscard?: true;
+  /**
+   * As in Undaunted: Reinforce only puts cards on the discard pile. A unit off the board joins at its camp once one of
+   * its cards is played for an action. Left out in a battle begun before this was the rule: there Reinforce puts the
+   * unit in its camp at once, to its last round, for the same reason as turnDiscard.
+   */
+  joinOnPlay?: true;
 }
 
 export type Action =
@@ -573,6 +579,8 @@ export interface SetupOptions {
   reinforcements?: boolean;
   /** False: played cards reach the discard pile only when the round ends, as in a battle begun before GameState.turnDiscard. */
   turnDiscard?: boolean;
+  /** False: Reinforce puts a unit off the board in its camp at once, as in a battle begun before GameState.joinOnPlay. */
+  joinOnPlay?: boolean;
 }
 
 /** Move cards of the given types to the top of the deck so they are drawn in that order. */
@@ -614,6 +622,7 @@ export function newGame(scenarioId: string, seed: number, options: SetupOptions 
     control: options.control && options.control in CONTROL_RULES ? options.control : DEFAULT_CONTROL,
     ...(giants ? { reinforcements: true } : {}),
     ...(options.turnDiscard === false ? {} : { turnDiscard: true as const }),
+    ...(options.joinOnPlay === false ? {} : { joinOnPlay: true as const }),
     // A new battle is set up right: it needs none of the corrections.
     fixes: [...FIX_IDS],
     ...(options.restacks ? { restack: [[...options.restacks[0]], [...options.restacks[1]]] as [CardType[], CardType[]] } : {}),
@@ -640,7 +649,7 @@ export function newGame(scenarioId: string, seed: number, options: SetupOptions 
       if (!state.paths[side].includes(hex)) state.paths[side].push(hex);
     };
     for (const id of UNIT_IDS) {
-      // -1: the unit starts off the board and joins at its camp (through Reinforce, or by playing its card).
+      // -1: the unit starts off the board and joins at its camp when one of its cards is played.
       const hex = setup.starts[id];
       state.units.push({ id, side, hex, takingCover: false });
       if (hex >= 0) add(hex);
@@ -776,7 +785,7 @@ export function attackOdds(state: GameState, attacker: Unit, target: Unit, act: 
   return { dice, need, chance, armor, cover, dist, hillToHill, ranged };
 }
 
-/** The side's spawn hex: where a reinforced unit returns to the board (see campHex where each company has its own camp). */
+/** The side's spawn hex: where a unit off the board returns to it (see campHex where each company has its own camp). */
 export function spawnHex(state: GameState, side: Side): number {
   return state.camps?.[side] ?? setupOf(scenarioOf(state), side).spawn;
 }
@@ -793,7 +802,6 @@ export function reinforceable(state: GameState, side: Side, pool?: CardType[]): 
     // A battle saved before a card type existed has no count for it: none in the reserve.
     if (type === "static" || !(p.reserve[type] > 0)) return false;
     if (pool && !pool.includes(type)) return false;
-    // A unit that is off the board comes back at the camp, even with enemies standing on it.
     return true;
   });
 }
@@ -1429,11 +1437,13 @@ function resolve(state: GameState, action: Extract<Action, { t: "play" }>, card:
         if (CARDS[type].role === "unit") {
           const back = unitOf(state, side, type as UnitId);
           if (back.hex < 0) {
+            // The unit joins when its card is played, not now (but see joinOnPlay).
+            if (state.joinOnPlay) continue;
             back.hex = campHex(state, side, back.id);
             back.takingCover = false;
             returned.push(cardDef(type, side).name);
           } else if (back.routed) {
-            // A new card rallies a routed unit where it stands.
+            // A new card rallies a routed unit where it stands, as Bolster does in Undaunted: Stalingrad.
             delete back.routed;
             if (!rallied.includes(cardDef(type, side).name)) rallied.push(cardDef(type, side).name);
           }
@@ -1475,7 +1485,7 @@ function casualty(state: GameState, target: Unit): "hit" | "eliminated" | "route
     return "routed";
   }
   // No card to remove: the unit leaves the board. Its safe cards
-  // stay its own: playing one of them later brings it back at the camp, as Reinforce does.
+  // stay its own: playing one of them later brings it back at the camp.
   target.hex = -1;
   return "eliminated";
 }

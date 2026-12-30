@@ -72,8 +72,8 @@ export interface TutorialStep {
   when?: (game: GameState) => boolean;
   /** A picture under the text. */
   figure?: CoachFigure;
-  /** What it says instead in a battle begun before played cards went to the discard pile at the end of a turn (GameState.turnDiscard). */
-  before?: Pick<TutorialStep, "text" | "hexes">;
+  /** What it says instead in a battle begun before this was the rule (a field of GameState that it lacks). */
+  before?: Pick<TutorialStep, "text" | "hexes"> & { lacks: "turnDiscard" | "joinOnPlay" };
   /** The attack the "attack" picture adds up: the player's attacking unit and the hex of its target. */
   aim?: { unit: UnitId; at: (game: GameState) => number };
 }
@@ -193,8 +193,13 @@ const steps = (): TutorialStep[] => [
   },
   {
     title: "They came on",
-    text: `Their ${foe("pathA")} ${inWorld({ middleEarth: "rode into", roman: "crept into", ww2: "slipped into" })} ${townName()}, ${lookName("heavy", 1)} joined at their camp and their ${foe("riflesA")} advanced. Now it is your turn: play your cards one by one, one order each.`,
+    text: `Their ${foe("pathA")} ${inWorld({ middleEarth: "rode into", roman: "crept into", ww2: "slipped into" })} ${townName()}, two cards of ${lookName("heavy", 1)} came from their reserve and their ${foe("riflesA")} advanced. Now it is your turn: play your cards one by one, one order each.`,
     hexes: (g) => [...new Set([...enemyMoved(g), ...theirAttack(g)])],
+    before: {
+      lacks: "joinOnPlay",
+      text: `Their ${foe("pathA")} ${inWorld({ middleEarth: "rode into", roman: "crept into", ww2: "slipped into" })} ${townName()}, ${lookName("heavy", 1)} joined at their camp and their ${foe("riflesA")} advanced. Now it is your turn: play your cards one by one, one order each.`,
+      hexes: (g) => [...new Set([...enemyMoved(g), ...theirAttack(g)])],
+    },
   },
   {
     title: "Paths",
@@ -255,9 +260,14 @@ const steps = (): TutorialStep[] => [
   },
   {
     title: "Your camp",
-    text: `The new cards lie on your discard pile. When your deck runs out, that pile becomes your new deck. A unit that was not on the map starts at your camp {camp}: here are your ${kind("heavy")}.`,
+    text: `The new cards lie on your discard pile. When your deck runs out, that pile becomes your new deck. A unit that is not on the map yet, such as your ${kind("heavy")}, comes to your camp {camp} when you play its card.`,
     hexes: camp,
     figure: "camp",
+    before: {
+      lacks: "joinOnPlay",
+      text: `The new cards lie on your discard pile. When your deck runs out, that pile becomes your new deck. A unit that was not on the map starts at your camp {camp}: here are your ${kind("heavy")}.`,
+      hexes: camp,
+    },
   },
   {
     title: "Hill cover bonus",
@@ -353,6 +363,7 @@ const steps = (): TutorialStep[] => [
     text: `Your ${n("pathA")} were hit. The card they played lay on your discard pile by then, and it was their last: no dots left. The next hit takes them off the map, unless you bring them a new card from your reserve.`,
     hexes: (g) => g.units.filter((u) => u.side === 0 && u.id === "pathA" && u.hex >= 0).map((u) => u.hex),
     before: {
+      lacks: "turnDiscard",
       text: `Your ${n("pathA")} were hit with no card left to lose, so they left the map. The card they played this round was safe: play it later for an order and they return here, at your camp {camp}.`,
       hexes: camp,
     },
@@ -396,7 +407,8 @@ onWorld(() => (TUTORIAL = inWords()));
 /** A step as this battle shows it. */
 export const stepIn = (game: GameState, step: number): TutorialStep | undefined => {
   const s = TUTORIAL[step];
-  return s?.before && !game.turnDiscard ? { ...s, ...s.before } : s;
+  if (!s?.before || game[s.before.lacks]) return s;
+  return { ...s, text: s.before.text, hexes: s.before.hexes };
 };
 
 /** The step with this title, as it is written above: `say` may have put it in other words. */

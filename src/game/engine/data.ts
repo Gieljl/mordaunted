@@ -578,7 +578,8 @@ export type CardCounts = Partial<Record<CardType, number>>;
  * The standard starting deck per side: the Lord, Lieutenants A and B, 1
  * infantry and 1 scouts card for companies A and B, and 2 Dread. The Marshal
  * and Lieutenant C wait in the reserve. Company C, the archers and the hero
- * start with no cards: they begin off the board and join through Reinforce.
+ * start with no cards: they begin off the board, and join once Reinforce has
+ * brought in a card of theirs and that card is played.
  * A battlefield can deal its own deck instead (Scenario.deck).
  */
 export const START_DECK: CardCounts = {
@@ -779,7 +780,7 @@ export interface Scenario {
   unscouted: number[];
   /** Starting hex per unit, for side 0 (bottom); -1 for units that start off the board. Side 1 is mirrored. */
   starts: Record<UnitId, number>;
-  /** Spawn hex for side 0, where reinforced units return to the board. Side 1 is mirrored. */
+  /** Spawn hex for side 0, where units off the board come in. Side 1 is mirrored. */
   spawn: number;
   /**
    * Side 0's camp for each company and for the hero (side 1 is mirrored):

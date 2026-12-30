@@ -1578,7 +1578,7 @@ export function campMarks(sc: Scenario, giants: boolean, moved?: GameState["camp
 
 /** A camp's tooltip: what returns there. */
 function campTitle(side: Side, key: CampKey | undefined): string {
-  if (!key) return `${SIDES[side].name} camp: reinforced units return here`;
+  if (!key) return `${SIDES[side].name} camp: units off the map come in here`;
   if (key === "hero") return `${SIDES[side].name} camp of ${theLook("marksman", side)}: it returns here`;
   if (key === "siege") return `${SIDES[side].name} camp of the ${cardDef("mortar", side).name}: it returns here`;
   if (key === "giants") return say(`${SIDES[side].name} camp of the giants: they return here`);

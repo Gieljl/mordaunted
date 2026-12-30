@@ -8,9 +8,10 @@
 //          away (online: History, at what Thoran did while you were away),
 //          dice (against the computer: an attack is thrown as it opens; dice=<how many>, dice=blast for an engine's Blast,
 //          dice=foe for an attack of the computer, and result=<miss, hit, eliminated...> for what comes of it),
-//          rouse, banner, reserve, pinned, played (against the computer: the Ents in their camp with the Ent Elder in the hand, a
-//          banner to take from the enemy, and the King with the whole reserve to pick from, each with its card open; an enemy
-//          without infantry; and your last order, with the cards you played this turn beside the hand),
+//          rouse, banner, reserve, joins, pinned, played (against the computer: the Ents in their camp with the Ent Elder in the
+//          hand, a banner to take from the enemy, the King with the whole reserve to pick from, and a unit that is not on the
+//          map yet, each with its card open; an enemy without infantry; and your last order, with the cards you played this
+//          turn beside the hand),
 //          end, lost (the last order against the computer, won and lost) or rematch (an online battle that is over);
 //          style is no moment but the style sheet: everything the screen is made of (StyleSheet.tsx);
 //          stats is the statistics page, with the figures of battles nobody played
@@ -39,6 +40,7 @@ const MOMENTS = {
   rouse: "Rouse the Ents",
   banner: "Raise a banner",
   reserve: "Cards from the reserve",
+  joins: "A unit joins",
   pinned: "A pinned enemy",
   played: "Your last order",
   dice: "An attack",
@@ -121,6 +123,8 @@ const ABOUT: Partial<Record<Moment, (game: GameState) => Cards>> = {
   rouse: (game) => game.players[side].hand.filter((c) => c.type === "giantCommander" && cardOptions(game, side, c).some((o) => o.enabled && o.movers?.length === 3)),
   // A command that takes cards from the whole reserve.
   reserve: (game) => game.players[side].hand.filter((c) => c.type === "major"),
+  // A unit that is not on the map yet, and that can go somewhere from its camp.
+  joins: (game) => game.players[side].hand.filter((c) => game.units.some((u) => u.side === side && u.id === c.type && u.hex < 0) && cardOptions(game, side, c).some((o) => o.act === "move" && o.enabled)),
   // An attack to throw.
   dice: (game) => {
     // Not right after another attack: its dice would still be on screen.
@@ -209,9 +213,9 @@ function prepare(at: Moment) {
   store.setItem("mordaunted:tutorial-done", "1");
   opens = null;
   throws = null;
-  if (at === "computer" || at === "rouse" || at === "banner" || at === "reserve" || at === "pinned" || at === "played" || at === "dice") store.setItem("mordaunted:v1", JSON.stringify(againstComputer(at)));
+  if (at === "computer" || at === "rouse" || at === "banner" || at === "reserve" || at === "joins" || at === "pinned" || at === "played" || at === "dice") store.setItem("mordaunted:v1", JSON.stringify(againstComputer(at)));
   if (at === "end" || at === "lost") store.setItem("mordaunted:v1", JSON.stringify(beforeTheEnd(at === "end" ? side : other(side))));
-  if (at === "camp" || at === "style" || at === "computer" || at === "rouse" || at === "banner" || at === "reserve" || at === "pinned" || at === "played" || at === "dice" || at === "end" || at === "lost") return;
+  if (at === "camp" || at === "style" || at === "computer" || at === "rouse" || at === "banner" || at === "reserve" || at === "joins" || at === "pinned" || at === "played" || at === "dice" || at === "end" || at === "lost") return;
   if (at === "battles") {
     const list = BATTLES.map(([stage, side, map, round, foe]) => {
       if (stage === "invite") server.invite(side, map);
