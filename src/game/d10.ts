@@ -32,7 +32,7 @@ const FACES: Face[] = Array.from({ length: 10 }, (_, i) => {
   const top = i < 5;
   const k = top ? i * 2 : (i - 5) * 2 + 1;
   const tip: V3 = [0, 0, top ? TIP : -TIP];
-  const corners = [tip, waist(k + 9), waist(k), waist(k + 1)].map((c) => c);
+  const corners = [tip, waist(k + 9), waist(k), waist(k + 1)];
   const foot = corners[2];
   let out = unit(cross(less(corners[1], tip), less(corners[3], tip)));
   if (dot(out, foot) < 0) out = [-out[0], -out[1], -out[2]];
@@ -43,7 +43,7 @@ const FACES: Face[] = Array.from({ length: 10 }, (_, i) => {
   return { corners, mid, out, up, right: cross(up, out) };
 });
 /** Which number is on which face: opposite faces make nine, as on a real one. */
-const NUMBERS = [0, 8, 4, 2, 6, 3, 9, 5, 7, 1];
+const NUMBERS = [0, 8, 4, 2, 6, 7, 3, 9, 1, 5];
 
 /** Turned `angle` (radians) round an axis. */
 export function turned(axis: V3, angle: number): Turn {

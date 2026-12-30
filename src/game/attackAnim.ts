@@ -2,22 +2,21 @@
 // and how attacker and target move. Plain numbers in map units, the same for
 // the flat map (AttackFx.tsx) and the 3D table (table3d.ts).
 //
-// Everything flies while the dice roll; once they lie still the target answers.
+// Everything flies while the last of the dice rolls; once they all lie still the target answers.
 
 import { Side, UnitId, UnitKind, isGiant, kindOf } from "./engine/data";
 import type { GameEvent, GameState } from "./engine/engine";
 import { theWorld } from "./world";
-import { diceLook } from "./diceLook";
 
 export type AttackEvent = Extract<GameEvent, { kind: "attack" }> & { n: number };
 
-/** The dice on screen tumble this long (seconds) before they show their faces: that is when the attack lands. */
+/** The first die rolls this long (seconds) before it lies still: an attack with one die lands then. */
 export const DICE_ROLL = 0.9;
-/** Every further die of an attack lies still this much later: they are read one after the other. */
+/** Every further die lies still this much later, so that they are read one after the other. */
 export const DICE_STEP = 0.28;
-/** How much later (seconds) an attack lands for the dice after its first. */
-export const lateBy = (events: { rolls: number[] }[]) => (diceLook() === "now" ? 0 : (Math.max(1, ...events.map((e) => e.rolls.length)) - 1) * DICE_STEP);
-/** An attack is over: the computer waits this long between its orders too. */
+/** How much later (seconds) an attack lands, and is over, for the dice after its first. */
+export const lateBy = (events: { rolls: number[] }[]) => (Math.max(1, ...events.map((e) => e.rolls.length)) - 1) * DICE_STEP;
+/** A unit that was beaten has toppled. */
 export const ATTACK_DONE = 1.5;
 /** Only the lost card hangs in the air a little longer. */
 export const ATTACK_END = 2.5;

@@ -40,6 +40,7 @@ const FIGURES = [
   "./BigHex.tsx", // a hex with its units, large
   "./CardPicture.tsx",
   "./Coach.tsx", // the pieces beside a step of the tutorial
+  "./Die.tsx", // a die, as it rolls and as it lies
   "./InBrief.tsx",
   "./MapView.tsx",
   "./Rulebook.tsx", // the pieces and figures of the rules
@@ -194,7 +195,7 @@ describe("a colour means one thing", () => {
   const REDS: Record<string, RegExp | null> = {
     "--danger": /\.md-danger/,
     "--danger-ink": /danger/,
-    "--hit": /\.md-die-hit|\.md-blast-own/,
+    "--hit": /\.md-blast-own/,
     "--hit-ink": /-hit|\.tt-own|\.md-fig-arrow/,
     "--mark-attack": /attack/,
     "--mark-attack-chosen": /attack/,
@@ -202,7 +203,8 @@ describe("a colour means one thing", () => {
     // The Shadow's own: a side's colour comes from the game (theme.ts, engine/data.ts), never from a style file.
     "--shadow": null,
     "--side-ink-1": null,
-    "--print-red": null,
+    // A die is print, as a card is: the one that hits is the same red in both themes.
+    "--print-red": /\.md-die-hit/,
   };
 
   it("red is only where it says something", () => {
@@ -296,12 +298,12 @@ describe("tokens.css itself", () => {
   const LETTERS = ["--ink", "--ink-soft", "--faded", "--bark", "--danger-ink", "--hit-ink", "--side-ink-0", "--side-ink-1"];
   const GROUNDS = ["--vellum", "--cream", "--paper", "--prompt", "--pop", "--slip", "--on-map", "--card"];
   const PLATES: [letters: string, plates: string[], grounds?: string[]][] = [
-    ["--ink", ["--plate-btn", "--plate-btn-hover", "--row-on", "--chosen", "--lift", "--plate", "--plate-hex", "--plate-cover", "--tan", "--card-command"]],
+    ["--ink", ["--plate-btn", "--plate-btn-hover", "--row-on", "--chosen", "--lift", "--plate-hex", "--plate-cover", "--tan", "--card-command"]],
     // Such a button is in a popup, a panel or the page, never in a message or on the map.
     ["--danger-ink", ["--plate-btn", "--row-on"], ["--vellum", "--paper", "--pop"]],
     ["--bark", ["--row-on", "--chosen", "--lift"]],
-    ["--cream", ["--bark", "--bark-hover", "--hit"]],
-    ["--print", ["--danger", "--grey", "--shadow", "--news-new", "--news-improved", "--news-changed", "--news-fixed"]],
+    ["--cream", ["--bark", "--bark-hover"]],
+    ["--print", ["--print-red", "--danger", "--grey", "--shadow", "--news-new", "--news-improved", "--news-changed", "--news-fixed"]],
   ];
   const cardNames = rules.filter((r) => r.selector.includes(".md-card")).flatMap((r) => [...r.values.keys()]);
 

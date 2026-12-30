@@ -10,6 +10,7 @@ import { SIDES, cardDef, getScenario } from "./world";
 import { CampMark, CardIcon, DieIcon, FactionMark, Glyph, HexIcon, PathMark, PennantIcon } from "./Glyph";
 import { ActStamp } from "./ActIcon";
 import { DefenceSum, DieFaces } from "./Dice";
+import { Die } from "./Die";
 import { HexTile, TokenArt } from "./MapView";
 import { DiceLesson, RollLesson } from "./Rulebook";
 import { sideInk } from "./theme";
@@ -67,8 +68,8 @@ export const COACH_ICONS: Record<string, (value: string) => Icon> = {
   dist: (v) => ({ node: box("md-hexbox", v), label: `distance ${v}` }),
   need: (v) => ({ node: box("md-needbox", `${v}+`), label: `${v} or more needed` }),
   /** One die showing a face, plain or red (a hit). */
-  die: (v) => ({ node: <i className="md-die">{v}</i>, label: `a die showing ${v}` }),
-  hit: (v) => ({ node: <i className="md-die md-die-hit">{v}</i>, label: `a ${v}` }),
+  die: (v) => ({ node: <Die small value={Number(v)} />, label: `a die showing ${v}` }),
+  hit: (v) => ({ node: <Die small value={Number(v)} state="hit" />, label: `a ${v}` }),
   /** Counts as the action buttons show them: dice rolled, cards, hexes. */
   dice: (v) => ({ node: chip(v, <DieIcon />), label: `${v} dice` }),
   cards: (v) => ({ node: chip(v, <CardIcon />), label: `${v} cards` }),

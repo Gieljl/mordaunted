@@ -163,7 +163,7 @@ export function timeline(events: GameEvent[]): { sounds: [Sfx, number][]; done: 
       const result: Sfx = ev.result === "miss" ? "miss" : ev.result === "eliminated" || ev.result === "routed" ? "eliminated" : ev.result === "cover" ? "cover" : "hit";
       const late = lateBy([ev]);
       // Every further die knocks as it comes to rest.
-      if (late) for (let i = 0; i < ev.rolls.length; i++) sounds.push(["tap", at + DICE_ROLL + i * DICE_STEP]);
+      if (late) ev.rolls.forEach((_, i) => sounds.push(["tap", at + DICE_ROLL + i * DICE_STEP]));
       sounds.push([result, at + late + DICE_ROLL]);
       done = Math.max(done, at + late + ATTACK_END);
       at += late + 1.4;

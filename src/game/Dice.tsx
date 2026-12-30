@@ -2,9 +2,10 @@
 // tutorial, the action panel and the banner over the map. The defence is a sum
 // in the map's own shapes (the armour shield of a token, the cover shield of a
 // tile, a hex for the distance) that makes the number each die needs; a die is
-// a ten-sided kite, red where it hits.
+// red where it hits (Die.tsx). DiceRoll.tsx throws them.
 
 import * as React from "react";
+import { Die } from "./Die";
 import { DIE } from "./engine/data";
 import { isHit } from "./engine/engine";
 
@@ -59,9 +60,7 @@ export function DieFaces({ need }: { need: number }) {
   return (
     <span className="md-faces" role="img" aria-label={`With ${need} needed, these faces hit: ${hits.join(", ")}`}>
       {Array.from({ length: DIE }, (_, r) => (
-        <i key={r} className={isHit(r, need) ? "md-die md-die-hit" : "md-die"}>
-          {r}
-        </i>
+        <Die key={r} small value={r} state={isHit(r, need) ? "hit" : "miss"} />
       ))}
     </span>
   );
@@ -72,9 +71,7 @@ export function Dice({ rolls, need }: { rolls: number[]; need: number }) {
   return (
     <span className="md-dice" role="img" aria-label={`Rolled ${rolls.join(", ")}`}>
       {rolls.map((r, i) => (
-        <i key={i} className={isHit(r, need) ? "md-die md-die-hit" : "md-die"}>
-          {r}
-        </i>
+        <Die key={i} value={r} state={isHit(r, need) ? "hit" : "miss"} />
       ))}
     </span>
   );

@@ -6,7 +6,8 @@
 //   at     bid, wait, orders, foe (online, against a computer called Thoran), computer, tutorial, camp,
 //          battles (the camp, with a battle that waits for you, one that waits for Kwok, an invite and one that is lost),
 //          away (online: History, at what Thoran did while you were away),
-//          dice (against the computer: an attack is thrown as it opens; dice=<how many>, or dice=blast for an engine's Blast),
+//          dice (against the computer: an attack is thrown as it opens; dice=<how many>, dice=blast for an engine's Blast,
+//          dice=foe for an attack of the computer, and result=<miss, hit, eliminated...> for what comes of it),
 //          rouse, banner, reserve, pinned (against the computer: the Ents in their camp with the Ent Elder in the hand, a banner to
 //          take from the enemy, and the King with the whole reserve to pick from, each with its card open; and an enemy
 //          without infantry),
@@ -24,7 +25,6 @@ import { type Side, other } from "../src/game/engine/data";
 import { type Action, type GameState, applyAction, cardOptions, isHit, isPinned, newGame, unitOf } from "../src/game/engine/engine";
 import { RELEASES } from "../src/game/news";
 import { useThemeChoice } from "../src/game/theme";
-import { type DiceLook, diceLook, setDiceLook } from "../src/game/diceLook";
 import { setWorld } from "../src/game/world";
 import * as server from "./server";
 import "./trial.css";
@@ -55,8 +55,10 @@ const q = new URLSearchParams(location.search.length > 1 ? location.search : ((i
 const asked = q.get("at");
 const first: Moment = asked && asked in MOMENTS ? (asked as Moment) : "orders";
 const side: Side = q.get("side") === "1" ? 1 : 0;
-/** The battlefield; at the end of a battle one that both sides win now and then. */
-const mapAt = (at: Moment) => q.get("map") ?? (at === "dice" ? (diceAsked() === "3" ? "brandywine" : diceAsked() === "blast" ? "entwash" : "osgiliath") : at === "rouse" ? "wold" : at === "pinned" ? "brandywine" : at === "end" || at === "lost" || at === "rematch" ? "crossroads" : "osgiliath");
+/** The moment `dice`: how many are thrown, or `blast`, or `foe` for an attack of the enemy. */
+const dice = q.get("dice") ?? "4";
+/** The battlefield; at the end of a battle one that both sides win now and then, and for an attack one that has it. */
+const mapAt = (at: Moment) => q.get("map") ?? (at === "dice" && dice === "3" ? "brandywine" : at === "dice" && dice === "blast" ? "entwash" : at === "rouse" ? "wold" : at === "pinned" ? "brandywine" : at === "end" || at === "lost" || at === "rematch" ? "crossroads" : "osgiliath");
 const round = Number(q.get("round") ?? 3);
 
 /** A page without storage (an artifact, say) keeps the battle in memory. */
@@ -81,7 +83,6 @@ function storage(): Storage {
   }
 }
 const store = storage();
-setDiceLook((q.get("look") as DiceLook | null) ?? "now");
 if (q.has("world")) setWorld(q.get("world") === "roman" ? "roman" : "middleEarth");
 
 /** The last order of the battle that is on screen: the moments at the end begin just before it. */
@@ -92,21 +93,21 @@ let opens: string | null = null;
 
 /** An attack that this moment throws by itself: the action and the hex to tap. */
 let throws: { act: string; hex: number } | null = null;
-const diceAsked = () => q.get("dice") ?? "4";
-/** An attack with as many dice as asked, of which some hit and some do not: what the moment `dice` shows. */
+/** An attack with as many dice as asked, of which some hit and some do not (or with the `result` asked for). */
 function attackIn(game: GameState): { card: Cards[number]; act: string; hex: number } | null {
-  const blast = diceAsked() === "blast";
+  const blast = dice === "blast";
+  const result = q.get("result");
   for (const card of game.players[side].hand)
     for (const o of cardOptions(game, side, card)) {
-      if (!o.enabled || !o.targets || !(blast ? o.act === "blast" : ["shoot", "suppress", "fell"].includes(o.act) && (o.spec.dice ?? 1) === Number(diceAsked()))) continue;
+      if (!o.enabled || !o.targets || !(blast ? o.act === "blast" : ["shoot", "suppress", "fell"].includes(o.act) && (o.spec.dice ?? 1) === Number(dice))) continue;
       for (const hex of o.targets) {
         const there = game.units.filter((u) => u.hex === hex);
         if (blast ? there.length < 2 : there.length !== 1) continue;
         const next = applyAction(game, { t: "play", side, cardId: card.id, act: o.act, ...(blast ? { hex } : { target: there[0].id }) } as Action);
-        const rolls = next.events.filter((e) => e.kind === "attack" && e.n > game.eventCount).flatMap((e) => (e.kind === "attack" ? e.rolls.map((r) => isHit(r, e.need)) : []));
-        const hits = rolls.filter(Boolean).length;
-        if (q.has("result") && !next.events.some((e) => e.kind === "attack" && e.n > game.eventCount && e.result === q.get("result"))) continue;
-        if (next.phase !== "over" && (q.has("result") || blast ? true : rolls.length > 1 ? hits > 0 && hits < rolls.length : hits === 1)) return { card, act: o.act, hex };
+        const attacks = next.events.flatMap((e) => (e.kind === "attack" && e.n > game.eventCount ? [e] : []));
+        const hits = attacks.flatMap((e) => e.rolls.map((r) => isHit(r, e.need)));
+        if (next.phase === "over") continue;
+        if (result ? attacks.some((e) => e.result === result) : blast || (hits.includes(true) && (hits.length === 1 || hits.includes(false)))) return { card, act: o.act, hex };
       }
     }
   return null;
@@ -121,7 +122,8 @@ const ABOUT: Partial<Record<Moment, (game: GameState) => Cards>> = {
   reserve: (game) => game.players[side].hand.filter((c) => c.type === "major"),
   // An attack to throw.
   dice: (game) => {
-    if (diceAsked() === "foe") return [];
+    // Not right after another attack: its dice would still be on screen.
+    if (dice === "foe" || game.events.some((e) => e.kind === "attack")) return [];
     const found = attackIn(game);
     throws = found;
     return found ? [found.card] : [];
@@ -139,7 +141,7 @@ function againstComputer(at: Moment) {
   const about = ABOUT[at];
   const there = (game: GameState) => (at === "pinned" ? isPinned(game, other(side)) : !about || about(game).length > 0);
   /** Not my orders but the enemy's: it is about to throw two dice or more. */
-  const foe = at === "dice" && diceAsked() === "foe";
+  const foe = at === "dice" && dice === "foe";
   for (let seed = 7; seed < (at === "dice" ? 400 : 80); seed++) {
     const start = newGame(map, seed);
     const actions: Action[] = [];
@@ -317,29 +319,6 @@ async function start() {
     };
     const game = at === "style" ? <StyleSheet /> : <Game key={n} at={at} taps={taps} onExit={() => go(at)} />;
     if (!q.has("bar")) return game;
-    if (first === "dice")
-      return (
-        <>
-          <div className="trial-bar md-root">
-            <select aria-label="Voorstel" value={diceLook()} onChange={(e) => (setDiceLook(e.target.value as DiceLook), go("dice"))}>
-              <option value="field">1. Slagveld</option>
-              <option value="tray">2. Bakje</option>
-              <option value="ruler">3. Lat</option>
-              <option value="now">Nu in het spel</option>
-            </select>
-            <select aria-label="Dobbelstenen" value={diceAsked()} onChange={(e) => (q.set("dice", e.target.value), go("dice"))}>
-              <option value="1">1 steen</option>
-              <option value="2">2 stenen</option>
-              <option value="3">3 stenen</option>
-              <option value="4">4 stenen</option>
-              <option value="blast">Katapult</option>
-              <option value="foe">Vijand gooit</option>
-            </select>
-            <button onClick={() => go("dice")}>Gooi</button>
-          </div>
-          <div className="trial-game">{game}</div>
-        </>
-      );
     return (
       <>
         <div className="trial-bar md-root">

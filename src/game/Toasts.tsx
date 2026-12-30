@@ -1,39 +1,17 @@
 // The messages of a battle as slips of the playing cards: a stamp for what was done, what came of it in large, who and where small.
 import * as React from "react";
-import { CARD_TYPES, CardType, DIE, Scenario, Side, TERRAIN, isGiant } from "./engine/data";
-import { GameEvent, isHit } from "./engine/engine";
+import { CARD_TYPES, CardType, Scenario, Side, TERRAIN, isGiant } from "./engine/data";
+import { GameEvent } from "./engine/engine";
 import { SIDES, cardDef, onWorld, told } from "./world";
-import { DICE_ROLL } from "./attackAnim";
 import { type ActIconKind, ActStamp } from "./ActIcon";
 import { CardBack, SmallCard } from "./CardPicture";
 import { sideInk } from "./theme";
-import { DiceStage, needed, useThrow } from "./DiceRoll";
-import { diceLook } from "./diceLook";
+import { DiceInPlace, DiceOnTable, needed, thrownIn, useThrow } from "./DiceRoll";
 import "./toasts.css";
 
 type Ev = GameEvent & { n: number };
 type Attack = Extract<Ev, { kind: "attack" }>;
 const other = (s: Side): Side => (s === 0 ? 1 : 0);
-/** Attacks whose dice have already rolled on screen (they roll once). */
-const ROLLED = new WeakSet<object>();
-/** The dice of an attack: tumbling at first, then as they fell. `again`: every time they come on screen. */
-export function useRoll(ev: Extract<GameEvent, { kind: "attack" }>, again?: boolean) {
-  const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  const [rolling, setRolling] = React.useState(!reduce && (again || !ROLLED.has(ev)));
-  const throwIt = () => ev.rolls.map(() => Math.floor(Math.random() * DIE));
-  const [faces, setFaces] = React.useState(throwIt);
-  React.useEffect(() => {
-    if (!rolling) return;
-    ROLLED.add(ev);
-    const spin = window.setInterval(() => setFaces(throwIt()), 80);
-    const stop = window.setTimeout(() => setRolling(false), DICE_ROLL * 1000);
-    return () => {
-      window.clearInterval(spin);
-      window.clearTimeout(stop);
-    };
-  }, [rolling, ev]);
-  return { rolling, faces: rolling ? faces : ev.rolls };
-}
 const namesNow = () => CARD_TYPES.flatMap((type) => ([0, 1] as Side[]).map((side) => ({ type, side, name: cardDef(type, side).name }))).sort((a, b) => b.name.length - a.name.length);
 let NAMES = namesNow();
 onWorld(() => (NAMES = namesNow()));
@@ -203,73 +181,63 @@ export function toastNotes(events: Ev[], c: Ctx): Note[] {
 
 // ---------------------------------------------------------------- on screen
 
-function Dice({ ev, rolling, faces }: { ev: Attack; rolling: boolean; faces: number[] }) {
+const inSide = (side?: Side) => (side === undefined ? undefined : ({ "--side": SIDES[side].color } as React.CSSProperties));
+function Shown({ note }: { note: Note }) {
+  const { side, icon, line, cards } = note;
   return (
-    <span className="tt-dice" title={`${ev.need} or more needed, or a 0`}>
-      <small>{ev.need}+</small>
-      <span aria-label={rolling ? "Rolling" : `Rolled ${ev.rolls.join(", ")}`}>
-        {faces.map((r, i) => <i key={i} className={`md-die${rolling ? " md-die-rolling" : isHit(r, ev.need) ? " md-die-hit" : ""}`}>{r}</i>)}
-      </span>
-    </span>
-  );
-}
-function Shown({ note, dice, rolling }: { note: Note; dice?: React.ReactNode; rolling?: boolean }) {
-  const { side, line, cards } = note;
-  const weight = rolling ? 2 : note.weight;
-  const act = rolling ? attackAct(note.roll!) : note.icon;
-  const dull = rolling || note.dull;
-  return (
-    <div className={`tt tt-w${weight}${dull ? " tt-dull" : ""}`} style={side === undefined ? undefined : ({ "--side": SIDES[side].color } as React.CSSProperties)}>
-      {act && <ActStamp key={act} act={act} side={side} />}
+    <div className={`tt tt-w${note.weight}${note.dull ? " tt-dull" : ""}`} style={inSide(side)}>
+      {icon && <ActStamp act={icon} side={side} />}
       <div className="tt-body">
-        {(note.head || dice) && <div className="tt-top"><b className="tt-head">{rolling ? "Rolling…" : note.head}</b>{dice}</div>}
+        {note.head && <div className="tt-top"><b className="tt-head">{note.head}</b></div>}
         {line && <p>{line}</p>}
       </div>
       {cards && <span className="tt-cards">{cards.map((c, i) => <span key={i} className={c.dim ? "tt-dim" : undefined}><SmallCard type={c.type} side={c.side} width={36} />{(c.n ?? 1) > 1 && <b className="tt-many" aria-hidden="true">×{c.n}</b>}</span>)}</span>}
     </div>
   );
 }
-function Rolled({ note, again }: { note: Note; again?: boolean }) {
-  const { rolling, faces } = useRoll(note.roll!, again);
-  return <Shown note={note} rolling={rolling} dice={<Dice ev={note.roll!} rolling={rolling} faces={faces} />} />;
-}
-/** The same, in one of the proposals for the dice (DiceRoll.tsx). */
-function Thrown({ note, again, single, mine }: { note: Note; again?: boolean; single: boolean; mine: boolean }) {
+/** An attack: its dice roll over the battlefield under the message, or in it (`inside`) where a Blast has one for every unit. */
+function Attacked({ note, inside, mine }: { note: Note; inside: boolean; mine: boolean }) {
   const ev = note.roll!;
-  const { t, done } = useThrow(ev, again);
-  const look = diceLook();
-  const stage = <DiceStage look={look} single={single} roll={ev} t={t} done={done} mine={mine} />;
+  const { t, done } = useThrow(ev);
+  const dice = thrownIn([ev]);
   const act = done ? note.icon! : attackAct(ev);
+  /** The outcome takes the place of "Rolling…". The message is as wide as the wider of the two: nothing jumps when the dice lie. */
+  const head = (text: React.ReactNode, on: boolean) => <b className={on ? "tt-head" : "tt-head tt-not-yet"} aria-hidden={!on}>{text}</b>;
   return (
     <>
-      <div className={`tt tt-w${done ? note.weight : 2}${!done || note.dull ? " tt-dull" : ""} dr dr-on-${single ? "blast" : look} dr-n${ev.rolls.length}`} style={{ "--side": SIDES[note.side!].color } as React.CSSProperties}>
+      <div className={`tt tt-w${done ? note.weight : 2}${!done || note.dull ? " tt-dull" : ""}`} style={inSide(note.side)}>
         <ActStamp key={act} act={act} side={note.side} />
         <div className="tt-body">
-          {/* As wide as the wider of the two, so that nothing jumps when the dice lie. */}
-          <div className="dr-top">
-            <div className="dr-head">
-              <b className="tt-head" style={done ? { visibility: "hidden" } : undefined} aria-hidden={done}>{look === "ruler" && !single ? needed(ev.need) : "Rolling…"}</b>
-              <b className="tt-head" style={done ? undefined : { visibility: "hidden" }} aria-hidden={!done}>{note.head}</b>
-            </div>
-            {(single || look === "tray") && <small className="dr-need">{needed(ev.need)}</small>}
+          <div className="tt-top">
+            <span className="tt-heads">{head("Rolling…", !done)}{head(note.head, done)}</span>
+            {inside && <small>{needed(ev.need)}</small>}
           </div>
           <p>{note.line}</p>
         </div>
-        {(single || look !== "field") && stage}
+        {inside && <DiceInPlace dice={dice} t={t} done={done} size={38} />}
       </div>
-      {!single && look === "field" && stage}
+      {!inside && <DiceOnTable dice={dice} t={t} done={done} mine={mine} />}
     </>
   );
 }
 /** What just happened, over the map. */
-export const BattleToasts = ({ notes, again, viewer }: { notes: Note[]; again?: boolean; viewer?: Side }) => {
-  const single = notes.filter((n) => n.roll).length > 1;
+export const BattleToasts = ({ notes, viewer }: { notes: Note[]; viewer?: Side }) => {
+  const blast = notes.filter((n) => n.roll).length > 1;
   return (
     <div className="md-banner" role="status">
-      {notes.map((n) => (n.roll ? (diceLook() === "now" ? <Rolled key={n.key} note={n} again={again} /> : <Thrown key={n.key} note={n} again={again} single={single} mine={n.side === viewer} />) : <Shown key={n.key} note={n} />))}
+      {notes.map((n) => (n.roll ? <Attacked key={n.key} note={n} inside={blast} mine={n.side === viewer} /> : <Shown key={n.key} note={n} />))}
     </div>
   );
 };
+/** The dice of an attack in History, thrown over the battlefield again each time it comes on the map. */
+export function DiceLookingBack({ attacks, viewer }: { attacks: Attack[]; viewer: Side }) {
+  const { t, done } = useThrow(attacks[0], true);
+  return (
+    <div className="md-banner">
+      <DiceOnTable dice={thrownIn(attacks)} t={t} done={done} mine={attacks[0].side === viewer} />
+    </div>
+  );
+}
 
 // ---------------------------------------------------------------- the other messages
 

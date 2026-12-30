@@ -116,14 +116,13 @@ import { OpenCard, RisenCard } from "./RisenCard";
 import { Sign } from "./Sign";
 import { Story } from "./Story";
 import { AddToHome } from "./AddToHome";
-import { BattleToasts, ChatToast, NoHistoryToast, RoundToast, toastNotes } from "./Toasts";
+import { BattleToasts, ChatToast, DiceLookingBack, NoHistoryToast, RoundToast, toastNotes } from "./Toasts";
 import { resumeAt } from "./versionCheck";
 import { About } from "./About";
 import { useAudioUnlock, useBattleMusic, useEndSound, useEventSounds, useRoundCues } from "./battleSound";
 import { storeReinforcements, storedReinforcements } from "./ReinforcementsPicker";
 import { ControlRulePicker, storeControl, storedControl } from "./ControlRulePicker";
 import { AttackRoll } from "./AttackRoll";
-import { diceLook } from "./diceLook";
 import { BattleEnd } from "./BattleEnd";
 import { useBattleKeys } from "./battleKeys";
 import { BattleMenu } from "./BattleMenu";
@@ -966,10 +965,10 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       const play = () => setSaved((prev) => (prev && prev.game === game ? commit(prev, action) : prev));
       if (bid) play();
       else {
-        // Its last attack is read first: until its dice lie, and then a moment more.
-        const thrown = game.events.flatMap((e) => (e.kind === "attack" ? [e] : []));
-        const read = thrown.length && diceLook() !== "now" ? 1000 + lateBy(thrown) * 1000 : 0;
-        timer = window.setTimeout(play, Math.max(0, 1500 + read - (Date.now() - asked)));
+        // The last attack plays out first: all its dice, and time to read what came of it.
+        const attacks = game.events.flatMap((e) => (e.kind === "attack" ? [e] : []));
+        const wait = attacks.length ? (ATTACK_END + lateBy(attacks)) * 1000 : 1500;
+        timer = window.setTimeout(play, Math.max(0, wait - (Date.now() - asked)));
       }
     });
     return () => {
@@ -2180,10 +2179,13 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     />
   );
 
+  /** On a phone History has no log beside the map: the dice of the attack on it roll over the battlefield, as in the battle. */
+  const diceBack = lookingBack && !wide ? notes.flatMap((n) => (n.roll ? [n.roll] : [])) : [];
+
   /** What comes and goes: what just happened, a line of the chat, no connection. */
   const messages = (
     <>
-      {notes.length > 0 && !barAway && !lookingBack && !(over && !settling) && <BattleToasts key={bannerKey} notes={notes} again={inReplay} viewer={viewer} />}
+      {notes.length > 0 && !barAway && !lookingBack && !(over && !settling) && <BattleToasts key={bannerKey} notes={notes} viewer={viewer} />}
       {net && netError && (
         <div className="md-net-error" role="alert">
           <ActStamp act="nolink" />
@@ -2310,6 +2312,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         />
         {cues.banner && <RoundToast key={cues.banner.n} {...cues.banner} side={viewer} />}
         {!wide && messages}
+        {diceBack.length > 0 && <DiceLookingBack key={bannerKey} attacks={diceBack} viewer={viewer} />}
         {inspect !== null && <HexNote hex={inspect} sc={sc} state={shown} onInfo={(type, side) => setInfo({ type, side })} onClose={() => setInspect(null)} />}
         <div className="md-tools" data-tut={wide ? undefined : "tools"}>
           {!wide && <button className="md-forces-btn" onClick={() => toggleSheet("forces")} aria-pressed={sheet === "forces"} aria-label="Forces" title="Forces: every unit's cards, in play, in reserve and lost" data-tut="forces">

@@ -1,15 +1,15 @@
 import { DefenceSum } from "./Dice";
-import { useRoll } from "./Toasts";
+import { DiceInPlace, thrownIn, useThrow } from "./DiceRoll";
 import { Scenario, TERRAIN, armorOf, coverOf, distance, isHill, other } from "./engine/data";
-import { GameEvent, isHit } from "./engine/engine";
+import type { AttackEvent } from "./attackAnim";
 
 /**
  * One attack in History, drawn as in the rulebook: the defence (armour + cover + distance =
- * the number each die needs), then the d10s tumble for a moment and show which hit.
+ * the number each die needs), then the dice roll and show which hit.
  * They roll once, but `again` every time it comes on screen (along with the map).
  */
-export function AttackRoll({ ev, sc, again }: { ev: Extract<GameEvent, { kind: "attack" }>; sc: Scenario; again?: boolean }) {
-  const { rolling, faces } = useRoll(ev, again);
+export function AttackRoll({ ev, sc, again }: { ev: AttackEvent; sc: Scenario; again?: boolean }) {
+  const { t, done } = useThrow(ev, again);
   const label = { miss: "Miss", hit: "Hit: card removed", eliminated: "Hit: unit off the board", routed: "Hit: unit routed", cover: "Hit: takes cover" }[ev.result];
   const ground = sc.terrain[ev.to];
   // Whose unit the roll is for: a Blast hits everything on its hex, the attacker's own units too.
@@ -31,13 +31,9 @@ export function AttackRoll({ ev, sc, again }: { ev: Extract<GameEvent, { kind: "
             {ev.need}+
           </span>
         )}
-        <span className="md-dice" aria-label={rolling ? "Rolling" : `Rolled ${ev.rolls.join(", ")}`}>
-          {faces.map((r, i) => (
-            <i key={i} className={rolling ? "md-die md-die-rolling" : isHit(r, ev.need) ? "md-die md-die-hit" : "md-die"}>{r}</i>
-          ))}
-        </span>
+        <DiceInPlace dice={thrownIn([ev])} t={t} done={done} size={34} />
       </span>
-      <b className={rolling ? "md-muted" : ev.result === "miss" ? "md-miss" : "md-hit"}>{rolling ? "Rolling…" : label}</b>
+      <b className={!done ? "md-muted" : ev.result === "miss" ? "md-miss" : "md-hit"}>{done ? label : "Rolling…"}</b>
     </>
   );
 }

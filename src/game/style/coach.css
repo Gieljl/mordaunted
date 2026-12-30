@@ -71,11 +71,7 @@
   font-size: var(--text-xs);
 }
 .md-ico .md-die {
-  width: 20px;
-  height: 23px;
-  padding-bottom: var(--space-1);
-  font-size: var(--text-xs);
-  animation: none;
+  width: 24px;
 }
 .md-ico .md-actchip {
   padding: 1px var(--space-2);
