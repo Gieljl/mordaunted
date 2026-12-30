@@ -92,11 +92,12 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* the letters of the battlefields' names (.md-field-tile b): larger was too heavy */
 .cb-name b {
-  font: 700 var(--text-xl)/1.15 var(--display);
+  font: 700 var(--text-m)/1.15 var(--display);
 }
 .cb-name small {
-  font-size: var(--text-m);
+  font-size: var(--text-s);
 }
 .cb-chat,
 .cb-time {
