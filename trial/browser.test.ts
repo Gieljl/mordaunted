@@ -102,6 +102,22 @@ async function tapMarkedHex(page: Page): Promise<boolean> {
 async function giveOrder(page: Page): Promise<string> {
   const before = await orders(page);
   const tried: string[] = [];
+  const confirm = page.locator('[data-tut="confirm"]');
+  /** Taps the hexes to choose from and Confirm, until the order is given. */
+  const giveIt = async () => {
+    // The map slides the hexes to choose from into view first.
+    for (let i = 0; i < 20 && (await orders(page)) === before; i++) {
+      if (await confirm.isEnabled({ timeout: 50 }).catch(() => false)) await confirm.click();
+      else await tapMarkedHex(page);
+      await page.waitForTimeout(150);
+    }
+    return (await orders(page)) > before;
+  };
+  // A routed unit is driven back first, also with no card left in the hand.
+  if ((await saved(page)).game.retreat?.length) {
+    if (await giveIt()) return "drive back";
+    tried.push("drive back");
+  }
   for (const card of await page.locator(".md-hand [data-card]").all()) {
     await card.click();
     await page.locator(".md-opt").first().waitFor();
@@ -111,14 +127,7 @@ async function giveOrder(page: Page): Promise<string> {
       if (!(await option.isVisible())) continue;
       tried.push(`${await card.getAttribute("data-card")} ${act}`);
       await option.click();
-      const confirm = page.locator('[data-tut="confirm"]');
-      // The map slides the hexes to choose from into view first.
-      for (let i = 0; i < 20 && (await orders(page)) === before; i++) {
-        if (await confirm.isEnabled({ timeout: 50 }).catch(() => false)) await confirm.click();
-        else await tapMarkedHex(page);
-        await page.waitForTimeout(150);
-      }
-      if ((await orders(page)) > before) return act;
+      if (await giveIt()) return act;
       await page.locator(".md-order-top .md-btn").click();
     }
     await page.keyboard.press("Escape");
