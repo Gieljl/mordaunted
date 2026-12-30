@@ -44,7 +44,7 @@ import { SCENARIOS, SIDES, goalsText, actName, cardDef, lookName, startBannersTe
 import { DefenceSum, Dice, DieFaces } from "./Dice";
 import { ActChip, AimMark, CampMark, CardIcon, DieIcon, FactionMark, FactionShape, GiantMark, GlyphShape, HexIcon, HillIcon, MapMark, NoGiantsMark, PathMark, PennantIcon } from "./Glyph";
 import { ActIcon, ActIconKind, ActStamp } from "./ActIcon";
-import { PrintedCard, SmallCard } from "./CardPicture";
+import { CompanyBadge, PrintedCard, SmallCard } from "./CardPicture";
 import { HexTile, MapView, TokenArt } from "./MapView";
 import { InBrief } from "./InBrief";
 import { ButtonGuide } from "./Settings";
@@ -549,6 +549,103 @@ function TokenGuide() {
   );
 }
 
+// ------------------------------------------------------------ companies
+
+/** Whether something goes, in the corner of a picture. */
+const Verdict = ({ yes }: { yes: boolean }) => (
+  <>
+    <circle r="11" className={yes ? "md-verdict-yes" : "md-verdict-no"} />
+    <path d={yes ? "M-5 0.5l3.5 3.5L5 -4" : "M-4 -4L4 4M4 -4L-4 4"} className="md-verdict-mark" />
+  </>
+);
+
+/** What a company is and what its letter is for, in two pictures; and who has no letter. */
+function CompanyGuide() {
+  const card = (type: CardType, x: number) => (
+    <g transform={`translate(${x} 44) scale(2.1)`}>
+      <PrintedCard type={type} side={0} />
+    </g>
+  );
+  const token = (id: UnitId, x: number, yes: boolean) => (
+    <g transform={`translate(${x} 44)`}>
+      <g transform="scale(1.6)">
+        <TokenArt side={0} id={id} cards={3} />
+      </g>
+      <g transform="translate(26 -26)">
+        <Verdict yes={yes} />
+      </g>
+    </g>
+  );
+  const arrow = (from: number, to: number) => (
+    <>
+      <path d={`M${from} 44H${to - 8}`} className="md-cycle-arrow" />
+      <path d={`M${to} 44l-9 -5.5v11z`} className="md-cycle-head" />
+    </>
+  );
+  const [ownA, ownB, leader] = [cardDef("riflesA", 0).name, cardDef("riflesB", 0).name, cardDef("adjutantA", 0).name];
+  return (
+    <>
+      <p>
+        A company is a group of your units with the same letter, on their cards and on their tokens. There are three:{" "}
+        {SQUADS.map((q, i) => (
+          <React.Fragment key={q}>
+            {i > 0 && ", "}
+            <CompanyBadge company={q} /> {SQUAD_COLOR_NAMES[q]}
+          </React.Fragment>
+        ))}
+        .
+      </p>
+      <figure className="md-fig">
+        <svg viewBox="0 0 340 88" className="md-fig-svg" role="img" aria-label={`${ownA}: the card orders the token with the same letter, not ${ownB}.`}>
+          {card("riflesA", 50)}
+          {arrow(84, 144)}
+          {token("riflesA", 184, true)}
+          {token("riflesB", 280, false)}
+        </svg>
+      </figure>
+      <p>
+        <b>A card is for one unit: the one with its name and its letter.</b> A card of {ownA} never orders {ownB}, and a hit on {ownA} takes away a card of {ownA}.
+      </p>
+      <figure className="md-fig">
+        <svg viewBox="0 0 340 88" className="md-fig-svg" role="img" aria-label={`${leader} commands company A: ${(["riflesA", "pathA", "heavyA"] as const).map((t) => cardDef(t, 0).name).join(", ")}.`}>
+          {card("adjutantA", 50)}
+          {arrow(84, 124)}
+          {card("riflesA", 158)}
+          {card("pathA", 218)}
+          {card("heavyA", 278)}
+        </svg>
+      </figure>
+      <p>
+        <b>{capital(theLooks("adjutant"))} commands one company.</b> {leader} brings in cards of company A from your reserve, or gives you back one that you played this round. Companies B and C work the same.
+      </p>
+      <ul className="md-who">
+        <li>
+          <span className="md-who-ico">
+            <Emblem type="major" side={0} />
+            <Emblem type="captain" side={0} />
+          </span>
+          <span>
+            <b>
+              {capital(theLooks("major"))}, {theLooks("captain")}
+            </b>{" "}
+            command every company, and the units without one.
+          </span>
+        </li>
+        <li>
+          <span className="md-who-ico">
+            <Emblem type="marksman" side={0} />
+            <Emblem type="mortar" side={0} />
+          </span>
+          <span>
+            <b>No company:</b> {say("the hero, the siege engine and the giants. Their cards have no letter.")}
+          </span>
+        </li>
+      </ul>
+      <p>For the rest the letter makes no difference: paths, banners and points are for all your units together, and any of them can share a hex. Only a few battlefields give each company a camp of its own.</p>
+    </>
+  );
+}
+
 // ------------------------------------------------------------ attacks
 
 /** The example attack: three hexes in a row, the attacker, the target in a forest, and the dice. */
@@ -881,8 +978,7 @@ function ObjectiveHex({ owner, units = [], verdict }: { owner?: Side; units?: { 
       ))}
       {verdict !== undefined && (
         <g transform="translate(28 -30)">
-          <circle r="11" className={verdict ? "md-verdict-yes" : "md-verdict-no"} />
-          <path d={verdict ? "M-5 0.5l3.5 3.5L5 -4" : "M-4 -4L4 4M4 -4L-4 4"} className="md-verdict-mark" />
+          <Verdict yes={verdict} />
         </g>
       )}
     </svg>
@@ -1315,6 +1411,7 @@ const CHAPTERS: [string, string, React.ReactNode][] = [
   ["rb-round", "Each round", <ActIcon act="push" size={16} />],
   ["rb-cards", "Cards", <ActIcon act="bid" size={16} />],
   ["rb-tokens", "Units", <ActIcon act="recover" size={16} />],
+  ["rb-companies", "Companies", <CompanyBadge company="A" />],
   ["rb-paths", "Paths", <ActIcon act="move" size={16} />],
   ["rb-attacks", "Attacks", <ActIcon act="shoot" size={16} />],
   ["rb-hills", "Hills", <HillIcon size={16} />],
@@ -1416,9 +1513,6 @@ export function Rules({ control, battle, chapter }: { control?: ControlRule; cha
       <Fine>
         <ul>
           <li>
-            Three companies ({SQUADS.map((q) => `${q} ${SQUAD_COLOR_NAMES[q]}`).join(", ")}), each with infantry, scouts and archers; one hero and one siege engine of no company.
-          </li>
-          <li>
             Units with a card in your starting deck start on the map; the others join at your camp when you reinforce them. Each battlefield deals its own cards
             <SeeMaps />.
           </li>
@@ -1426,6 +1520,9 @@ export function Rules({ control, battle, chapter }: { control?: ControlRule; cha
           <li>Any number of units can share a hex, enemies too. They never block a move or an attack.</li>
         </ul>
       </Fine>
+
+      <h3 id="rb-companies">Companies</h3>
+      <CompanyGuide />
 
       <h3 id="rb-paths">Paths</h3>
       <PathGuide />

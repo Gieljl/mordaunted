@@ -101,7 +101,7 @@ function LookSettings() {
   const piles = usePileStyle();
   return (
     <>
-      <Setting name="Theme" wide note="Each has its own names and pictures, with the same rules.">
+      <Setting name="Theme" wide note="Each has its own names, pictures and battle music, with the same rules.">
         <Choice label="Theme" options={WORLDS} value={world} set={setWorld} />
       </Setting>
       <Setting name="Appearance" wide>

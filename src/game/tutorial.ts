@@ -173,7 +173,7 @@ const steps = (): TutorialStep[] => [
   {
     title: "Your hand",
     text: `Every round you draw 4 cards: one to bid, the others to give one order each. A unit's card orders that unit. ${inWorld({ middleEarth: `Your ${kind("major")} and`, roman: `${kind("major")} and your` })} ${kind("adjutant")}s have no token: they command the others.`,
-    more: `The large number in the corner of a card is its initiative {init:7}: it only counts when you bid the card. The letter at its picture is the company.`,
+    more: `The large number in the corner of a card is its initiative {init:7}: it only counts when you bid the card. The letter at its picture is the company: a card of ${n("riflesA")} orders only ${n("riflesA")}, never ${n("riflesB")}.`,
     spot: ["hand"],
   },
   {

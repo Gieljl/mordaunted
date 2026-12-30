@@ -34,6 +34,12 @@
   height: 13px;
   font-size: 9px; /* own size: printed on the card */
 }
+.md-co-text {
+  position: static;
+  display: inline-grid;
+  vertical-align: middle;
+  font-style: normal;
+}
 /* ---------- in the hand: the cards go on over the lower edge of the screen */
 .md-card {
   position: relative;

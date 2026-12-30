@@ -225,7 +225,7 @@ Settings, Look, Theme chooses the world on this device: Middle-earth (what
 everyone starts with) or Roman, the Batavian revolt of the year 69 round
 Nijmegen. The owner asked for the switch on 30 December 2026.
 
-- **A world is only names and drawings.** The engine, the log, events, saved
+- **A world is only names, drawings and music.** The engine, the log, events, saved
   battles and the server know nothing of it and always speak of Middle-earth.
   So the world can change in the middle of a battle, and two players online can
   each have their own.
@@ -242,6 +242,10 @@ Nijmegen. The owner asked for the switch on 30 December 2026.
   in `worlds/roman.ts` (`ROMAN`, and `ROMAN_FIELDS` for a battlefield), and an
   emblem in `romanEmblems.tsx` where the first one belongs to Middle-earth.
   `worlds.test.tsx` fails on one that is missing.
+- **Each world has battle music of its own** (`Piece` in `music.ts`): the Roman
+  one, in `worlds/romanMusic.ts`, opens with the Song of Seikilos. Another world
+  chosen in a battle changes the music at once; in Camp its first line sounds.
+  Compare a new piece in loudness with the one there is, melody and all.
 - **A card's name has at most 13 characters**, or it does not fit the card.
 - To see it: `?world=roman` in the trial version, or `yarn shots --with
   world=roman`, which lays both worlds beside each other.

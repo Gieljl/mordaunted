@@ -23,7 +23,8 @@ export function About() {
           <p>
             In the years 69 and 70 the Batavi rose against Rome, on the Rhine and the Waal round what is now Nijmegen. Tacitus tells of it in his{" "}
             <i>Histories</i>. The battles here are made up, and so are the elephant and some of the places: the town was only called Noviomagus
-            some thirty years later.
+            some thirty years later. The music begins with the Song of Seikilos, from a gravestone of the first or second century in what is now
+            Turkey: the oldest song that is known whole, with its notes.
           </p>
         ),
       })}

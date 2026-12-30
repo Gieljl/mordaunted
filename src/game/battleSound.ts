@@ -7,7 +7,9 @@ import { GameEvent, GameState } from "./engine/engine";
 import { Sfx, musicOutput, onAudioUnlocked, playSfx, unlockAudio, useSoundSettings } from "./audio";
 import { ATTACK_END, DICE_ROLL } from "./attackAnim";
 import { RAISE_END } from "./bannerAnim";
-import { BattleMusic, prepareHall } from "./music";
+import { BattleMusic, THEME, prepareHall } from "./music";
+import { inWorld, useWorld } from "./world";
+import { ROMAN_MUSIC } from "./worlds/romanMusic";
 
 type IdleWindow = Window & {
   requestIdleCallback?: (cb: () => void, options?: { timeout: number }) => number;
@@ -54,14 +56,38 @@ export function useAudioUnlock() {
   }, []);
 }
 
-/** Battle music while `playing`; it fades out when the battle ends or the music is switched off. */
-export function useBattleMusic(playing: boolean, intensity: number) {
+/** How long the music of a world sounds when it is chosen while no battle plays, in seconds: the first line of it. */
+const TASTE = 8;
+
+/** True for a moment after another world is chosen. */
+function useNewWorld(): boolean {
+  const world = useWorld();
+  const [chosen, setChosen] = React.useState(world);
+  React.useEffect(() => {
+    if (chosen === world) return;
+    const id = window.setTimeout(() => setChosen(world), TASTE * 1000);
+    return () => window.clearTimeout(id);
+  }, [world, chosen]);
+  return chosen !== world;
+}
+
+/**
+ * Music during a `battle`, each world its own; it fades out when the battle ends or the music is switched off.
+ * Another world chosen in Settings takes over at once, and outside a battle lets hear how it begins.
+ */
+export function useBattleMusic(battle: boolean, intensity: number) {
   const { music } = useSoundSettings();
+  const world = useWorld();
+  const isNew = useNewWorld();
+  const playing = battle || isNew;
   const [ready, setReady] = React.useState(false);
   React.useEffect(() => onAudioUnlocked(() => setReady(true)), []);
   const current = React.useRef<BattleMusic | null>(null);
   const level = React.useRef(intensity);
   level.current = intensity;
+  // A world that was just chosen is heard from its first note.
+  const newWorld = React.useRef(isNew);
+  newWorld.current = isNew;
   // Build the music's hall once sound is on, in quiet moments: not while a battle is being set up.
   React.useEffect(() => {
     if (!ready || !music) return;
@@ -72,10 +98,10 @@ export function useBattleMusic(playing: boolean, intensity: number) {
     let m: BattleMusic | null = null;
     // Start once the battle screen is drawn and the hall is ready: the music fades in anyway.
     const cancel = withHall((out) => {
-      m = new BattleMusic(out.ctx, out.out);
+      m = new BattleMusic(out.ctx, out.out, undefined, inWorld({ middleEarth: THEME, roman: ROMAN_MUSIC }));
       m.intensity = level.current;
       current.current = m;
-      m.play();
+      m.play(newWorld.current ? 0.4 : undefined);
     });
     return () => {
       cancel();
@@ -83,7 +109,7 @@ export function useBattleMusic(playing: boolean, intensity: number) {
       m.stop();
       if (current.current === m) current.current = null;
     };
-  }, [ready, playing, music]);
+  }, [ready, playing, music, world]);
   React.useEffect(() => {
     if (current.current) current.current.intensity = intensity;
   }, [intensity]);
