@@ -162,7 +162,7 @@ async function playOn(page: Page, n: number): Promise<string[]> {
 
 // Tests that run at the same time: expect.poll has to come from the test itself.
 describe.concurrent("every moment of a battle opens", () => {
-  for (const at of ["bid", "wait", "orders", "foe", "away", "computer", "rouse", "banner", "reserve", "pinned", "played", "dice", "tutorial", "end", "lost", "rematch"])
+  for (const at of ["bid", "wait", "orders", "foe", "away", "computer", "rouse", "banner", "reserve", "pinned", "played", "dice", "supply", "tutorial", "end", "lost", "rematch"])
     for (const screen of screens)
       it(`${at}, ${screen}`, ({ expect }) =>
         onPage({ screen }, async (page) => {
@@ -201,6 +201,75 @@ describe.concurrent("the dice of an attack", () => {
           }, target);
           expect(over).toEqual([]);
         }));
+});
+
+// A card that a hit takes from the hand leaves it as the attack lands, and flies from there to its unit; what the enemy takes from
+// its reserve falls onto its discard pile, and counts as it lands.
+describe.concurrent("a card comes from where it lay", () => {
+  for (const screen of screens) {
+    it(`out of the hand to the unit that is hit, ${screen}`, ({ expect }) =>
+      onPage({ screen }, async (page) => {
+        await openTrial(page, site.url, "at=dice&dice=hand");
+        const { way, from, hand } = await page.evaluate(async () => {
+          const frame = () => new Promise((r) => requestAnimationFrame(r));
+          const middle = (e: Element) => (({ left, top, width, height }) => [left + width / 2, top + height / 2])(e.getBoundingClientRect());
+          const cards = () => new Map([...document.querySelectorAll(".md-hand [data-id]")].map((e) => [e.getAttribute("data-id")!, middle(e)]));
+          const card = () => document.querySelector(".md-hit-card");
+          let was = cards();
+          while (!card()) {
+            was = cards();
+            await frame();
+          }
+          /** Where it is seen on its way. */
+          const way: number[][] = [];
+          while (card() || cards().size === was.size) {
+            if (card()) way.push(middle(card()!));
+            await frame();
+          }
+          const left = cards();
+          return { way, from: was.get([...was.keys()].find((id) => !left.has(id))!)!, hand: [was.size, left.size] };
+        });
+        expect(hand[1]).toBe(hand[0] - 1);
+        // From its place in the hand straight to its unit: a busy browser sees only a few moments of it.
+        const e = (await saved(page)).game.events.find((e) => e.kind === "attack" && e.result === "hit");
+        const hex = (await page.locator(`.md-hex[data-hex="${e?.kind === "attack" ? e.to : -1}"]`).first().boundingBox())!;
+        const to = [hex.x + hex.width / 2, hex.y + hex.height / 2];
+        const long = Math.hypot(to[0] - from[0], to[1] - from[1]);
+        const done = way.map(([x, y]) => ((x - from[0]) * (to[0] - from[0]) + (y - from[1]) * (to[1] - from[1])) / long ** 2);
+        const aside = way.map(([x, y]) => Math.abs((x - from[0]) * (to[1] - from[1]) - (y - from[1]) * (to[0] - from[0])) / long);
+        expect(done).toEqual([...done].sort((a, b) => a - b));
+        expect(done[0]).toBeLessThan(0.6);
+        expect(Math.max(...aside)).toBeLessThan(hex.height * 1.5);
+      }));
+
+    it(`from the enemy's reserve onto its discard pile, one by one, ${screen}`, ({ expect }) =>
+      onPage({ screen }, async (page) => {
+        await openTrial(page, site.url, "at=supply");
+        const { seen, off } = await page.evaluate(async () => {
+          const frame = () => new Promise((r) => requestAnimationFrame(r));
+          const falls = () => document.querySelectorAll(".md-foe-falls");
+          const state = () => `${document.querySelector(".md-foe-discard b")!.textContent} ${falls().length}`;
+          while (!falls().length) await frame();
+          const seen = [state()];
+          // At the end it lies as the top card of the pile does.
+          const [way] = falls()[0].getAnimations();
+          const now = way.currentTime;
+          way.currentTime = Number(way.effect!.getComputedTiming().endTime) - 0.01;
+          const [a, b] = [falls()[0], document.querySelector(".md-foe-discard > i > span:last-child")!].map((e) => e.getBoundingClientRect());
+          const off = Math.max(...(["left", "top", "right", "bottom"] as const).map((s) => Math.abs(a[s] - b[s])));
+          way.currentTime = now;
+          while (falls().length) {
+            await frame();
+            if (seen.at(-1) !== state()) seen.push(state());
+          }
+          return { seen, off };
+        });
+        const [n, falls] = seen[0].split(" ").map(Number);
+        expect(falls).toBeGreaterThan(1);
+        expect(seen).toEqual(Array.from({ length: falls + 1 }, (_, i) => `${n + i} ${falls - i}`));
+        expect(off).toBeLessThan(1.5);
+      }));
+  }
 });
 
 describe.concurrent("a pinned side", () => {
@@ -493,18 +562,23 @@ describe.concurrent("played cards lie beside the hand until the turn ends", () =
           while (!document.querySelector(".md-thrown")) await frame();
           const going = document.querySelectorAll(".md-thrown").length;
           way = flight();
+          // As one stack: halfway they lie on each other.
+          way.at(400);
+          const middles = [...document.querySelectorAll(".md-thrown .md-small")].map(box).map((r) => [r.left + r.width / 2, r.top + r.height / 2]);
+          const apart = Math.max(...middles.map(([x, y]) => Math.hypot(x - middles[0][0], y - middles[0][1])));
           way.at();
           card = document.querySelector(".md-thrown:last-of-type .md-small") ?? card;
           const pileOff = off(box(card), box(pile.querySelector("i")!));
           way.go();
           while (document.querySelector(".md-thrown")) await frame();
-          return { before, during, going, after: { n: count(), beside: beside() }, whole, placeInView, besideOff, pileOff };
+          return { before, during, going, after: { n: count(), beside: beside() }, whole, placeInView, besideOff, pileOff, apart };
         });
         const n = seen.before;
         expect(lay).toBe(2);
         expect(seen).toMatchObject({ during: { n, beside: 3 }, going: 3, after: { n: n + 3, beside: 0 }, whole: true, placeInView: true });
         expect(seen.besideOff).toBeLessThan(1.5);
         expect(seen.pileOff).toBeLessThan(1.5);
+        expect(seen.apart).toBeLessThan(1.5);
       }));
 });
 

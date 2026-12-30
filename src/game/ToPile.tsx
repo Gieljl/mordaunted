@@ -8,8 +8,8 @@ import { From, REST, still, throwCard } from "./cardMotion";
 import { Side } from "./engine/data";
 import { Card, GameState } from "./engine/engine";
 
-/** A card on its way: from where to where, how many go before it from the same place, and whether the order's own card goes first. */
-export interface Thrown { card: Card; from: From; to: "table" | "pile"; turn: number; after: boolean }
+/** A card on its way: from where to where, how many go before it from the same place and how many there are, and whether the order's own card goes first. */
+export interface Thrown { card: Card; from: From; to: "table" | "pile"; turn: number; of: number; after: boolean }
 
 /** A card beside the hand; `there`: not while it is on its way, but its place is free for it. */
 export interface Laid { card: Card; there: boolean }
@@ -57,10 +57,10 @@ export function usePiles(game: GameState | null, viewer: Side, key: string, { li
       const laid = p.played.filter((c) => hand.has(c.id));
       const order = [...laid, ...cleared.filter((f) => f.from === "order").map((f) => f.card)];
       const more: Thrown[] = [
-        ...order.map((card, turn) => ({ card, from: "order" as const, to: "table" as const, turn, after: false })),
+        ...order.map((card, turn) => ({ card, from: "order" as const, to: "table" as const, turn, of: order.length, after: false })),
         ...fresh
           .filter((f) => !cleared.includes(f))
-          .map((f, i, all) => ({ ...f, to: "pile" as const, turn: all.slice(0, i).filter((g) => g.from === f.from).length, after: order.length > 0 })),
+          .map((f, i, all) => ({ ...f, to: "pile" as const, turn: all.slice(0, i).filter((g) => g.from === f.from).length, of: all.filter((g) => g.from === f.from).length, after: order.length > 0 })),
       ];
       const moves = !still() && typeof Element.prototype.animate === "function";
       const now = ids([...pile, ...p.played]);
@@ -78,7 +78,7 @@ export function usePiles(game: GameState | null, viewer: Side, key: string, { li
   React.useEffect(() => {
     if (!ready) return;
     const t = window.setTimeout(() => {
-      flying.current = [...flying.current, ...going.current.map((card, turn) => ({ card, from: "table" as const, to: "pile" as const, turn, after: false }))];
+      flying.current = [...flying.current, ...going.current.map((card, turn) => ({ card, from: "table" as const, to: "pile" as const, turn, of: going.current.length, after: false }))];
       landed();
     }, REST);
     return () => window.clearTimeout(t);
@@ -96,10 +96,10 @@ export function usePiles(game: GameState | null, viewer: Side, key: string, { li
   return { deck: end.current?.deck ?? p?.deck.length ?? 0, cards, table, flying: flying.current, land };
 }
 
-function ThrownCard({ card, from, to, turn, after, side, onLand }: Thrown & { side: Side; onLand: (id: number) => void }) {
+function ThrownCard({ card, from, to, turn, of, after, side, onLand }: Thrown & { side: Side; onLand: (id: number) => void }) {
   const box = React.useRef<HTMLDivElement>(null);
   React.useLayoutEffect(() => {
-    const flight = throwCard(box.current!, { from, to, turn, after });
+    const flight = throwCard(box.current!, { from, to, turn, of, after });
     // What it lands on takes it over in the same frame.
     flight.done.then(() => flushSync(() => onLand(card.id)), () => {});
     return flight.stop;

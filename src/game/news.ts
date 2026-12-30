@@ -48,6 +48,17 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-30f",
+    title: "Every card has its way",
+    date: "30 December 2026",
+    items: [
+      { tag: "improved", text: "The first die that hits decides an attack. A red streak goes from it to the unit, and the dice after it no longer hold the attack up." },
+      { tag: "improved", text: "A card that is lost comes from the hand or the pile where it lay, and is destroyed at its unit." },
+      { tag: "improved", text: "What the enemy takes from its reserve, its Dread and its bid fall onto its discard pile one by one. Before, only the number changed." },
+      { tag: "improved", text: "At the end of your turn the cards you played go to your discard pile as one stack." },
+    ],
+  },
+  {
     id: "2026-12-30e",
     title: "A place for the cards you play",
     date: "30 December 2026",

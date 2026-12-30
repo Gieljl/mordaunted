@@ -1,8 +1,9 @@
 /** @jsxImportSource ./words */
 // The dice of an attack as they are thrown. They roll over the battlefield, large, and come to rest one after the other:
-// a hit turns red, a miss pale. The owner chose this on 30 December 2026.
+// a hit turns red, a miss pale. The owner chose this on 30 December 2026. The first that hits decides the attack: those after
+// it roll out small and pale, whatever they show.
 import * as React from "react";
-import { DICE_ROLL, DICE_STEP, clamp, lateBy, noise } from "./attackAnim";
+import { DICE_ROLL, DICE_STEP, clamp, decidedAt, decider, noise } from "./attackAnim";
 import { Die } from "./Die";
 import { type Turn, after, lying, turned } from "./d10";
 import { isHit } from "./engine/engine";
@@ -11,11 +12,11 @@ import { isHit } from "./engine/engine";
 const ROLLED = new WeakSet<object>();
 
 /**
- * Seconds since these dice were thrown, on every frame until the last one lies, and whether it does. An attack rolls once;
- * with `again` every time it comes on screen (History), along with the map.
+ * Seconds since these dice were thrown, on every frame until the last one lies, and whether the attack is decided. An attack
+ * rolls once; with `again` every time it comes on screen (History), along with the map.
  */
-export function useThrow(ev: { rolls: number[] }, again?: boolean): { t: number; done: boolean } {
-  const end = DICE_ROLL + lateBy([ev]);
+export function useThrow(ev: { rolls: number[]; need: number }, again?: boolean): { t: number; done: boolean } {
+  const end = DICE_ROLL + (Math.max(1, ev.rolls.length) - 1) * DICE_STEP;
   const [start] = React.useState(() => {
     const still = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     return still || (!again && ROLLED.has(ev)) ? -Infinity : performance.now();
@@ -34,21 +35,26 @@ export function useThrow(ev: { rolls: number[] }, again?: boolean): { t: number;
     return () => cancelAnimationFrame(frame);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ev, start, end]);
-  return { t, done: t >= end };
+  return { t, done: t >= decidedAt(ev) };
 }
 
 /** One die of a throw. */
 export interface Thrown {
+  /** Which die of which attack: the streak to the unit finds it on the screen by this (HitFx.tsx). */
+  id: string;
   value: number;
   need: number;
   /** When it lies still (seconds). */
   rest: number;
   /** Tells it from the others: how it leans, and where it comes from. */
   seed: number;
+  /** Another die decides the attack before this one lies still, at this moment (seconds): from then on it no longer counts. */
+  spare?: number;
 }
+export const dieId = (e: { n: number }, i: number) => `${e.n}-${i}`;
 /** The dice of one attack, or of a Blast: one for every unit, all at once. */
 export const thrownIn = (events: { n: number; rolls: number[]; need: number }[]): Thrown[] =>
-  events.flatMap((e) => e.rolls.map((value, i) => ({ value, need: e.need, rest: DICE_ROLL + i * DICE_STEP, seed: e.n + i * 7 })));
+  events.flatMap((e) => e.rolls.map((value, i) => ({ id: dieId(e, i), value, need: e.need, rest: DICE_ROLL + i * DICE_STEP, seed: e.n + i * 7, spare: i > decider(e) ? decidedAt(e) : undefined })));
 
 /** Where a die is on its way (dx, dy px from its place), how high it bounces, and how it is turned at t. */
 export function rolling(die: Thrown, t: number, from: [number, number], size: number): { x: number; y: number; lift: number; turn: Turn } {
@@ -66,7 +72,7 @@ export function RollingDie({ die, t, from, size }: { die: Thrown; t: number; fro
   const state = t < die.rest ? "rolls" : isHit(die.value, die.need) ? "hit" : "miss";
   const px = (n: number) => `${n.toFixed(1)}px`;
   return (
-    <span className={`md-roller md-roller-${state}`} style={{ transform: `translate(${px(x)}, ${px(y)})` }}>
+    <span className={`md-roller md-roller-${state}${die.spare !== undefined && t >= die.spare ? " md-roller-spare" : ""}`} data-die={die.id} style={{ transform: `translate(${px(x)}, ${px(y)})` }}>
       <span>
         <i style={{ transform: `translateY(${px(lift / 4)}) scale(${(1 - lift / 90).toFixed(2)})` }} />
         <span style={{ transform: `translateY(${px(-lift)})` }}>

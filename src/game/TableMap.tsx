@@ -18,6 +18,7 @@ import { Piece, Print, Table } from "./table3d";
 import { isDark, useThemeChoice } from "./theme";
 import { Sign } from "./Sign";
 import { BigHex } from "./BigHex";
+import { HitFx } from "./HitFx";
 
 /** What a stylesheet can say about a drawing: written into the drawing itself, as a picture takes no stylesheet along. */
 const STYLED = ["fill", "fill-opacity", "stroke", "stroke-opacity", "stroke-width", "stroke-dasharray", "stroke-linecap", "stroke-linejoin", "opacity", "display", "font-family", "font-size", "font-weight", "font-style", "letter-spacing"];
@@ -297,6 +298,7 @@ export function TableMap(props: MapScene & { onFail: () => void }) {
 
   return (
     <div className="md-map md-table" ref={boxRef}>
+      {scene && <HitFx scene={scene} box={boxRef} where={(i, of) => table.current?.hitSpot(scene, i, of) ?? null} />}
       <canvas
         ref={canvasRef}
         role="img"

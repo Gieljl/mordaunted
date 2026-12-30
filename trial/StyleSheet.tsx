@@ -353,7 +353,7 @@ export function StyleSheet() {
             <DeckPile count={7} side={0} whole />
             <DiscardPile cards={[card("riflesA", 1), card("pathA", 2), card("static", 3)]} side={0} open={false} whole onOpen={none} />
           </div>
-          <FoeCards table={{ deck: 5, discard: 4, played: [card("riflesA", 1), card("pathA", 2)], leaves: false }} side={1} open={false} onOpen={none} />
+          <FoeCards table={{ deck: 5, discard: 4, played: [card("riflesA", 1), card("pathA", 2)], falls: [], leaves: false }} side={1} open={false} onOpen={none} />
         </Frame>
         <Frame name="the chosen card, with its actions" height={200} table>
           <div className="md-risen md-risen-up">

@@ -41,6 +41,7 @@ const FIGURES = [
   "./CardPicture.tsx",
   "./Coach.tsx", // the pieces beside a step of the tutorial
   "./Die.tsx", // a die, as it rolls and as it lies
+  "./HitFx.tsx", // the streak from a die to the unit it hits, and the card that is lost
   "./InBrief.tsx",
   "./MapView.tsx",
   "./Rulebook.tsx", // the pieces and figures of the rules
@@ -203,8 +204,8 @@ describe("a colour means one thing", () => {
     // The Shadow's own: a side's colour comes from the game (theme.ts, engine/data.ts), never from a style file.
     "--shadow": null,
     "--side-ink-1": null,
-    // A die is print, as a card is: the one that hits is the same red in both themes.
-    "--print-red": /\.md-die-hit/,
+    // A die is print, as a card is: the one that hits is the same red in both themes, and so is the streak from it to the unit.
+    "--print-red": /\.md-(die-hit|streak)/,
   };
 
   it("red is only where it says something", () => {

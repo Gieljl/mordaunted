@@ -2325,6 +2325,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           turned={mapTurned}
           onTurn={!tutStep ? turnMap : undefined}
           previous={inReplay ? (replaySteps[replayIndex - 1] ?? null) : undefined}
+          viewer={inReplay ? undefined : viewer}
         />
         {cues.banner && <RoundToast key={cues.banner.n} {...cues.banner} side={viewer} />}
         {/* On a phone they come at the foot of the map, in the middle, beside the buttons. */}

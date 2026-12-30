@@ -4,7 +4,9 @@ import { armorOf, isGiant, CampKey, HEX_EDGES, HexEdge, LETTER_COLORS, Scenario,
 import { GameState, Unit, aimOf, strength } from "./engine/engine";
 import { SIDES, actName, cardDef, say, theLook } from "./world";
 import { AttackFx, OffMotion, RISES, UnitMotion, goesOff, reduceMotion, usePlayback } from "./AttackFx";
-import { lostReach } from "./lostCard";
+import { HitFx } from "./HitFx";
+import { arrives, cardSpot, lostReach } from "./lostCard";
+import { laidBefore } from "./untilLanded";
 import { ReturnFx, ReturnMotion } from "./ReturnFx";
 import { Arrival, Return, useReturns } from "./returnAnim";
 import { Raise, useRaises } from "./bannerAnim";
@@ -1177,6 +1179,8 @@ export interface MapProps {
    * that comes on screen then plays out, and its line stays until the next step.
    */
   previous?: GameState | null;
+  /** Whose hand and piles lie on the screen: a card that a hit takes comes from there. Left out in Analyse, where they are not those of that moment. */
+  viewer?: Side;
   /** The battle is over: the line of its last order stays on the map. */
   lineStays?: boolean;
   /** On a computer: made room for a card or an attack, the map goes back to where it lay when that is over. */
@@ -1722,6 +1726,7 @@ const sameMap = (a: MapProps, b: MapProps) =>
   a.turned === b.turned &&
   !a.onTurn === !b.onTurn &&
   a.previous === b.previous &&
+  a.viewer === b.viewer &&
   crowdKey(a.crowd) === crowdKey(b.crowd) &&
   a.lineStays === b.lineStays &&
   (a.picks ?? []).join() === (b.picks ?? []).join() &&
@@ -1759,7 +1764,7 @@ function layoutMap(sc: Scenario, giants: boolean, moved: GameState["camps"], uni
 }
 
 /** Where a fight's attacker and targets stand: their places on the map before the attack. */
-function sceneOf(sc: Scenario, fight: Fight): Scene {
+function sceneOf(sc: Scenario, fight: Fight, lay: Scene["lay"]): Scene {
   const { units, paths } = fight.before;
   const { byHex, layouts } = layoutMap(sc, !!fight.before.reinforcements, fight.before.camps, units, paths, [aimOf(fight.before, 0), aimOf(fight.before, 1)]);
   const at = (side: Side, id: UnitId, hex: number) => {
@@ -1769,7 +1774,7 @@ function sceneOf(sc: Scenario, fight: Fight): Scene {
   };
   const [e] = fight.events;
   const targets = fight.events.map((ev) => at(targetSide(ev), ev.target, ev.to));
-  return { W: mapSize(sc).W, fight, A: at(e.side, e.unit, e.from), T: targets, S: targets.map((t) => t.s) };
+  return { W: mapSize(sc).W, fight, A: at(e.side, e.unit, e.from), T: targets, S: targets.map((t) => t.s), lay };
 }
 
 /** Units coming back to the board, each with its own place on its hex. */
@@ -1799,7 +1804,10 @@ export const MapView = React.memo(function MapView(props: MapProps) {
   // A pair that only changes when a marker moves, so that the layout does too.
   const aims = React.useMemo((): [number, number] => [aim0, aim1], [aim0, aim1]);
   const { byHex, layouts } = React.useMemo(() => layoutMap(sc, giants, shown.camps, shown.units, shown.paths, aims), [sc, giants, shown.camps, shown.units, shown.paths, aims]);
-  const scene = React.useMemo(() => (fight && look.attacks ? sceneOf(sc, fight) : null), [sc, fight, look.attacks]);
+  const { state: after, viewer } = props;
+  // (The same position comes once more from an online battle: that is no other attack.)
+  const lay = React.useMemo(() => (fight && viewer !== undefined ? laidBefore(fight.before, after, fight.events, viewer) : undefined), [fight, viewer]); // eslint-disable-line react-hooks/exhaustive-deps
+  const scene = React.useMemo(() => (fight && look.attacks ? sceneOf(sc, fight, lay) : null), [sc, fight, look.attacks, lay]);
 
   const arrivals = React.useMemo(() => arrivalsOf(sc, returns, byHex, layouts), [sc, returns, byHex, layouts]);
 
@@ -1864,6 +1872,11 @@ export const MapView = React.memo(function MapView(props: MapProps) {
     </>
   );
 }, sameMap);
+
+/** Where the unit of event i stands on the flat map, and where the card it loses arrives (as AttackFx draws it). */
+const unitSpot = ({ T }: Scene, i: number) => ({ x: T[i].x, y: T[i].y - 6 });
+const flatCardSpot = (scene: Scene, i: number) => ({ x: scene.T[i].x + cardSpot(scene, i).x, y: scene.T[i].y - arrives(scene.fight.events[i]).h });
+const onMap = ({ x, y, r }: { x: number; y: number; r: number }) => ({ x, y, k: r / S });
 
 function FlatMap(props: MapScene) {
   const { state, scenario: sc, targets, targetKind, chosenHex, route, focusHex, inspectHex, scene, arrivals, raises, aims, byHex, layouts } = props;
@@ -2434,6 +2447,7 @@ function FlatMap(props: MapScene) {
         {route && route.length > 1 && <Route sc={sc} route={route} part="marks" />}
         </g>
       </svg>
+      {scene && <HitFx scene={scene} box={boxRef} where={(i, of) => onMap(pointOf(of === "unit" ? unitSpot(scene, i) : flatCardSpot(scene, i)))} />}
       {crowd && <BigHex ref={liftRef} crowd={crowd} map={props} where={() => liftAt.current && pointOf(liftAt.current)} dragged={() => dragged.current || caught.current} />}
       {!props.still && <div className="md-zoom" data-tut="zoom">
         {props.toggle}

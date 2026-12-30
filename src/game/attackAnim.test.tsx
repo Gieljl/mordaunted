@@ -4,8 +4,8 @@
 import { createRoot } from "react-dom/client";
 import { act } from "react";
 import { AttackFx } from "./AttackFx";
-import { ATTACK_END, AttackEvent, DICE_ROLL, attackFrame, dropColour, fiery, fightBetween } from "./attackAnim";
-import { LOST_LENGTH, cardSpot, lostFrame, lostStyle } from "./lostCard";
+import { ATTACK_END, AttackEvent, DICE_ROLL, STREAK, attackFrame, dropColour, fiery, fightBetween } from "./attackAnim";
+import { FLY, LOST_LENGTH, arrives, cardSpot, lostFrame, lostStyle } from "./lostCard";
 import { OFF_LENGTH, holdFor, offFrame, offWay } from "./offBoard";
 import { SCENARIOS, Side, UNIT_IDS, UnitId, distance } from "./engine/data";
 import { GameState, applyAction, newGame } from "./engine/engine";
@@ -105,7 +105,7 @@ describe("an attack on the map", () => {
         await show(before);
         const units = names().length;
         await show(after);
-        await wait(DICE_ROLL - 0.05);
+        await wait(DICE_ROLL + STREAK - 0.05);
         expect(names()).toHaveLength(units);
         if (attacks) expect(names()[units - 1]).toBe(beaten);
         await wait(0.1);
@@ -142,7 +142,7 @@ describe("an attack on the map", () => {
         await show(after);
         expect(dots()).toBe(3);
         expect(root.querySelector(".md-attack")).not.toBeNull();
-        await act(async () => vi.advanceTimersByTime(DICE_ROLL * 1000 - 50));
+        await act(async () => vi.advanceTimersByTime((DICE_ROLL + STREAK) * 1000 - 50));
         expect(dots()).toBe(3);
         await act(async () => vi.advanceTimersByTime(100));
         expect(dots()).toBe(2);
@@ -192,6 +192,22 @@ describe("an attack on the map", () => {
           for (let t = 0; t < LOST_LENGTH; t += 0.1) expect(JSON.stringify(lostFrame({ ...e, side, unit, target: "riflesA" }, t, way))).not.toMatch(/null,"[xyh]|"(x|y|h|turn|size|opacity)":null/);
           expect(lostFrame({ ...e, side, unit }, LOST_LENGTH, way).parts).toEqual([]);
         }
+  });
+
+  it("takes a lost card over where it arrives from its hand or pile, whole and in full view, and is done with it at the same moment", () => {
+    for (const side of [0, 1] as Side[])
+      for (const unit of UNIT_IDS) {
+        const e: AttackEvent = { n: 1, kind: "attack", side, unit, target: "riflesA", from, to, rolls: [9], need: 5, suppress: false, result: "hit" };
+        // Until then it is on its way over the screen (HitFx.tsx).
+        expect(lostFrame(e, FLY - 0.01, 1, true).parts).toEqual([]);
+        const [card, ...others] = lostFrame(e, FLY, 1, true).parts;
+        expect(others).toEqual([]);
+        expect(card).toMatchObject({ opacity: 1, face: 1, poly: null });
+        expect(card.size).toBeCloseTo(arrives(e).size);
+        expect(card.h).toBeCloseTo(arrives(e).h);
+        expect(lostFrame(e, LOST_LENGTH - 0.01, 1, true).parts.length).toBe(lostFrame(e, LOST_LENGTH - 0.01, 1).parts.length);
+        expect(lostFrame(e, LOST_LENGTH, 1, true).parts).toEqual([]);
+      }
   });
 
   it("is also played out when a routed unit first came back to its camp", () => {

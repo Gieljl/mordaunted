@@ -7,7 +7,9 @@
 //          battles (the camp, with a battle that waits for you, one that waits for Kwok, an invite and one that is lost),
 //          away (online: History, at what Thoran did while you were away),
 //          dice (against the computer: an attack is thrown as it opens; dice=<how many>, dice=blast for an engine's Blast,
-//          dice=foe for an attack of the computer, and result=<miss, hit, eliminated...> for what comes of it),
+//          dice=foe for an attack of the computer, dice=hand for one that takes a card from my hand, and
+//          result=<miss, hit, eliminated...> for what comes of it),
+//          supply (against the computer: it takes cards from its reserve),
 //          rouse, banner, reserve, pinned, played (against the computer: the Ents in their camp with the Ent Elder in the hand, a
 //          banner to take from the enemy, and the King with the whole reserve to pick from, each with its card open; an enemy
 //          without infantry; and your last order, with the cards you played this turn beside the hand),
@@ -22,7 +24,7 @@ import * as React from "react";
 import { createRoot } from "react-dom/client";
 import { aiAction } from "../src/game/engine/ai";
 import { type Side, other } from "../src/game/engine/data";
-import { type Action, type GameState, applyAction, cardOptions, isHit, isPinned, newGame, unitOf } from "../src/game/engine/engine";
+import { type Action, type GameState, applyAction, cardOptions, isHit, isPinned, newGame, unitOf, viewFor } from "../src/game/engine/engine";
 import { RELEASES } from "../src/game/news";
 import { useThemeChoice } from "../src/game/theme";
 import { isWorld, setWorld } from "../src/game/world";
@@ -42,6 +44,7 @@ const MOMENTS = {
   pinned: "A pinned enemy",
   played: "Your last order",
   dice: "An attack",
+  supply: "The enemy's reserve",
   tutorial: "The tutorial",
   camp: "The camp",
   battles: "Your battles",
@@ -124,7 +127,7 @@ const ABOUT: Partial<Record<Moment, (game: GameState) => Cards>> = {
   // An attack to throw.
   dice: (game) => {
     // Not right after another attack: its dice would still be on screen.
-    if (dice === "foe" || game.events.some((e) => e.kind === "attack")) return [];
+    if (game.events.some((e) => e.kind === "attack")) return [];
     const found = attackIn(game);
     throws = found;
     return found ? [found.card] : [];
@@ -136,27 +139,48 @@ const ABOUT: Partial<Record<Moment, (game: GameState) => Cards>> = {
     ),
 };
 
+/** The moments at which the computer is about to give an order: what comes of that. */
+const THEIRS: Partial<Record<Moment, (before: GameState, after: GameState) => boolean>> = {
+  // It throws two dice or more.
+  dice: (before, after) => {
+    const result = q.get("result");
+    if (dice === "hand") return after.players[side].hand.length < before.players[side].hand.length;
+    return after.events.some((e) => e.kind === "attack" && e.side !== side && e.n > before.eventCount && (result ? e.result === result : e.rolls.length > 1));
+  },
+  supply: (before, after) => after.players[other(side)].discard.length > before.players[other(side)].discard.length + 1 && after.active !== side,
+};
+const theirs = (at: Moment) => (at === "dice" && dice !== "foe" && dice !== "hand" ? undefined : THEIRS[at]);
+/** Then it is the simple computer, which knows what is on the table only: so this page can tell what it will do. */
+const simple = (game: GameState, of: Side) => aiAction(viewFor(game, of), of);
+class SimpleWorker {
+  onmessage: ((e: { data: { id: number; action: Action | null } }) => void) | null = null;
+  postMessage = ({ id, state, side }: { id: number; state: GameState; side: Side }) => void window.setTimeout(() => this.onmessage?.({ data: { id, action: aiAction(state, side) } }));
+}
+
 /** A battle against the computer, played from its opening to my orders in round `round`: History and Undo work in it. */
 function againstComputer(at: Moment) {
   const map = mapAt(at);
   const about = ABOUT[at];
   const there = (game: GameState) => (at === "pinned" ? isPinned(game, other(side)) : !about || about(game).length > 0);
-  /** Not my orders but the enemy's: it is about to throw two dice or more. */
-  const foe = at === "dice" && dice === "foe";
+  /** Not my orders but the enemy's. */
+  const foe = theirs(at);
+  if (foe) window.Worker = SimpleWorker as unknown as typeof Worker;
   for (let seed = 7; seed < (at === "dice" ? 400 : 80); seed++) {
     const start = newGame(map, seed);
     const actions: Action[] = [];
     let game = start;
     while (game.phase !== "over" && actions.length < 400) {
-      if (game.round >= round && game.phase === "play" && game.active === side && game.players[side].hand.length === (at === "played" ? 1 : 3) && !game.retreat?.length && there(game)) {
+      if (!foe && game.round >= round && game.phase === "play" && game.active === side && game.players[side].hand.length === (at === "played" ? 1 : 3) && !game.retreat?.length && there(game)) {
         opens = about?.(game)[0].type ?? null;
         const now = Date.now();
         return { mode: "ai", ai: "veteran", me: side, start, actions, game, startedAt: now - actions.length * 20_000, times: actions.map((_, i) => now - (actions.length - i) * 20_000) };
       }
-      const action = aiAction(game, game.phase === "bid" ? (game.bidReady[0] ? 1 : 0) : game.active);
+      const turn = game.phase === "bid" ? (game.bidReady[0] ? 1 : 0) : game.active;
+      const action = foe && turn !== side ? simple(game, turn) : aiAction(game, turn);
       if (!action) break;
       const next = applyAction(game, action);
-      if (foe && game.round >= round && game.active === other(side) && next.events.some((e) => e.kind === "attack" && e.side !== side && e.rolls.length > 1 && e.n > game.eventCount)) {
+      // (Not the first order of its turn: what it played before lies there already.)
+      if (foe && game.round >= round && game.phase === "play" && turn !== side && game.players[turn].played.length > 0 && !game.events.some((e) => e.kind === "attack") && foe(game, next)) {
         const now = Date.now();
         return { mode: "ai", ai: "veteran", me: side, start, actions, game, startedAt: now - actions.length * 20_000, times: actions.map((_, i) => now - (actions.length - i) * 20_000) };
       }
@@ -209,9 +233,9 @@ function prepare(at: Moment) {
   store.setItem("mordaunted:tutorial-done", "1");
   opens = null;
   throws = null;
-  if (at === "computer" || at === "rouse" || at === "banner" || at === "reserve" || at === "pinned" || at === "played" || at === "dice") store.setItem("mordaunted:v1", JSON.stringify(againstComputer(at)));
+  if (at === "computer" || at === "rouse" || at === "banner" || at === "reserve" || at === "pinned" || at === "played" || at === "dice" || at === "supply") store.setItem("mordaunted:v1", JSON.stringify(againstComputer(at)));
   if (at === "end" || at === "lost") store.setItem("mordaunted:v1", JSON.stringify(beforeTheEnd(at === "end" ? side : other(side))));
-  if (at === "camp" || at === "style" || at === "computer" || at === "rouse" || at === "banner" || at === "reserve" || at === "pinned" || at === "played" || at === "dice" || at === "end" || at === "lost") return;
+  if (at === "camp" || at === "style" || at === "computer" || at === "rouse" || at === "banner" || at === "reserve" || at === "pinned" || at === "played" || at === "dice" || at === "supply" || at === "end" || at === "lost") return;
   if (at === "battles") {
     const list = BATTLES.map(([stage, side, map, round, foe]) => {
       if (stage === "invite") server.invite(side, map);
@@ -243,7 +267,7 @@ function finish(tries: number): boolean {
 /** One step from the camp towards the battle: called until the battle is on screen. */
 function enter(at: Moment) {
   if (at === "tutorial") press("button", /tutorial/i);
-  else if (at === "computer" || at === "pinned" || at === "played" || at in ABOUT || at === "end" || at === "lost") press("[data-battle=skirmish]", /./);
+  else if (at === "computer" || at === "pinned" || at === "played" || at === "supply" || at in ABOUT || at === "end" || at === "lost") press("[data-battle=skirmish]", /./);
   else press("[data-battle]", new RegExp(server.FOE)) || press(".md-tab", /^Battles/);
 }
 

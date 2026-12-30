@@ -23,6 +23,10 @@ export function lostStyle(e: AttackEvent): LostStyle {
 
 /** From the moment the attack lands until the card is gone (seconds). */
 export const LOST_LENGTH = 1.6;
+/** A card that comes from the hand or the pile where it lay is on its way there this long after the attack lands (HitFx.tsx). */
+export const FLY = 0.3;
+/** One that comes up out of its unit is up after this long. */
+const UP = 0.24;
 /** So far to the side of the unit the card needs room (map units): a card that is struck lands beside it, and a Blast shows several side by side. */
 export const lostReach = (e: AttackEvent) => (e.result !== "hit" ? 40 : lostStyle(e) === "strike" ? 84 : e.blast ? 56 : 40);
 /** Half the width and height of a card (see LostCard). */
@@ -30,6 +34,8 @@ const [W, H] = [12, 16.5];
 /** How large it hangs in the air, and how high. */
 const SIZE = 1.9;
 const HIGH = 50;
+/** Where a card that comes from its hand or pile arrives: over its unit, to be read; or at the unit, for the blow that knocks it away. */
+export const arrives = (e: AttackEvent) => (lostStyle(e) === "strike" ? { h: 6, size: 0.6 } : { h: HIGH, size: SIZE });
 
 /** A shape on the card, in the card's own measures (y down). */
 type Poly = Pt[];
@@ -139,11 +145,17 @@ function blood(t: number, fill: string): CardPart["edges"] {
 const ragged = (p: number, y: number) => clamp(-W - 6 + p * (2 * W + 14) - y * 0.22 + (noise(Math.round(y * 2) + 60) - 0.5) * 5, -W, W);
 const FLAKES = Array.from({ length: 44 }, (_, i) => ({ x: -W + 1 + ((i * 0.618) % 1) * (2 * W - 2), y: -H + 1.5 + noise(i + 2) * (2 * H - 3), r: 1.7 + noise(i + 90) * 1.5 }));
 
-/** The card the target of `e` loses, `t` seconds after the attack landed. `way`: which side the blow sends it, -1 or 1. */
-export function lostFrame(e: AttackEvent, t: number, way: number): LostFrame {
+/**
+ * The card the target of `e` loses, `since` seconds after the attack landed. `way`: which side the blow sends it, -1 or 1.
+ * `flies`: it comes from where it lay, and is here once it has arrived; it is gone at the same moment.
+ */
+export function lostFrame(e: AttackEvent, since: number, way: number, flies = false): LostFrame {
   const kind = lostStyle(e);
   const f: LostFrame = { parts: [], sparks: [], shadow: null };
-  if (t < 0 || t >= LOST_LENGTH) return f;
+  /** From here on it is seen: one that is knocked away from the unit itself, the others where they hang. */
+  const begins = kind === "strike" ? 0 : UP;
+  const t = !flies || since < FLY ? since : begins + ((since - FLY) * (LOST_LENGTH - begins)) / (LOST_LENGTH - FLY);
+  if (since < (flies ? FLY : 0) || t >= LOST_LENGTH) return f;
   const whole: CardPart = { x: 0, y: 0, h: 0, size: SIZE, turn: 0, face: 1, opacity: 1, flat: false, poly: null, edges: [] };
 
   if (kind === "strike") {
@@ -160,8 +172,8 @@ export function lostFrame(e: AttackEvent, t: number, way: number): LostFrame {
   }
 
   // The others come up out of the unit first, and hang there to be read.
-  const up = ease(clamp(t / 0.24));
-  const card = { ...whole, h: 6 + (HIGH - 6) * up + 2 * clamp((t - 0.24) / 0.4), size: 0.45 + (SIZE - 0.45) * up, turn: -30 * (1 - up) };
+  const up = ease(clamp(t / UP));
+  const card = { ...whole, h: 6 + (HIGH - 6) * up + 2 * clamp((t - UP) / 0.4), size: 0.45 + (SIZE - 0.45) * up, turn: -30 * (1 - up) };
   if (kind === "tear") {
     const [from, loose] = [0.62, 0.82];
     if (t < from) {
