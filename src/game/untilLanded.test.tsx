@@ -10,7 +10,7 @@ import { CARD_TYPES, type Side } from "./engine/data";
 import { applyAction, type GameState, newGame, strength, viewFor } from "./engine/engine";
 import { FoeCards, useFoeTable } from "./FoeCards";
 import { REST } from "./cardMotion";
-import { beforeItLands, lossesBetween, useUntilLanded, withLying } from "./untilLanded";
+import { beforeItLands, laidBefore, lossesBetween, useUntilLanded, withLying } from "./untilLanded";
 
 /** Battles against themselves: every order with an attack that took a card, with the positions before and after it. */
 function hitsIn(seeds: number[], map = "osgiliath") {
@@ -79,6 +79,23 @@ describe("what a hit takes", () => {
         expect(count(told[foe])).toEqual(count(real[foe]));
       }
     }
+  });
+
+  it("tells for each attack where its card comes from, seen from either side", () => {
+    for (const { before, after, attacks } of HITS)
+      for (const viewer of SIDES) {
+        const lay = laidBefore(before, after, attacks, viewer);
+        expect(lay.map(Boolean)).toEqual(attacks.map((e) => e.result === "hit"));
+        lay.forEach((l, i) => {
+          if (!l) return;
+          const side = targetSide(attacks[i]);
+          expect(l.mine).toBe(side === viewer);
+          expect(before.players[side][l.pile]).toContainEqual({ id: l.id, type: attacks[i].target });
+        });
+        // Online the enemy's cards have no numbers, but it is told which pile it was.
+        const online = laidBefore(viewFor(before, viewer), viewFor(after, viewer), attacks, viewer);
+        expect(online.map((l) => l && [l.mine, l.pile])).toEqual(lay.map((l) => l && [l.mine, l.pile]));
+      }
   });
 
   it("keeps its place on the pile", () => {

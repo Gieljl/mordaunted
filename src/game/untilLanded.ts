@@ -1,9 +1,9 @@
-// What an attack takes is not gone before its dice lie still. The map shows the position before the attack until then
+// What an attack takes is not gone before its dice have decided it. The map shows the position before the attack until then
 // (usePlayback in AttackFx.tsx), and so do the cards: a card that a hit takes lies in the hand or on the pile where it
 // lay, the number on that pile stays, and Forces counts it, until the attack lands. Otherwise they give the throw away.
-// Then the pile it leaves shows it, with a dip.
+// Then the pile it leaves shows it, with a dip, and the card flies from there to its unit (HitFx.tsx).
 import * as React from "react";
-import { AttackEvent, DICE_ROLL, fightBetween, targetSide, unitKey } from "./attackAnim";
+import { AttackEvent, DICE_ROLL, Lay, fightBetween, targetSide, unitKey } from "./attackAnim";
 import { still } from "./cardMotion";
 import { CardType, Side, other } from "./engine/data";
 import { Card, GameState } from "./engine/engine";
@@ -47,7 +47,10 @@ function lossesOf(before: GameState, after: GameState, side: Side, hits: AttackE
     if (i >= 0) taken.add(i);
   }
   const discard = lying(a.discard, (c, i) => (sameRound ? !there.has(c.id) && types.includes(c.type) : taken.has(i)));
-  return { hand: unknown(types.slice(0, inHand), -1000), discard, deck: unknown(types.slice(inHand + discard.length), -2000) };
+  // The other cards came from its hand, and what is left of them from the draw pile.
+  const others = [...types];
+  for (const { card } of discard) others.splice(others.indexOf(card.type), 1);
+  return { hand: unknown(others.slice(0, inHand), -1000), discard, deck: unknown(others.slice(inHand), -2000) };
 }
 
 /** What these attacks, which led from one position to the next, took from each side; null where nothing was taken. */
@@ -57,6 +60,19 @@ export function lossesIn(before: GameState, after: GameState, attacks: AttackEve
 }
 /** The same of the attack between two positions, if that is what happened. */
 export const lossesBetween = (before: GameState, after: GameState) => lossesIn(before, after, fightBetween(before, after, 0)?.events ?? []);
+
+/** For each of these attacks where the card lay that it took, as the player on side `viewer` sees it; null where it took none. */
+export function laidBefore(before: GameState, after: GameState, attacks: AttackEvent[], viewer: Side): (Lay | null)[] {
+  const losses = lossesIn(before, after, attacks);
+  return attacks.map((e) => {
+    const side = targetSide(e);
+    for (const pile of ["hand", "discard", "deck"] as const) {
+      const lost = e.result === "hit" && losses?.[side][pile].find((l) => l.card.type === e.target);
+      if (lost) return { mine: side === viewer, pile, id: lost.card.id };
+    }
+    return null;
+  });
+}
 
 /** The pile with what still lies on it: each card after the last of those that lay before it. */
 export function withLying(pile: Card[], back: Lying[]): Card[] {
@@ -90,8 +106,8 @@ export function beforeItLands(before: GameState, after: GameState, attacks: Atta
   };
 }
 
-/** The dice are drawn a frame or two after their time: the piles follow them, never the other way round (ms). */
-const AFTER = 50;
+/** The card leaves in the frame in which it is seen to fly off (HitFx.tsx), and never before (ms). */
+const AFTER = 16;
 
 /** A pile gives a card up: it dips, as it gives a little under one that lands (cardMotion.ts). */
 const dip = (pile: Element) => pile.animate?.([{ transform: "none" }, { transform: "scale(0.86)" }, { transform: "none" }], { duration: 260, easing: "ease-out" });
@@ -106,7 +122,7 @@ interface Held {
 
 /**
  * While an attack has not landed: the position with what it takes still there (`table`), and what that is for each side
- * (`losses`). Null once the dice lie still, where nothing plays out, and in another battle. `within`: an element of the
+ * (`losses`). Null once it has landed, where nothing plays out, and in another battle. `within`: an element of the
  * game on screen, to find the piles that dip when the attack lands.
  */
 export function useUntilLanded(game: GameState | null, viewer: Side, key: string, live: boolean, within: React.RefObject<Element | null>): { table: GameState; losses: [Losses, Losses] | null } | null {

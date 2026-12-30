@@ -23,7 +23,9 @@ yarn shots --tap '[data-card]' --tap '[data-act=move]'   # with a card chosen an
   (the Ent Elder with three Ents), `banner` (one to take from the enemy), `reserve`
   (the King, with the whole reserve to pick from), `joins` (the card of a unit that is not on the map yet), `pinned` (an enemy without infantry), `played` (your last order, the others beside your hand),
   `dice` (an attack is thrown as it opens; `dice=1` to `4` for how many, `dice=blast`,
-  `dice=foe` for one of the enemy, `result=miss` and so on for what comes of it),
+  `dice=foe` for one of the enemy, `dice=hand` for one that takes a card from my hand,
+  `result=miss` and so on for what comes of it), `supply` (the enemy takes cards from its reserve),
+  `round` (your last card ends the round and new ones are dealt), `reshuffle` (the same, and the draw pile runs out),
   `tutorial`, `camp`, `battles` (Camp, with a battle in every group), and the end of a battle: `end`, `lost`, `rematch`. The online ones play against a computer called
   Thoran, on a server inside the page (`trial/server.ts`).
   `style` is the style sheet: every colour, letter size, button, message and

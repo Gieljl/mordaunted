@@ -2,10 +2,11 @@
 // and how attacker and target move. Plain numbers in map units, the same for
 // the flat map (AttackFx.tsx) and the 3D table (table3d.ts).
 //
-// Everything flies while the last of the dice rolls; once they all lie still the target answers.
+// One die that hits is enough: the attack lands as the first of them lies still, while the dice after it roll out. A miss
+// waits for the last die.
 
 import { Side, UnitId, UnitKind, isGiant, kindOf } from "./engine/data";
-import type { GameEvent, GameState } from "./engine/engine";
+import { type GameEvent, type GameState, isHit } from "./engine/engine";
 import { theWorld } from "./world";
 
 export type AttackEvent = Extract<GameEvent, { kind: "attack" }> & { n: number };
@@ -14,8 +15,16 @@ export type AttackEvent = Extract<GameEvent, { kind: "attack" }> & { n: number }
 export const DICE_ROLL = 0.9;
 /** Every further die lies still this much later, so that they are read one after the other. */
 export const DICE_STEP = 0.28;
-/** How much later (seconds) an attack lands, and is over, for the dice after its first. */
-export const lateBy = (events: { rolls: number[] }[]) => (Math.max(1, ...events.map((e) => e.rolls.length)) - 1) * DICE_STEP;
+type Rolled = { rolls: number[]; need: number };
+/** Which die decides an attack: the first that hits, or without one the last. */
+export const decider = (e: Rolled) => {
+  const hit = e.rolls.findIndex((r) => isHit(r, e.need));
+  return hit < 0 ? Math.max(0, e.rolls.length - 1) : hit;
+};
+/** When the attack is decided (seconds after its dice are thrown): then the message says what came of it. */
+export const decidedAt = (e: Rolled) => DICE_ROLL + decider(e) * DICE_STEP;
+/** How much later (seconds) than DICE_ROLL an attack lands, and is over: for the dice before the one that decides it. */
+export const lateBy = (events: Rolled[]) => Math.max(0, ...events.map((e) => decidedAt(e) - DICE_ROLL));
 /** An attack is over: a beaten unit is off the board (offBoard.ts), and a lost card is gone (lostCard.ts). */
 export const ATTACK_END = 2.5;
 
@@ -25,7 +34,7 @@ export interface Fight {
   id: number;
   /** The number of the last event it led to. */
   count: number;
-  /** When what flies sets off (performance.now()): so that it lands as the last die lies still. */
+  /** When what flies sets off (performance.now()), so that it lands `lateBy` after the first die lies still. */
   start: number;
   /** The battle as it was before the attack: the map shows it until the attack lands. */
   before: GameState;
@@ -287,6 +296,14 @@ export const fiery = (e: AttackEvent) => in1944() || (e.side === 1 && styleOf(e)
 /** What flies off a unit that is hit: blood (orc blood is darker), or splinters of an engine, an Ent or a tank. */
 export const dropColour = (side: Side, id: UnitId) => (wooden(side, id) ? (in1944() ? "#565b5e" : "#8a5b38") : side === 0 || theWorld() !== "middleEarth" ? "#b01018" : "#650b10");
 
+/** Where a card lay that a hit takes: with the player at this screen (`mine`) or the enemy, in the hand or on which pile. */
+export interface Lay {
+  mine: boolean;
+  pile: "hand" | "discard" | "deck";
+  /** Its own number, to find it in the hand. */
+  id: number;
+}
+
 /** Where a fight takes place on the map. */
 export interface Scene {
   fight: Fight;
@@ -297,6 +314,11 @@ export interface Scene {
   S: number[];
   /** How wide the map is. */
   W: number;
+  /**
+   * Where the card that each event takes lay: it comes from there (HitFx.tsx). Null where none is taken, and left out in
+   * History, where no hand and piles of that moment are on screen: there it comes up out of its unit.
+   */
+  lay?: (Lay | null)[];
 }
 
 export const unitKey = (side: Side, id: UnitId) => `${side}-${id}`;

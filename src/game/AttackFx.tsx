@@ -55,7 +55,7 @@ export function usePlayback(state: GameState, previous?: GameState | null, anima
 }
 
 /** Seconds since the scene's attack began, again on every frame while it lasts. */
-function useClock(scene: Scene | null): number {
+export function useClock(scene: Scene | null): number {
   const [, tick] = React.useReducer((n: number) => n + 1, 0);
   const start = scene?.fight.start;
   React.useEffect(() => {
@@ -313,7 +313,7 @@ export function AttackFx({ scene, part }: { scene: Scene; part: "under" | "over"
         fight.events.map((e, i) => {
           if (e.result !== "hit") return null;
           const { x, way } = cardSpot(scene, i);
-          return <Lost key={i} f={lostFrame(e, t - DICE_ROLL, way)} T={{ x: scene.T[i].x + x, y: scene.T[i].y }} side={targetSide(e)} id={e.target} />;
+          return <Lost key={i} f={lostFrame(e, t - DICE_ROLL, way, !!scene.lay?.[i])} T={{ x: scene.T[i].x + x, y: scene.T[i].y }} side={targetSide(e)} id={e.target} />;
         })}
     </g>
   );
