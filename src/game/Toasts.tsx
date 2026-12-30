@@ -7,6 +7,8 @@ import { DICE_ROLL } from "./attackAnim";
 import { type ActIconKind, ActStamp } from "./ActIcon";
 import { CardBack, SmallCard } from "./CardPicture";
 import { sideInk } from "./theme";
+import { DiceStage, needed, useThrow } from "./DiceRoll";
+import { diceLook } from "./diceLook";
 import "./toasts.css";
 
 type Ev = GameEvent & { n: number };
@@ -231,12 +233,43 @@ function Rolled({ note, again }: { note: Note; again?: boolean }) {
   const { rolling, faces } = useRoll(note.roll!, again);
   return <Shown note={note} rolling={rolling} dice={<Dice ev={note.roll!} rolling={rolling} faces={faces} />} />;
 }
+/** The same, in one of the proposals for the dice (DiceRoll.tsx). */
+function Thrown({ note, again, single, mine }: { note: Note; again?: boolean; single: boolean; mine: boolean }) {
+  const ev = note.roll!;
+  const { t, done } = useThrow(ev, again);
+  const look = diceLook();
+  const stage = <DiceStage look={look} single={single} roll={ev} t={t} done={done} mine={mine} />;
+  const act = done ? note.icon! : attackAct(ev);
+  return (
+    <>
+      <div className={`tt tt-w${done ? note.weight : 2}${!done || note.dull ? " tt-dull" : ""} dr dr-on-${single ? "blast" : look} dr-n${ev.rolls.length}`} style={{ "--side": SIDES[note.side!].color } as React.CSSProperties}>
+        <ActStamp key={act} act={act} side={note.side} />
+        <div className="tt-body">
+          {/* As wide as the wider of the two, so that nothing jumps when the dice lie. */}
+          <div className="dr-top">
+            <div className="dr-head">
+              <b className="tt-head" style={done ? { visibility: "hidden" } : undefined} aria-hidden={done}>{look === "ruler" && !single ? needed(ev.need) : "Rolling…"}</b>
+              <b className="tt-head" style={done ? undefined : { visibility: "hidden" }} aria-hidden={!done}>{note.head}</b>
+            </div>
+            {(single || look === "tray") && <small className="dr-need">{needed(ev.need)}</small>}
+          </div>
+          <p>{note.line}</p>
+        </div>
+        {(single || look !== "field") && stage}
+      </div>
+      {!single && look === "field" && stage}
+    </>
+  );
+}
 /** What just happened, over the map. */
-export const BattleToasts = ({ notes, again }: { notes: Note[]; again?: boolean }) => (
-  <div className="md-banner" role="status">
-    {notes.map((n) => (n.roll ? <Rolled key={n.key} note={n} again={again} /> : <Shown key={n.key} note={n} />))}
-  </div>
-);
+export const BattleToasts = ({ notes, again, viewer }: { notes: Note[]; again?: boolean; viewer?: Side }) => {
+  const single = notes.filter((n) => n.roll).length > 1;
+  return (
+    <div className="md-banner" role="status">
+      {notes.map((n) => (n.roll ? (diceLook() === "now" ? <Rolled key={n.key} note={n} again={again} /> : <Thrown key={n.key} note={n} again={again} single={single} mine={n.side === viewer} />) : <Shown key={n.key} note={n} />))}
+    </div>
+  );
+};
 
 // ---------------------------------------------------------------- the other messages
 

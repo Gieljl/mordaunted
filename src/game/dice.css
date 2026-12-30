@@ -1,0 +1,282 @@
+/* The dice of an attack: ten-sided, drawn as they roll and as they lie (Die.tsx, DiceRoll.tsx). */
+.die {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  --die: var(--print);
+}
+.die polygon {
+  fill: color-mix(in srgb, var(--die), var(--print-bark) var(--dim));
+  stroke: var(--print-ink);
+  stroke-width: 0.05;
+  stroke-linejoin: round;
+  transition: fill var(--quick);
+}
+.die text {
+  fill: var(--print-ink);
+  font-family: var(--book);
+  font-weight: 700;
+  font-variant-numeric: lining-nums;
+}
+.die-l3 {
+  --dim: 0%;
+}
+.die-l2 {
+  --dim: 14%;
+}
+.die-l1 {
+  --dim: 30%;
+}
+.die-l0 {
+  --dim: 48%;
+}
+/* once it lies, only the number that counts */
+.die:not(.die-rolls) .die-side {
+  opacity: 0;
+  transition: opacity var(--quick);
+}
+.die-hit {
+  --die: var(--print-red);
+}
+.die-hit polygon {
+  transition: none;
+}
+.die-hit text {
+  fill: var(--print);
+}
+/* the light edge round a die that hits */
+.die polygon.die-rim {
+  fill: var(--print);
+  stroke: var(--print);
+  stroke-width: 0.22;
+}
+.die-miss {
+  --die: var(--print-plate);
+}
+
+/* ---------- a die in its place, with its shadow on the table */
+.dr-die {
+  position: relative;
+  display: block;
+  width: var(--size);
+  height: var(--size);
+  will-change: transform;
+}
+.dr-body,
+.dr-body > span {
+  position: absolute;
+  inset: 0;
+}
+.dr-body {
+  transition: transform var(--slide);
+}
+.dr-shade {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: -3%;
+  height: 34%;
+  border-radius: 50%;
+  background: var(--press);
+  opacity: 0.32;
+}
+.dr-hit .dr-body {
+  animation: dr-hit var(--slide) ease-out;
+}
+@keyframes dr-hit {
+  45% {
+    transform: scale(1.4);
+  }
+}
+
+/* ---------- the message they belong to */
+.dr-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-4);
+}
+.dr-need {
+  font: 700 var(--text-s) var(--book);
+  white-space: nowrap;
+}
+.dr-head {
+  display: grid;
+  justify-items: start;
+  align-items: center;
+}
+.dr-head > * {
+  grid-area: 1 / 1;
+}
+.dr.tt-dull .dr-head .tt-head {
+  color: var(--ink);
+}
+
+/* ---------- 1: thrown over the battlefield */
+.dr-field {
+  --size: 54px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+.dr-row {
+  display: flex;
+  gap: var(--space-3);
+  /* over the tab, which they roll across */
+  z-index: var(--layer-over);
+}
+.dr-tab {
+  white-space: nowrap;
+  padding: 0 var(--space-3);
+  border-radius: var(--corner-plate);
+  background: var(--slip);
+  box-shadow: 0 0 0 1px var(--edge);
+  color: var(--ink);
+  font: 700 var(--text-s)/22px var(--book);
+}
+.dr-field .dr-hit .dr-body {
+  transform: scale(1.12);
+}
+.dr-field .dr-miss .dr-body {
+  transform: scale(0.8);
+}
+
+/* ---------- 2: a compartment for each */
+.dr-tray {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+.dr-well {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.dr-pit {
+  --size: 44px;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  overflow: hidden;
+  border-radius: var(--corner-plate);
+  background: var(--print-bark);
+  box-shadow: inset 0 3px 0 0 var(--print-ink);
+}
+.dr-well > small {
+  font: 700 var(--text-s)/1.3 var(--book);
+  color: var(--ink-soft);
+}
+.dr-well-hit > small {
+  color: var(--hit-ink);
+}
+
+/* ---------- 3: the numbers from low to high */
+.dr-ruler {
+  --size: 34px;
+  position: relative;
+  display: flex;
+  flex: 0 1 280px;
+  padding-top: 38px;
+}
+.dr-num {
+  flex: 1;
+  border: solid var(--print-ink);
+  border-width: 1px 0 1px 1px;
+  background: var(--print-plate);
+  color: var(--print-ink);
+  font: 700 var(--text-s)/22px var(--book);
+  font-variant-numeric: lining-nums;
+  text-align: center;
+}
+.dr-num:nth-child(10) {
+  border-right-width: 1px;
+}
+.tt .dr-num {
+  color: var(--print-ink);
+}
+.tt .dr-num-hit {
+  background: var(--print-red);
+  color: var(--print);
+}
+.dr-spot {
+  position: absolute;
+  bottom: calc(20px + var(--under) * 20px);
+  margin-left: calc(var(--size) / -2);
+}
+
+/* ---------- a Blast: a die for each unit, each in its own message */
+.dr-single {
+  --size: 38px;
+  flex: none;
+  margin: 0 calc(var(--space-2) * -1) 0 auto;
+}
+
+/* the dice under the words where there are more, or where they need the width */
+@media (max-width: 719px), (orientation: landscape) and (max-height: 520px) {
+  .dr-on-ruler,
+  .dr-on-tray:not(.dr-n1) {
+    flex-wrap: wrap;
+  }
+  .dr-on-ruler .dr-ruler {
+    flex-basis: 100%;
+  }
+  .dr-on-ruler .tt-body,
+  .dr-on-tray:not(.dr-n1) .tt-body {
+    flex-basis: calc(100% - 60px);
+  }
+  .dr-on-tray:not(.dr-n1) .dr-tray {
+    margin: 0 auto;
+    gap: var(--space-3);
+  }
+}
+/* on a computer the message is in the bar: thrown dice lie under it, on the table */
+.md-root .md-messages > .md-banner:has(.dr-field) {
+  position: relative;
+  inset: auto;
+}
+.md-messages .dr-field {
+  flex-direction: row-reverse;
+  position: absolute;
+  top: calc(100% + 14px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+.md-messages .dr-pit {
+  --size: 34px;
+  width: 40px;
+  height: 40px;
+}
+.md-messages .dr-well {
+  flex-direction: row;
+  gap: var(--space-2);
+}
+.md-messages .dr-well > small {
+  min-width: 32px;
+}
+/* there is no height for dice above the numbers: they lie on them */
+.md-messages .dr-ruler {
+  flex: none;
+  width: 320px;
+  padding: 0;
+}
+.md-messages .dr-num {
+  line-height: 34px;
+}
+.md-messages .dr-spot {
+  bottom: calc(1px + var(--under) * 9px);
+}
+@media (max-width: 359px) {
+  .dr-field {
+    --size: 48px;
+  }
+  .dr-pit {
+    width: 50px;
+    height: 50px;
+  }
+  .dr-ruler {
+    --size: 30px;
+  }
+}

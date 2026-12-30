@@ -54,7 +54,7 @@ import { ActStamp } from "./ActIcon";
 import { DefenceSum } from "./Dice";
 import { OrderCard, OrderLine, OrderNote } from "./OrderCard";
 import { reduceMotion } from "./AttackFx";
-import { ATTACK_END } from "./attackAnim";
+import { ATTACK_END, lateBy } from "./attackAnim";
 import { MapView } from "./MapView";
 import { startsAbove } from "./facing";
 import { TUTORIAL, cardTypeOf, furthest, goToStep } from "./tutorial";
@@ -123,6 +123,7 @@ import { useAudioUnlock, useBattleMusic, useEndSound, useEventSounds, useRoundCu
 import { storeReinforcements, storedReinforcements } from "./ReinforcementsPicker";
 import { ControlRulePicker, storeControl, storedControl } from "./ControlRulePicker";
 import { AttackRoll } from "./AttackRoll";
+import { diceLook } from "./diceLook";
 import { BattleEnd } from "./BattleEnd";
 import { useBattleKeys } from "./battleKeys";
 import { BattleMenu } from "./BattleMenu";
@@ -964,7 +965,12 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       if (!live || !action) return;
       const play = () => setSaved((prev) => (prev && prev.game === game ? commit(prev, action) : prev));
       if (bid) play();
-      else timer = window.setTimeout(play, Math.max(0, 1500 - (Date.now() - asked)));
+      else {
+        // Its last attack is read first: until its dice lie, and then a moment more.
+        const thrown = game.events.flatMap((e) => (e.kind === "attack" ? [e] : []));
+        const read = thrown.length && diceLook() !== "now" ? 1000 + lateBy(thrown) * 1000 : 0;
+        timer = window.setTimeout(play, Math.max(0, 1500 + read - (Date.now() - asked)));
+      }
     });
     return () => {
       live = false;
@@ -1041,8 +1047,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   };
   React.useEffect(() => {
     if (!catching || !playing || replay === null || !replaySteps.length) return;
-    const attacks = replaySteps[Math.min(replay, replaySteps.length - 1)].events.filter((e) => e.kind === "attack").length;
-    const wait = attacks ? ATTACK_END * 1000 + 900 : 2200;
+    const attacks = replaySteps[Math.min(replay, replaySteps.length - 1)].events.flatMap((e) => (e.kind === "attack" ? [e] : []));
+    const wait = attacks.length ? (ATTACK_END + lateBy(attacks)) * 1000 + 900 : 2200;
     const t = window.setTimeout(() => (nextStop === undefined ? caughtUp.current() : setReplay(nextStop)), wait);
     return () => window.clearTimeout(t);
   }, [catching, playing, replay, replaySteps, nextStop]);
@@ -2177,7 +2183,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   /** What comes and goes: what just happened, a line of the chat, no connection. */
   const messages = (
     <>
-      {notes.length > 0 && !barAway && !lookingBack && !(over && !settling) && <BattleToasts key={bannerKey} notes={notes} again={inReplay} />}
+      {notes.length > 0 && !barAway && !lookingBack && !(over && !settling) && <BattleToasts key={bannerKey} notes={notes} again={inReplay} viewer={viewer} />}
       {net && netError && (
         <div className="md-net-error" role="alert">
           <ActStamp act="nolink" />
