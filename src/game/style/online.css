@@ -94,12 +94,6 @@
   letter-spacing: 0;
   vertical-align: middle;
 }
-/* on a tab: only a ring, or it catches the eye before the battles do */
-.md-tab .md-badge {
-  background: none;
-  box-shadow: inset 0 0 0 1.5px var(--bark);
-  color: inherit;
-}
 /* on the menu button: other online battles that wait for you */
 .md-menu-btn {
   position: relative;
