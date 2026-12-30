@@ -1,3 +1,4 @@
+/** @jsxImportSource ./words */
 import * as React from "react";
 import { CELL, CHOSEN_CELL, Crowd, FICHE, chooses, crowdKey, onTile, overEdge, widthFor } from "./crowd";
 import { Side, TERRAIN, UnitId } from "./engine/data";

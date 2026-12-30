@@ -1,3 +1,4 @@
+/** @jsxImportSource ./words */
 import { FactionMark, PennantIcon } from "./Glyph";
 import { Scenario, Side, goalOf } from "./engine/data";
 import { GameState } from "./engine/engine";

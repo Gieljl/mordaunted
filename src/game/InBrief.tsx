@@ -1,3 +1,4 @@
+/** @jsxImportSource ./words */
 // The game in one strip: a bid, an order, a hit and a banner, by one unit that
 // marches along a row of hexes. Drawn with the cards, tiles and tokens of the
 // battle itself. The homepage and the rulebook ("The rules in brief") show it.

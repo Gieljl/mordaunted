@@ -1,3 +1,4 @@
+/** @jsxImportSource ./words */
 import * as React from "react";
 import { ActIcon, type ActIconKind } from "./ActIcon";
 import { type Side } from "./engine/data";

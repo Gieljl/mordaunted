@@ -1,3 +1,4 @@
+/** @jsxImportSource ./words */
 // The dice of an attack, drawn the same way everywhere: in the rulebook, the
 // tutorial, the action panel and the banner over the map. The defence is a sum
 // in the map's own shapes (the armour shield of a token, the cover shield of a

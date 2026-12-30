@@ -15,7 +15,7 @@ export type LostStyle = "tear" | "strike" | "burn" | "pierce" | "blood" | "dust"
 /** Weapons decide it: axes cleave, spears, arrows and bolts pierce, stones knock away, fire burns. Wargs draw blood, the wizard's lightning burns and the Wraith's shriek blows the card to dust. */
 export function lostStyle(e: AttackEvent): LostStyle {
   const weapon = weaponOf(e);
-  if (weapon) return ({ axe: "tear", spear: "pierce", arrow: "pierce", bolt: "pierce", stone: "strike", fire: "burn" } as const)[weapon];
+  if (weapon) return ({ axe: "tear", spear: "pierce", arrow: "pierce", bolt: "pierce", stone: "strike", fire: "burn", bullet: "pierce", shell: "burn" } as const)[weapon];
   if (styleOf(e) === "magic") return e.side === 0 ? "burn" : "dust";
   // Wood does not bleed: there the warg's teeth tear the card.
   return wooden(targetSide(e), e.target) ? "tear" : "blood";

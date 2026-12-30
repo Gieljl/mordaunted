@@ -1,7 +1,7 @@
 // What decided a battle: the order that ended it and why that was the end, in one sentence for the end screen.
 import { Side, TERRAIN, UnitId, other } from "./engine/data";
 import type { GameState } from "./engine/engine";
-import { SIDES, cardDef, getScenario, told } from "./world";
+import { SIDES, cardDef, getScenario, say, told } from "./world";
 import type { Bit } from "./logRows";
 
 export interface LastMove {
@@ -19,6 +19,11 @@ const army = (side: Side): Bit => ({ text: SIDES[side].name, side });
  * it does not know (an older battle, a side that yields) stays as it is, without its "Alliance wins", which the title says.
  */
 export function lastMove(game: GameState): LastMove {
+  const { hex, bits } = decided(game);
+  return { hex, bits: bits.map((bit) => (bit.side === undefined ? { text: say(bit.text) } : bit)) };
+}
+
+function decided(game: GameState): LastMove {
   const winner = game.winner!;
   const loser = other(winner);
   const [vp, theirs] = [game.players[winner].vp, game.players[loser].vp];

@@ -1,3 +1,4 @@
+/** @jsxImportSource ./words */
 // The tutorial coach: one step of the tutorial at a time, its words with the
 // game's own icons in them (a pennant for victory points, a token's shield for
 // armour, dice, action icons), and a picture of what is too small to point at

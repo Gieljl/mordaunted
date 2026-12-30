@@ -24,7 +24,7 @@ import { Compass, LINES, PARTS, Sign, type SignName, type SignSize } from "../sr
 import { StartBar } from "../src/game/StartBar";
 import { StatusBar } from "../src/game/StatusBar";
 import { BattleToasts, ChatToast, NoHistoryToast, RoundToast } from "../src/game/Toasts";
-import { type CardType, type UnitId } from "../src/game/engine/data";
+import { CARD_TYPES, type CardType, type UnitId } from "../src/game/engine/data";
 import { newGame, unitsAt } from "../src/game/engine/engine";
 import { turned } from "../src/game/d10";
 import type { AttackEvent } from "../src/game/attackAnim";
@@ -40,6 +40,8 @@ const named = (start: string) => NAMES.filter((n) => n.startsWith(start));
 const SIZES: SignSize[] = [24, 20, 16];
 
 const none = () => {};
+/** One card for every emblem: a letter of a company or a giant is only on the card. */
+const EMBLEMS = CARD_TYPES.filter((type) => !/[BCY]$/.test(type));
 const RESERVE = newGame("walledtown", 1);
 const battle = (id: string, more: Partial<OnlineEntry>) => onlineRow({ id, token: "", side: 0, scenarioId: "osgiliath", clock: "async", createdAt: 0, status: "playing", opponent: "Thoran", round: 4, ...more }, 0, none, none);
 const BATTLES = [battle("mine", { side: 1, myMove: true, deadline: 21.5 * 3_600_000, foeChat: 1 }), battle("theirs", {}), battle("invite", { status: "waiting" }), battle("over", { status: "over", won: true })];
@@ -359,6 +361,14 @@ export function StyleSheet() {
         <Frame name="the cards of both armies" height={430}>
           <div className="md-sheet-body"><Forces game={RESERVE} viewer={0} deck={RESERVE.players[0].deck.length} discard={RESERVE.players[0].discard.length} onInfo={none} /></div>
         </Frame>
+      </Part>
+
+      <Part title="Emblems" note="Every card of both armies, in the world chosen in Settings.">
+        {([0, 1] as const).map((side) => (
+          <div key={side} className="trial-row trial-emblems">
+            {EMBLEMS.map((type) => <SmallCard key={type} type={type} side={side} width={84} />)}
+          </div>
+        ))}
       </Part>
 
       <Part title="Stamps" note="An action in the colour of its side, brown for both, grey for what any card can do.">

@@ -1,12 +1,12 @@
 import * as React from "react";
 import { type ActionId, type Side } from "./engine/data";
-import { MARK_OF_THE_ENEMY } from "./Glyph";
+import { MARKS } from "./Glyph";
 import { SIDES, type World, inWorld } from "./world";
 import { H, K, L, Layers, M, type Op, X, XK, at, o } from "./woodcut";
 
 /**
- * The icons of the actions, as woodcuts (woodcut.tsx). Both sides have the same ones; only for the giants, who are
- * towers on wheels there, the Roman world has its own (ROMAN).
+ * The icons of the actions, as woodcuts (woodcut.tsx). Both sides have the same ones. The Roman world has its own for the
+ * giants, who are towers on wheels there, and 1944 for whatever shows a sword, a skull or a horn (OTHERWISE).
  */
 export type ActIconKind = ActionId | "bid" | "orders" | "wait" | "gone" | "routed" | "cover" | "chat" | "nolink" | "history" | Print;
 type Print = "tent" | "horn" | "seal" | "signpost";
@@ -52,8 +52,7 @@ const cardUp: Op[] = [
 ];
 const R45 = "rotate(45 24 24)";
 /** The mark of each side (FactionShape in Glyph.tsx), cut out of its banner. */
-const STAR = "M12 1l1.6 6.1 4.9-4-2.4 5.9 6.3.2-5.4 3.1 4.3 4.6-6.1-1.3.3 6.4L12 17.6 8.5 22l.3-6.4-6.1 1.3L7 12.3 1.6 9.2l6.3-.2-2.4-5.9 4.900 4z";
-const mark = (side: Side) => X(side === 0 ? STAR : inWorld(MARK_OF_THE_ENEMY), "translate(24 23.500) scale(.86) translate(-12 -12)");
+const mark = (side: Side) => X(inWorld(MARKS)[side], "translate(24 23.500) scale(.86) translate(-12 -12)");
 /** The banner of a side at the end of a battle: raised on its pole, or fallen, the pole snapped and the cloth torn. */
 const raised = (side: Side): Op[] => [
   L("M22.300 8h3.400v40h-3.400z"),
@@ -159,12 +158,33 @@ const KIND: Record<ActIconKind, Op[]> = {
 /** A wheel with its spokes, and a tower with battlements. */
 const wheel = (x: number, y: number): Op[] => [L(o(x, y, 10.500)), M(`M${x} ${y - 10.5}a10.500 10.500 0 0 1 0 21z`), X(o(x, y, 6.800)), K(`M${x} ${y - 7}v14M${x - 7} ${y}h14`, 2.600), L(o(x, y, 3))];
 const tower: Op[] = [L("M11 2h6v5h4V2h6v5h4V2h6v14H11z"), L("M14 16h20l4 25H10z"), M("M24 7h3V2h0v5h4V2h6v14h-3l4 25H24z"), X("M20 41V31a4 4 0 0 1 8 0v10z"), X("M22 19h4v6h-4z")];
-/** What the Roman world draws otherwise. */
+/** For 1944: a rifle and a cartridge, upright round x = 24, a helmet, a cloud, a whistle and a tank. */
+const rifle: Op[] = [L("M22.800-3h2.400v18h-2.400zM24.600-2h2v3.500h-2z"), L("M21.300 12h5.400v19l2.600 5v13h-9V36l1-5z"), M("M24 12h2.700v19l2.600 5v13H24z"), L("M26.700 26.500h5v2.800h-5z"), XK("M21.300 19h5.400", 1.800)];
+const cartridge: Op[] = [L("M24 1c4 5 5.500 10 5.500 15v3h-11v-3C18.500 11 20 6 24 1z"), M("M24 1c4 5 5.500 10 5.500 15v3H24z"), L("M17.500 21h13v20h-13zM16.500 43.500h15V48h-15z"), M("M24 21h6.500v20H24zM24 43.500h7.500V48H24z")];
+export const helmetOf44: Op[] = [L("M5 31C4 14 12 6 24 6s20 8 19 25z"), M("M24 6c12 0 20 8 19 25H30c3-9 1-18-6-25z"), L("M1.500 30c14-5 31-5 45 0l.5 5.500c-14-4-32-4-46 0z"), K("M9 37c2 6 7 9 15 9s13-3 15-9", 2.600)];
+const cloud: Op[] = [L("M10 32C4 32 0 28 1 22c1-5 5-7 10-6C13 8 19 4 26 5c6 1 10 5 11 11 6-1 11 3 11 9 0 5-4 8-9 8z"), M("M26 5c6 1 10 5 11 11 6-1 11 3 11 9 0 5-4 8-9 8H25c8-7 9-19 1-28z"), K("M4 39h22M34 39h11M10 46h9M27 46h14", 3.600)];
+const whistle: Op[] = [K(o(3.500, 19, 4), 2.600), L("M19 15h28v12H36c0 12-7 19-17 19S2 40 2 30.500 9 15 19 15z"), M("M47 21v6H36c0 12-7 19-17 19-6 0-11-3-14-7 16 4 27-4 29-18z"), X(o(19, 30.500, 8)), L(o(21, 33, 3.600)), X("M29 15h6v5h-9z")];
+const blown: Op[] = [...whistle, K("M29 9l-3-7M36 8l2-7M22 10l-7-5", 2.600)];
+const tankFlat: Op[] = [L("M12 9h15c4 0 6 3 6 9H9c0-6 1-9 3-9zM32 11.500h15v3.600H32z"), M("M23 9h4c4 0 6 3 6 9H23z"), L("M3 20h34l7 8H2z"), M("M24 20h13l7 8H24z"), L("M8 30h30c7 0 7 12 0 12H8c-7 0-7-12 0-12z"), X(o(9.500, 36, 3.200)), X(o(18.500, 36, 3.200)), X(o(27.500, 36, 3.200)), X(o(36.500, 36, 3.200))];
+/** What the other worlds draw otherwise. */
 const OTHERWISE: Record<World, Partial<Record<ActIconKind, Op[]>>> = {
   middleEarth: {},
   roman: {
     advance: [...wheel(12.500, 34), ...wheel(35.500, 34), L("M24 0l11 13h-7v9h-8v-9h-7z")],
     fell: [...at(tower, "translate(1 3) rotate(-24 24 40) scale(.8)"), L("M0 38h13l5 4 4-6 4 6 6-4h16v8H36l-7 4-5-3-5 3-7-4H0z")],
+  },
+  ww2: {
+    horn: blown,
+    shoot: at(rifle, R45),
+    suppress: [...at(cartridge, "translate(1 -1) rotate(180 9 12) scale(.44)"), ...at(cartridge, "translate(13 23) rotate(180 12 0) scale(.44)"), ...at(cartridge, "translate(24 23) rotate(180 12 0) scale(.44)"), L("M4 38c1-13 10-18 20-18s19 5 20 18z", "translate(0 7)"), M("M24 20c10 0 19 5 20 18H30c0-9-2-14-6-18z", "translate(0 7)")],
+    fix: [...cloud, XK("M5 45L43 3", 9), K("M5 45L43 3", 4)],
+    conceal: [...at(cloud, "translate(-1 11) scale(.78)"), H("M29 6h8V0l11 10-11 10v-6h-8z", "translate(0 1)")],
+    reinforce: [...at(helmetOf44, "translate(-1 9) scale(.82)"), H("M35 2h6v7h7v6h-7v7h-6v-7h-7V9h7z")],
+    rally: blown,
+    push: [K("M40 17A18 18 0 1 0 42 26", 4.500), L("M44 5v16H29z"), ...at(rifle, "translate(12.500 13.500) scale(.46)")],
+    advance: [...at(tankFlat, "translate(0 14) scale(.7)"), ...at(tankFlat, "translate(14 21) scale(.7)"), L("M24 0l9 10H15z")],
+    // A shell against a plate of steel.
+    fell: [...at(cartridge, "translate(-7 0) rotate(90 24 24) translate(4 4) scale(.84)"), L("M38 0h10v48H38l3-9-5-6 5-9-5-9 5-6z"), M("M43 0h5v48h-5z"), K("M33 14l-4-6M33 34l-4 6", 2.600)],
   },
 };
 

@@ -1,3 +1,4 @@
+/** @jsxImportSource ./words */
 // The battle map as a 3D table (table3d.ts). The board, the counters and the
 // marks are the same drawings as on the flat map: they are drawn out of sight
 // and printed on the pieces, so both maps always show the same.

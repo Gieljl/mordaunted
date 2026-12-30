@@ -73,6 +73,10 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* a name that would be cut off beside three cards ("Machine Gunners A") */
+.md-force-long {
+  font-size: var(--text-xs);
+}
 /* beside the map, on a computer: lower rows, so that both armies are in sight whole */
 .md-root .md-dock .md-force {
   min-height: 25px;

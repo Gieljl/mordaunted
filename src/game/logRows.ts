@@ -4,7 +4,7 @@
 import { CARD_TYPES, CardType, Side } from "./engine/data";
 import type { GameState, LogEntry } from "./engine/engine";
 import { newLines } from "./engine/log";
-import { SIDES, cardDef, onWorld, told } from "./world";
+import { SIDES, cardDef, onWorld, say, told } from "./world";
 
 export interface Bit {
   text: string;
@@ -54,7 +54,7 @@ const tidy = (text: string) => {
   return t.charAt(0).toUpperCase() + t.slice(1);
 };
 
-/** The units named in a sentence, each with its side instead of the word "Alliance" or "Shadow". */
+/** The units named in a sentence, each with its side instead of the word "Alliance" or "Shadow", and the rest in the words of the world on screen. */
 export function bits(text: string): Bit[] {
   const out: Bit[] = [];
   let plain = "";
@@ -64,12 +64,12 @@ export function bits(text: string): Bit[] {
       plain += text[i++];
       continue;
     }
-    if (plain) out.push({ text: plain });
+    if (plain) out.push({ text: say(plain) });
     plain = "";
     out.push({ text: hit.name, side: hit.side });
     i += hit.full.length;
   }
-  if (plain) out.push({ text: plain });
+  if (plain) out.push({ text: say(plain) });
   return out;
 }
 

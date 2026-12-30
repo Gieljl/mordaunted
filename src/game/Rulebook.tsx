@@ -1,3 +1,4 @@
+/** @jsxImportSource ./words */
 // The rulebook: the rules in brief, then chapter by chapter, told in pictures
 // and symbols first and as few words as they need; exceptions sit in a "Fine
 // print" fold under each chapter. The pictures are drawn with the map's own
@@ -40,7 +41,7 @@ import {
   setupOf,
 } from "./engine/data";
 import { isHit, newGame } from "./engine/engine";
-import { SCENARIOS, SIDES, goalsText, actName, cardDef, lookName, startBannersText, inWorld, say, theLook, giants } from "./world";
+import { SCENARIOS, SIDES, goalsText, actName, cardDef, lookName, startBannersText, inWorld, ownWords, say, theLook, giants } from "./world";
 import { DefenceSum, Dice, DieFaces } from "./Dice";
 import { ActChip, AimMark, CampMark, CardIcon, DieIcon, FactionMark, FactionShape, GiantMark, GlyphShape, HexIcon, HillIcon, MapMark, NoGiantsMark, PathMark, PennantIcon } from "./Glyph";
 import { ActIcon, ActIconKind, ActStamp } from "./ActIcon";
@@ -271,7 +272,8 @@ function ActionCard({ row }: { row: CardRow }) {
         </span>
         <span className="md-actcard-name">
           <b>{row.title}</b>
-          <span>{row.names}</span>
+          {/* Where a side calls it what it is, once is enough. */}
+          {!say(row.title).startsWith(row.names) && <span>{row.names}</span>}
           <span>Initiative {def.initiative}</span>
         </span>
         <UnitMarks type={row.type} side={side ?? 0} />
@@ -990,7 +992,7 @@ function ControlSteps() {
   const steps: { name: string; text: string; owner?: Side; units: { side: Side }[]; score: [number, number] }[] = [
     { name: "Stand on it", text: "Move infantry onto the objective.", units: [{ side: 0 }], score: [0, 0] },
     { name: bothAct("riflesA", "capture"), text: "The banner is yours, and so are its points.", owner: 0, units: [{ side: 0 }], score: [2, 0] },
-    { name: "March on", text: "It stays yours when you leave.", owner: 0, units: [], score: [2, 0] },
+    { name: ownWords() ? "Move on" : "March on", text: "It stays yours when you leave.", owner: 0, units: [], score: [2, 0] },
     { name: "Lose it", text: "Only enemy infantry that captures it takes it over.", owner: 1, units: [{ side: 1 }], score: [0, 2] },
   ];
   return (
@@ -1232,7 +1234,7 @@ function Battlefield({ sc }: { sc: Scenario }) {
             </Fact>
             {sc.giants && (
               <Fact icon={<Emblem type="giantHeavy1" side={0} size={22} />} name="Reinforcements.">
-                Always: {inWorld({ middleEarth: "Ents and trolls", roman: "colossi" })} take part.{sc.noGiants.length > 0 && " They cannot enter the hexes with the red sign."}
+                Always: {inWorld({ middleEarth: "Ents and trolls", roman: "colossi", ww2: "tanks" })} take part.{sc.noGiants.length > 0 && " They cannot enter the hexes with the red sign."}
               </Fact>
             )}
             {!mirrored(sc) && (
@@ -1319,6 +1321,7 @@ function GiantChapter() {
         {inWorld({
           middleEarth: <><b>Ents</b> join the {SIDES[0].name} and <b>trolls</b> the {SIDES[1].name}.</>,
           roman: <>The {SIDES[0].name} gets <b>a ram and two towers</b>, the {SIDES[1].name} <b>an elephant and two towers</b>: together the colossi.</>,
+          ww2: <>Each side gets <b>three tanks</b> of its own.</>,
         })}{" "}
         Elsewhere the setup stays as it is, and each side adds these cards to its reserve:
       </p>
@@ -1352,6 +1355,7 @@ function GiantChapter() {
         {inWorld({
           middleEarth: `The sides' giants differ. The Ents have a quick one; the trolls have the ${cardDef("giantLight", 1).name}, the last to act and the strongest of all.`,
           roman: `The sides' colossi differ. The ${SIDES[0].name} has a quick one, the ${cardDef("giantLight", 0).name}; the ${SIDES[1].name} has the ${cardDef("giantLight", 1).name}, the last to act and the strongest of all.`,
+          ww2: `The sides' tanks differ. The ${SIDES[0].name} has a quick one, the ${cardDef("giantLight", 0).name}; the ${SIDES[1].name} has the ${cardDef("giantLight", 1).name}, the last to act and the strongest of all.`,
         })}
       </p>
       <div className="md-acts">
@@ -1498,7 +1502,7 @@ export function Rules({ control, battle, chapter }: { control?: ControlRule; cha
 
       <h3 id="rb-cards">Cards</h3>
       <p>
-        Play a card for <b>one</b> of its actions. Names read {SIDES[0].name} | {SIDES[1].name}; both sides play by the same rules.
+        Play a card for <b>one</b> of its actions. {ownWords() ? "Both sides have the same cards and play by the same rules." : `Names read ${SIDES[0].name} | ${SIDES[1].name}; both sides play by the same rules.`}
       </p>
       <ActionOverview />
       <h4>Where your cards go</h4>
@@ -1659,7 +1663,7 @@ export function Rules({ control, battle, chapter }: { control?: ControlRule; cha
               <ActIcon act="camp" size={26} />
             </span>
             <span>
-              On {SCENARIOS.filter((sc) => sc.movingCamp).map(shortName).join(", ")} the camp can move: play {inWorld({ middleEarth: "your ", roman: "" })}{look("major")} or {look("captain")} for {MOVE_CAMP.name}, instead of an action of its own, and put it on another objective you control.
+              On {SCENARIOS.filter((sc) => sc.movingCamp).map(shortName).join(", ")} the camp can move: play {inWorld({ middleEarth: "your ", roman: "", ww2: "your " })}{look("major")} or {look("captain")} for {MOVE_CAMP.name}, instead of an action of its own, and put it on another objective you control.
             </span>
           </li>
         )}
