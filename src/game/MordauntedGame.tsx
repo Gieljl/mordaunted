@@ -34,6 +34,7 @@ import {
   blastTargets,
   controlRule,
   withControlRule,
+  withRules,
   isPinned,
   newGame,
   newPaths,
@@ -1000,8 +1001,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     let s = session.start;
     const rules = !net && Array.isArray(saved?.rules) ? saved.rules : [];
     for (const [i, action] of session.actions.entries()) {
-      // A change of control rule during the battle applies from the action it came before.
-      for (const r of rules) if (r.at === i) s = withControlRule(s, r.control);
+      // A change of the rules during the battle applies from the action it came before.
+      for (const r of rules) if (r.at === i) s = withRules(s, r);
       try {
         s = applyAction(s, action);
       } catch {

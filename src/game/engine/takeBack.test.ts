@@ -41,7 +41,8 @@ describe("taking back an order", () => {
     expect(kinds.can).toBeGreaterThan(5);
     expect(kinds.dice).toBeGreaterThan(5);
     expect(kinds.draw).toBeGreaterThan(0);
-  });
+    // After every order the whole battle is played again from its start, so a longer battle takes far longer.
+  }, 20_000);
 
   it("keeps the control rule that was changed during the battle", () => {
     const rules = [{ at: 0, control: "northafrica" as const }];

@@ -36,17 +36,23 @@ export function ReinforceOrder({ game, side, role, name, who, max, pool, preset,
   const [picks, setPicks] = React.useState<CardType[]>(fixed ?? []);
   const chosen = [...new Set(picks)];
   const called = (t: CardType) => cardDef(t, side).name;
-  /** Units off the board come back with their card, routed ones rally. */
+  /** Units off the board join once their card is played, routed ones rally. */
   const unit = (t: CardType) => (CARDS[t].role === "unit" ? unitOf(game, side, t as UnitId) : null);
   const back = chosen.filter((t) => (unit(t)?.hex ?? 0) < 0);
   const rally = chosen.filter((t) => !!unit(t)?.routed);
   const full = picks.length >= max;
   const last = picks[picks.length - 1];
   const units = (n: CardType[], one: string, more: string) => (n.length === 1 ? `${called(n[0])} ${one}` : `${n.length} units ${more}`);
+  // A tutorial begun before GameState.joinOnPlay still puts them in the camp at once.
+  const later = !!game.joinOnPlay;
   const note = back.length && rally.length
-    ? `${back.length + rally.length} units come back at your camp or rally.`
+    ? later
+      ? `${units(rally, "rallies now.", "rally now.")} ${units(back, "comes once you play its card.", "come once you play their cards.")}`
+      : `${back.length + rally.length} units come back at your camp or rally.`
     : back.length
-      ? units(back, "comes back at your camp.", "come back at your camp.")
+      ? later
+        ? units(back, "comes to your camp once you play its card.", "come to your camp once you play their cards.")
+        : units(back, "comes back at your camp.", "come back at your camp.")
       : rally.length
         ? units(rally, "rallies on the spot.", "rally on the spot.")
         : !last

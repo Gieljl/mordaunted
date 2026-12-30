@@ -233,8 +233,7 @@ export function AimMark({ side }: { side: Side }) {
 }
 
 /**
- * Camp: a small square where the side's reinforced units return to the
- * board, in the style the player chose in Settings (see campStyle.ts). Where
+ * Camp: a small square where the side's units off the board come in, in the style the player chose in Settings (see campStyle.ts). Where
  * each company has a camp of its own, the mark carries the company's letter
  * in its colour; the hero's, the siege engine's and the giants' camps show their figure.
  */

@@ -196,10 +196,16 @@ export interface GameState {
   retreat?: Retreat[];
   /**
    * As in Undaunted: the cards a player played go to the discard pile when their turn ends, where a hit can take them.
-   * Left out in a battle begun before this was the rule: there they stay safe until the round ends, to its last round,
-   * or History and Undo, which play the battle again from its start, would part ways with it.
+   * Left out in a battle begun before this was the rule, where they stayed safe until the round ended: such a battle
+   * goes over to this rule (rulesSince).
    */
   turnDiscard?: true;
+  /**
+   * As in Undaunted: Reinforce only puts cards on the discard pile. A unit off the board joins at its camp once one of
+   * its cards is played for an action. Left out in a battle begun before this was the rule, where Reinforce put the
+   * unit in its camp at once: such a battle goes over to this rule too.
+   */
+  joinOnPlay?: true;
 }
 
 export type Action =
@@ -571,8 +577,10 @@ export interface SetupOptions {
   control?: ControlRule;
   /** Play with the Reinforcements: each side gets its giants and their commander. */
   reinforcements?: boolean;
-  /** False: played cards reach the discard pile only when the round ends, as in a battle begun before GameState.turnDiscard. */
+  /** False: played cards reach the discard pile only when the round ends, as in a battle begun before GameState.turnDiscard until it goes over to it. */
   turnDiscard?: boolean;
+  /** False: Reinforce puts a unit off the board in its camp at once, as in a battle begun before GameState.joinOnPlay until it goes over to it. */
+  joinOnPlay?: boolean;
 }
 
 /** Move cards of the given types to the top of the deck so they are drawn in that order. */
@@ -614,6 +622,7 @@ export function newGame(scenarioId: string, seed: number, options: SetupOptions 
     control: options.control && options.control in CONTROL_RULES ? options.control : DEFAULT_CONTROL,
     ...(giants ? { reinforcements: true } : {}),
     ...(options.turnDiscard === false ? {} : { turnDiscard: true as const }),
+    ...(options.joinOnPlay === false ? {} : { joinOnPlay: true as const }),
     // A new battle is set up right: it needs none of the corrections.
     fixes: [...FIX_IDS],
     ...(options.restacks ? { restack: [[...options.restacks[0]], [...options.restacks[1]]] as [CardType[], CardType[]] } : {}),
@@ -640,7 +649,7 @@ export function newGame(scenarioId: string, seed: number, options: SetupOptions 
       if (!state.paths[side].includes(hex)) state.paths[side].push(hex);
     };
     for (const id of UNIT_IDS) {
-      // -1: the unit starts off the board and joins at its camp (through Reinforce, or by playing its card).
+      // -1: the unit starts off the board and joins at its camp when one of its cards is played.
       const hex = setup.starts[id];
       state.units.push({ id, side, hex, takingCover: false });
       if (hex >= 0) add(hex);
@@ -776,7 +785,7 @@ export function attackOdds(state: GameState, attacker: Unit, target: Unit, act: 
   return { dice, need, chance, armor, cover, dist, hillToHill, ranged };
 }
 
-/** The side's spawn hex: where a reinforced unit returns to the board (see campHex where each company has its own camp). */
+/** The side's spawn hex: where a unit off the board returns to it (see campHex where each company has its own camp). */
 export function spawnHex(state: GameState, side: Side): number {
   return state.camps?.[side] ?? setupOf(scenarioOf(state), side).spawn;
 }
@@ -793,7 +802,6 @@ export function reinforceable(state: GameState, side: Side, pool?: CardType[]): 
     // A battle saved before a card type existed has no count for it: none in the reserve.
     if (type === "static" || !(p.reserve[type] > 0)) return false;
     if (pool && !pool.includes(type)) return false;
-    // A unit that is off the board comes back at the camp, even with enemies standing on it.
     return true;
   });
 }
@@ -1429,11 +1437,13 @@ function resolve(state: GameState, action: Extract<Action, { t: "play" }>, card:
         if (CARDS[type].role === "unit") {
           const back = unitOf(state, side, type as UnitId);
           if (back.hex < 0) {
+            // The unit joins when its card is played, not now (but see joinOnPlay).
+            if (state.joinOnPlay) continue;
             back.hex = campHex(state, side, back.id);
             back.takingCover = false;
             returned.push(cardDef(type, side).name);
           } else if (back.routed) {
-            // A new card rallies a routed unit where it stands.
+            // A new card rallies a routed unit where it stands, as Bolster does in Undaunted: Stalingrad.
             delete back.routed;
             if (!rallied.includes(cardDef(type, side).name)) rallied.push(cardDef(type, side).name);
           }
@@ -1475,7 +1485,7 @@ function casualty(state: GameState, target: Unit): "hit" | "eliminated" | "route
     return "routed";
   }
   // No card to remove: the unit leaves the board. Its safe cards
-  // stay its own: playing one of them later brings it back at the camp, as Reinforce does.
+  // stay its own: playing one of them later brings it back at the camp.
   target.hex = -1;
   return "eliminated";
 }
@@ -1554,10 +1564,39 @@ export function concede(prev: GameState, side: Side, text: string): GameState {
   return finish(state, other(side), text);
 }
 
-/** A change of the control rule during a battle: the rule holds from the action with index `at` on. */
+/**
+ * A change of the rules during a battle, which holds from the action with index `at` on. History and Undo play the
+ * battle again from its start, so they have to know from where.
+ */
 export interface RuleChange {
   at: number;
-  control: ControlRule;
+  /** Another control rule, which the player chose. */
+  control?: ControlRule;
+  /** The battle goes over to GameState.turnDiscard, or to GameState.joinOnPlay. */
+  turnDiscard?: true;
+  joinOnPlay?: true;
+}
+
+/** The battle goes on under changed rules. */
+export function withRules(prev: GameState, change: RuleChange): GameState {
+  let state = change.control ? withControlRule(prev, change.control) : prev;
+  if (change.joinOnPlay && !state.joinOnPlay) state = { ...state, joinOnPlay: true };
+  if (change.turnDiscard && !state.turnDiscard) {
+    state = { ...state, turnDiscard: true, players: state.players.map((p) => ({ ...p, discard: [...p.discard], played: [...p.played] })) as [PlayerState, PlayerState] };
+    // Who already had its turn in this round lays its cards aside now: the end of the round no longer does it.
+    if (state.phase === "play") clearTable(state.players[other(state.active)]);
+  }
+  return state;
+}
+
+/**
+ * What changes when a battle begun under older rules goes over to those of this version, after `at` actions; null when
+ * it has them already, or is over. The one who loads the battle keeps the change with it: loadSaved on the device,
+ * upgradeMatch on the server.
+ */
+export function rulesSince(state: GameState, at: number): RuleChange | null {
+  if (state.phase === "over" || (state.turnDiscard && state.joinOnPlay)) return null;
+  return { at, ...(state.turnDiscard ? {} : { turnDiscard: true }), ...(state.joinOnPlay ? {} : { joinOnPlay: true }) };
 }
 
 /**
@@ -1583,14 +1622,16 @@ export function takeBack(start: GameState, actions: Action[], now: GameState, ru
   const last = actions.length - 1;
   try {
     let before = start;
+    const changed = (s: GameState, at: number) => rules.filter((r) => r.at === at).reduce(withRules, s);
     for (let i = 0; i <= last; i++) {
-      for (const r of rules) if (r.at === i) before = withControlRule(before, r.control);
+      before = changed(before, i);
       if (i < last) before = applyAction(before, actions[i]);
     }
-    const again = applyAction(before, actions[last]);
+    const again = changed(applyAction(before, actions[last]), last + 1);
     const board = (s: GameState) => JSON.stringify([s.round, s.active, s.seed, s.units, s.players, s.flags]);
     if (board(again) !== board(now) || !canTakeBack(before, again)) return null;
-    return { ...before, events: [], eventCount: now.eventCount };
+    // Rules that changed after the order hold for the one that is given instead of it.
+    return { ...changed(before, last + 1), events: [], eventCount: now.eventCount };
   } catch {
     return null;
   }

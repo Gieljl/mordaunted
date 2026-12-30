@@ -1522,7 +1522,7 @@ export function Rules({ control, battle, chapter }: { control?: ControlRule; cha
       <Fine>
         <ul>
           <li>
-            Units with a card in your starting deck start on the map; the others join at your camp when you reinforce them. Each battlefield deals its own cards
+            Units with a card in your starting deck start on the map; the others come to your camp when you first play one of their cards. Each battlefield deals its own cards
             <SeeMaps />.
           </li>
           <li>The dots count all a unit's cards, those you played too.</li>
@@ -1554,7 +1554,7 @@ export function Rules({ control, battle, chapter }: { control?: ControlRule; cha
         <ul>
           <li>Cards you play, for an action or to Discard, are safe until your turn ends. Then they lie on your discard pile, where a hit can take them, as it can the card you bid.</li>
           <li>{bothAct("heavyA", "suppress")} cannot be aimed at a unit that is in cover already.</li>
-          <li>A unit off the map that still has cards returns at its camp when you play one for an action (not Discard or Fall Back), and acts from there. With no cards left it needs a {bothAct("captain", "reinforce")} first.</li>
+          <li>A unit off the map comes to its camp when you play one of its cards for an action (not Discard or Fall Back), and acts from there. With no cards left it needs a {bothAct("captain", "reinforce")} first.</li>
           <li>Under the Stalingrad rule a unit with no card to take is routed instead (see Control).</li>
         </ul>
       </Fine>
@@ -1644,7 +1644,7 @@ export function Rules({ control, battle, chapter }: { control?: ControlRule; cha
             <MapMark size={26}><CampMark side={0} /></MapMark>
             <MapMark size={26}><CampMark side={1} /></MapMark>
           </span>
-          <span>Units off the map return here when you play one of their cards or reinforce them, enemies on it or not.</span>
+          <span>Units off the map come in here when you play one of their cards, enemies on it or not. Cards from your reserve go to your discard pile first.</span>
         </li>
         {SCENARIOS.some(ownCamps) && (
           <li>

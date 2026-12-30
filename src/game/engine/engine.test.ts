@@ -189,14 +189,34 @@ describe("mordaunted engine", () => {
     throw new Error("no hit in 50 tries");
   });
 
-  it("a unit off the board returns at the spawn hex when reinforced", () => {
+  it("Reinforce only puts cards on the discard pile: a unit off the board waits until its card is played", () => {
     const s = newGame("crossroads", 9);
+    expect(unitOf(s, 0, "marksman").hex).toBe(-1);
+    s.phase = "play";
+    s.active = 0;
+    s.players[0].hand = [{ id: 7001, type: "captain" }, { id: 7002, type: "static" }];
+    const next = applyAction(s, { t: "play", side: 0, cardId: 7001, act: "reinforce", picks: ["marksman"] });
+    expect(unitOf(next, 0, "marksman").hex).toBe(-1);
+    expect(next.players[0].discard.map((c) => c.type)).toEqual(["marksman"]);
+    expect(next.log.at(-1)?.text).toMatch(/added to the discard pile\.$/);
+    // Nor can it be led or attacked before then.
+    next.players[0].hand = [{ id: 7003, type: "captain" }];
+    expect(cardOptions(next, 0, next.players[0].hand[0]).some((o) => o.act === "guide" && o.mover === "marksman")).toBe(false);
+    // Its own card brings it to the camp, and it goes on from there.
+    next.players[0].hand = [next.players[0].discard.pop()!, { id: 7004, type: "static" }];
+    const move = cardOptions(next, 0, next.players[0].hand[0]).find((o) => o.act === "move")!;
+    const played = applyAction(next, { t: "play", side: 0, cardId: next.players[0].hand[0].id, act: "move", hex: move.targets![0] });
+    expect(played.events.find((e) => e.kind === "move")).toMatchObject({ unit: "marksman", from: spawnHex(played, 0), to: move.targets![0] });
+  });
+
+  it("in a battle begun before that was the rule Reinforce puts the unit in its camp at once", () => {
+    const s = newGame("crossroads", 9, { joinOnPlay: false });
+    expect(s.joinOnPlay).toBeUndefined();
     const sc = getScenario("crossroads");
     unitOf(s, 0, "pathA").hex = -1;
     s.phase = "play";
     s.active = 0;
     s.players[0].hand = [{ id: 7001, type: "captain" }];
-    // Its own card could bring it back too; here the Lord reinforces it from the reserve.
     const next = applyAction(s, { t: "play", side: 0, cardId: 7001, act: "reinforce", picks: ["pathA"] });
     expect(unitOf(next, 0, "pathA").hex).toBe(sc.spawn);
     expect(unitOf(next, 0, "pathA").hex).toBe(spawnHex(next, 0));

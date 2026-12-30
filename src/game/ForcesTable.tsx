@@ -70,7 +70,7 @@ export function ForcesTable({ game, viewer, deck, discard, when, onInfo }: { gam
                       className={unit && unit.hex < 0 ? "md-force md-off" : "md-force"}
                       onClick={() => onInfo(type, side)}
                       aria-label={`${name}: ${inPlay} in play, ${reserve} in reserve, ${lost} lost${state ? `, ${state}` : ""}`}
-                      title={state === "routed" ? "Routed: play one of its cards, or reinforce it, to rally it where it stands" : state ? "Off the board: play one of its cards, or reinforce it, to return at the camp" : undefined}
+                      title={state === "routed" ? "Routed: play one of its cards, or reinforce it, to rally it where it stands" : state ? (inPlay ? "Off the board: play one of its cards and it comes to its camp" : "Off the board: reinforce it, then play its card and it comes to its camp") : undefined}
                     >
                       <span className="md-chip" style={{ background: SIDES[side].color }}>
                         <Glyph type={type} side={side} size={18} />

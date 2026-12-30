@@ -4,7 +4,8 @@ import { Unit } from "./engine/engine";
 
 /**
  * In words, why a unit is greyed out and what brings it back: under a tapped hex, and (`ownCard`) under the selected
- * card of that unit. A unit taking cover may still discard its card or fall back: it just cannot act.
+ * card of that unit. A unit taking cover may still discard its card or fall back: it just cannot act. Of a unit off the
+ * map its card says where it will act from.
  */
 export function UnitState({ unit, ownCard }: { unit: Unit; ownCard?: boolean }) {
   if (unit.routed)
@@ -20,6 +21,12 @@ export function UnitState({ unit, ownCard }: { unit: Unit; ownCard?: boolean }) 
     return (
       <span className="md-unit-state">
         <b>Taking cover</b>: it cannot act until one of its cards is spent to {RECOVER.name}.
+      </span>
+    );
+  if (unit.hex < 0)
+    return (
+      <span className="md-unit-state">
+        <b>Off the map</b>: it starts at its camp.
       </span>
     );
   return null;

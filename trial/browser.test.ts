@@ -162,7 +162,7 @@ async function playOn(page: Page, n: number): Promise<string[]> {
 
 // Tests that run at the same time: expect.poll has to come from the test itself.
 describe.concurrent("every moment of a battle opens", () => {
-  for (const at of ["bid", "wait", "orders", "foe", "away", "computer", "rouse", "banner", "reserve", "pinned", "played", "dice", "supply", "round", "reshuffle", "tutorial", "end", "lost", "rematch"])
+  for (const at of ["bid", "wait", "orders", "foe", "away", "computer", "rouse", "banner", "reserve", "joins", "pinned", "played", "dice", "supply", "round", "reshuffle", "tutorial", "end", "lost", "rematch"])
     for (const screen of screens)
       it(`${at}, ${screen}`, ({ expect }) =>
         onPage({ screen }, async (page) => {
@@ -175,7 +175,7 @@ describe.concurrent("every moment of a battle opens", () => {
           // Cards that are being dealt come from outside the screen.
           await expect.poll(() => outOfView(page), { timeout: 5000 }).toEqual([]);
           // The guide of the tutorial lies over the battle, and a card that is open over the hand and the foot of the map.
-          if (!["tutorial", "rouse", "banner", "reserve", "round", "reshuffle"].includes(at)) expect(await overlapping(page)).toEqual([]);
+          if (!["tutorial", "rouse", "banner", "reserve", "joins", "round", "reshuffle"].includes(at)) expect(await overlapping(page)).toEqual([]);
         }));
 });
 
@@ -209,28 +209,38 @@ describe.concurrent("a card comes from where it lay", () => {
   for (const screen of screens) {
     it(`out of the hand to the unit that is hit, ${screen}`, ({ expect }) =>
       onPage({ screen }, async (page) => {
+        // By a clock of the test's own, from when the battle is on screen: a busy browser can take longer over one
+        // frame than the card is on its way, and would never show it.
+        await page.clock.install();
         await openTrial(page, site.url, "at=dice&dice=hand");
-        const { way, from, hand } = await page.evaluate(async () => {
-          const frame = () => new Promise((r) => requestAnimationFrame(r));
-          const middle = (e: Element) => (({ left, top, width, height }) => [left + width / 2, top + height / 2])(e.getBoundingClientRect());
-          const cards = () => new Map([...document.querySelectorAll(".md-hand [data-id]")].map((e) => [e.getAttribute("data-id")!, middle(e)]));
-          const card = () => document.querySelector(".md-hit-card");
-          let was = cards();
-          while (!card()) {
-            was = cards();
-            await frame();
-          }
-          /** Where it is seen on its way. */
-          const way: number[][] = [];
-          while (card() || cards().size === was.size) {
-            if (card()) way.push(middle(card()!));
-            await frame();
-          }
-          const left = cards();
-          return { way, from: was.get([...was.keys()].find((id) => !left.has(id))!)!, hand: [was.size, left.size] };
-        });
+        await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 250);
+        const look = () =>
+          page.evaluate(async () => {
+            // Once the game has drawn what the last step led to.
+            await new Promise((done) => {
+              const { port1, port2 } = new MessageChannel();
+              port1.onmessage = done;
+              port2.postMessage(0);
+            });
+            const middle = (e: Element) => (({ left, top, width, height }) => [left + width / 2, top + height / 2])(e.getBoundingClientRect());
+            const card = document.querySelector(".md-hit-card");
+            return { card: card && middle(card), hand: [...document.querySelectorAll(".md-hand [data-id]")].map((e) => ({ id: e.getAttribute("data-id")!, at: middle(e) })) };
+          });
+        let was = await look();
+        let now = was;
+        /** Where it is seen on its way. */
+        const way: number[][] = [];
+        for (let ms = 0; ms < 10_000 && (now.card || now.hand.length === was.hand.length); ms += 25) {
+          if (!way.length) was = now;
+          await page.clock.runFor(25);
+          now = await look();
+          if (now.card) way.push(now.card);
+        }
+        const from = was.hand.find((c) => !now.hand.some((d) => d.id === c.id))!.at;
+        const hand = [was.hand.length, now.hand.length];
+        expect(way.length).toBeGreaterThan(5);
         expect(hand[1]).toBe(hand[0] - 1);
-        // From its place in the hand straight to its unit: a busy browser sees only a few moments of it.
+        // From its place in the hand straight to its unit.
         const e = (await saved(page)).game.events.find((e) => e.kind === "attack" && e.result === "hit");
         const hex = (await page.locator(`.md-hex[data-hex="${e?.kind === "attack" ? e.to : -1}"]`).first().boundingBox())!;
         const to = [hex.x + hex.width / 2, hex.y + hex.height / 2];

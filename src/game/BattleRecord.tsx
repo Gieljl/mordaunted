@@ -1,8 +1,8 @@
 import React from "react";
 import { Sign } from "./Sign";
 
-/** A battle as it is copied: its start, every order and when each was given. */
-export function battleRecord(saved: { mode: string; ai?: string; me?: 0 | 1; start: unknown; actions: unknown[]; startedAt?: number; times?: number[] }): string {
+/** A battle as it is copied: its start, every order and when each was given, and any change of its rules on the way. */
+export function battleRecord(saved: { mode: string; ai?: string; me?: 0 | 1; start: unknown; actions: unknown[]; startedAt?: number; times?: number[]; rules?: unknown[] }): string {
   return JSON.stringify({
     v: 1,
     mode: saved.mode,
@@ -11,6 +11,7 @@ export function battleRecord(saved: { mode: string; ai?: string; me?: 0 | 1; sta
     startedAt: saved.startedAt ?? null,
     start: saved.start,
     actions: saved.actions,
+    ...(saved.rules?.length ? { rules: saved.rules } : {}),
     times: saved.times ?? null,
   });
 }

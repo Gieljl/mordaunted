@@ -1,7 +1,7 @@
 // The battle saved on this device: what is kept of it, reading it back, an order more and an order less.
 
-import { ControlRule, Side } from "./engine/data";
-import { Action, GameState, applyAction, canTakeBack, takeBack, upgradeState } from "./engine/engine";
+import { Side } from "./engine/data";
+import { Action, GameState, RuleChange, applyAction, canTakeBack, rulesSince, takeBack, upgradeState, withRules } from "./engine/engine";
 import { reportError } from "./errorReport";
 import { TUTORIAL_VERSION, TutorialProgress } from "./tutorial";
 
@@ -26,8 +26,8 @@ export interface Saved {
   me?: Side;
   /** How many of the latest orders can still be taken back (see canTakeBack). */
   undo?: number;
-  /** Changes of control rule during the battle: the rule from the action with index `at` on (for analysis). */
-  rules?: { at: number; control: ControlRule }[];
+  /** Changes of the rules during the battle: another control rule, or a rule that is newer than the battle. */
+  rules?: RuleChange[];
 }
 
 export const commit = (prev: Saved, action: Action): Saved => {
@@ -68,6 +68,12 @@ export function loadSaved(): Saved | null {
     // A battle begun under an older version: bring it up to this one (units added since, new counts).
     saved.game = upgradeState(saved.game);
     saved.start = upgradeState(saved.start);
+    // It goes on under the rules of this version, but for the tutorial: its steps tell what happens under its own.
+    const rules = saved.tutorial ? null : rulesSince(saved.game, saved.actions.length);
+    if (rules) {
+      saved.game = withRules(saved.game, rules);
+      saved.rules = [...(saved.rules ?? []), rules];
+    }
     return saved;
   } catch (e) {
     // The player finds the camp without a battle to continue: we want to know.

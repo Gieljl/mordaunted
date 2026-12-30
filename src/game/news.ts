@@ -62,6 +62,16 @@ export const RELEASES: Release[] = [
     ],
   },
   {
+    id: "2026-12-30g",
+    title: "Units join when you play them",
+    date: "30 December 2026",
+    items: [
+      { tag: "changed", text: "Cards from your reserve only go to your discard pile, as in Undaunted. A unit that is not on the map comes to its camp once you play one of its cards, no longer at once. This holds for Call the Banners, Muster, Summon and every other order that brings in cards." },
+      { tag: "changed", text: "Battles that are under way go over to this too, on this device and online, from their next order on. The same goes for the cards you play, which now go to your discard pile when your turn ends in every battle. Units that are on the map stay there." },
+      { tag: "improved", text: "The card of a unit that is off the map says that it starts at its camp." },
+    ],
+  },
+  {
     id: "2026-12-30f",
     title: "Every card has its way",
     date: "30 December 2026",

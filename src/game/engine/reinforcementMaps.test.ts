@@ -81,10 +81,12 @@ describe("the Reinforcements battlefields", () => {
     expect(spawnHex(next, 1)).toBe(9);
     expect(() => applyAction(s, { t: "play", side: 0, cardId: 9001, act: "camp", hex: 8 })).toThrow();
     // A unit off the map comes in at the new camp, and the camp cannot move to where it stands.
-    next.players[0].hand = [{ id: 9002, type: "adjutantA" }];
+    next.players[0].hand = [{ id: 9002, type: "riflesA" }];
     next.active = 0;
     unitOf(next, 0, "riflesA").hex = -1;
-    const back = applyAction(next, { t: "play", side: 0, cardId: 9002, act: "reinforce", picks: ["riflesA"] });
+    const attack = cardOptions(next, 0, next.players[0].hand[0]).find((o) => o.act === "shoot")!;
+    const back = applyAction(next, { t: "play", side: 0, cardId: 9002, act: "shoot", target: attack.units![0] });
+    expect(back.events.find((e) => e.kind === "attack")).toMatchObject({ unit: "riflesA", from: 12 });
     expect(unitOf(back, 0, "riflesA").hex).toBe(12);
     expect(camp(next, 0)!.targets).toEqual([1]);
   });

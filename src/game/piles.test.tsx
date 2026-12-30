@@ -78,10 +78,10 @@ describe("the draw and the discard pile", () => {
     expect([...played()!.querySelectorAll<HTMLElement>("[data-id]")].map((c) => Number(c.dataset.id))).toEqual([me.played[0].id]);
     await click(pile("discard"));
     expect(sheets()).toEqual([`Discard pile · ${me.discard.length}`]);
-    // One sheet at a time. This battle began when they lay there until the round ended.
+    // One sheet at a time. This battle began when they lay there until the round ended, and went over to the turn.
     await click(played());
-    expect(sheets()).toEqual(["Played this round · 1"]);
-    expect(root.querySelector(".md-slide-open .md-cardpile-view p")!.textContent).toContain("when the round ends");
+    expect(sheets()).toEqual(["Played this turn · 1"]);
+    expect(root.querySelector(".md-slide-open .md-cardpile-view p")!.textContent).toContain("when the turn ends");
     expect(root.querySelectorAll(".md-slide-open .md-minicard")).toHaveLength(1);
     await click(played());
     expect(sheets()).toEqual([]);

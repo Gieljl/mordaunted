@@ -12,9 +12,9 @@ const sc = SCENARIOS.find((s) => s.id === "brandywine")!;
 const side: Side = 0;
 const MINE = "Alliance Spearmen A";
 
-/** A battle with the Spearmen off the board, about to come back: by Reinforce, or by a card of their own that moves or attacks. */
+/** A battle with the Spearmen off the board, about to come back: by a card of their own that moves or attacks, or by Reinforce in a battle from before GameState.joinOnPlay. */
 function back(how: "reinforce" | "move" | "shoot"): { before: GameState; after: GameState; camp: number } {
-  const s = newGame(sc.id, 1);
+  const s = newGame(sc.id, 1, { joinOnPlay: how !== "reinforce" });
   const camp = campHex(s, side, "riflesA");
   Object.assign(s, { phase: "play", active: side, eventCount: 7, events: [] });
   s.units.find((u) => u.side === side && u.id === "riflesA")!.hex = -1;

@@ -21,7 +21,7 @@ yarn shots --tap '[data-card]' --tap '[data-act=move]'   # with a card chosen an
 - The moments (`at`) are at the top of `trial/main.tsx`: `bid`, `wait`,
   `orders`, `foe`, `away` (History, at what was missed), `computer`, `rouse`
   (the Ent Elder with three Ents), `banner` (one to take from the enemy), `reserve`
-  (the King, with the whole reserve to pick from), `pinned` (an enemy without infantry), `played` (your last order, the others beside your hand),
+  (the King, with the whole reserve to pick from), `joins` (the card of a unit that is not on the map yet), `pinned` (an enemy without infantry), `played` (your last order, the others beside your hand),
   `dice` (an attack is thrown as it opens; `dice=1` to `4` for how many, `dice=blast`,
   `dice=foe` for one of the enemy, `dice=hand` for one that takes a card from my hand,
   `result=miss` and so on for what comes of it), `supply` (the enemy takes cards from its reserve),

@@ -12,9 +12,10 @@
 //          supply (against the computer: it takes cards from its reserve),
 //          round, reshuffle (against the computer: your last card ends the round, and new ones come out of the draw pile, which
 //          has enough of them or runs out),
-//          rouse, banner, reserve, pinned, played (against the computer: the Ents in their camp with the Ent Elder in the hand, a
-//          banner to take from the enemy, and the King with the whole reserve to pick from, each with its card open; an enemy
-//          without infantry; and your last order, with the cards you played this turn beside the hand),
+//          rouse, banner, reserve, joins, pinned, played (against the computer: the Ents in their camp with the Ent Elder in the
+//          hand, a banner to take from the enemy, the King with the whole reserve to pick from, and a unit that is not on the
+//          map yet, each with its card open; an enemy without infantry; and your last order, with the cards you played this
+//          turn beside the hand),
 //          end, lost (the last order against the computer, won and lost) or rematch (an online battle that is over);
 //          style is no moment but the style sheet: everything the screen is made of (StyleSheet.tsx);
 //          sounds is the sound sheet: every sound of the game under a button (SoundSheet.tsx);
@@ -44,6 +45,7 @@ const MOMENTS = {
   rouse: "Rouse the Ents",
   banner: "Raise a banner",
   reserve: "Cards from the reserve",
+  joins: "A unit joins",
   pinned: "A pinned enemy",
   played: "Your last order",
   dice: "An attack",
@@ -132,6 +134,8 @@ const ABOUT: Partial<Record<Moment, (game: GameState) => Cards>> = {
   rouse: (game) => game.players[side].hand.filter((c) => c.type === "giantCommander" && cardOptions(game, side, c).some((o) => o.enabled && o.movers?.length === 3)),
   // A command that takes cards from the whole reserve.
   reserve: (game) => game.players[side].hand.filter((c) => c.type === "major"),
+  // A unit that is not on the map yet, and that can go somewhere from its camp.
+  joins: (game) => game.players[side].hand.filter((c) => game.units.some((u) => u.side === side && u.id === c.type && u.hex < 0) && cardOptions(game, side, c).some((o) => o.act === "move" && o.enabled)),
   // An attack to throw.
   dice: (game) => {
     // Not right after another attack: its dice would still be on screen.
@@ -152,7 +156,8 @@ const THEIRS: Partial<Record<Moment, (before: GameState, after: GameState) => bo
   // It throws two dice or more.
   dice: (before, after) => {
     const result = q.get("result");
-    if (dice === "hand") return after.players[side].hand.length < before.players[side].hand.length;
+    // One card is lost, the one out of my hand: a Blast can hit more units.
+    if (dice === "hand") return after.players[side].hand.length < before.players[side].hand.length && after.events.filter((e) => e.kind === "attack" && e.result === "hit").length === 1;
     return after.events.some((e) => e.kind === "attack" && e.side !== side && e.n > before.eventCount && (result ? e.result === result : e.rolls.length > 1));
   },
   supply: (before, after) => after.players[other(side)].discard.length > before.players[other(side)].discard.length + 1 && after.active !== side,
@@ -251,9 +256,9 @@ function prepare(at: Moment) {
   opens = null;
   throws = null;
   holds = false;
-  if (at === "computer" || at === "rouse" || at === "banner" || at === "reserve" || at === "pinned" || at === "played" || at === "dice" || at === "supply" || at === "round" || at === "reshuffle") store.setItem("mordaunted:v1", JSON.stringify(againstComputer(at)));
+  if (at === "computer" || at === "rouse" || at === "banner" || at === "reserve" || at === "joins" || at === "pinned" || at === "played" || at === "dice" || at === "supply" || at === "round" || at === "reshuffle") store.setItem("mordaunted:v1", JSON.stringify(againstComputer(at)));
   if (at === "end" || at === "lost") store.setItem("mordaunted:v1", JSON.stringify(beforeTheEnd(at === "end" ? side : other(side))));
-  if (at === "camp" || at === "style" || at === "sounds" || at === "computer" || at === "rouse" || at === "banner" || at === "reserve" || at === "pinned" || at === "played" || at === "dice" || at === "supply" || at === "round" || at === "reshuffle" || at === "end" || at === "lost") return;
+  if (at === "camp" || at === "style" || at === "sounds" || at === "computer" || at === "rouse" || at === "banner" || at === "reserve" || at === "joins" || at === "pinned" || at === "played" || at === "dice" || at === "supply" || at === "round" || at === "reshuffle" || at === "end" || at === "lost") return;
   if (at === "battles") {
     const list = BATTLES.map(([stage, side, map, round, foe]) => {
       if (stage === "invite") server.invite(side, map);
