@@ -1,6 +1,7 @@
 import * as React from "react";
 import { ActIcon, type ActIconKind } from "./ActIcon";
-import { SIDES, type Side } from "./engine/data";
+import { type Side } from "./engine/data";
+import { SIDES } from "./world";
 import { Sign } from "./Sign";
 import { sideInk } from "./theme";
 import "./statusBar.css";

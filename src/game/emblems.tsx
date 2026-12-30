@@ -1,58 +1,16 @@
 import * as React from "react";
+import { CARVED, type Drawing, type Drawn, FLAT, Mirror, star } from "./emblemParts";
 import { CARDS, CardType, Side } from "./engine/data";
+import { ROMAN_EMBLEMS, ROMAN_TRAILS } from "./romanEmblems";
+import { type World, inWorld } from "./world";
 
 /**
  * The emblems of the units and cards, drawn in a 100x100 box. Each side has its own per unit kind: the Alliance a
  * shield and spear, the Shadow an orc's head, and so on. An emblem has one color, `currentColor`, in three tones:
  * the lit side, the shaded side (the color thinned) and the cuts, through which the ground shows. So it fits on
- * every ground: a card, a counter, a chip in the side's color, light or dark.
+ * every ground: a card, a counter, a chip in the side's color, light or dark. These are the ones of Middle-earth;
+ * what the Roman world draws otherwise is in romanEmblems.tsx.
  */
-type Tone = React.SVGProps<SVGPathElement> & React.SVGProps<SVGCircleElement> & React.SVGProps<SVGPolygonElement> & React.SVGProps<SVGEllipseElement>;
-interface Tones {
-  /** The lit side, the shaded side, and the cuts. */
-  l: Tone;
-  m: Tone;
-  d: Tone;
-  /** Lines: limbs, a bow's stave, beams, strings; and cut lines. */
-  arm: Tone;
-  bow: Tone;
-  beam: Tone;
-  string: Tone;
-  cut: Tone;
-}
-const tones = (lit: string, shaded: string, cut: string): Tones => {
-  const line = (stroke: string, strokeWidth: number) => ({ fill: "none", stroke, strokeWidth, strokeLinecap: "round", strokeLinejoin: "round" }) as const;
-  return {
-    l: { fill: lit },
-    m: { fill: shaded },
-    d: { fill: cut },
-    arm: line(lit, 9),
-    bow: line(lit, 9),
-    beam: { ...line(lit, 7), strokeLinecap: "butt" },
-    string: line(lit, 5),
-    cut: line(cut, 4.5),
-  };
-};
-/** In a mask: white shows the color whole, grey thins it, black leaves the ground. */
-const CARVED = tones("#fff", "#b4b4b4", "#000");
-/** In one tone, for the smallest marks on the map. */
-const FLAT = tones("currentColor", "currentColor", "none");
-
-type Drawn = { t: Tones };
-
-const star = (cx: number, cy: number, r: number, inner: number, n = 8) =>
-  Array.from({ length: n * 2 }, (_, i) => {
-    const a = (Math.PI * i) / n - Math.PI / 2;
-    const q = i % 2 ? inner : r;
-    return `${(cx + Math.cos(a) * q).toFixed(1)},${(cy + Math.sin(a) * q).toFixed(1)}`;
-  }).join(" ");
-const Mirror = ({ children }: { children: React.ReactNode }) => (
-  <>
-    {children}
-    <g transform="matrix(-1 0 0 1 100 0)">{children}</g>
-  </>
-);
-
 const Spearmen = ({ t }: Drawn) => (
   <>
     <g transform="rotate(40 50 50)">
@@ -365,7 +323,6 @@ const TrollMaster = ({ t }: Drawn) => (
   </>
 );
 
-type Drawing = (props: Drawn) => React.ReactElement;
 /** Per kind of unit, or per card without a unit: the Alliance's and the Shadow's. */
 const EMBLEMS: Record<string, [Drawing, Drawing]> = {
   rifles: [Spearmen, Orc],
@@ -382,10 +339,12 @@ const EMBLEMS: Record<string, [Drawing, Drawing]> = {
   adjutant: [Herald, Taskmaster],
   static: [Dread, Dread],
 };
+/** What another world draws otherwise. */
+const OTHERWISE: Record<World, Partial<Record<string, [Drawing | null, Drawing | null]>>> = { middleEarth: {}, roman: ROMAN_EMBLEMS };
 const drawingOf = (type: CardType, side: Side): Drawing => {
   const { kind } = CARDS[type];
   const key = type.startsWith("adjutant") ? "adjutant" : !kind || kind === "giantHeavy" ? type : kind;
-  return EMBLEMS[key][side];
+  return inWorld(OTHERWISE)[key]?.[side] ?? EMBLEMS[key][side];
 };
 
 /** A unit's or card's emblem. `letter`: its company, cut free from the emblem in the bottom right corner. */
@@ -415,5 +374,9 @@ export function Emblem({ type, side, letter, letterColor }: { type: CardType; si
   );
 }
 
+const TRAILS: Record<World, [Drawing, Drawing]> = { middleEarth: [Rangers, WargRiders], roman: ROMAN_TRAILS };
 /** A scout's trail on the map: boot prints or a spearhead, in one tone. */
-export const TrailSign = ({ side }: { side: Side }) => (side === 0 ? <Rangers t={FLAT} /> : <WargRiders t={FLAT} />);
+export function TrailSign({ side }: { side: Side }) {
+  const Trail = inWorld(TRAILS)[side];
+  return <Trail t={FLAT} />;
+}

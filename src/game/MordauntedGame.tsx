@@ -7,20 +7,13 @@ import "./buttons.css";
 import { DeckPile, DiscardPile, PileBar, PileView } from "./Piles";
 import { usePileStyle } from "./pileStyle";
 import {
-  giantRule,
-  actName,
-  cardDef,
-  lookName,
   CardType,
   coverLabel,
   goalOf,
-  SCENARIOS,
-  SIDES,
   Side,
   TERRAIN,
   UnitId,
   distance,
-  getScenario,
   isGiant,
   kindOf,
   other,
@@ -38,7 +31,6 @@ import {
   applyAction,
   attackOdds,
   blastTargets,
-  cardOptions,
   controlRule,
   withControlRule,
   isPinned,
@@ -52,6 +44,7 @@ import {
   waypoints,
 } from "./engine/engine";
 import { aiAction } from "./engine/ai";
+import { giantRule, actName, cardDef, lookName, SIDES, getScenario, cardOptions, plain, say, useWorld } from "./world";
 import { think } from "./ai/think";
 import { playingTime } from "./playTime";
 import { Seen, reportBattle, reportDue } from "./battleStats";
@@ -206,6 +199,8 @@ const pct = (x: number) => `${Math.min(99, Math.max(1, Math.round(x * 100)))}%`;
 export function MordauntedGame({ onExit }: { onExit: () => void }) {
   // Light or dark, as chosen in Settings: puts the theme on the page.
   useThemeChoice();
+  // The names and the drawings of the world chosen there: everything on screen is made again for another one.
+  const world = useWorld();
   const [open] = React.useState(opening);
   const [saved, setSaved] = React.useState<Saved | null>(open.saved);
   const [inSetup, setInSetup] = React.useState(open.inSetup || SHARED_NO_LINK);
@@ -803,6 +798,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     setReinforce(null);
     setWhy(null);
   };
+  // An order that waits for Confirm keeps the names of the world it was chosen in: choose it again.
+  React.useEffect(clearChoice, [world]);
   /** Begin a battle on this device. */
   const begin = (battle: Pick<Saved, "mode" | "start" | "ai" | "me">) => {
     setSaved({ ...battle, actions: [], game: battle.start, startedAt: Date.now(), times: [] });
@@ -1571,7 +1568,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   };
   /** How many hexes there are to choose units on. */
   const leadPlaces = new Set(leadable.map(leadHex)).size;
-  const noLead = together ? "None of your giants is next to a hex with a unit of yours." : "None of your units has a hex to go to.";
+  const noLead = together ? say("None of your giants is next to a hex with a unit of yours.") : "None of your units has a hex to go to.";
   /** On the large hex of the giants: this one goes along, or stays. */
   const joins = (id: UnitId) => {
     const now = pending?.movers ?? [];
@@ -2511,7 +2508,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             details={{
               Screen: "Battle",
               Mode: net ? `online (${net.view.clock})` : session?.tutorial ? "tutorial" : mode,
-              Battlefield: SCENARIOS.find((x) => x.id === game.scenarioId)?.name ?? game.scenarioId,
+              Battlefield: plain.getScenario(game.scenarioId).name,
               Round: game.round,
               Phase: game.phase,
               ...deviceDetails(),

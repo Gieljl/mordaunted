@@ -1,6 +1,7 @@
 // What decided a battle: the order that ended it and why that was the end, in one sentence for the end screen.
-import { SIDES, Side, TERRAIN, UnitId, cardDef, getScenario, other } from "./engine/data";
+import { Side, TERRAIN, UnitId, other } from "./engine/data";
 import type { GameState } from "./engine/engine";
+import { SIDES, cardDef, getScenario, told } from "./world";
 import type { Bit } from "./logRows";
 
 export interface LastMove {
@@ -21,7 +22,7 @@ export function lastMove(game: GameState): LastMove {
   const winner = game.winner!;
   const loser = other(winner);
   const [vp, theirs] = [game.players[winner].vp, game.players[loser].vp];
-  const line = game.log[game.log.length - 1]?.text ?? "";
+  const line = told(game.log[game.log.length - 1]?.text ?? "");
   const why = line.replace(new RegExp(` ${SIDES[winner].name} wins\\.$`), "");
 
   if (/^Round limit reached/.test(why)) {

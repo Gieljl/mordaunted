@@ -1,7 +1,7 @@
 import * as React from "react";
 import { ClockPicker, NameField, useBoard } from "./OnlineScreens";
 import { storedCampChoice } from "./campChoice";
-import { getScenario } from "./engine/data";
+import { getScenario } from "./world";
 import { CLOCKS, Clock, OnlineEntry, OpenBattle, api } from "./online";
 import { useOffline } from "./offline";
 

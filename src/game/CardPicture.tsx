@@ -1,8 +1,12 @@
-import { CARDS, CardType, cardDef, SIDES, SQUAD_COLORS, Side } from "./engine/data";
+import { CARDS, CardType, SQUAD_COLORS, Side } from "./engine/data";
+import { cardDef, SIDES } from "./world";
 import { FactionMark, FactionShape, GlyphShape } from "./Glyph";
 
 /** A card's name as printed on it: without its company, whose letter is on the picture. */
 export const cardName = (name: string) => name.replace(/ [ABC]$/, "");
+
+/** A name too long for the width of a card is printed smaller on it (`--fit` in `cards.css`). */
+export const nameFit = (name: string) => (cardName(name).length > 12 ? ({ "--fit": 0.86 } as React.CSSProperties) : undefined);
 
 /**
  * The picture on a playing card, filling the box it stands in: the emblem, light on the plain colour of its
@@ -39,7 +43,7 @@ export function SmallCard({ type, side, width }: { type: CardType; side: Side; w
         <CardPicture type={type} side={side} at="below" />
         <span className="md-init">{def.initiative}</span>
       </span>
-      <span className="md-small-name">{cardName(def.name)}</span>
+      <span className="md-small-name" style={nameFit(def.name)}>{cardName(def.name)}</span>
     </span>
   );
 }

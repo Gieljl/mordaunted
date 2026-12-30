@@ -1,10 +1,12 @@
 import * as React from "react";
 import { MapView } from "./MapView";
-import { MAP_GROUPS, SCENARIOS, getScenario, missionText } from "./engine/data";
+import { MAP_GROUPS } from "./engine/data";
 import { newGame } from "./engine/engine";
+import { SCENARIOS, getScenario, missionText, useWorld } from "./world";
 
 /** A small map of a battlefield as it looks at the start, for its tile in the picker. */
 const FieldTile = React.memo(function FieldTile({ id, on, onPick }: { id: string; on: boolean; onPick: (id: string) => void }) {
+  useWorld();
   const sc = getScenario(id);
   const preview = React.useMemo(() => newGame(id, 1), [id]);
   return (

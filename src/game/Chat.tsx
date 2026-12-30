@@ -4,7 +4,8 @@
 import * as React from "react";
 import { Sign } from "./Sign";
 import { sideInk } from "./theme";
-import { SIDES, Side, other } from "./engine/data";
+import { Side, other } from "./engine/data";
+import { SIDES } from "./world";
 import type { ChatMessage, MatchView } from "./online";
 import { Sheet } from "./Sheet";
 

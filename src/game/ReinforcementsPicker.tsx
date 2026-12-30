@@ -2,11 +2,12 @@
 // commander. Offered when a battle starts, and fixed from then on.
 
 import { GiantMark } from "./Glyph";
+import { giants, inWorld, say } from "./world";
 
 const KEY = "mordaunted:reinforcements";
 
 /** What the choice adds. */
-export const REINFORCEMENTS_NOTE = "Each side gets 3 giants and their commander in reserve, and only another giant can hurt a giant.";
+export const reinforcementsNote = () => say("Each side gets 3 giants and their commander in reserve, and only another giant can hurt a giant.");
 
 /** Was the last battle on this device started with the Reinforcements? Without, until they are picked. */
 export function storedReinforcements(): boolean {
@@ -29,7 +30,7 @@ export function storeReinforcements(on: boolean) {
 export function ReinforcementsPicker({ value, set, always, onRules }: { value: boolean; set: (on: boolean) => void; always: boolean; onRules: () => void }) {
   const rules = (
     <button className="md-btn md-giant-rules" onClick={onRules}>
-      <GiantMark size={20} /> Rules for giants
+      <GiantMark size={20} /> {say("Rules for giants")}
     </button>
   );
   if (always)
@@ -37,7 +38,10 @@ export function ReinforcementsPicker({ value, set, always, onRules }: { value: b
       <>
         <h3>Reinforcements</h3>
         <p className="md-muted md-note">
-          Always on this battlefield: Ents for the Alliance and trolls for the Shadow, which only another giant can hurt.
+          {inWorld({
+            middleEarth: "Always on this battlefield: Ents for the Alliance and trolls for the Shadow, which only another giant can hurt.",
+            roman: "Always on this battlefield: towers and a ram or an elephant on each side, which only another colossus can hurt.",
+          })}
         </p>
         {rules}
       </>
@@ -48,11 +52,11 @@ export function ReinforcementsPicker({ value, set, always, onRules }: { value: b
       <div className="md-seg" role="group" aria-label="Reinforcements">
         {[false, true].map((on) => (
           <button key={String(on)} aria-pressed={value === on} className={value === on ? "md-seg-on" : undefined} onClick={() => set(on)}>
-            {on ? "Ents and trolls" : "Without"}
+            {on ? giants.all : "Without"}
           </button>
         ))}
       </div>
-      {value && <p className="md-muted md-note">{REINFORCEMENTS_NOTE}</p>}
+      {value && <p className="md-muted md-note">{reinforcementsNote()}</p>}
       {value && rules}
     </>
   );

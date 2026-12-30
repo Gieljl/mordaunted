@@ -1,7 +1,8 @@
 import * as React from "react";
-import { CardPicture, cardName } from "./CardPicture";
-import { SIDES, Side, cardDef } from "./engine/data";
+import { CardPicture, cardName, nameFit } from "./CardPicture";
+import { Side } from "./engine/data";
 import { Card } from "./engine/engine";
+import { SIDES, cardDef } from "./world";
 
 /** A card in the hand. */
 export function CardFace({ card, side, selected, tag, dim, deal, onClick }: { card: Card; side: Side; selected?: boolean; tag?: string; dim?: boolean; deal?: number; onClick?: () => void }) {
@@ -22,7 +23,7 @@ export function CardFace({ card, side, selected, tag, dim, deal, onClick }: { ca
         <CardPicture type={card.type} side={side} />
         <span className="md-init">{def.initiative}</span>
       </span>
-      <span className="md-card-name">{cardName(def.name)}</span>
+      <span className="md-card-name" style={nameFit(def.name)}>{cardName(def.name)}</span>
       {tag && <span className="md-card-tag">{tag}</span>}
     </button>
   );

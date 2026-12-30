@@ -1,7 +1,8 @@
 import type * as React from "react";
-import { CARD_TYPES, CardType, SIDES, Side, cardDef } from "./engine/data";
+import { CARD_TYPES, CardType, Side } from "./engine/data";
 import { CardBack, CardPicture, SmallCard } from "./CardPicture";
 import { Card } from "./engine/engine";
+import { SIDES, cardDef } from "./world";
 import { FactionMark, Glyph } from "./Glyph";
 import { Sheet } from "./Sheet";
 import { Sign } from "./Sign";

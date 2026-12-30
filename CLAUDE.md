@@ -219,6 +219,33 @@ What the owner has decided. Do not go back on it without asking.
 - It has to fit a phone of 320 px wide, a phone on its side and a computer, in
   the light and the dark theme.
 
+## Two worlds: Middle-earth and Roman
+
+Settings, Look, Theme chooses the world on this device: Middle-earth (what
+everyone starts with) or Roman, the Batavian revolt of the year 69 round
+Nijmegen. The owner asked for the switch on 30 December 2026.
+
+- **A world is only names and drawings.** The engine, the log, events, saved
+  battles and the server know nothing of it and always speak of Middle-earth.
+  So the world can change in the middle of a battle, and two players online can
+  each have their own.
+- **The screen takes every name from `src/game/world.ts`**, never from
+  `engine/data.ts`: `SIDES`, `cardDef`, `lookName`, `actName`, `getScenario`,
+  `say`. `worlds.test.tsx` fails on an import past it.
+  - They change with the world: read them while drawing, not once when a file
+    loads. What must be made once goes in `onWorld`; a component that would not
+    draw again by itself calls `useWorld`.
+  - A sentence of the engine (the log, an event) goes through `told` first.
+  - A text that leaves the device (an invitation, feedback) uses `plain`: the
+    other player may have the other world.
+- **A new card, action, unit or battlefield gets both worlds**: its Roman words
+  in `worlds/roman.ts` (`ROMAN`, and `ROMAN_FIELDS` for a battlefield), and an
+  emblem in `romanEmblems.tsx` where the first one belongs to Middle-earth.
+  `worlds.test.tsx` fails on one that is missing.
+- **A card's name has at most 13 characters**, or it does not fit the card.
+- To see it: `?world=roman` in the trial version, or `yarn shots --with
+  world=roman`, which lays both worlds beside each other.
+
 ## Trying out a change
 
 - `yarn trial` serves the trial version: the real game, opened at any moment of

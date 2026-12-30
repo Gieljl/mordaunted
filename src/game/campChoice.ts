@@ -2,7 +2,8 @@
 // The level, the army against the computer (opponent.ts), the control rule and the Reinforcements (their pickers)
 // have a place of their own.
 
-import { SCENARIOS, Side } from "./engine/data";
+import { Side } from "./engine/data";
+import { SCENARIOS } from "./world";
 import type { Clock } from "./online";
 
 const KEY = "mordaunted:camp";

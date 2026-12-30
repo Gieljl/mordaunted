@@ -2,8 +2,9 @@ import { ActIcon } from "./ActIcon";
 import { CardIcon, GiantMark, Glyph, PennantIcon } from "./Glyph";
 import { Sign } from "./Sign";
 import { UnitState } from "./UnitState";
-import { CardType, SIDES, Scenario, Side, TERRAIN, cardDef, coverLabel, giantRule, isGiant } from "./engine/data";
+import { CardType, Scenario, Side, TERRAIN, coverLabel, isGiant } from "./engine/data";
 import { GameState, aimOf, strength, unitsAt } from "./engine/engine";
+import { SIDES, cardDef, giantRule, say } from "./world";
 import { sideInk } from "./theme";
 
 /** Tapping a hex: a note on the ground and the objective. The map shows its units, large (BigHex.tsx). */
@@ -19,7 +20,7 @@ export function HexNote({ hex, sc, state, onInfo, onClose }: { hex: number; sc: 
       <button className="md-icon" onClick={onClose} aria-label="Close" title="Close"><Sign of="close" /></button>
       <b>{terrain.name}</b>
       {terrain.cover > 0 && <span className="md-muted"> · cover {coverLabel(terrain)}</span>}
-      {closed && <span className="md-muted"> · no giants</span>}
+      {closed && <span className="md-muted"> · {say("no giants")}</span>}
       {value !== undefined && (
         <div><PennantIcon value={value} owner={owner} size={16} /> {value} VP · {owner === undefined ? <span className="md-muted">unclaimed</span> : <b style={{ color: sideInk(owner) }}>{SIDES[owner].name}</b>}</div>
       )}

@@ -1,8 +1,9 @@
 import * as React from "react";
 import { SmallCard } from "./CardPicture";
 import { OrderCard, OrderLine, OrderNote } from "./OrderCard";
-import { CARDS, CardType, Side, UnitId, cardDef } from "./engine/data";
+import { CARDS, CardType, Side, UnitId } from "./engine/data";
 import { GameState, reinforceable, strength, unitOf } from "./engine/engine";
+import { cardDef } from "./world";
 
 /** The picks after a tap on a card: one more of it, or none once there is no room or no card for another. */
 export function tapped(picks: CardType[], type: CardType, max: number, reserve: number): CardType[] {

@@ -18,8 +18,9 @@
 // in Coach.tsx, e.g. {vp:10} a pennant with 10, {armour:4} a token's shield,
 // {dice:2} two dice, {act:move:March} an action's stamp.
 
-import { armorOf, ActionId, CardType, FALL_BACK, RECOVER, SIDES, Side, TERRAIN, UnitId, actName, cardDef, getScenario, lookName, mirrorHex } from "./engine/data";
+import { armorOf, ActionId, CardType, FALL_BACK, RECOVER, Side, TERRAIN, UnitId, mirrorHex } from "./engine/data";
 import { Action, Card, GameState, applyAction, newGame, spawnHex } from "./engine/engine";
+import { SIDES, actName, cardDef, getScenario, inWorld, lookName, onWorld } from "./world";
 
 /** Buttons and panels the coach can point at: the `data-tut` names in the battle screen. */
 export type TutorialSpot =
@@ -116,6 +117,8 @@ const foe = (type: CardType) => cardDef(type, 1).name;
 /** An action of a card: its icon and its name. */
 const order = (type: CardType, id: ActionId) => `{act:${id}:${actName(type, id, 0)}} ${actName(type, id, 0)}`;
 const kind = (look: Parameters<typeof lookName>[0]) => lookName(look, 0);
+/** The town the battle is about. */
+const townName = () => getScenario(TUTORIAL_SCENARIO).name.replace("The Battle for ", "");
 
 const played = (acts: ActionId | ActionId[], card?: CardType) => (a: Action, type: CardType | null) =>
   a.t === "play" && a.side === 0 && (Array.isArray(acts) ? acts : [acts]).includes(a.act) && (!card || type === card);
@@ -141,10 +144,10 @@ const camp = (g: GameState) => [spawnHex(g, 0)];
 const town = () => [TOWN];
 const east = () => [EAST];
 
-export const TUTORIAL: TutorialStep[] = [
+const steps = (): TutorialStep[] => [
   {
     title: "Welcome to Mordaunted",
-    text: `Win a short battle for Bree and learn the game on the way. You lead the ${SIDES[0].name}: the round tokens at the bottom. A gold outline shows what each step is about.`,
+    text: `Win a short battle for ${townName()} and learn the game on the way. You lead the ${SIDES[0].name}: the round tokens at the bottom. A gold outline shows what each step is about.`,
     figure: "sides",
   },
   {
@@ -155,7 +158,7 @@ export const TUTORIAL: TutorialStep[] = [
     figure: "banners",
   },
   {
-    title: "Bree",
+    title: townName(),
     text: `These four are still nobody's: {vp:1} {vp:1} {vp:2} {vp:1}. Win four points here and the battle is yours. Only your ${kind("rifles")} {unit:riflesA} can raise a banner.`,
     more: `A banner stays up when your unit moves on, until enemy ${lookName("rifles", 1)} {foe:riflesA} raise theirs there. You can take ${SIDES[1].name} banners {theirs:2} the same way.`,
     hexes: unclaimed,
@@ -169,7 +172,7 @@ export const TUTORIAL: TutorialStep[] = [
   },
   {
     title: "Your hand",
-    text: `Every round you draw 4 cards: one to bid, the others to give one order each. A unit's card orders that unit. Your ${kind("major")} and ${kind("adjutant")}s have no token: they command the others.`,
+    text: `Every round you draw 4 cards: one to bid, the others to give one order each. A unit's card orders that unit. ${inWorld({ middleEarth: `Your ${kind("major")} and`, roman: `${kind("major")} and your` })} ${kind("adjutant")}s have no token: they command the others.`,
     more: `The large number in the corner of a card is its initiative {init:7}: it only counts when you bid the card. The letter at its picture is the company.`,
     spot: ["hand"],
   },
@@ -188,18 +191,18 @@ export const TUTORIAL: TutorialStep[] = [
   },
   {
     title: "They came on",
-    text: `Their ${foe("pathA")} rode into Bree, ${lookName("heavy", 1)} joined at their camp and their ${foe("riflesA")} advanced. Now it is your turn: play your cards one by one, one order each.`,
+    text: `Their ${foe("pathA")} ${inWorld({ middleEarth: "rode into", roman: "crept into" })} ${townName()}, ${lookName("heavy", 1)} joined at their camp and their ${foe("riflesA")} advanced. Now it is your turn: play your cards one by one, one order each.`,
     hexes: (g) => [...new Set([...enemyMoved(g), ...theirAttack(g)])],
   },
   {
     title: "Paths",
-    text: `Boot prints {path} are your paths. ${kind("rifles")} and ${kind("heavy")} can only go where you have a path. ${kind("pathfinder")} go anywhere, and open a path on every hex they enter.`,
+    text: `${inWorld({ middleEarth: "Boot prints", roman: "Hoof prints" })} {path} are your paths. ${kind("rifles")} and ${kind("heavy")} can only go where you have a path. ${kind("pathfinder")} go anywhere, and open a path on every hex they enter.`,
     hexes: (g) => g.paths[0],
     figure: "path",
   },
   {
     title: actName("pathA", "move", 0),
-    text: `Tap ${n("pathA")}: the stamps on the open card are its actions. Choose ${order("pathA", "move")}, tap the village, then Bree, and press Confirm. Each new path puts a Dread {dread} on your discard pile: a useless card that you draw later.`,
+    text: `Tap ${n("pathA")}: the stamps on the open card are its actions. Choose ${order("pathA", "move")}, tap the village, then ${townName()}, and press Confirm. Each new path puts a Dread {dread} on your discard pile: a useless card that you draw later.`,
     more: `They go up to {hexes:2}, and you tap each hex they enter: only those become paths. A hex that is already your path costs no Dread.`,
     card: "pathA",
     acts: ["move"],
@@ -225,8 +228,8 @@ export const TUTORIAL: TutorialStep[] = [
     expect: played("push", "adjutantA"),
   },
   {
-    title: "Into Bree",
-    text: `Play ${n("riflesA")} again: ${order("riflesA", "move")} into Bree. Its palisade gives cover {cover:1}, so they are harder to hit there. Units can share a hex, even with enemies.`,
+    title: `Into ${townName()}`,
+    text: `Play ${n("riflesA")} again: ${order("riflesA", "move")} into ${townName()}. Its palisade gives cover {cover:1}, so they are harder to hit there. Units can share a hex, even with enemies.`,
     card: "riflesA",
     acts: ["move"],
     to: town,
@@ -240,7 +243,7 @@ export const TUTORIAL: TutorialStep[] = [
   },
   {
     title: actName("major", "reinforce", 0),
-    text: `Your {init:7} beat their {init:1}: you go first, and the initiative {lead:0} is yours. Tap your ${n("major")}, choose ${order("major", "reinforce")} and press Confirm: {cards:3} from your reserve.`,
+    text: `Your {init:7} beat their {init:1}: you go first, and the initiative {lead:0} is yours. Tap ${inWorld({ middleEarth: "your ", roman: "" })}${n("major")}, choose ${order("major", "reinforce")} and press Confirm: {cards:3} from your reserve.`,
     more: `You get ${n("riflesA")} twice and ${n("heavyA")}. The more cards a unit has, the more often it acts and the more hits it can take.`,
     card: "major",
     acts: ["reinforce"],
@@ -261,7 +264,7 @@ export const TUTORIAL: TutorialStep[] = [
   },
   {
     title: "How an attack works",
-    text: `Add up the target's armour, its cover and the distance: a die has to roll that number or higher. A {hit:0} always hits. This is ${n("riflesB")} against the ${foe("pathA")} in Bree:`,
+    text: `Add up the target's armour, its cover and the distance: a die has to roll that number or higher. A {hit:0} always hits. This is ${n("riflesB")} against the ${foe("pathA")} in ${townName()}:`,
     more: `The dice have ten sides, 0 to 9. The more dice an order rolls, the better your chance.`,
     hexes: town,
     figure: "attack",
@@ -269,7 +272,7 @@ export const TUTORIAL: TutorialStep[] = [
   },
   {
     title: actName("riflesB", "shoot", 0),
-    text: `Tap ${n("riflesB")}, choose ${order("riflesB", "shoot")} {dice:1}, tap Bree and press Confirm. The card shows your chance to hit.`,
+    text: `Tap ${n("riflesB")}, choose ${order("riflesB", "shoot")} {dice:1}, tap ${townName()} and press Confirm. The card shows your chance to hit.`,
     more: `You can attack at any distance: it only makes the target harder to hit.`,
     card: "riflesB",
     acts: ["shoot"],
@@ -309,7 +312,7 @@ export const TUTORIAL: TutorialStep[] = [
   },
   {
     title: "Not while they stand there",
-    text: `No banner can go up here while an enemy unit stands on the hex, and the ${foe("pathA")} are still there. But Bree has a second hex: empty, and worth {vp:2}.`,
+    text: `No banner can go up here while an enemy unit stands on the hex, and the ${foe("pathA")} are still there. But ${townName()} has a second hex: empty, and worth {vp:2}.`,
     more: `Their ${foe("adjutantA")} gave the ${foe("pathA")} a new card, so they can act again. This is the Normandy control rule; for your own battles you can choose another.`,
     hexes: town,
   },
@@ -377,6 +380,9 @@ export const TUTORIAL: TutorialStep[] = [
     spot: ["vp"],
   },
 ];
+/** The steps, in the words of the world on screen. */
+export let TUTORIAL = steps();
+onWorld(() => (TUTORIAL = steps()));
 
 /** The parts of the tutorial, each from the step with this title on: what the player goes back to. */
 export const CHAPTERS: { name: string; from: number }[] = [

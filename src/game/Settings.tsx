@@ -7,7 +7,7 @@ import { ThemeChoice, setThemeChoice, useThemeChoice } from "./theme";
 import { PileStyle, setPileStyle, usePileStyle } from "./pileStyle";
 import { CampStyle, setCampStyle, useCampStyle } from "./campStyle";
 import { setMapLook, useMapLook } from "./mapLook";
-import { SIDES } from "./engine/data";
+import { SIDES, type World, setWorld, useWorld } from "./world";
 import { ActStamp } from "./ActIcon";
 import { CampMark, FactionMark, MapMark } from "./Glyph";
 import { playSfx, setSoundSettings, unlockAudio, useSoundSettings } from "./audio";
@@ -63,6 +63,10 @@ const THEMES: [ThemeChoice, string][] = [
   ["dark", "Dark"],
   ["device", "Device"],
 ];
+const WORLDS: [World, string][] = [
+  ["middleEarth", "Middle-earth"],
+  ["roman", "Roman"],
+];
 const COUNTERS = [[true, "Wooden"], [false, "Flat"]] as const;
 const CAMPS = (
   [
@@ -90,12 +94,16 @@ const PILES: [PileStyle, string][] = [
 
 /** Settings → Look: how the game and the battle look. */
 function LookSettings() {
+  const world = useWorld();
   const theme = useThemeChoice();
   const map = useMapLook();
   const camps = useCampStyle();
   const piles = usePileStyle();
   return (
     <>
+      <Setting name="Theme" wide note="Each has its own names and pictures, with the same rules.">
+        <Choice label="Theme" options={WORLDS} value={world} set={setWorld} />
+      </Setting>
       <Setting name="Appearance" wide>
         <Choice label="Appearance" options={THEMES} value={theme} set={setThemeChoice} />
       </Setting>

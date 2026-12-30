@@ -4,8 +4,9 @@
 // on the map.
 
 import * as React from "react";
-import { ActionId, CardType, SIDES, Side, TERRAIN, UnitId, cardDef, getScenario } from "./engine/data";
+import { ActionId, CardType, Side, TERRAIN, UnitId } from "./engine/data";
 import { GameEvent, GameState, attackOdds, unitOf, unitsAt } from "./engine/engine";
+import { SIDES, cardDef, getScenario } from "./world";
 import { CampMark, CardIcon, DieIcon, FactionMark, Glyph, HexIcon, PathMark, PennantIcon } from "./Glyph";
 import { ActStamp } from "./ActIcon";
 import { DefenceSum, DieFaces } from "./Dice";

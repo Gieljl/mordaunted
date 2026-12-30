@@ -1,6 +1,7 @@
 import * as React from "react";
-import { armorOf, isGiant, CARDS, CampKey, HEX_EDGES, HexEdge, SIDES, SQUAD_COLORS, Scenario, Side, TERRAIN, Terrain, UnitId, actName, UNIT_IDS, campKey, campSites, cardDef, colOf, neighbors, ownCamps, rowOf, setupOf, setupWith } from "./engine/data";
+import { armorOf, isGiant, CARDS, CampKey, HEX_EDGES, HexEdge, SQUAD_COLORS, Scenario, Side, TERRAIN, Terrain, UnitId, UNIT_IDS, campKey, campSites, colOf, neighbors, ownCamps, rowOf, setupOf, setupWith } from "./engine/data";
 import { GameState, Unit, aimOf, strength } from "./engine/engine";
+import { SIDES, actName, cardDef, say, theLook } from "./world";
 import { AttackFx, UnitMotion, reduceMotion, usePlayback } from "./AttackFx";
 import { lostReach } from "./lostCard";
 import { ReturnFx, ReturnMotion } from "./ReturnFx";
@@ -1521,9 +1522,9 @@ export function campMarks(sc: Scenario, giants: boolean, moved?: GameState["camp
 /** A camp's tooltip: what returns there. */
 function campTitle(side: Side, key: CampKey | undefined): string {
   if (!key) return `${SIDES[side].name} camp: reinforced units return here`;
-  if (key === "hero") return `${SIDES[side].name} camp of the ${cardDef("marksman", side).name}: it returns here`;
+  if (key === "hero") return `${SIDES[side].name} camp of ${theLook("marksman", side)}: it returns here`;
   if (key === "siege") return `${SIDES[side].name} camp of the ${cardDef("mortar", side).name}: it returns here`;
-  if (key === "giants") return `${SIDES[side].name} camp of the giants: they return here`;
+  if (key === "giants") return say(`${SIDES[side].name} camp of the giants: they return here`);
   return `${SIDES[side].name} camp of company ${key}: its units return here`;
 }
 

@@ -4,6 +4,8 @@
  * Shown in the game (start screen, menu, Settings) and on the homepage.
  */
 
+import { inWorld } from "./world";
+
 /** Undaunted: Normandy on BoardGameGeek. */
 export const UNDAUNTED_URL = "https://boardgamegeek.com/boardgame/268864/undaunted-normandy";
 
@@ -12,8 +14,19 @@ export function About() {
     <div className="md-about">
       <p>
         Mordaunted is a fan game. Its rules are inspired by <i>Undaunted: Normandy</i>, the board game by Trevor Benjamin and David Thompson,
-        published by Osprey Games. Its world is the Middle-earth of J.R.R. Tolkien's <i>The Lord of the Rings</i>.
+        published by Osprey Games. Its world is the Middle-earth of J.R.R. Tolkien's <i>The Lord of the Rings</i>
+        {inWorld({ middleEarth: ".", roman: ", or the one you see now: the Batavian Revolt." })}
       </p>
+      {inWorld({
+        middleEarth: null,
+        roman: (
+          <p>
+            In the years 69 and 70 the Batavi rose against Rome, on the Rhine and the Waal round what is now Nijmegen. Tacitus tells of it in his{" "}
+            <i>Histories</i>. The battles here are made up, and so are the elephant and some of the places: the town was only called Noviomagus
+            some thirty years later.
+          </p>
+        ),
+      })}
       <p>
         Mordaunted is not affiliated with, endorsed or sponsored by Osprey Games or the Tolkien Estate. It is made purely by a fan of{" "}
         <i>Undaunted</i> and of <i>The Lord of the Rings</i>: free to play, with no accounts and no ads.

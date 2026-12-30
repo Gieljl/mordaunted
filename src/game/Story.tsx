@@ -1,5 +1,6 @@
 import React from "react";
-import { SIDES, Side } from "./engine/data";
+import { Side } from "./engine/data";
+import { SIDES, useWorld } from "./world";
 import { BannerSign, FactionMark, Glyph, HitSign } from "./Glyph";
 import { sideInk } from "./theme";
 import { Bit, Line, Row, battleLog, isKey, stopsOf } from "./logRows";
@@ -263,7 +264,8 @@ interface Props {
 }
 
 export function Story({ lines, steps, at, bar, docked, onGo, missed = null, dice }: Props) {
-  const rounds = React.useMemo(() => battleLog(lines), [lines]);
+  const world = useWorld();
+  const rounds = React.useMemo(() => battleLog(lines), [lines, world]);
   const all = React.useMemo(() => rounds.flatMap(({ round, rows }) => rows.map((row) => ({ row, round }))), [rounds]);
   const stops = React.useMemo(() => stopsOf(rounds, steps), [rounds, steps]);
   const before = at === null ? stops[stops.length - 1] : [...stops].reverse().find((s) => s < at);

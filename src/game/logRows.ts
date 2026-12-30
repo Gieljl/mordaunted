@@ -1,8 +1,10 @@
 // The battle log as rows to scan: who, what, and how it ended. The engine keeps its log as sentences;
-// this reads them back, and a sentence it does not know stays whole.
-import { CARD_TYPES, CardType, Side, SIDES, cardDef } from "./engine/data";
+// this reads them back, and a sentence it does not know stays whole. The engine writes them in the words of
+// Middle-earth, whatever world is on screen: they are put into its words first (`told`).
+import { CARD_TYPES, CardType, Side } from "./engine/data";
 import type { GameState, LogEntry } from "./engine/engine";
 import { newLines } from "./engine/log";
+import { SIDES, cardDef, onWorld, told } from "./world";
 
 export interface Bit {
   text: string;
@@ -36,9 +38,12 @@ export interface RoundLog {
 /** A hit or a banner raised. */
 export const isKey = (row: Row) => !!row.vp || (!!row.roll && row.roll.result !== "Miss");
 
-const NAMES = ([0, 1] as Side[])
-  .flatMap((side) => CARD_TYPES.map((type) => ({ side, type, name: cardDef(type, side).name, full: `${SIDES[side].name} ${cardDef(type, side).name}` })))
-  .sort((a, b) => b.full.length - a.full.length);
+const namesNow = () =>
+  ([0, 1] as Side[])
+    .flatMap((side) => CARD_TYPES.map((type) => ({ side, type, name: cardDef(type, side).name, full: `${SIDES[side].name} ${cardDef(type, side).name}` })))
+    .sort((a, b) => b.full.length - a.full.length);
+let NAMES = namesNow();
+onWorld(() => (NAMES = namesNow()));
 
 const starting = (text: string, key: "full" | "name", side: Side | null) => NAMES.find((n) => (side === null || n.side === side) && text.startsWith(n[key]) && !/^\w/.test(text.slice(n[key].length)));
 
@@ -107,7 +112,8 @@ const opens = (text: string) => / (returns to .*|rallies)\.$/.test(text);
 export function battleLog(log: Line[]): RoundLog[] {
   const rounds: RoundLog[] = [];
   let before: { row: Row; text: string } | undefined;
-  for (const entry of log) {
+  for (const line of log) {
+    const entry = { ...line, text: told(line.text) };
     let round = rounds[rounds.length - 1];
     if (round?.round !== entry.round) {
       round = { round: entry.round, rows: [] };

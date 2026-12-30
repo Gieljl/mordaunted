@@ -4,8 +4,9 @@
 
 import * as React from "react";
 import { CAMP_STYLES, useCampStyle } from "./campStyle";
-import { SIDES, Side } from "./engine/data";
+import { Side } from "./engine/data";
 import { strength } from "./engine/engine";
+import { SIDES } from "./world";
 import { AimMark, CampMark, PathMark } from "./Glyph";
 import { LostCard, LostCardBack, reduceMotion } from "./AttackFx";
 import { ATTACK_END, targetSide, unitKey } from "./attackAnim";
@@ -101,6 +102,8 @@ export function TableMap(props: MapScene & { onFail: () => void }) {
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
   const artRef = React.useRef<SVGSVGElement>(null);
   const table = React.useRef<Table | null>(null);
+  /** The drawings as they were printed, by the art they are of. */
+  const drawn = React.useRef(new Map<string, string>());
   /** The marks as last printed. */
   const marks = React.useRef<string | null>(null);
   const [atStart, setAtStart] = React.useState(true);
@@ -136,6 +139,8 @@ export function TableMap(props: MapScene & { onFail: () => void }) {
       return;
     }
     marks.current = null;
+    // Another battlefield, or the same one in another world, with other emblems.
+    drawn.current.clear();
     const size = () => table.current?.resize(canvas.clientWidth, canvas.clientHeight);
     size();
     const ro = new ResizeObserver(size);
@@ -169,7 +174,6 @@ export function TableMap(props: MapScene & { onFail: () => void }) {
   });
 
   // The drawings are on the page: print the new ones, and lay everything where it goes.
-  const drawn = React.useRef(new Map<string, string>());
   const get = (art: string) => artRef.current!.querySelector(`[data-art="${art}"]`)!;
   const print = (art: string, half: number): Print => {
     let svg = drawn.current.get(art);

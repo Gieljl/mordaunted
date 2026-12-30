@@ -1,5 +1,6 @@
-import { SIDES, Side } from "./engine/data";
+import { Side } from "./engine/data";
 import { GameState } from "./engine/engine";
+import { SIDES } from "./world";
 import { sideInk } from "./theme";
 
 /** Pass and play: the device goes to the player of the other side, before their hand shows. */

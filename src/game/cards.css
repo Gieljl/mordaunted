@@ -92,7 +92,7 @@
 }
 .md-card-name {
   font: 700 var(--text-s)/1 var(--display);
-  font-size: clamp(9.5px, 16.5cqw, 15.5px);
+  font-size: clamp(9.5px, 16.5cqw * var(--fit, 1), 15.5px);
   white-space: nowrap;
 }
 .md-card-tag {
@@ -151,7 +151,7 @@
   height: 24cqw;
   overflow: hidden;
   font: 700 var(--text-s)/1 var(--display);
-  font-size: 17cqw;
+  font-size: calc(17cqw * var(--fit, 1));
   white-space: nowrap;
 }
 

@@ -21,7 +21,6 @@ import {
   ActionId,
   ActionSpec,
   armorOf,
-  giantRule,
   CARDS,
   CARD_TYPES,
   CardType,
@@ -53,6 +52,8 @@ import {
   getScenario,
   neighbors,
   other,
+  MIDDLE_EARTH,
+  Names,
 } from "./data";
 
 export interface Card {
@@ -786,14 +787,14 @@ function defeated(state: GameState, side: Side): boolean {
 }
 
 /** Options of one unit's own actions (used by unit cards and by Push). */
-function unitOptions(state: GameState, side: Side, unit: Unit, specs: ActionSpec[]): Option[] {
+function unitOptions(state: GameState, side: Side, unit: Unit, specs: ActionSpec[], names: Names): Option[] {
   const sc = scenarioOf(state);
   // Off the board: its card still gives its own orders, carried out from the camp, where the
   // unit comes back as the order is played (enemies on the camp do not keep it out).
   if (unit.hex < 0) {
     const back = atCamp(state, unit);
     const there: GameState = { ...state, units: state.units.map((u) => (u.side === side && u.id === unit.id ? back : u)) };
-    return unitOptions(there, side, back, specs);
+    return unitOptions(there, side, back, specs, names);
   }
   if (unit.takingCover) return [{ key: "recover", act: "recover", spec: RECOVER, enabled: true, needs: "none" }];
   return specs.map((spec): Option => {
@@ -820,7 +821,7 @@ function unitOptions(state: GameState, side: Side, unit: Unit, specs: ActionSpec
         const onBoard = liveUnits(state, other(side));
         if (!onBoard.length) return off("No enemy on the board.", "hex");
         let enemies = onBoard.filter((e) => isGiant(e.id) === (spec.id === "fell"));
-        if (!enemies.length) return off(spec.id === "fell" ? "No enemy giant on the board." : giantRule(other(side)), "hex");
+        if (!enemies.length) return off(spec.id === "fell" ? names.say("No enemy giant on the board.") : names.giantRule(other(side)), "hex");
         if (spec.id === "suppress") {
           enemies = enemies.filter((e) => !e.takingCover);
           if (!enemies.length) return off("Every enemy is already taking cover.", "hex");
@@ -844,8 +845,8 @@ function unitOptions(state: GameState, side: Side, unit: Unit, specs: ActionSpec
       }
       case "blast": {
         const hex = aimOf(state, side);
-        if (hex < 0) return off(`Your target marker is not on the map: ${cardDef(unit.id, side).actions.find((a) => a.id === "aim")?.name ?? "aim"} first.`, "hex");
-        if (!blastTargets(state, side).length) return off(unitsAt(state, hex).length ? "Only giants on the hex with your target marker: a Blast cannot hurt them." : "No unit on the hex with your target marker.", "hex");
+        if (hex < 0) return off(`Your target marker is not on the map: ${names.actName(unit.id, "aim", side)} first.`, "hex");
+        if (!blastTargets(state, side).length) return off(unitsAt(state, hex).length ? names.say("Only giants on the hex with your target marker: a Blast cannot hurt them.") : "No unit on the hex with your target marker.", "hex");
         return { key: "blast", act: "blast", spec, enabled: true, needs: "hex", targets: [hex] };
       }
       case "capture": {
@@ -883,14 +884,19 @@ function groupsOnOneHex(units: Unit[]): Unit[][] {
   return out.sort((a, b) => b.length - a.length);
 }
 
-/** Every action the given card offers right now, including disabled ones. */
-export function cardOptions(state: GameState, side: Side, card: Card): Option[] {
+/**
+ * Every action the given card offers right now, including disabled ones. The
+ * screen asks for them in the words of the world it shows (src/game/world.ts);
+ * the log takes those of MIDDLE_EARTH, always.
+ */
+export function cardOptions(state: GameState, side: Side, card: Card, names: Names = MIDDLE_EARTH): Option[] {
+  const { cardDef } = names;
   const def = cardDef(card.type, side);
   const p = state.players[side];
   const hold: Option = { key: "hold", act: "hold", spec: HOLD, enabled: true, needs: "none" };
   const fallBack: Option = { key: "fallback", act: "fallback", spec: FALL_BACK, enabled: true, needs: "none" };
   if (def.role === "dead") return [hold];
-  if (def.role === "unit") return [...unitOptions(state, side, unitOf(state, side, card.type as UnitId), def.actions), hold, fallBack];
+  if (def.role === "unit") return [...unitOptions(state, side, unitOf(state, side, card.type as UnitId), def.actions, names), hold, fallBack];
 
   const options: Option[] = [];
   for (const spec of def.actions) {
@@ -916,7 +922,7 @@ export function cardOptions(state: GameState, side: Side, card: Card): Option[] 
         options.push(
           reinforceable(state, side, pool).length
             ? { key: "reinforce", act: "reinforce", spec, enabled: true, needs: "picks", pool }
-            : off(def.type === "giantCommander" ? "No giant cards in your reserve." : pool ? `No company ${def.squad} cards in your reserve.` : "Your reserve is empty.", "picks"),
+            : off(def.type === "giantCommander" ? names.say("No giant cards in your reserve.") : pool ? `No company ${def.squad} cards in your reserve.` : "Your reserve is empty.", "picks"),
         );
         break;
       }
@@ -948,7 +954,7 @@ export function cardOptions(state: GameState, side: Side, card: Card): Option[] 
         const sc = scenarioOf(state);
         const giants = activeUnits(state, side).filter((u) => isGiant(u.id));
         if (!giants.length) {
-          options.push(off("None of your giants is on the board.", "hex"));
+          options.push(off(names.say("None of your giants is on the board."), "hex"));
           break;
         }
         for (const group of groupsOnOneHex(giants)) {
