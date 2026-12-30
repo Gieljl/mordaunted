@@ -97,9 +97,14 @@ describe("the tutorial", () => {
     expect(came.log.filter((e) => e.round === 1 && e.side === 1).at(-1)?.text).toMatch(/Orc Warband A moves/);
     expect(came.log.some((e) => e.round === 1 && e.side === 1 && /, hits:|misses/.test(e.text))).toBe(false);
     expect(at("They came on").step.hexes!(came)).toContain(unitOf(came, 1, "riflesA").hex);
-    // Round 2: the Herald wins the bid, and the King's picks arrive (the archers at the camp).
+    // Their archers' cards came from the reserve: they are not on the map yet.
+    expect(came.players[1].discard.filter((c) => CARDS[c.type].kind === "heavy")).toHaveLength(2);
+    expect(came.units.some((u) => u.side === 1 && CARDS[u.id].kind === "heavy" && u.hex >= 0)).toBe(false);
+    // Round 2: the Herald wins the bid, and the King's picks lie on the discard pile (the archers come once their card is played).
     expect(at("Call the Banners").game.active).toBe(0);
-    expect(unitOf(at("Your camp").game, 0, "heavyA").hex).toBe(at("Your camp").step.hexes!(at("Your camp").game)[0]);
+    const called = at("Your camp").game;
+    expect(called.players[0].discard.filter((c) => c.type === "heavyA")).toHaveLength(1);
+    expect(unitOf(called, 0, "heavyA").hex).toBe(-1);
     // The attack figure adds up an attack on a unit that is really there.
     const aim = at("How an attack works").step.aim!;
     expect(unitsAt(at("How an attack works").game, aim.at(at("How an attack works").game)).some((u) => u.side === 1)).toBe(true);
@@ -145,6 +150,17 @@ describe("the tutorial", () => {
     expect(stepIn(old[i].game, i)!.text).toContain("left the map");
     expect(stepIn(old[i].game, i)!.hexes!(old[i].game)).toHaveLength(1);
     expect(stepIn(run[i].game, i)).toBe(TUTORIAL[i]);
+  });
+
+  it("tells a battle begun before units joined with their own card where its archers are", () => {
+    const { joinOnPlay: _, ...before } = newTutorialGame();
+    const old = playThrough(before);
+    for (const [title, side] of [["They came on", 1], ["Your camp", 0]] as const) {
+      const i = old.findIndex((r) => r.step.title === title);
+      expect(unitOf(old[i].game, side, "heavyA").hex).toBeGreaterThanOrEqual(0);
+      expect(stepIn(old[i].game, i)!.text).toMatch(side ? /joined at their camp/ : /here are your/);
+      expect(stepIn(run[i].game, i)).toBe(TUTORIAL[i]);
+    }
   });
 
   it("leads the scouts' Dash hex by hex: through the village into Bree, both new paths", () => {

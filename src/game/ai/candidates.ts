@@ -53,7 +53,8 @@ function reinforcePicks(state: GameState, side: Side, n: number, style: PickStyl
     const kind = (t: CardType) => (CARDS[t].role === "unit" ? kindOf(t as UnitId) : null);
     const have = (t: CardType) => strength(state, side, t) + (extra[t] ?? 0);
     const weight = (t: CardType) => {
-      const off = isOff(t) && !extra[t] ? 4 : 0;
+      // A unit off the board first, unless a card that can bring it there is in the deck already.
+      const off = isOff(t) && !extra[t] && !(state.joinOnPlay && have(t)) ? 4 : 0;
       const k = kind(t);
       if (style === "infantry") return have(t) - off - (k === "rifles" ? 10 : 0);
       if (style === "fire") return have(t) - off - (k === "heavy" || k === "marksman" || k === "mortar" || k === "giantLight" || k === "giantHeavy" ? 10 : 0);

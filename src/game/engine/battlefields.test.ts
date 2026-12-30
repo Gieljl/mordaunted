@@ -1,7 +1,7 @@
 import { EXTRA_BATTLEFIELDS } from "./battlefields";
 import { campSites, coverOf, getScenario, goalsText, mirrored, mirrorHex, missionText, neighbors, SCENARIOS, TERRAIN, totalVp, UNIT_IDS } from "./data";
 import { aiAction } from "./ai";
-import { applyAction, campHex, newGame, spawnHex, unitOf, upgradeState } from "./engine";
+import { applyAction, campHex, cardOptions, newGame, spawnHex, unitOf, upgradeState } from "./engine";
 
 describe("extra battlefields", () => {
   it("uses unique IDs without replacing existing scenarios", () => {
@@ -176,13 +176,16 @@ describe("extra battlefields", () => {
       expect(s.log[s.log.length - 1].text).toContain("pinned");
     });
 
-    it("brings reinforcements in at their own camps", () => {
-      let s = newGame("amonsul", 3);
-      s.phase = "play";
-      s.active = 1;
-      s.players[1].hand = [{ id: 9401, type: "major" }];
-      s = applyAction(s, { t: "play", side: 1, cardId: 9401, act: "reinforce", picks: ["pathA", "heavyC", "marksman"] });
-      expect([unitOf(s, 1, "pathA").hex, unitOf(s, 1, "heavyC").hex, unitOf(s, 1, "marksman").hex]).toEqual([cell(0, 0), cell(0, 4), cell(0, 2)]);
+    it("brings units in at their own camps", () => {
+      for (const [id, camp] of [["pathA", cell(0, 0)], ["heavyC", cell(0, 4)], ["marksman", cell(0, 2)]] as const) {
+        const s = newGame("amonsul", 3);
+        s.phase = "play";
+        s.active = 1;
+        s.players[1].hand = [{ id: 9401, type: id }];
+        const move = cardOptions(s, 1, s.players[1].hand[0]).find((o) => o.act === "move")!;
+        const next = applyAction(s, { t: "play", side: 1, cardId: 9401, act: "move", hex: move.targets![0] });
+        expect(next.events.find((e) => e.kind === "move")).toMatchObject({ unit: id, from: camp });
+      }
     });
 
     it("explains the goals", () => {

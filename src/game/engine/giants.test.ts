@@ -81,7 +81,8 @@ describe("the Reinforcements", () => {
     const pool = option(s, "reinforce").pool!;
     expect(reinforceable(s, 0, pool)).toEqual(GIANT_IDS);
     const next = applyAction(s, { t: "play", side: 0, cardId: 9001, act: "reinforce", picks: ["giantLight", "giantHeavy1"] });
-    expect(unitOf(next, 0, "giantLight").hex).toBe(getScenario("crossroads").spawn);
+    expect(unitOf(next, 0, "giantLight").hex).toBe(-1);
+    expect(next.players[0].discard.map((c) => c.type)).toEqual(["giantLight", "giantHeavy1"]);
     expect(next.players[0].reserve.giantLight).toBe(2);
     expect(() => applyAction(s, { t: "play", side: 0, cardId: 9001, act: "reinforce", picks: ["riflesA"] })).toThrow();
   });

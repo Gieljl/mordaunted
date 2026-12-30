@@ -14,9 +14,9 @@
 // the simple computer, createMatch, joinMatch, act): this file also runs with
 // the code of versions from before it existed, where a newer call is missing.
 import type { Saved } from "../MordauntedGame";
-import { Match, act, addPush, createMatch, joinMatch, resign, say } from "../../../server/src/match";
+import { Match, act, addPush, createMatch, joinMatch, resign, say, upgradeMatch } from "../../../server/src/match";
 import { CONTROL_RULES, ControlRule, SCENARIOS, Side } from "../engine/data";
-import { GameState, applyAction, newGame, withControlRule } from "../engine/engine";
+import { GameState, applyAction, newGame, rulesSince, withControlRule, withRules } from "../engine/engine";
 import { aiAction } from "../engine/ai";
 import { TUTORIAL_VERSION, newTutorialGame } from "../tutorial";
 
@@ -123,6 +123,15 @@ function deviceBattles(): Record<string, Saved> {
     };
   }
 
+  // A battle begun under older rules that went over to those of this version (loadSaved): the rules list says from where.
+  if (typeof rulesSince === "function") {
+    const start = newGame("crossroads", 78, { turnDiscard: false, joinOnPlay: false });
+    const first = playUntil(start, (s) => s.round >= 2);
+    const rules = rulesSince(first.game, first.actions.length)!;
+    const then = playUntil(withRules(first.game, rules), (s, orders) => s.round >= 3 && s.phase === "play" && orders >= 2);
+    out["crossroads, went over to newer rules, ai, round 3, orders"] = { ...saved("ai", start, [...first.actions, ...then.actions], then.game, "recruit"), rules: [rules] };
+  }
+
   // A battle that is over: the start screen no longer offers it, but loads it.
   {
     const start = newGame("minastirith", 5, {});
@@ -172,6 +181,17 @@ function serverMatches(): Record<string, Match> {
     if (typeof say === "function") say(m, 1, "Good luck!", now);
     out[`${scenarioId}, ${control ?? "one rule"}, ${STOPS[(i + 1) % STOPS.length].name}`] = m;
   });
+
+  // Begun under older rules, and gone over to those of this version (upgradeMatch).
+  if (typeof rulesSince === "function") {
+    const m = create("newer-rules", "walledtown", 51, rules[0]);
+    delete m.state.turnDiscard;
+    delete m.state.joinOnPlay;
+    joinMatch(m, m.invite!, "guest-newer-rules", T0 + STEP, "Guest");
+    const now = playMatch(m, (s) => s.round >= 2, T0 + STEP);
+    playMatch(upgradeMatch(m), (s, orders) => s.round >= 3 && s.phase === "play" && orders >= 2, now);
+    out["walledtown, went over to newer rules, round 3, orders"] = m;
+  }
 
   {
     const m = create("over", "minastirith", 31, rules[0]);

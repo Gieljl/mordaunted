@@ -17,6 +17,14 @@ did not have: check every change for this before it ships.
 - **Never assume a loaded state has every unit or count** in `UNIT_IDS` or
   `CARD_TYPES` unless `upgradeState` puts it there. Screens that list every
   card type must cope with a type the battle never had.
+- **A rule that changes gets a field in `GameState`** (`turnDiscard`,
+  `joinOnPlay`), because History, Undo and the server play a battle again from
+  its start. A battle begun before it goes over to the new rule from its next
+  order on: add the field to `RuleChange`, `withRules` and `rulesSince`, and to
+  `openingOf` on the server. `Saved.rules` and `Match.rules` keep from which
+  action it holds. The owner chose this on 30 December 2026 over battles that
+  keep their old rules to the end. Only the tutorial keeps them: its steps tell
+  what happens.
 - **Battles saved by an older version are tested.** `yarn test` opens every
   battle in `src/game/fixtures/` (each saved by an older version):
   `src/game/savedBattles.test.ts` brings it up to this version and plays it on

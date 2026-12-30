@@ -111,7 +111,7 @@ function PileCards({ cards, side, onInfo }: { cards: Card[]; side: Side; onInfo:
   );
 }
 
-/** What lies on the discard pile, or beside the hand (`until`: the turn, or in an older battle the round, after which that goes to the discard pile). */
+/** What lies on the discard pile, or beside the hand (`until`: the turn, or in an older tutorial the round, after which that goes to the discard pile). */
 export function PileView({ cards, side, until, whose, onInfo, onClose }: { cards: Card[]; side: Side; until?: "turn" | "round"; /** The enemy's name, for its cards. */ whose?: string; onInfo: (t: CardType) => void; onClose: () => void }) {
   return (
     <Sheet className="md-cardpile-view" title={`${whose ? `${whose} played` : until ? `Played this ${until}` : "Discard pile"} · ${cards.length}`} onClose={onClose}>

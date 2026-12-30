@@ -42,8 +42,8 @@ function reinforcePicks(state: GameState, side: Side, n: number, pool?: CardType
       (t) => reserve[t] > 0,
     );
     if (!choices.length) break;
-    // Bring units back to the board first, then strengthen thin units.
-    const offBoard = (t: CardType) => (isOff(t) && !extra[t] ? 4 : 0);
+    // Units that wait for a card to come to the board first, then strengthen thin units.
+    const offBoard = (t: CardType) => (isOff(t) && !extra[t] && !(state.joinOnPlay && have(t)) ? 4 : 0);
     const weight = (t: CardType) =>
       have(t) + (extra[t] ?? 0) - offBoard(t) - (CARDS[t].kind === "rifles" ? 1.5 : CARDS[t].kind === "heavy" ? 0.5 : 0);
     choices.sort((a, b) => weight(a) - weight(b));
