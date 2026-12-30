@@ -50,6 +50,7 @@ import {
 } from "three";
 import { ATTACK_END, DICE_ROLL, Frame, Pt, Scene, Weapon, attackFrame, boltPath, dropColour, ease, fiery, gentle, noise, targetSide, unitKey } from "./attackAnim";
 import { TABLE_HIGHER, cardSpot, lostFrame } from "./lostCard";
+import { offFrame, offWay } from "./offBoard";
 import { Arrival, returnEnds, returnFrame, returnTime } from "./returnAnim";
 import { FLIES, Raise, raiseEnds, raiseFrame, raiseTime } from "./bannerAnim";
 
@@ -266,6 +267,7 @@ export class Table {
     g.add(face);
     // A piece is as thick as its kind, however small a crowded hex makes it.
     g.scale.set(p.scale, Math.max(0.7, p.scale), p.scale);
+    g.userData.scale = g.scale.clone();
     g.rotation.order = "YXZ";
     return g;
   }
@@ -457,10 +459,17 @@ export class Table {
         }
       }
       const unit = move(unitKey(side, e.target), f.target.dx, f.target.dy);
-      if (unit) {
-        unit.rotation.z = -rad(f.target.tilt);
-        if (f.target.opacity < 1) unit.position.y = -(1 - f.target.opacity) * 24;
-        unit.visible = f.target.opacity > 0.3;
+      const land = t - DICE_ROLL;
+      if (unit && e.result === "eliminated" && land >= 0) {
+        const off = offWay(scene, i);
+        const o = offFrame(off, land, scene.S[i]);
+        unit.position.add(new Vector3(o.x, o.h * TABLE_HIGHER, o.y));
+        // It turns over towards the edge of the board, however the camera stands.
+        unit.quaternion.premultiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), -rad(off.way * o.lean)));
+        unit.scale.multiplyScalar(o.size / scene.S[i]);
+        // It cannot fade: it falls away.
+        unit.visible = o.opacity > 0.1;
+        if (o.dust > 0 && o.dust < 1) this.puff(o.dust, T, at);
       }
       this.drawMagic(f, A, T, e.side === 1, e.result === "miss", at);
       const red = dropColour(side, e.target);
@@ -477,14 +486,7 @@ export class Table {
         m.scale.set(s.r, 1, s.r);
         this.air.add(m);
       });
-      if (f.dust > 0 && f.dust < 1)
-        for (let k = 0; k < 9; k++) {
-          const a = (k / 9) * 2 * Math.PI;
-          const r = 10 + ease(f.dust) * 26;
-          const m = this.glassy("ball", this.ball, fiery(e) && k % 2 ? "#f0681e" : "#e6d6ad", 0.85 * (1 - f.dust));
-          m.position.copy(at(T.x + Math.cos(a) * r, T.y + Math.sin(a) * r, 6));
-          m.scale.setScalar(3 + noise(k) * 5);
-        }
+      if (f.dust > 0 && f.dust < 1) this.puff(f.dust, T, at, fiery(e));
       if (f.target.flash > 0) {
         const m = this.glassy("ball", this.ball, "#ffffff", 0.45 * f.target.flash);
         m.position.copy(at(T.x, T.y, 6));
@@ -494,6 +496,16 @@ export class Table {
       if (card) this.drawLost(card, i, t - DICE_ROLL, at);
       if (f.shield > 0) this.drawShield(f.shield, T, at);
     });
+  }
+  /** A ring of dust, from 0 to 1. */
+  private puff(q: number, T: Pt, at: (x: number, y: number, h: number) => Vector3, fire = false) {
+    for (let k = 0; k < 9; k++) {
+      const a = (k / 9) * 2 * Math.PI;
+      const r = 10 + ease(q) * 26;
+      const m = this.glassy("ball", this.ball, fire && k % 2 ? "#f0681e" : "#e6d6ad", 0.85 * (1 - q));
+      m.position.copy(at(T.x + Math.cos(a) * r, T.y + Math.sin(a) * r, 6));
+      m.scale.setScalar(3 + noise(k) * 5);
+    }
   }
   private drawMagic(f: Frame, A: Pt, T: Pt, dark: boolean, missed: boolean, at: (x: number, y: number, h: number) => Vector3) {
     if (f.glow > 0) {
@@ -584,6 +596,7 @@ export class Table {
       moving ||= now - p.since < SLIDE_MS;
       p.group.position.set(at.x - this.W / 2, 0, at.y - this.H / 2);
       p.group.rotation.set(0, rad(this.view.turn), 0);
+      p.group.scale.copy(p.group.userData.scale);
       p.group.visible = true;
     }
     const t = this.fightTime();
