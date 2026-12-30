@@ -1,3 +1,4 @@
+/** @jsxImportSource ./words */
 import * as React from "react";
 import { sideInk, useThemeChoice } from "./theme";
 import "../fonts.css";
@@ -1573,7 +1574,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   };
   /** How many hexes there are to choose units on. */
   const leadPlaces = new Set(leadable.map(leadHex)).size;
-  const noLead = together ? say("None of your giants is next to a hex with a unit of yours.") : "None of your units has a hex to go to.";
+  const noLead = together ? say("None of your giants is next to a hex with a unit of yours.") : say("None of your units has a hex to go to.");
   /** On the large hex of the giants: this one goes along, or stays. */
   const joins = (id: UnitId) => {
     const now = pending?.movers ?? [];
@@ -1735,8 +1736,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       if (leading && (!pending || leadAt !== null)) return { icon: leadSpec!.id, text: together ? "Who goes?" : "Tap a unit" };
       if (reinforce && selCard) return { icon: "reinforce", text: (reinforce.spec.n ?? 1) > 1 ? "Pick cards" : "Pick a card" };
       if (!pending) return { icon: "orders", text: selCard ? "Pick an action" : hand.length > 1 ? "Play a card" : "Your last card" };
-      if (chosenHex === null) return { icon: pending.act, text: dash ? "Tap a first hex" : isAttack || isAim || isBlast ? "Tap a target" : "Tap a hex" };
-      return { icon: pending.act, text: !canConfirm ? "Tap a next hex" : dashGoesOn ? "Confirm or go on" : "Confirm" };
+      if (chosenHex === null) return { icon: pending.act, text: dash ? say("Tap a first hex") : isAttack || isAim || isBlast ? "Tap a target" : say("Tap a hex") };
+      return { icon: pending.act, text: !canConfirm ? say("Tap a next hex") : dashGoesOn ? "Confirm or go on" : "Confirm" };
     };
     const theirs = (): Pick<SideStatus, "icon" | "text"> => {
       const left = game.players[foe].hand.length;

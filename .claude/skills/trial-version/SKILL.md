@@ -30,8 +30,9 @@ yarn shots --tap '[data-card]' --tap '[data-act=move]'   # with a card chosen an
   card on one page (`trial/StyleSheet.tsx`).
   `yarn shots --at home` takes the homepage, from top to bottom, and
   `--at stats` the statistics page, with made-up figures (`trial/stats.ts`).
-- Others in the address: `map`, `side` (1 leads the Shadow), `world` (`roman`:
-  the Roman world; `yarn shots --with world=roman` shows both), `round`, `tap`
+- Others in the address: `map`, `side` (1 leads the Shadow), `world` (`roman`
+  or `ww2`: the Roman world or 1944; `yarn shots --with world=ww2` shows it beside
+  Middle-earth), `round`, `tap`
   (what to tap once it is open) and `bar` for a bar on top to go from one
   moment to another.
 - A proposal with a switch in the address: `yarn shots --with <switch>=<on>`

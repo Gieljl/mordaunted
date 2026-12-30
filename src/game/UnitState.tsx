@@ -1,3 +1,4 @@
+/** @jsxImportSource ./words */
 import { RECOVER } from "./engine/data";
 import { Unit } from "./engine/engine";
 

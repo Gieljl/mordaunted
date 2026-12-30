@@ -1,6 +1,6 @@
 import React from "react";
 import { Side } from "./engine/data";
-import { SIDES, useWorld } from "./world";
+import { SIDES, say, useWorld } from "./world";
 import { BannerSign, FactionMark, Glyph, HitSign } from "./Glyph";
 import { sideInk } from "./theme";
 import { Bit, Line, Row, battleLog, isKey, stopsOf } from "./logRows";
@@ -87,7 +87,7 @@ function RowBody({ row, dice, brief, hits }: { row: Row; dice?: React.ReactNode;
         <span className={roll.result === "Miss" ? "bl-roll" : "bl-roll bl-hit"}>
           <b>
             {roll.result !== "Miss" && <HitSign />}
-            {roll.result}
+            {say(roll.result)}
           </b>
           {!dice && !brief && (
             <small>

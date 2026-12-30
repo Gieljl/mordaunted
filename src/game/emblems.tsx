@@ -3,13 +3,14 @@ import { CARVED, type Drawing, type Drawn, FLAT, Mirror, star } from "./emblemPa
 import { CARDS, CardType, Side } from "./engine/data";
 import { ROMAN_EMBLEMS, ROMAN_TRAILS } from "./romanEmblems";
 import { type World, inWorld } from "./world";
+import { WW2_EMBLEMS } from "./ww2Emblems";
 
 /**
  * The emblems of the units and cards, drawn in a 100x100 box. Each side has its own per unit kind: the Alliance a
  * shield and spear, the Shadow an orc's head, and so on. An emblem has one color, `currentColor`, in three tones:
  * the lit side, the shaded side (the color thinned) and the cuts, through which the ground shows. So it fits on
  * every ground: a card, a counter, a chip in the side's color, light or dark. These are the ones of Middle-earth;
- * what the Roman world draws otherwise is in romanEmblems.tsx.
+ * what the Roman world draws otherwise is in romanEmblems.tsx, and those of 1944 are in ww2Emblems.tsx.
  */
 const Spearmen = ({ t }: Drawn) => (
   <>
@@ -315,7 +316,7 @@ const EMBLEMS: Record<string, [Drawing, Drawing]> = {
   static: [Dread, Dread],
 };
 /** What another world draws otherwise. */
-const OTHERWISE: Record<World, Partial<Record<string, [Drawing | null, Drawing | null]>>> = { middleEarth: {}, roman: ROMAN_EMBLEMS };
+const OTHERWISE: Record<World, Partial<Record<string, [Drawing | null, Drawing | null]>>> = { middleEarth: {}, roman: ROMAN_EMBLEMS, ww2: WW2_EMBLEMS };
 const drawingOf = (type: CardType, side: Side): Drawing => {
   const { kind } = CARDS[type];
   const key = type.startsWith("adjutant") ? "adjutant" : kind ?? type;
@@ -349,7 +350,12 @@ export function Emblem({ type, side, letter, letterColor }: { type: CardType; si
   );
 }
 
-const TRAILS: Record<World, [Drawing, Drawing]> = { middleEarth: [Rangers, WargRiders], roman: ROMAN_TRAILS };
+const TRAILS: Record<World, [Drawing, Drawing]> = {
+  middleEarth: [Rangers, WargRiders],
+  roman: ROMAN_TRAILS,
+  // Two soldiers walk there: a boot with a deep tread, and one with nails.
+  ww2: [Rangers, ROMAN_TRAILS[1]],
+};
 /** A scout's trail on the map: boot prints or a spearhead, in one tone. */
 export function TrailSign({ side }: { side: Side }) {
   const Trail = inWorld(TRAILS)[side];

@@ -1,3 +1,4 @@
+/** @jsxImportSource ./words */
 // The dice of an attack as they are thrown. They roll over the battlefield, large, and come to rest one after the other:
 // a hit turns red, a miss pale. The owner chose this on 30 December 2026.
 import * as React from "react";

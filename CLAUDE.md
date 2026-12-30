@@ -248,11 +248,12 @@ What the owner has decided. Do not go back on it without asking.
 - It has to fit a phone of 320 px wide, a phone on its side and a computer, in
   the light and the dark theme.
 
-## Two worlds: Middle-earth and Roman
+## Three worlds: Middle-earth, Roman and 1944
 
 Settings, Look, Theme chooses the world on this device: Middle-earth (what
-everyone starts with) or Roman, the Batavian revolt of the year 69 round
-Nijmegen. The owner asked for the switch on 30 December 2026.
+everyone starts with), Roman, the Batavian revolt of the year 69 round
+Nijmegen, or 1944 (`ww2`), infantry platoons with the words of Undaunted. The
+owner asked for the switch and for both other worlds on 30 December 2026.
 
 - **A world is only names, drawings and music.** The engine, the log, events, saved
   battles and the server know nothing of it and always speak of Middle-earth.
@@ -267,17 +268,34 @@ Nijmegen. The owner asked for the switch on 30 December 2026.
   - A sentence of the engine (the log, an event) goes through `told` first.
   - A text that leaves the device (an invitation, feedback) uses `plain`: the
     other player may have the other world.
-- **A new card, action, unit or battlefield gets both worlds**: its Roman words
-  in `worlds/roman.ts` (`ROMAN`, and `ROMAN_FIELDS` for a battlefield), and an
-  emblem in `romanEmblems.tsx` where the first one belongs to Middle-earth.
+- **A new card, action, unit or battlefield gets every world**: its words in
+  `worlds/roman.ts` (`ROMAN`, and `ROMAN_FIELDS` for a battlefield) and
+  `worlds/ww2.ts` (`WW2`, `WW2_FIELDS`), and an emblem in `romanEmblems.tsx` and
+  `ww2Emblems.tsx` where the first one belongs to Middle-earth.
   `worlds.test.tsx` fails on one that is missing.
+- **1944 has other words for the rules too**: a tile for a hex, a squad for a
+  company, the supply for the reserve, Fog of War for Dread. The texts of the
+  game are written once, in the words of Middle-earth, and `say` puts them into
+  these (`TERMS` in `worlds/ww2.ts`).
+  - A file that draws such texts starts with `/** @jsxImportSource ./words */`:
+    then everything it draws goes through `say` by itself (`words/jsx-runtime.ts`).
+    What a player wrote gets `translate="no"` there. Elsewhere call `say`.
+  - `worlds.test.tsx` fails on a word of the rules that 1944 calls otherwise.
+    Put a new one in `TERMS`, and in `OLD_WORDS` in that test.
+- **1944 takes only words from Undaunted**: what units, actions and parts of the
+  game are called. Its drawings, texts, battlefields and music are this game's
+  own, and so is its name: take none of those from another game, and never call
+  it Undaunted. The site is public.
 - **Each world has battle music of its own** (`Piece` in `music.ts`): the Roman
-  one, in `worlds/romanMusic.ts`, opens with the Song of Seikilos. Another world
+  one, in `worlds/romanMusic.ts`, opens with the Song of Seikilos; that of 1944,
+  in `worlds/ww2Music.ts`, is a slow march written for the game. Another world
   chosen in a battle changes the music at once; in Camp its first line sounds.
   Compare a new piece in loudness with the one there is, melody and all.
-- **A card's name has at most 13 characters**, or it does not fit the card.
-- To see it: `?world=roman` in the trial version, or `yarn shots --with
-  world=roman`, which lays both worlds beside each other.
+- **A card's name has at most 13 characters**, or it does not fit the card. The
+  names of 1944 are given, up to 16, and are printed smaller (`nameFit`).
+- To see it: `?world=roman` or `?world=ww2` in the trial version, or `yarn shots
+  --with world=ww2`, which lays it beside Middle-earth. The style sheet shows
+  every card of a world under Emblems.
 
 ## Trying out a change
 

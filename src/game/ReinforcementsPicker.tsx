@@ -1,3 +1,4 @@
+/** @jsxImportSource ./words */
 // The choice to play with the Reinforcements: each side's giants and their
 // commander. Offered when a battle starts, and fixed from then on.
 
@@ -41,6 +42,7 @@ export function ReinforcementsPicker({ value, set, always, onRules }: { value: b
           {inWorld({
             middleEarth: "Always on this battlefield: Ents for the Alliance and trolls for the Shadow, which only another giant can hurt.",
             roman: "Always on this battlefield: towers and a ram or an elephant on each side, which only another colossus can hurt.",
+            ww2: "Always on this battlefield: three tanks on each side, which only another tank can hurt.",
           })}
         </p>
         {rules}

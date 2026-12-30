@@ -1,3 +1,4 @@
+/** @jsxImportSource ./words */
 // The messages of a battle as slips of the playing cards: a stamp for what was done, what came of it in large, who and where small.
 import * as React from "react";
 import { CARD_TYPES, CardType, Scenario, Side, TERRAIN, isGiant } from "./engine/data";
@@ -129,7 +130,7 @@ export function toastNotes(events: Ev[], c: Ctx): Note[] {
       if (/yields|resign|time/i.test(text)) return add({ weight: 3, icon: "routed", head: text.replace(/\.$/, "") });
       return whole();
     }
-    if ((m = text.match(/: \+(\d+) paths?, (?:\+(\d+) Dread)?/)) && who) {
+    if ((m = text.match(/: \+(\d+) paths?, (?:\+(\d+) )?/)) && who) {
       const head = `+${m[1]} path${m[1] === "1" ? "" : "s"}`;
       const dread = m[2] ? <>, +{m[2]}&nbsp;Dread</> : null;
       if (moved) return void Object.assign(moved, { weight: 2, icon: "move", head, line: <>{moved.line}{dread}</> });
@@ -266,11 +267,11 @@ export const NoHistoryToast = () => (
   </div>
 );
 export const ChatToast = ({ side, name, text, onOpen }: { side: Side; name: string; text: string; onOpen: () => void }) => (
-  <button className="md-chat-toast" onClick={onOpen} aria-label={`New message from ${name}: ${text}. Open the chat`}>
+  <button className="md-chat-toast" onClick={onOpen} aria-label={`New message from ${name}: ${text}. Open the chat`} translate="no">
     <ActStamp act="chat" side={side} />
     <span className="tt-said">
-      <b style={{ color: sideInk(side) }}>{name}</b>
-      <span>{text}</span>
+      <b style={{ color: sideInk(side) }} translate="no">{name}</b>
+      <span translate="no">{text}</span>
     </span>
   </button>
 );

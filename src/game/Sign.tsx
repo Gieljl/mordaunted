@@ -1,6 +1,7 @@
 import * as React from "react";
-import { helmet, hourglass } from "./ActIcon";
+import { helmet, helmetOf44, hourglass } from "./ActIcon";
 import { L, Layers, M, H, type Op, X, XK, o } from "./woodcut";
+import { inWorld } from "./world";
 
 /**
  * The signs on buttons and beside a line of text, in one of three sizes; a character would turn into an emoji on some
@@ -73,6 +74,9 @@ export const PARTS = {
   chat: [L("M4 6h40v28H23l-10 10V34H4z"), M("M24 6h20v28H24z"), XK("M11 16h26M11 25h17", 3)],
 } satisfies Record<string, Op[]>;
 
+/** The part of the game as the world on screen draws it. */
+const partOf = (of: keyof typeof PARTS): Op[] => (of === "helm" ? inWorld({ middleEarth: helmet, roman: helmet, ww2: helmetOf44 }) : PARTS[of]);
+
 export type SignName = keyof typeof LINES | keyof typeof PARTS;
 /** Beside a line of text; on a button; on a button with nothing else on it. */
 export type SignSize = 16 | 20 | 24;
@@ -85,7 +89,7 @@ export function Sign({ of, size = 20 }: { of: SignName; size?: SignSize }) {
   if (of in PARTS)
     return (
       <svg {...box} viewBox="-1 -1 50 50">
-        <Layers ops={PARTS[of as keyof typeof PARTS]} />
+        <Layers ops={partOf(of as keyof typeof PARTS)} />
       </svg>
     );
   return (

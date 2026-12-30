@@ -1,3 +1,4 @@
+/** @jsxImportSource ./words */
 import * as React from "react";
 import { Glyph } from "./Glyph";
 import { CARDS, CARD_TYPES, CardType, Side, UnitId, goalOf, other } from "./engine/data";
@@ -74,7 +75,7 @@ export function ForcesTable({ game, viewer, deck, discard, when, onInfo }: { gam
                       <span className="md-chip" style={{ background: SIDES[side].color }}>
                         <Glyph type={type} side={side} size={18} />
                       </span>
-                      <span className="md-force-name">
+                      <span className={name.length > 16 ? "md-force-name md-force-long" : "md-force-name"}>
                         {name}
                         {state && <small>{state}</small>}
                       </span>

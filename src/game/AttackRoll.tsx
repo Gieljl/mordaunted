@@ -1,3 +1,4 @@
+/** @jsxImportSource ./words */
 import { DefenceSum } from "./Dice";
 import { DiceInPlace, thrownIn, useThrow } from "./DiceRoll";
 import { Scenario, TERRAIN, armorOf, coverOf, distance, isHill, other } from "./engine/data";

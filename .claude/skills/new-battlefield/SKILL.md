@@ -25,8 +25,9 @@ as pictures too; the text alone loses which hex is which.
   choose what fits the rest and tell the owner.
 - **Name it after a place in Middle-earth**, as the others are: "Rivierstad"
   became Osgiliath, "Schaduwbrug" the Brandywine Bridge. Say which you chose.
-- **It needs a Roman name and text too**, in `ROMAN_FIELDS` (`worlds/roman.ts`):
-  a place round Nijmegen in the Batavian revolt ("Two worlds" in `CLAUDE.md`).
+- **It needs a name and text in the other worlds too** ("Three worlds" in
+  `CLAUDE.md`): in `ROMAN_FIELDS` (`worlds/roman.ts`) a place round Nijmegen in
+  the Batavian revolt, in `WW2_FIELDS` (`worlds/ww2.ts`) a place of 1944.
 
 ## 2. Build it
 

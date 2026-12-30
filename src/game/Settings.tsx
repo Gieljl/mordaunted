@@ -7,7 +7,7 @@ import { ThemeChoice, setThemeChoice, useThemeChoice } from "./theme";
 import { PileStyle, setPileStyle, usePileStyle } from "./pileStyle";
 import { CampStyle, setCampStyle, useCampStyle } from "./campStyle";
 import { setMapLook, useMapLook } from "./mapLook";
-import { SIDES, type World, setWorld, useWorld } from "./world";
+import { SIDES, type World, say, setWorld, useWorld } from "./world";
 import { ActStamp } from "./ActIcon";
 import { CampMark, FactionMark, MapMark } from "./Glyph";
 import { playSfx, setSoundSettings, unlockAudio, useSoundSettings } from "./audio";
@@ -16,9 +16,9 @@ import { DeckPile } from "./Piles";
 import { Compass, Sign } from "./Sign";
 
 /** One of a few: the choice beside or under a setting's name. */
-export function Choice<T extends string | boolean>({ label, options, value, set, small }: { label: string; options: readonly (readonly [T, React.ReactNode])[]; value: T; set: (value: T) => void; small?: boolean }) {
+export function Choice<T extends string | boolean>({ label, options, value, set, small, uneven }: { label: string; options: readonly (readonly [T, React.ReactNode])[]; value: T; set: (value: T) => void; small?: boolean; /** Not all as wide: one name is much longer than the others. */ uneven?: boolean }) {
   return (
-    <div className={small ? "md-seg md-seg-sm" : "md-seg"} role="group" aria-label={label}>
+    <div className={`md-seg${small ? " md-seg-sm" : ""}${uneven ? " md-seg-uneven" : ""}`} role="group" aria-label={label}>
       {options.map(([v, name]) => (
         <button key={String(v)} aria-pressed={value === v} className={value === v ? "md-seg-on" : undefined} onClick={() => set(v)}>
           {name}
@@ -66,6 +66,7 @@ const THEMES: [ThemeChoice, string][] = [
 const WORLDS: [World, string][] = [
   ["middleEarth", "Middle-earth"],
   ["roman", "Roman"],
+  ["ww2", "1944"],
 ];
 const COUNTERS = [[true, "Wooden"], [false, "Flat"]] as const;
 const CAMPS = (
@@ -102,7 +103,7 @@ function LookSettings() {
   return (
     <>
       <Setting name="Theme" wide note="Each has its own names, pictures and battle music, with the same rules.">
-        <Choice label="Theme" options={WORLDS} value={world} set={setWorld} />
+        <Choice uneven label="Theme" options={WORLDS} value={world} set={setWorld} />
       </Setting>
       <Setting name="Appearance" wide>
         <Choice label="Appearance" options={THEMES} value={theme} set={setThemeChoice} />
@@ -113,8 +114,8 @@ function LookSettings() {
       <Setting name="Animations">
         <OnOff label="Animations" on={map.attacks} set={(attacks) => setMapLook({ attacks })} />
       </Setting>
-      <Setting name="Camp marks" wide>
-        <Choice label="Camp marks" options={CAMPS} value={camps} set={setCampStyle} />
+      <Setting name={say("Camp marks")} wide>
+        <Choice label={say("Camp marks")} options={CAMPS} value={camps} set={setCampStyle} />
       </Setting>
       <Setting name="Draw and discard pile" wide>
         <Choice label="Draw and discard pile" options={PILES} value={piles} set={setPileStyle} />
@@ -261,7 +262,7 @@ export function ButtonGuide() {
         Takes back your last order, until dice roll, a card is drawn or your turn ends.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="helm" /></span>} name="Forces.">
-        Every unit's cards: in play, in reserve and lost.
+        {say("Every unit's cards: in play, in reserve and lost.")}
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="history" /></span>} name="History.">
         Every order, one by one; tap your hand to leave.
@@ -287,7 +288,7 @@ export function ButtonGuide() {
       <Row icon={<span className="md-guide-plate"><Compass size={20} /></span>} name="Compass.">
         Turns the map round; its arrow points north.
       </Row>
-      <Row icon={<span className="md-guide-plate md-guide-hex" />} name="A hex.">
+      <Row icon={<span className="md-guide-plate md-guide-hex" />} name={say("A hex.")}>
         Tap it to see its ground and units large.
       </Row>
       <Row icon={<SmallCard type="riflesA" side={0} width={36} />} name="Your hand.">

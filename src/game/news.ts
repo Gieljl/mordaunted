@@ -48,6 +48,16 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-30d",
+    title: "1944",
+    date: "30 December 2026",
+    items: [
+      { tag: "new", text: "A third theme: 1944. US against Axis, with Riflemen, Scouts, Machine Gunners, a Sniper, a Mortar and tanks. Choose it in Settings, under Look." },
+      { tag: "new", text: "In 1944 the rules speak its language too: tiles, squads, supply and Fog of War, in the rulebook, the tutorial and the log. The rules themselves stay the same." },
+      { tag: "new", text: "The battlefields are the same, under other names, and the attacks and the battle music are its own. A battle that goes on changes along; online each player keeps their own theme." },
+    ],
+  },
+  {
     id: "2026-12-30b",
     title: "The dice roll",
     date: "30 December 2026",

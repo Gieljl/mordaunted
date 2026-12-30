@@ -422,6 +422,8 @@ export class Table {
       rod(1, 20, "#8a6236");
       g.add(this.solid("blade", () => new BoxGeometry(9, 8, 1.4), "#a3a8ab", 5, 8));
     }
+    if (kind === "bullet") (rod(1.1, 6, "#c98f3c"), tip(1.1, 4, 5, "#c98f3c"));
+    if (kind === "shell") (rod(3.4, 11, "#6b7261"), tip(3.4, 7, 9, "#6b7261"), tip(4.6, 6, -6, "#4a4f45"));
     if (kind === "stone") g.add(this.solid("stone", () => new DodecahedronGeometry(6.5), "#8d9298"));
     if (kind === "fire") {
       let m = this.stuff.get("fire");
