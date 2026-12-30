@@ -80,7 +80,7 @@ describe("battles saved by an older version", () => {
   });
 
   it("an online match read back on the server is brought up to this version", () => {
-    const m = { state: old("amonsul") } as Match;
+    const m = { state: old("amonsul"), actions: [] as Match["actions"] } as Match;
     upgradeMatch(m);
     for (const side of [0, 1] as Side[]) expect(unitOf(m.state, side, "mortar").hex).toBe(-1);
     expect(m.state.aims).toEqual([-1, -1]);

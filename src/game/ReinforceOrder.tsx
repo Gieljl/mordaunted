@@ -43,7 +43,7 @@ export function ReinforceOrder({ game, side, role, name, who, max, pool, preset,
   const full = picks.length >= max;
   const last = picks[picks.length - 1];
   const units = (n: CardType[], one: string, more: string) => (n.length === 1 ? `${called(n[0])} ${one}` : `${n.length} units ${more}`);
-  // A battle begun before GameState.joinOnPlay puts them in the camp at once.
+  // A tutorial begun before GameState.joinOnPlay still puts them in the camp at once.
   const later = !!game.joinOnPlay;
   const note = back.length && rally.length
     ? later

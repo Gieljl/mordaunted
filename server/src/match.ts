@@ -6,7 +6,7 @@
 
 import { CONTROL_RULES, ControlRule, DEFAULT_CONTROL, SCENARIOS, SIDES, Side, other } from "../../src/game/engine/data";
 import { newLines } from "../../src/game/engine/log";
-import { Action, GameState, applyAction, canTakeBack, concede, controlRule, mustAct, newGame, takeBack, upgradeState, viewFor } from "../../src/game/engine/engine";
+import { Action, GameState, RuleChange, applyAction, canTakeBack, concede, controlRule, mustAct, newGame, rulesSince, takeBack, upgradeState, viewFor, withRules } from "../../src/game/engine/engine";
 
 export type Clock = "realtime" | "async";
 
@@ -73,6 +73,8 @@ export interface Match {
   warned?: [boolean, boolean];
   /** Seed of the opening position: with `actions` it rebuilds every earlier position (for analysis). */
   seed?: number;
+  /** The rules that are newer than the battle, and from which action on it has them. */
+  rules?: RuleChange[];
   push: [PushSub[], PushSub[]];
   /** The chat between the players (missing in matches from before the chat). */
   chat?: ChatMessage[];
@@ -97,10 +99,15 @@ export interface Match {
 /**
  * A match read back from storage, its battle brought up to this version: a
  * battle begun under an older one can lack units and counts added since
- * (see upgradeState).
+ * (see upgradeState), and goes on under the rules of this version.
  */
 export function upgradeMatch(m: Match): Match {
   m.state = upgradeState(m.state);
+  const rules = m.result ? null : rulesSince(m.state, m.actions.length);
+  if (rules) {
+    m.state = withRules(m.state, rules);
+    m.rules = [...(m.rules ?? []), rules];
+  }
   return m;
 }
 
@@ -337,7 +344,7 @@ const mayUndo = (m: Match, side: Side) => !m.result && (m.undo ?? 0) > 0 && m.st
 export function undo(m: Match, side: Side, now: number): void {
   timeouts(m, now);
   if (m.result) throw new MatchError("The battle is over.", 409);
-  const before = mayUndo(m, side) && m.seed !== undefined ? takeBack(openingOf(m), m.actions, m.state) : null;
+  const before = mayUndo(m, side) && m.seed !== undefined ? takeBack(openingOf(m), m.actions, m.state, m.rules) : null;
   if (!before) {
     // An order the engine cannot rebuild is not offered again.
     if (mayUndo(m, side)) m.undo = 0;
@@ -345,6 +352,7 @@ export function undo(m: Match, side: Side, now: number): void {
   }
   m.state = before;
   m.actions.pop();
+  if (m.rules) m.rules = m.rules.map((r) => ({ ...r, at: Math.min(r.at, m.actions.length) }));
   m.undo = m.undo! - 1;
   m.undone = (m.undone ?? 0) + 1;
   m.updatedAt = now;
@@ -410,8 +418,16 @@ export function warningNotice(m: Match, side: Side): { title: string; body: stri
   };
 }
 
-/** The opening position. An online battle keeps the rules it was created with, so they are the rules of the opening too. */
-const openingOf = (m: Match) => newGame(m.scenarioId, m.seed!, { control: controlRule(m.state), reinforcements: !!m.state.reinforcements, turnDiscard: !!m.state.turnDiscard, joinOnPlay: !!m.state.joinOnPlay });
+/** The opening position. An online battle has the rules it was created with, but for those that came later (Match.rules). */
+const openingOf = (m: Match) => {
+  const later = (rule: "turnDiscard" | "joinOnPlay") => !!m.rules?.some((r) => r[rule]);
+  return newGame(m.scenarioId, m.seed!, {
+    control: controlRule(m.state),
+    reinforcements: !!m.state.reinforcements,
+    turnDiscard: !!m.state.turnDiscard && !later("turnDiscard"),
+    joinOnPlay: !!m.state.joinOnPlay && !later("joinOnPlay"),
+  });
+};
 
 /**
  * Every earlier position as this side saw it, for analysis: the positions
@@ -435,6 +451,7 @@ export function replayOf(m: Match, side: Side): { steps: GameState[]; at: number
   // Each position brings only the lines that are new in it, so the log goes over the line once.
   let told: GameState["log"] = [];
   for (const [i, action] of m.actions.entries()) {
+    for (const r of m.rules ?? []) if (r.at === i) s = withRules(s, r);
     try {
       s = applyAction(s, action);
     } catch {

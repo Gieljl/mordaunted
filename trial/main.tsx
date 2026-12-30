@@ -154,7 +154,8 @@ const THEIRS: Partial<Record<Moment, (before: GameState, after: GameState) => bo
   // It throws two dice or more.
   dice: (before, after) => {
     const result = q.get("result");
-    if (dice === "hand") return after.players[side].hand.length < before.players[side].hand.length;
+    // One card is lost, the one out of my hand: a Blast can hit more units.
+    if (dice === "hand") return after.players[side].hand.length < before.players[side].hand.length && after.events.filter((e) => e.kind === "attack" && e.result === "hit").length === 1;
     return after.events.some((e) => e.kind === "attack" && e.side !== side && e.n > before.eventCount && (result ? e.result === result : e.rolls.length > 1));
   },
   supply: (before, after) => after.players[other(side)].discard.length > before.players[other(side)].discard.length + 1 && after.active !== side,

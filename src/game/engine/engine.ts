@@ -196,14 +196,14 @@ export interface GameState {
   retreat?: Retreat[];
   /**
    * As in Undaunted: the cards a player played go to the discard pile when their turn ends, where a hit can take them.
-   * Left out in a battle begun before this was the rule: there they stay safe until the round ends, to its last round,
-   * or History and Undo, which play the battle again from its start, would part ways with it.
+   * Left out in a battle begun before this was the rule, where they stayed safe until the round ended: such a battle
+   * goes over to this rule (rulesSince).
    */
   turnDiscard?: true;
   /**
    * As in Undaunted: Reinforce only puts cards on the discard pile. A unit off the board joins at its camp once one of
-   * its cards is played for an action. Left out in a battle begun before this was the rule: there Reinforce puts the
-   * unit in its camp at once, to its last round, for the same reason as turnDiscard.
+   * its cards is played for an action. Left out in a battle begun before this was the rule, where Reinforce put the
+   * unit in its camp at once: such a battle goes over to this rule too.
    */
   joinOnPlay?: true;
 }
@@ -577,9 +577,9 @@ export interface SetupOptions {
   control?: ControlRule;
   /** Play with the Reinforcements: each side gets its giants and their commander. */
   reinforcements?: boolean;
-  /** False: played cards reach the discard pile only when the round ends, as in a battle begun before GameState.turnDiscard. */
+  /** False: played cards reach the discard pile only when the round ends, as in a battle begun before GameState.turnDiscard until it goes over to it. */
   turnDiscard?: boolean;
-  /** False: Reinforce puts a unit off the board in its camp at once, as in a battle begun before GameState.joinOnPlay. */
+  /** False: Reinforce puts a unit off the board in its camp at once, as in a battle begun before GameState.joinOnPlay until it goes over to it. */
   joinOnPlay?: boolean;
 }
 
@@ -1564,10 +1564,39 @@ export function concede(prev: GameState, side: Side, text: string): GameState {
   return finish(state, other(side), text);
 }
 
-/** A change of the control rule during a battle: the rule holds from the action with index `at` on. */
+/**
+ * A change of the rules during a battle, which holds from the action with index `at` on. History and Undo play the
+ * battle again from its start, so they have to know from where.
+ */
 export interface RuleChange {
   at: number;
-  control: ControlRule;
+  /** Another control rule, which the player chose. */
+  control?: ControlRule;
+  /** The battle goes over to GameState.turnDiscard, or to GameState.joinOnPlay. */
+  turnDiscard?: true;
+  joinOnPlay?: true;
+}
+
+/** The battle goes on under changed rules. */
+export function withRules(prev: GameState, change: RuleChange): GameState {
+  let state = change.control ? withControlRule(prev, change.control) : prev;
+  if (change.joinOnPlay && !state.joinOnPlay) state = { ...state, joinOnPlay: true };
+  if (change.turnDiscard && !state.turnDiscard) {
+    state = { ...state, turnDiscard: true, players: state.players.map((p) => ({ ...p, discard: [...p.discard], played: [...p.played] })) as [PlayerState, PlayerState] };
+    // Who already had its turn in this round lays its cards aside now: the end of the round no longer does it.
+    if (state.phase === "play") clearTable(state.players[other(state.active)]);
+  }
+  return state;
+}
+
+/**
+ * What changes when a battle begun under older rules goes over to those of this version, after `at` actions; null when
+ * it has them already, or is over. The one who loads the battle keeps the change with it: loadSaved on the device,
+ * upgradeMatch on the server.
+ */
+export function rulesSince(state: GameState, at: number): RuleChange | null {
+  if (state.phase === "over" || (state.turnDiscard && state.joinOnPlay)) return null;
+  return { at, ...(state.turnDiscard ? {} : { turnDiscard: true }), ...(state.joinOnPlay ? {} : { joinOnPlay: true }) };
 }
 
 /**
@@ -1593,14 +1622,16 @@ export function takeBack(start: GameState, actions: Action[], now: GameState, ru
   const last = actions.length - 1;
   try {
     let before = start;
+    const changed = (s: GameState, at: number) => rules.filter((r) => r.at === at).reduce(withRules, s);
     for (let i = 0; i <= last; i++) {
-      for (const r of rules) if (r.at === i) before = withControlRule(before, r.control);
+      before = changed(before, i);
       if (i < last) before = applyAction(before, actions[i]);
     }
-    const again = applyAction(before, actions[last]);
+    const again = changed(applyAction(before, actions[last]), last + 1);
     const board = (s: GameState) => JSON.stringify([s.round, s.active, s.seed, s.units, s.players, s.flags]);
     if (board(again) !== board(now) || !canTakeBack(before, again)) return null;
-    return { ...before, events: [], eventCount: now.eventCount };
+    // Rules that changed after the order hold for the one that is given instead of it.
+    return { ...changed(before, last + 1), events: [], eventCount: now.eventCount };
   } catch {
     return null;
   }

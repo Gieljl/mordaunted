@@ -58,6 +58,57 @@ describe("undo online", () => {
   });
 });
 
+describe("a battle begun under older rules", () => {
+  /** As the version before the rules left it: after `n` actions the server reads it back in this one. */
+  function older(n: number) {
+    const m = make({ seed: 7 });
+    delete m.state.turnDiscard;
+    delete m.state.joinOnPlay;
+    joinMatch(m, "inv", "guest", T0);
+    let now = T0;
+    for (let i = 0; i < n || !viewOf(m, m.state.active).undo; i++) step(m, (now += 1000));
+    return { m, now };
+  }
+
+  it("goes over to those of this version from its next order on, and its history still leads to it", () => {
+    let { m, now } = older(30);
+    expect(m.state.turnDiscard).toBeUndefined();
+    const units = structuredClone(m.state.units);
+    const at = m.actions.length;
+    // (Read back twice before anything happens: it is noted once.)
+    m = upgradeMatch(upgradeMatch(structuredClone(m)));
+    expect(m.rules).toEqual([{ at, turnDiscard: true, joinOnPlay: true }]);
+    expect(m.state).toMatchObject({ turnDiscard: true, joinOnPlay: true, units });
+    while (!m.result) {
+      step(m, (now += 1000));
+      m = upgradeMatch(structuredClone(m));
+    }
+    expect(m.rules).toHaveLength(1);
+    const { steps, at: ats } = replayOf(m, 0)!;
+    expect(ats.at(-1)).toBe(m.actions.length);
+    expect(steps.at(-1)).toMatchObject({ units: m.state.units, flags: m.state.flags, round: m.state.round, seed: viewOf(m, 0).game.seed });
+  });
+
+  it("lets a player take back the order from just before, which is given again under the new rules", () => {
+    const { m, now } = older(30);
+    const side = m.state.active;
+    upgradeMatch(m);
+    const at = m.actions.length;
+    undo(m, side, now + 1000);
+    expect(m.rules).toEqual([{ at: at - 1, turnDiscard: true, joinOnPlay: true }]);
+    expect(m.state).toMatchObject({ turnDiscard: true, joinOnPlay: true });
+    for (let i = 0; i < 40 && !m.result; i++) step(m, now + 2000 + i);
+    for (const s of [0, 1] as Side[]) expect(replayOf(m, s)!.steps.at(-1)!.units).toEqual(m.state.units);
+  });
+
+  it("is left as it was when it is over", () => {
+    const m = structuredClone(older(30).m);
+    resign(m, 0, T0 + 1e6);
+    expect(upgradeMatch(m).rules).toBeUndefined();
+    expect(m.state.joinOnPlay).toBeUndefined();
+  });
+});
+
 describe("a battle from before undo", () => {
   it("plays on, can be undone, and can have a rematch", () => {
     const m = structuredClone(old) as unknown as Match;
