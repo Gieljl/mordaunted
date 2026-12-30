@@ -303,7 +303,7 @@ export function StyleSheet() {
           </div>
         </Frame>
         <Frame name="a new round" height={230} table>
-          <RoundToast round={4} first={false} reshuffled={false} side={0} />
+          <RoundToast round={4} first={false} reshuffled={false} />
         </Frame>
         <Frame name="a chat message" height={76} table>
           <div className="md-at-foot">

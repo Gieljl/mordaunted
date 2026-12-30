@@ -140,7 +140,7 @@
   }
 }
 
-/* ---------- a hit: the red streak from the die to the unit, and the card it takes on its way there, over the whole screen (HitFx.tsx) */
+/* ---------- the card that a hit takes on its way to its unit, over the whole screen (HitFx.tsx) */
 .md-hit-fx {
   position: fixed;
   inset: 0;
@@ -148,16 +148,6 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
-}
-.md-streak path {
-  fill: none;
-  stroke: var(--print);
-  stroke-width: 9;
-  stroke-linecap: round;
-}
-.md-streak path + path {
-  stroke: var(--print-red);
-  stroke-width: 5;
 }
 
 /* ---------- small, in a line: History on a computer, and each unit under a Blast */

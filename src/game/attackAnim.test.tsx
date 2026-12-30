@@ -4,7 +4,7 @@
 import { createRoot } from "react-dom/client";
 import { act } from "react";
 import { AttackFx } from "./AttackFx";
-import { ATTACK_END, AttackEvent, DICE_ROLL, STREAK, attackFrame, dropColour, fiery, fightBetween } from "./attackAnim";
+import { ATTACK_END, AttackEvent, DICE_ROLL, attackFrame, dropColour, fiery, fightBetween } from "./attackAnim";
 import { FLY, LOST_LENGTH, arrives, cardSpot, lostFrame, lostStyle } from "./lostCard";
 import { OFF_LENGTH, holdFor, offFrame, offWay } from "./offBoard";
 import { SCENARIOS, Side, UNIT_IDS, UnitId, distance } from "./engine/data";
@@ -105,7 +105,7 @@ describe("an attack on the map", () => {
         await show(before);
         const units = names().length;
         await show(after);
-        await wait(DICE_ROLL + STREAK - 0.05);
+        await wait(DICE_ROLL - 0.05);
         expect(names()).toHaveLength(units);
         if (attacks) expect(names()[units - 1]).toBe(beaten);
         await wait(0.1);
@@ -142,7 +142,7 @@ describe("an attack on the map", () => {
         await show(after);
         expect(dots()).toBe(3);
         expect(root.querySelector(".md-attack")).not.toBeNull();
-        await act(async () => vi.advanceTimersByTime((DICE_ROLL + STREAK) * 1000 - 50));
+        await act(async () => vi.advanceTimersByTime(DICE_ROLL * 1000 - 50));
         expect(dots()).toBe(3);
         await act(async () => vi.advanceTimersByTime(100));
         expect(dots()).toBe(2);

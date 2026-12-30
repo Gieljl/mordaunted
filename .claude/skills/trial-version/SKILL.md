@@ -25,6 +25,7 @@ yarn shots --tap '[data-card]' --tap '[data-act=move]'   # with a card chosen an
   `dice` (an attack is thrown as it opens; `dice=1` to `4` for how many, `dice=blast`,
   `dice=foe` for one of the enemy, `dice=hand` for one that takes a card from my hand,
   `result=miss` and so on for what comes of it), `supply` (the enemy takes cards from its reserve),
+  `round` (your last card ends the round and new ones are dealt), `reshuffle` (the same, and the draw pile runs out),
   `tutorial`, `camp`, `battles` (Camp, with a battle in every group), and the end of a battle: `end`, `lost`, `rematch`. The online ones play against a computer called
   Thoran, on a server inside the page (`trial/server.ts`).
   `style` is the style sheet: every colour, letter size, button, message and

@@ -2,8 +2,8 @@
 // and how attacker and target move. Plain numbers in map units, the same for
 // the flat map (AttackFx.tsx) and the 3D table (table3d.ts).
 //
-// One die that hits is enough: with the first of them the attack is decided. A red streak goes from it to the unit, and the
-// target answers as it arrives, while the dice after it roll out. A miss waits for the last die.
+// One die that hits is enough: the attack lands as the first of them lies still, while the dice after it roll out. A miss
+// waits for the last die.
 
 import { Side, UnitId, UnitKind, isGiant, kindOf } from "./engine/data";
 import { type GameEvent, type GameState, isHit } from "./engine/engine";
@@ -15,19 +15,16 @@ export type AttackEvent = Extract<GameEvent, { kind: "attack" }> & { n: number }
 export const DICE_ROLL = 0.9;
 /** Every further die lies still this much later, so that they are read one after the other. */
 export const DICE_STEP = 0.28;
-/** The streak from the die that hits to the unit takes this long (seconds): the attack lands as it arrives (HitFx.tsx). */
-export const STREAK = 0.16;
 type Rolled = { rolls: number[]; need: number };
 /** Which die decides an attack: the first that hits, or without one the last. */
 export const decider = (e: Rolled) => {
   const hit = e.rolls.findIndex((r) => isHit(r, e.need));
   return hit < 0 ? Math.max(0, e.rolls.length - 1) : hit;
 };
-const hits = (e: Rolled) => e.rolls.some((r) => isHit(r, e.need));
 /** When the attack is decided (seconds after its dice are thrown): then the message says what came of it. */
 export const decidedAt = (e: Rolled) => DICE_ROLL + decider(e) * DICE_STEP;
-/** How much later (seconds) than DICE_ROLL an attack lands, and is over: for the dice before the one that decides it, and for the streak. */
-export const lateBy = (events: Rolled[]) => Math.max(0, ...events.map((e) => decidedAt(e) - DICE_ROLL)) + (events.some(hits) ? STREAK : 0);
+/** How much later (seconds) than DICE_ROLL an attack lands, and is over: for the dice before the one that decides it. */
+export const lateBy = (events: Rolled[]) => Math.max(0, ...events.map((e) => decidedAt(e) - DICE_ROLL));
 /** An attack is over: a beaten unit is off the board (offBoard.ts), and a lost card is gone (lostCard.ts). */
 export const ATTACK_END = 2.5;
 

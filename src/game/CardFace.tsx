@@ -5,12 +5,12 @@ import { Card } from "./engine/engine";
 import { SIDES, cardDef } from "./world";
 
 /** A card in the hand. */
-export function CardFace({ card, side, selected, tag, dim, deal, onClick }: { card: Card; side: Side; selected?: boolean; tag?: string; dim?: boolean; deal?: number; onClick?: () => void }) {
+export function CardFace({ card, side, selected, tag, dim, away, onClick }: { card: Card; side: Side; selected?: boolean; tag?: string; dim?: boolean; /** It is on its way here, and its place is free for it. */ away?: boolean; onClick?: () => void }) {
   const def = cardDef(card.type, side);
-  const style = { "--side": SIDES[side].color, ...(deal !== undefined ? { "--deal": deal } : {}) } as React.CSSProperties;
+  const style = { "--side": SIDES[side].color, ...(away ? { visibility: "hidden" } : {}) } as React.CSSProperties;
   return (
     <button
-      className={`md-card md-role-${def.role}${selected ? " md-card-sel" : ""}${dim ? " md-card-dim" : ""}${deal !== undefined ? " md-card-dealt" : ""}`}
+      className={`md-card md-role-${def.role}${selected ? " md-card-sel" : ""}${dim ? " md-card-dim" : ""}`}
       style={style}
       onClick={onClick}
       aria-pressed={selected}

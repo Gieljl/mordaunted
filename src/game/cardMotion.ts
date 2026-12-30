@@ -1,4 +1,4 @@
-// How the cards of the hand move: pulled up out of the screen's edge when chosen, by a tap or a swipe, back, beside the hand when played, and from there to the discard pile.
+// How the cards of the hand move: out of the draw pile into it, pulled up out of the screen's edge when chosen, by a tap or a swipe, back, beside the hand when played, and from there to the discard pile.
 import * as React from "react";
 
 export const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -21,7 +21,7 @@ let copies = 0;
 /** A copy of a card's face in the hand, to fly on its own. */
 function copyOf(card: HTMLElement): HTMLElement {
   const c = card.cloneNode(true) as HTMLElement;
-  c.classList.remove("md-card-sel", "md-card-dealt", "md-card-dim");
+  c.classList.remove("md-card-sel", "md-card-dim");
   c.classList.add("md-flying");
   // Its emblem is cut out by masks with an id: a copy needs its own, or it takes those of the hidden card.
   const own = `f${++copies}-`;
@@ -118,6 +118,52 @@ export function closeCard(el: HTMLElement, id: number): Flight {
   // The hand shows the card again only when it has landed there: when this flight is stopped.
   m.run(card, [{ visibility: "hidden" }, { visibility: "hidden" }], { duration: 1 });
   pull(m, el, m.fly(desk(el), copyOf(card), small), small, boxOf(el), false, { duration: 240, easing: EVEN });
+  return m.flight();
+}
+
+/**
+ * A new card comes to its place in the hand (`el` has its back, `[data-back]`): out of the draw pile, and it turns over on
+ * its way. With `back` it is the card of an order that is undone, which lay open beside the hand. From under the edge of the
+ * screen where the pile is not in sight, for a sheet lies over it.
+ */
+export function dealCard(el: HTMLElement, id: number, { back, duration }: { back: boolean; duration: number }): Flight {
+  const m = new Moves();
+  const card = inHand(el, id);
+  if (!card) {
+    el.hidden = true;
+    return m.flight();
+  }
+  const front = copyOf(card);
+  Object.assign(front.style, { position: "static", visibility: "visible" });
+  m.fly(el, front, boxOf(card));
+  el.style.width = front.style.width;
+  el.style.height = front.style.height;
+  const [own, to] = [boxOf(el), boxOf(card)];
+  const pile = el.closest(".md-game")!.querySelector('[data-pile="deck"] > i');
+  const seen = !back && !!pile && getComputedStyle(pile).visibility !== "hidden";
+  let from: Box = { ...to, y: innerHeight + to.h / 2 };
+  if (seen) from = boxOf(pile!);
+  else if (back) {
+    const area = boxOf(card.closest(".md-hand-area")!);
+    const lay = desk(el).querySelector(".md-played .md-small");
+    from = lay ? boxOf(lay) : { x: left(area) + area.w - 32, y: area.y, w: to.w * 0.6, h: to.h * 0.6 };
+  }
+  const [dx, dy] = [to.x - from.x, to.y - from.y];
+  const [kx, ky] = [from.w / own.w, from.h / own.h];
+  const turns = (t: number) => (seen ? Math.max(0.04, Math.abs(Math.cos(Math.PI * t))) : 1);
+  // From the pile down first and then across, so that it stays clear of the bars; the more so where the desk lies beside the map, on a phone on its side.
+  const beside = seen && left(from) >= left(boxOf(desk(el))) + boxOf(desk(el)).w;
+  const bend = beside ? dy + to.h * 0.6 : dy * 0.6;
+  const at = (t: number) => {
+    const across = from.x - own.x + (beside ? t ** 3 : seen ? 0.24 * (1 - t) * t + t * t : t) * dx;
+    const down = from.y - own.y + (seen ? 2 * (1 - t) * t * bend + t * t * dy : t * dy);
+    return `translate(${across.toFixed(1)}px, ${down.toFixed(1)}px) rotate(${(seen ? -8 * Math.sin(Math.PI * t) : 0).toFixed(1)}deg) scale(${((kx + (1 - kx) * t) * turns(t)).toFixed(3)}, ${(ky + (1 - ky) * t).toFixed(3)})`;
+  };
+  const o = { duration, easing: seen ? "cubic-bezier(.35, 0, .3, 1)" : OUT };
+  m.run(el, Array.from({ length: 25 }, (_, n) => ({ transform: at(n / 24) })), o);
+  // Halfway it stands on its side, and shows its face from then on.
+  const until = seen ? 0.5 : 0;
+  [el.querySelector("[data-back]")!, front].forEach((face, i) => m.run(face, [{ opacity: 1 - i }, { opacity: 1 - i, offset: until }, { opacity: i, offset: until }, { opacity: i }], o));
   return m.flight();
 }
 

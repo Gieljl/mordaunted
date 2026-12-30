@@ -254,6 +254,13 @@ What the owner has decided. Do not go back on it without asking.
   - The enemy's hand and reserve are above the screen: its bid, what it takes from
     its reserve and its Dread fall from there onto its discard pile, one by one, and
     turn over as they land (`FoeCards.tsx`). The owner chose this on 30 December 2026.
+  - New cards come out of the draw pile one by one (`deal.ts`): yours fly to the hand and
+    turn over halfway (`dealCard` in `cardMotion.ts`), the enemy's go up out of the picture, and the number on the
+    pile goes down with each. When it runs out the discard pile slides onto it first (`Mixes` in `DealFx.tsx`). The
+    banner of a round has no cards on it. The owner chose this on 30 December 2026 over cards that come up from
+    under the hand.
+  - A card that Undo gives back comes from beside the hand. Where a sheet lies over the piles, new cards come from
+    under the edge of the screen.
 - **Nothing gives an attack away before it lands** (`untilLanded.ts`): the map shows the position before
   the attack until then, and so do the hand, the piles of both sides and Forces. A card that a hit takes lies where it
   lay. When the attack lands it flies from there to its unit, where the attack destroys it (`HitFx.tsx`), and the pile it
@@ -264,10 +271,11 @@ What the owner has decided. Do not go back on it without asking.
   after the other by the message: above it on a phone, under it on a computer. A hit turns red, larger, with a light edge; a miss
   is pale and small. Under them stands which numbers hit. The owner chose this on 30 December 2026 over a tray with a
   compartment for each die and a ruler with the numbers.
-  - The first die that hits decides the attack (`decider`): a red streak goes from it to the
-    unit, the attack lands as that arrives (`lateBy`), and the dice after it roll out small and
-    pale. A miss waits for the last die. The owner chose this on 30 December 2026: the dice and
-    the loss of a card run into each other. The dice themselves stay by the message.
+  - The first die that hits decides the attack (`decider`): it lands as that die lies still
+    (`lateBy`), and the dice after it roll out small and pale. A miss waits for the last die.
+    The owner chose this on 30 December 2026: the dice and the loss of a card run into each
+    other. No line goes from the die to the unit: the owner had it taken out. The dice
+    themselves stay by the message.
   - A Blast has a die in the message of each unit. History throws them again: over the
     battlefield on a phone, in the log on a computer.
   - There is one die, `Die.tsx`, also in the rulebook and the tutorial.

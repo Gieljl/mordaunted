@@ -3,7 +3,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ATTACK_END, type AttackEvent, DICE_ROLL, DICE_STEP, STREAK, decidedAt, decider, fightBetween, lateBy } from "./attackAnim";
+import { ATTACK_END, type AttackEvent, DICE_ROLL, DICE_STEP, decidedAt, decider, fightBetween, lateBy } from "./attackAnim";
 import { roundWait, timeline } from "./battleSound";
 import { after, facesOf, lying, turned } from "./d10";
 import { needed, rolling, thrownIn } from "./DiceRoll";
@@ -66,24 +66,24 @@ describe("the attack waits for the die that decides it", () => {
     expect(decidedAt(attack([2, 8, 3]))).toBeCloseTo(DICE_ROLL + DICE_STEP);
   });
 
-  it("lands, and is over, as much later as the dice before it take, and the streak from it to the unit", () => {
+  it("lands, and is over, as much later as the dice before it take", () => {
     expect(lateBy([attack([5], MISS)])).toBe(0);
-    expect(lateBy([attack([8])])).toBeCloseTo(STREAK);
-    expect(lateBy([attack([5, 6, 7, 8])])).toBeCloseTo(2 * DICE_STEP + STREAK);
-    // A miss waits for all of them, without a streak.
+    expect(lateBy([attack([8])])).toBe(0);
+    expect(lateBy([attack([5, 6, 7, 8])])).toBeCloseTo(2 * DICE_STEP);
+    // A miss waits for all of them.
     expect(lateBy([attack([5, 6, 2, 3], MISS)])).toBeCloseTo(3 * DICE_STEP);
     // A Blast throws a die at each unit, all at once.
-    expect(lateBy([attack([5], MISS), attack([8])])).toBeCloseTo(STREAK);
+    expect(lateBy([attack([5], MISS), attack([8])])).toBe(0);
     expect(timeline([attack([5], MISS)]).done).toBe(ATTACK_END);
-    expect(timeline([attack([5, 6, 7])]).done).toBeCloseTo(ATTACK_END + 2 * DICE_STEP + STREAK);
-    expect(roundWait([attack([5, 6, 7]), { n: 2, kind: "score", held: [0, 0] } as never])).toBeCloseTo(ATTACK_END + 2 * DICE_STEP + STREAK);
+    expect(timeline([attack([5, 6, 7])]).done).toBeCloseTo(ATTACK_END + 2 * DICE_STEP);
+    expect(roundWait([attack([5, 6, 7]), { n: 2, kind: "score", held: [0, 0] } as never])).toBeCloseTo(ATTACK_END + 2 * DICE_STEP);
   });
 
   it("starts on the map so that both end together", () => {
     const before = newGame("osgiliath", 1);
     const n = before.eventCount + 1;
     const fight = fightBetween(before, { ...before, eventCount: n, events: [attack([3, 8, 0], { n })] }, 1000)!;
-    expect(fight.start).toBeCloseTo(1000 + (DICE_STEP + STREAK) * 1000);
+    expect(fight.start).toBeCloseTo(1000 + DICE_STEP * 1000);
   });
 
   it("is heard as it lands, and each of the dice knocks", () => {
@@ -93,7 +93,7 @@ describe("the attack waits for the die that decides it", () => {
     };
     const hit = heard(attack([5, 8, 2]));
     expect(hit.knocks).toHaveLength(3);
-    expect(hit.lands).toBeCloseTo(hit.knocks[1] + STREAK);
+    expect(hit.lands).toBeCloseTo(hit.knocks[1]);
     const miss = heard(attack([5, 4, 2], MISS));
     expect(miss.lands).toBeCloseTo(miss.knocks[2]);
     // One die is heard as it lands: no knock before that.

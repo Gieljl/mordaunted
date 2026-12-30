@@ -2,11 +2,13 @@
 // start of a round (a banner, the deck shuffled, new cards dealt into the hand).
 
 import * as React from "react";
-import { HAND_SIZE, Side } from "./engine/data";
+import { Side } from "./engine/data";
 import { GameEvent, GameState } from "./engine/engine";
 import { Sfx, musicOutput, onAudioUnlocked, playSfx, unlockAudio, useSoundSettings } from "./audio";
 import { ATTACK_END, DICE_ROLL, DICE_STEP, lateBy } from "./attackAnim";
 import { CLEARED, still } from "./cardMotion";
+import { NewCards, dealTimes, dealtIn } from "./deal";
+import { lossesBetween } from "./untilLanded";
 import { RAISE_END } from "./bannerAnim";
 import { BattleMusic, THEME, prepareHall } from "./music";
 import { inWorld, useWorld } from "./world";
@@ -205,51 +207,60 @@ export interface RoundBanner {
   first: boolean;
 }
 
+/** The banner of a new round comes first, and then its cards; cards from an order wait until its own card is on its way (s). */
+const BANNER = 0.55;
+const DRAWS = 0.3;
+const NO_CARDS: NewCards = { batch: 0, order: new Map(), first: 0, start: 0, newRound: false, back: false };
+
 /**
  * Cards that just came into the viewer's hand, in the order they are dealt
- * (they fly in from the deck), and the banner when a new round starts. Both
- * are worked out while rendering, so a new card is drawn with its animation
- * from the very first frame. The sounds follow in an effect.
+ * (they fly in from the draw pile: deal.ts), and the banner when a new round
+ * starts. Both are worked out while rendering, so a new card is not seen in the
+ * hand before it has come there. The sounds follow in an effect.
  */
 export function useRoundCues(game: GameState | null, viewer: Side, key: string, justStarted: boolean, live: boolean) {
-  const seen = React.useRef<{ key: string; ids: Set<number>; deck: number; round: number } | null>(null);
-  const dealt = React.useRef<{ batch: number; order: Map<number, number>; delayed: boolean; banner: RoundBanner | null; wait: number; ending: GameState["events"] }>({ batch: 0, order: new Map(), delayed: false, banner: null, wait: 0, ending: [] });
-  if (game && live) {
-    const p = game.players[viewer];
-    const ids = p.hand.map((c) => c.id);
+  const seen = React.useRef<{ key: string; game: GameState } | null>(null);
+  const dealt = React.useRef<{ cards: NewCards; banner: RoundBanner | null; wait: number; ending: GameState["events"] }>({ cards: NO_CARDS, banner: null, wait: 0, ending: [] });
+  if (game && live && (seen.current?.game !== game || seen.current.key !== key)) {
+    const ids = game.players[viewer].hand.map((c) => c.id);
     const prev = seen.current;
+    const batch = dealt.current.cards.batch + 1;
+    const inOrder = (list: number[]) => new Map(list.map((id, i) => [id, i]));
     if (!prev || prev.key !== key) {
       // Another battle (or the other player of a pass-and-play battle): no cards fly in,
       // except at the very start of a battle, which opens with round 1.
       const opening = justStarted && game.round === 1 && game.phase === "bid" && !game.bidReady[viewer];
       dealt.current = {
-        batch: dealt.current.batch + 1,
-        order: opening ? new Map(ids.map((id, i) => [id, i])) : new Map(),
-        delayed: opening,
-        banner: opening ? { n: dealt.current.batch + 1, round: 1, reshuffled: false, first: true } : null,
+        cards: opening ? { batch, order: inOrder(ids), first: ids.length, start: BANNER, newRound: true, back: false } : { ...NO_CARDS, batch },
+        banner: opening ? { n: batch, round: 1, reshuffled: false, first: true } : null,
         wait: 0,
         ending: [],
       };
     } else {
-      const fresh = ids.filter((id) => !prev.ids.has(id));
+      const was = prev.game.players[viewer];
+      const [held, played] = [was.hand, was.played].map((cards) => new Set(cards.map((c) => c.id)));
+      const fresh = ids.filter((id) => !held.has(id));
       if (fresh.length) {
-        const newRound = game.round > prev.round;
+        const newRound = game.round > prev.game.round;
+        // What a hit took from the draw pile in the same order is not drawn.
+        const first = was.deck.length - (lossesBetween(prev.game, game)?.[viewer].deck.length ?? 0);
+        const back = !newRound && fresh.some((id) => played.has(id));
+        // The action that ended the round plays out first: its dice, its result, the end of the round.
+        // Of the player's own turn also the cards, on their way to the discard pile.
+        const wait = newRound ? Math.max(roundWait(game.events), held.size && !still() ? CLEARED : 0) : 0;
         dealt.current = {
-          batch: dealt.current.batch + 1,
-          order: new Map(fresh.map((id, i) => [id, i])),
-          delayed: newRound,
-          banner: newRound ? { n: dealt.current.batch + 1, round: game.round, reshuffled: prev.deck < Math.min(fresh.length, HAND_SIZE), first: false } : null,
-          // The action that ended the round plays out first: its dice, its result, the end of the round.
-          // Of the player's own turn also the cards, on their way to the discard pile.
-          wait: newRound ? Math.max(roundWait(game.events), prev.ids.size && !still() ? CLEARED : 0) : 0,
+          cards: { batch, order: inOrder(fresh), first: back ? fresh.length : first, start: newRound ? wait + BANNER : back ? 0 : DRAWS, newRound, back },
+          banner: newRound ? { n: batch, round: game.round, reshuffled: first < fresh.length, first: false } : null,
+          wait,
           // What ended the round stays on screen meanwhile, even once the next round's bids clear it.
           ending: newRound ? game.events : [],
         };
       }
     }
-    seen.current = { key, ids: new Set(ids), deck: p.deck.length, round: game.round };
+    seen.current = { key, game };
   }
-  const { batch, order, delayed, banner, wait, ending } = dealt.current;
+  const { cards, banner, wait, ending } = dealt.current;
+  const { batch, order } = cards;
 
   const [shown, setShown] = React.useState<RoundBanner | null>(null);
   /** The batch whose round banner is still waiting for the last round to play out. */
@@ -261,16 +272,10 @@ export function useRoundCues(game: GameState | null, viewer: Side, key: string, 
     const first = played.current === 0 && !banner;
     played.current = batch;
     if (first || !order.size) return;
-    let at = wait;
-    if (banner) {
-      playSfx("round", at);
-      at += 0.55;
-      if (banner.reshuffled) {
-        playSfx("shuffle", at);
-        at += 0.6;
-      }
-    }
-    for (let i = 0; i < order.size; i++) playSfx("deal", at + i * 0.1);
+    if (banner) playSfx("round", wait);
+    const { leaves, mixes } = dealTimes(order.size, cards.first);
+    if (mixes !== null) playSfx("shuffle", cards.start + mixes);
+    for (const at of leaves) playSfx("deal", cards.start + at);
     window.clearTimeout(pending.current);
     setHolding(0);
     if (!banner) return;
@@ -284,7 +289,7 @@ export function useRoundCues(game: GameState | null, viewer: Side, key: string, 
       setHolding(0);
       setShown(banner);
     }, wait * 1000);
-  }, [batch, banner, order, wait]);
+  }, [batch, banner, cards, wait]);
   React.useEffect(() => () => window.clearTimeout(pending.current), []);
   React.useEffect(() => {
     if (!shown) return;
@@ -295,8 +300,9 @@ export function useRoundCues(game: GameState | null, viewer: Side, key: string, 
   // From the first frame of the new round (before the effect above has run) until the last one has played out.
   const waits = !!banner && wait > 0 && order.size > 0 && (played.current !== batch || holding === batch);
   return {
-    dealt: order,
-    dealDelay: delayed ? wait + 0.55 + (banner?.reshuffled ? 0.6 : 0) : 0,
+    cards,
+    /** From then on the last of the new cards lies in the hand (s after they came). */
+    dealtBy: cards.start + dealtIn(order.size, cards.first),
     banner: shown,
     /** The events that ended the last round, while the next round waits for them to play out. */
     ending: waits && ending.length ? ending : null,

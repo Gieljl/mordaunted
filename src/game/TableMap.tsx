@@ -298,7 +298,7 @@ export function TableMap(props: MapScene & { onFail: () => void }) {
 
   return (
     <div className="md-map md-table" ref={boxRef}>
-      {scene && <HitFx scene={scene} box={boxRef} where={(i, of) => table.current?.hitSpot(scene, i, of) ?? null} />}
+      {scene && <HitFx scene={scene} box={boxRef} where={(i) => table.current?.cardArrives(scene, i) ?? null} />}
       <canvas
         ref={canvasRef}
         role="img"

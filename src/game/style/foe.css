@@ -181,3 +181,25 @@
     transform: translate(calc(var(--w) + var(--space-4)), calc(0px - var(--k) * var(--step) - var(--h) - var(--space-6)));
   }
 }
+
+/* its new cards go up out of the picture, to its hand (deal.ts) */
+.md-foe-rises {
+  position: absolute;
+  inset: 0 auto auto 0;
+  box-sizing: border-box;
+  width: var(--w);
+  height: var(--h);
+  overflow: hidden;
+  border: 2px solid var(--card);
+  border-radius: var(--corner-plate);
+  box-shadow: 0 0 0 1px var(--edge), var(--lies);
+  animation: md-foe-rises 420ms cubic-bezier(0.5, 0, 0.7, 0.4) both; /* own time: RISES in deal.ts */
+}
+@keyframes md-foe-rises {
+  30% {
+    transform: translate(0, 10px) scale(1.12);
+  }
+  to {
+    transform: translate(6px, -110px) rotate(8deg) scale(1.6);
+  }
+}

@@ -4,6 +4,8 @@
 import * as React from "react";
 import { CardBack, SmallCard } from "./CardPicture";
 import { REST, give, still } from "./cardMotion";
+import { Mixes } from "./DealFx";
+import type { Dealing } from "./deal";
 import { lossesBetween } from "./untilLanded";
 import { CARD_TYPES, CardType, Side } from "./engine/data";
 import { Card, GameState } from "./engine/engine";
@@ -144,7 +146,7 @@ const Pile = ({ of, n, side, comes = false, children }: { of: "deck" | "discard"
   );
 };
 
-export function FoeCards({ table, side, away, open, onOpen }: { table: FoeTable; side: Side; away?: boolean; open: boolean; onOpen: () => void }) {
+export function FoeCards({ table, side, away, open, onOpen, deal }: { table: FoeTable; side: Side; away?: boolean; open: boolean; onOpen: () => void; /** New cards leave its draw pile (deal.ts). */ deal?: Dealing | null }) {
   const { deck, discard, falls, played, leaves } = table;
   const n = played.length;
   return (
@@ -168,7 +170,12 @@ export function FoeCards({ table, side, away, open, onOpen }: { table: FoeTable;
             </span>
           ))}
         </Pile>
-        <Pile of="deck" n={deck} side={side} />
+        <Pile of="deck" n={deck} side={side}>
+          {deal?.rises.map((i) => (
+            <span key={`${deal.id}-${i}`} className="md-foe-rises"><CardBack side={side} /></span>
+          ))}
+        </Pile>
+        {deal?.mixes && <Mixes side={side} />}
       </div>
     </div>
   );

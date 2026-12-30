@@ -5,7 +5,7 @@ import { CARD_TYPES, CardType, Scenario, Side, TERRAIN, isGiant } from "./engine
 import { GameEvent } from "./engine/engine";
 import { SIDES, cardDef, onWorld, told } from "./world";
 import { type ActIconKind, ActStamp } from "./ActIcon";
-import { CardBack, SmallCard } from "./CardPicture";
+import { SmallCard } from "./CardPicture";
 import { decidedAt } from "./attackAnim";
 import { sideInk } from "./theme";
 import { DiceInPlace, DiceOnTable, needed, thrownIn, useThrow } from "./DiceRoll";
@@ -252,16 +252,9 @@ export function DiceLookingBack({ attacks, viewer }: { attacks: Attack[]; viewer
 
 // ---------------------------------------------------------------- the other messages
 
-/** A new round: the cards that are drawn, on their faces, and the round. */
-export const RoundToast = ({ round, first, reshuffled, side }: { round: number; first: boolean; reshuffled: boolean; side: Side }) => (
+/** A new round, just before its cards come out of the draw pile. */
+export const RoundToast = ({ round, first, reshuffled }: { round: number; first: boolean; reshuffled: boolean }) => (
   <div className="md-round-banner" aria-live="polite" aria-label={`Round ${round}. ${first ? "The battle begins. " : ""}Draw 4 cards.${reshuffled ? " Your discard pile is shuffled into a new deck." : ""}`}>
-    <span className="tt-fan" aria-hidden="true">
-      {[0, 1, 2, 3].map((i) => (
-        <i key={i} style={{ "--i": i - 1.5 } as React.CSSProperties}>
-          <CardBack side={side} />
-        </i>
-      ))}
-    </span>
     <b>Round {round}</b>
     <small>{reshuffled ? "4 new cards, from a new deck" : "4 new cards"}</small>
   </div>

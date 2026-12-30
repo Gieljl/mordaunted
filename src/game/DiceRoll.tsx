@@ -40,8 +40,6 @@ export function useThrow(ev: { rolls: number[]; need: number }, again?: boolean)
 
 /** One die of a throw. */
 export interface Thrown {
-  /** Which die of which attack: the streak to the unit finds it on the screen by this (HitFx.tsx). */
-  id: string;
   value: number;
   need: number;
   /** When it lies still (seconds). */
@@ -51,10 +49,9 @@ export interface Thrown {
   /** Another die decides the attack before this one lies still, at this moment (seconds): from then on it no longer counts. */
   spare?: number;
 }
-export const dieId = (e: { n: number }, i: number) => `${e.n}-${i}`;
 /** The dice of one attack, or of a Blast: one for every unit, all at once. */
 export const thrownIn = (events: { n: number; rolls: number[]; need: number }[]): Thrown[] =>
-  events.flatMap((e) => e.rolls.map((value, i) => ({ id: dieId(e, i), value, need: e.need, rest: DICE_ROLL + i * DICE_STEP, seed: e.n + i * 7, spare: i > decider(e) ? decidedAt(e) : undefined })));
+  events.flatMap((e) => e.rolls.map((value, i) => ({ value, need: e.need, rest: DICE_ROLL + i * DICE_STEP, seed: e.n + i * 7, spare: i > decider(e) ? decidedAt(e) : undefined })));
 
 /** Where a die is on its way (dx, dy px from its place), how high it bounces, and how it is turned at t. */
 export function rolling(die: Thrown, t: number, from: [number, number], size: number): { x: number; y: number; lift: number; turn: Turn } {
@@ -72,7 +69,7 @@ export function RollingDie({ die, t, from, size }: { die: Thrown; t: number; fro
   const state = t < die.rest ? "rolls" : isHit(die.value, die.need) ? "hit" : "miss";
   const px = (n: number) => `${n.toFixed(1)}px`;
   return (
-    <span className={`md-roller md-roller-${state}${die.spare !== undefined && t >= die.spare ? " md-roller-spare" : ""}`} data-die={die.id} style={{ transform: `translate(${px(x)}, ${px(y)})` }}>
+    <span className={`md-roller md-roller-${state}${die.spare !== undefined && t >= die.spare ? " md-roller-spare" : ""}`} style={{ transform: `translate(${px(x)}, ${px(y)})` }}>
       <span>
         <i style={{ transform: `translateY(${px(lift / 4)}) scale(${(1 - lift / 90).toFixed(2)})` }} />
         <span style={{ transform: `translateY(${px(-lift)})` }}>

@@ -1873,9 +1873,8 @@ export const MapView = React.memo(function MapView(props: MapProps) {
   );
 }, sameMap);
 
-/** Where the unit of event i stands on the flat map, and where the card it loses arrives (as AttackFx draws it). */
-const unitSpot = ({ T }: Scene, i: number) => ({ x: T[i].x, y: T[i].y - 6 });
-const flatCardSpot = (scene: Scene, i: number) => ({ x: scene.T[i].x + cardSpot(scene, i).x, y: scene.T[i].y - arrives(scene.fight.events[i]).h });
+/** Where the card that the unit of event i loses arrives on the flat map (as AttackFx draws it). */
+const cardArrives = (scene: Scene, i: number) => ({ x: scene.T[i].x + cardSpot(scene, i).x, y: scene.T[i].y - arrives(scene.fight.events[i]).h });
 const onMap = ({ x, y, r }: { x: number; y: number; r: number }) => ({ x, y, k: r / S });
 
 function FlatMap(props: MapScene) {
@@ -2447,7 +2446,7 @@ function FlatMap(props: MapScene) {
         {route && route.length > 1 && <Route sc={sc} route={route} part="marks" />}
         </g>
       </svg>
-      {scene && <HitFx scene={scene} box={boxRef} where={(i, of) => onMap(pointOf(of === "unit" ? unitSpot(scene, i) : flatCardSpot(scene, i)))} />}
+      {scene && <HitFx scene={scene} box={boxRef} where={(i) => onMap(pointOf(cardArrives(scene, i)))} />}
       {crowd && <BigHex ref={liftRef} crowd={crowd} map={props} where={() => liftAt.current && pointOf(liftAt.current)} dragged={() => dragged.current || caught.current} />}
       {!props.still && <div className="md-zoom" data-tut="zoom">
         {props.toggle}

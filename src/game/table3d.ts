@@ -540,11 +540,10 @@ export class Table {
     const spot = cardSpot({ ...scene, A: seen(A), T: T.map(seen), W: Infinity }, i);
     return { way: spot.way, place: (x: number, y: number, h: number) => new Vector3(T[i].x + (x + spot.x) * cos + y * sin - this.W / 2, h, T[i].y - (x + spot.x) * sin + y * cos - this.H / 2) };
   }
-  /** Where the unit of event i of the attack stands on the canvas (CSS px), or where its card arrives; and how large one unit of the map is there. */
-  hitSpot(scene: Scene, i: number, of: "unit" | "card"): Pt & { k: number } {
+  /** Where the lost card of event i arrives on the canvas (CSS px), and how large one unit of the map is there. */
+  cardArrives(scene: Scene, i: number): Pt & { k: number } {
     this.aim();
-    const T = scene.T[i];
-    const p = of === "unit" ? new Vector3(T.x - this.W / 2, 12, T.y - this.H / 2) : this.lostPlace(scene, i).place(0, 0, 8 + arrives(scene.fight.events[i]).h * TABLE_HIGHER);
+    const p = this.lostPlace(scene, i).place(0, 0, 8 + arrives(scene.fight.events[i]).h * TABLE_HIGHER);
     const beside = p.clone().add(new Vector3(10, 0, 0).applyQuaternion(this.camera.quaternion));
     const [here, there] = [this.onCanvas(p), this.onCanvas(beside)];
     return { ...here, k: Math.hypot(there.x - here.x, there.y - here.y) / 10 };
