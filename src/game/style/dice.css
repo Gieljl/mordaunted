@@ -1,0 +1,139 @@
+/* ---------- the die: ten-sided, drawn as it rolls and as it lies (Die.tsx) */
+.md-die {
+  --die: var(--print-plate);
+  display: block;
+  flex: none;
+  width: 34px;
+  overflow: visible;
+}
+.md-die-rolls {
+  --die: var(--print);
+}
+.md-die-hit {
+  --die: var(--print-red);
+}
+.md-die polygon {
+  fill: color-mix(in srgb, var(--die), var(--print-bark) var(--dim));
+  stroke: var(--print-ink);
+  stroke-width: 0.05;
+  stroke-linejoin: round;
+}
+.md-die text {
+  fill: var(--print-ink);
+  font-family: var(--book);
+  font-weight: 700;
+  font-variant-numeric: lining-nums;
+}
+.md-die-hit text {
+  fill: var(--print);
+}
+/* the light falls from above */
+.md-die-light3 {
+  --dim: 0%;
+}
+.md-die-light2 {
+  --dim: 14%;
+}
+.md-die-light1 {
+  --dim: 30%;
+}
+.md-die-light0 {
+  --dim: 48%;
+}
+/* a light edge round the one that hits */
+.md-die .md-die-rim {
+  fill: var(--print);
+  stroke: var(--print);
+  stroke-width: 0.22;
+}
+
+/* ---------- a die that is thrown, with its shadow on the table (DiceRoll.tsx) */
+.md-roller {
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--die-size);
+  height: var(--die-size);
+  will-change: transform;
+}
+.md-roller > span,
+.md-roller > span > span {
+  position: absolute;
+  inset: 0;
+}
+.md-roller > span {
+  transition: transform var(--slide);
+}
+.md-roller .md-die {
+  width: 100%;
+}
+.md-roller i {
+  position: absolute;
+  inset: 69% 8% -3%;
+  border-radius: 50%; /* own size: a shadow is round */
+  background: var(--press);
+  opacity: 0.32;
+}
+.md-roller-hit > span {
+  animation: md-die-lands var(--slide) ease-out;
+}
+@keyframes md-die-lands {
+  45% {
+    transform: scale(1.4);
+  }
+}
+
+/* ---------- over the battlefield, large: a hit a little larger than a miss, and under them what hits */
+.md-throw {
+  --die-size: 54px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+.md-throw-row {
+  display: flex;
+  gap: var(--space-3);
+  /* they roll over the words, not under them */
+  z-index: var(--layer-over);
+}
+.md-throw small {
+  padding: 0 var(--space-3);
+  border-radius: var(--corner-plate);
+  background: var(--slip);
+  box-shadow: 0 0 0 1px var(--edge);
+  color: var(--ink);
+  font: 700 var(--text-s)/22px var(--book);
+  white-space: nowrap;
+}
+.md-throw .md-roller-hit > span {
+  transform: scale(1.12);
+}
+.md-throw .md-roller-miss > span {
+  transform: scale(0.8);
+}
+/* on a computer the message is in the bar: its dice lie under it, on the table */
+.md-root .md-messages > .md-banner:has(> .md-throw) {
+  position: relative;
+  inset: auto;
+}
+.md-messages .md-throw {
+  flex-direction: row-reverse;
+  position: absolute;
+  top: calc(100% + 14px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+@media (max-width: 359px) {
+  .md-throw {
+    --die-size: 48px;
+  }
+}
+
+/* ---------- small, in a line: History on a computer, and each unit under a Blast */
+.md-dice {
+  --die-size: 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}

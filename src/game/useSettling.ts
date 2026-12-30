@@ -1,6 +1,6 @@
 import * as React from "react";
 import { reduceMotion } from "./AttackFx";
-import { ATTACK_END } from "./attackAnim";
+import { ATTACK_END, lateBy } from "./attackAnim";
 import { RAISE_END, raisesBetween } from "./bannerAnim";
 import { GameState } from "./engine/engine";
 import { mapLook } from "./mapLook";
@@ -19,7 +19,7 @@ export function useSettling(game: GameState | null): boolean {
     const now = performance.now();
     const banner = fresh && latest?.kind === "capture" ? raisesBetween(was, game, now)[0] : undefined;
     const plays = fresh && (latest?.kind === "attack" || (!!banner && mapLook().attacks));
-    seen.current = { game, n: plays ? n : settled, until: banner ? banner.start + RAISE_END * 1000 : now + ATTACK_END * 1000 };
+    seen.current = { game, n: plays ? n : settled, until: banner ? banner.start + RAISE_END * 1000 : now + (ATTACK_END + (latest?.kind === "attack" ? lateBy([latest]) : 0)) * 1000 };
   }
   seen.current.game = game;
   const { n: waits, until } = seen.current;
