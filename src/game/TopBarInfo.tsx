@@ -1,3 +1,4 @@
+/** @jsxImportSource ./words */
 // What the top bar says: a tap on it explains it (the points themselves: ScoreInfo.tsx).
 
 import { FactionMark } from "./Glyph";

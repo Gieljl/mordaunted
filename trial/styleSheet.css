@@ -34,6 +34,9 @@
   align-items: end;
   gap: var(--space-5) var(--space-6);
 }
+.trial-emblems {
+  gap: var(--space-3);
+}
 .trial-signs figure {
   display: grid;
   justify-items: center;

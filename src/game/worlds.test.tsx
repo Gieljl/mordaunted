@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-// The two worlds (world.ts): everything the player reads is in the words of the
+// The worlds (world.ts): everything the player reads is in the words of the
 // one chosen in Settings, while the battle itself, its log and what goes to the
 // server stay in the words of Middle-earth.
 import { act } from "react";
 import { type Root, createRoot } from "react-dom/client";
 import { aiAction } from "./engine/ai";
-import { CARD_TYPES, MIDDLE_EARTH, SCENARIOS, type Side } from "./engine/data";
+import { CARD_TYPES, MIDDLE_EARTH, SCENARIOS, type Side, namesFrom } from "./engine/data";
 import { type Card, type GameState, applyAction, cardOptions as plainOptions, newGame } from "./engine/engine";
 import { battleLog } from "./logRows";
 import { lastMove } from "./lastMove";
@@ -14,9 +14,10 @@ import { RELEASES } from "./news";
 import { Rules } from "./Rulebook";
 import { ButtonGuide } from "./Settings";
 import { toastNotes } from "./Toasts";
-import { TUTORIAL } from "./tutorial";
+import { CHAPTERS, TUTORIAL } from "./tutorial";
 import * as world from "./world";
-import { ROMAN_FIELDS } from "./worlds/roman";
+import { ROMAN, ROMAN_FIELDS } from "./worlds/roman";
+import { WW2, WW2_FIELDS } from "./worlds/ww2";
 
 const code = import.meta.glob<string>(["./*.{ts,tsx}", "../home/*.tsx", "!./*.test.{ts,tsx}", "!./world.ts"], { eager: true, query: "?raw", import: "default" });
 
@@ -41,8 +42,7 @@ const show = async (what: React.ReactNode) => {
 };
 beforeEach(() => {
   localStorage.clear();
-  world.setWorld("roman");
-  foreign();
+  world.setWorld("middleEarth");
 });
 afterEach(async () => {
   await act(async () => {
@@ -64,20 +64,29 @@ const wordsOf = (names: Pick<typeof MIDDLE_EARTH, "SIDES" | "cardDef" | "lookNam
     ]),
     ...fields.flatMap((sc) => sc.name.split(" – ")),
   ]);
-/** The words only Middle-earth has, of all it does not share with the Roman world. */
-let only: RegExp | undefined;
-const foreign = () => (only ??= findForeign());
-const findForeign = () => {
-  expect(world.theWorld()).toBe("roman");
-  const here = wordsOf(world, world.SCENARIOS);
-  const only = [...wordsOf(MIDDLE_EARTH, SCENARIOS)].filter((w) => !here.has(w));
-  expect(only.length).toBeGreaterThan(50);
-  const more = ["Ents?", "[Tt]rolls?", "[Gg]iants?", "[Oo]rcs?", "Elv(?:es|en)", "Bree", "Osgiliath", "Gondor", "Mordor", "[Ww]args?", "Shadow", "Alliance", "Spearman"];
-  return new RegExp(`(?<![\\p{L}-])(?:${[...only.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), ...more].join("|")})(?![\\p{L}-])`, "gu");
+/** The worlds besides Middle-earth: `mine` is a name only that world has, `forces` what stands in its Forces. */
+const OTHERS = [
+  { of: "roman", choice: "Roman", names: namesFrom(ROMAN), fields: ROMAN_FIELDS, mine: /Civilis|Revolt|Empire/, forces: /Civilis[\s\S]*Cerialis/ },
+  { of: "ww2", choice: "1944", names: namesFrom(WW2), fields: WW2_FIELDS, mine: /Machine Gunners|\bAxis\b/, forces: /Platoon Sergeant[\s\S]*Machine Gunners/ },
+] as const;
+type Other = (typeof OTHERS)[number];
+/** What the rules speak of in Middle-earth, and 1944 calls otherwise (TERMS in worlds/ww2.ts). Not "camp": that is a screen too. */
+const OLD_WORDS = ["[Hh]ex(?:es)?", "[Cc]ompan(?:y|ies)", "[Bb]anners?", "[Rr]eserve", "[Ii]nfantry", "[Tt]okens?", "[Aa]rmour", "[Pp]aths?", "[Hh]ero(?:es)?", "[Ss]iege", "[Ee]ngines?", "[Aa]rchers", "Lieutenant", "[Rr]egroups?", "[Rr]einforce[sd]?", "[Ff]alls? [Bb]ack", "[Tt]ak(?:es|ing) cover", "[Ii]n cover", "[Ff]ell(?:ed|s)?", "[Ss]words?", "[Kk]nights?", "[Ll]ords?"];
+const strange = new Map<string, RegExp>();
+/** The words only Middle-earth has, of all it does not share with that other world. */
+const foreignTo = ({ of, names, fields }: Other) => {
+  if (!strange.has(of)) {
+    const here = wordsOf(names, Object.values(fields));
+    const only = [...wordsOf(MIDDLE_EARTH, SCENARIOS)].filter((w) => !here.has(w));
+    expect(only.length).toBeGreaterThan(50);
+    const more = ["Ents?", "[Tt]rolls?", "[Gg]iants?", "[Oo]rcs?", "Elv(?:es|en)", "Bree", "Osgiliath", "Gondor", "Mordor", "[Ww]args?", "Shadow", "Alliance", "Spearman", ...(of === "ww2" ? OLD_WORDS : [])];
+    strange.set(of, new RegExp(`(?<![\\p{L}-])(?:${[...only.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), ...more].join("|")})(?![\\p{L}-])`, "gu"));
+  }
+  return strange.get(of)!;
 };
 /** All there is to read on screen, the names for a screen reader and the tooltips too. */
 const read = (el: Element) => [el.textContent, ...[...el.querySelectorAll("*")].flatMap((e) => ["aria-label", "title", "alt", "placeholder"].map((a) => e.getAttribute(a)))].filter(Boolean).join("\n");
-const strangers = (text: string) => [...new Set([...text.matchAll(foreign())].map((m) => text.slice(Math.max(0, m.index - 25), m.index + 25).replace(/\s+/g, " ")))];
+const strangers = (text: string, other: Other) => [...new Set([...text.matchAll(foreignTo(other))].map((m) => text.slice(Math.max(0, m.index - 25), m.index + 25).replace(/\s+/g, " ")))];
 
 /** A battle played by the computer, all its positions. */
 const play = (id: string, seed = 7) => {
@@ -98,14 +107,14 @@ describe("the names", () => {
     expect(found).toEqual([]);
   });
 
-  it("are there for everything in the Roman world, and no name stands for two things", () => {
-    expect(Object.keys(ROMAN_FIELDS).sort()).toEqual(SCENARIOS.map((s) => s.id).sort());
+  it.each(OTHERS)("are there for everything in the world $of, and no name stands for two things", ({ of, fields: named }) => {
+    world.setWorld(of);
+    expect(Object.keys(named).sort()).toEqual(SCENARIOS.map((s) => s.id).sort());
     for (const side of [0, 1] as Side[]) {
       expect(world.SIDES[side].name).toMatch(/^\w+$/);
       expect(world.SIDES[side].color).toBe(MIDDLE_EARTH.SIDES[side].color);
       for (const type of CARD_TYPES) {
         const [here, there] = [world.cardDef(type, side), MIDDLE_EARTH.cardDef(type, side)];
-        expect(here.name.length, here.name).toBeLessThanOrEqual(16);
         // The same card: only words differ.
         const rules = (def: typeof here) => ({ ...def, name: "", blurb: "", actions: def.actions.map((a) => ({ ...a, name: "", text: "" })) });
         expect(rules(here)).toEqual(rules(there));
@@ -113,27 +122,30 @@ describe("the names", () => {
         expect(here.actions.every((a) => a.name && a.name !== a.id)).toBe(true);
       }
     }
-    const names = ([0, 1] as Side[]).flatMap((side) => CARD_TYPES.filter((t) => t !== "static").map((t) => world.cardDef(t, side).name));
-    expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
-    // Longer than this and it is wider than the card it is printed on.
-    expect(names.filter((n) => n.replace(/ [ABCXY]$/, "").length > 13)).toEqual([]);
+    const names = ([0, 1] as Side[]).map((side) => CARD_TYPES.filter((t) => t !== "static").map((t) => world.cardDef(t, side).name));
+    // In 1944 both sides have Riflemen: only within an army a name says which unit it is.
+    for (const list of world.ownWords() ? names : [names.flat()]) expect(list.filter((n, i) => list.indexOf(n) !== i)).toEqual([]);
+    // Longer than this and it is wider than the card it is printed on; 1944 has names that everyone knows, in smaller letters (nameFit).
+    expect(names.flat().filter((n) => n.replace(/ [ABCXY]$/, "").length > (world.ownWords() ? 16 : 13))).toEqual([]);
     const fields = world.SCENARIOS.map((s) => s.name.split(" – ")[0]);
     expect(new Set(fields).size).toBe(fields.length);
   });
 
-  it("are asked of the engine for the orders of a card, with the same orders", () => {
+  it.each(OTHERS)("are asked of the engine for the orders of a card, with the same orders ($of)", (other) => {
+    world.setWorld(other.of);
     for (const s of play("entwash").filter((s) => s.phase === "play").slice(0, 60)) {
       const orders = (list: (card: Card) => ReturnType<typeof plainOptions>) => s.players[s.active].hand.flatMap(list);
       const [here, there] = [orders((c) => world.cardOptions(s, s.active, c)), orders((c) => plainOptions(s, s.active, c))];
       expect(here.map((o) => [o.key, o.enabled, o.targets])).toEqual(there.map((o) => [o.key, o.enabled, o.targets]));
-      expect(strangers(here.map((o) => `${o.spec.name}\n${o.spec.text}\n${o.reason ?? ""}`).join("\n"))).toEqual([]);
+      expect(strangers(here.map((o) => `${o.spec.name}\n${o.spec.text}\n${o.reason ?? ""}`).join("\n"), other)).toEqual([]);
     }
   });
 });
 
 describe("a battle", () => {
-  it("keeps no trace of the world, and its log and messages say the same in each", () => {
+  it.each(OTHERS)("keeps no trace of the world, and its log and messages say the same in each ($of)", (other) => {
     for (const { id } of SCENARIOS) {
+      world.setWorld(other.of);
       const played = play(id);
       const over = played[played.length - 1];
       const sc = world.getScenario(id);
@@ -146,40 +158,53 @@ describe("a battle", () => {
       world.setWorld("middleEarth");
       expect(play(id)[played.length - 1]).toEqual(over);
       const there = tell();
-      world.setWorld("roman");
       const shape = ({ rows, notes, end }: typeof here) => [
         rows.map((r) => ({ ...r, who: !!r.who, what: r.what.map((b) => b.side), notes: r.notes.map((n) => n.map((b) => b.side)) })),
         notes.map(({ line: _, head: _head, ...note }) => note),
         end.map((b) => b.side),
       ];
       expect(shape(here)).toEqual(shape(there));
-      expect(strangers([...here.rows.flatMap((r) => [r.who ?? "", ...r.what.map((b) => b.text), ...r.notes.flat().map((b) => b.text)]), ...here.end.map((b) => b.text)].join("\n"))).toEqual([]);
+      expect(strangers([...here.rows.flatMap((r) => [r.who ?? "", ...r.what.map((b) => b.text), ...r.notes.flat().map((b) => b.text)]), ...here.end.map((b) => b.text)].join("\n"), other)).toEqual([]);
     }
   });
 
   it("has every sentence of its log in the words of the world on screen", () => {
+    world.setWorld("roman");
     expect(world.told("Alliance Elf Archers A: Volley at Shadow Orc Warband B [3, 0] needing 7+ (0 always hits), hits.")).toBe("Revolt Frisians A: Volley at Empire Legionaries B [3, 0] needing 7+ (0 always hits), hits.");
     expect(world.told("Shadow Warg Riders A: Bite at Alliance Wizard [1] needing 9+ (0 always hits), misses.")).toBe("Empire Trackers A: Skirmish at Revolt Veleda [1] needing 9+ (0 always hits), misses.");
     expect(world.told("Shadow drives the Alliance Wizard back to the woods.")).toBe("Empire drives Revolt Veleda back to the woods.");
     expect(world.told("Shadow: Orc Warband A falls back to the reserve.")).toBe("Empire: Legionaries A falls back to the reserve.");
+    world.setWorld("ww2");
+    expect(world.told("Shadow Warg Riders A: Bite at Alliance Wizard [1] needing 9+ (0 always hits), misses.")).toBe("Axis Scouts A: Attack at US Sniper [1] needing 9+ (0 always hits), misses.");
     world.setWorld("middleEarth");
     expect(world.told("Alliance King: Call the Banners.")).toBe("Alliance King: Call the Banners.");
   });
 });
 
 describe("on screen", () => {
-  it("the rulebook, the button guide and the tutorial have no word of Middle-earth in the Roman world", async () => {
+  it.each(OTHERS)("the rulebook, the button guide and the tutorial have no word of Middle-earth in the world $of", async (other) => {
+    world.setWorld(other.of);
     await show(<><Rules control="normandy" battle={{ sc: world.getScenario("entwash"), round: 2, reinforcements: true }} /><ButtonGuide /></>);
     for (const field of root.querySelectorAll<HTMLDetailsElement>(".md-battlefield"))
       await act(async () => {
         field.open = true;
         field.dispatchEvent(new Event("toggle"));
       });
-    expect(strangers(read(root))).toEqual([]);
-    expect(strangers(TUTORIAL.map((s) => `${s.title}\n${s.text}\n${s.more ?? ""}`).join("\n"))).toEqual([]);
+    expect(strangers(read(root), other)).toEqual([]);
+    expect(strangers(TUTORIAL.map((s) => `${s.title}\n${s.text}\n${s.more ?? ""}`).join("\n").replace(/\{[^}]*\}/g, ""), other)).toEqual([]);
+    expect(CHAPTERS.map((c) => c.from).every((from, i, all) => i === 0 || from > all[i - 1])).toBe(true);
   });
 
-  it("Settings changes the world of the whole game, and of a battle that goes on", async () => {
+  it("says a text in its own words once, however often it passes", () => {
+    world.setWorld("middleEarth");
+    const texts = [...TUTORIAL.flatMap((s) => [s.title, s.text, s.more ?? ""]), ...play("entwash").flatMap((s) => s.log.map((l) => l.text))];
+    world.setWorld("ww2");
+    for (const text of new Set(texts)) expect(world.say(world.say(text))).toBe(world.say(text));
+    // And its names are never taken for a word of the rules: a battlefield called "The Old Camp" would change on the way.
+    for (const name of wordsOf(world, world.SCENARIOS)) expect(world.say(name)).toBe(name);
+  });
+
+  it.each(OTHERS)("Settings changes the world of the whole game, and of a battle that goes on ($choice)", async (other) => {
     world.setWorld("middleEarth");
     localStorage.setItem("mordaunted:tutorial-done", "1");
     localStorage.setItem("mordaunted:news-seen", RELEASES[0].id);
@@ -191,17 +216,17 @@ describe("on screen", () => {
     };
     const button = (text: string, inside = "") => [...root.querySelectorAll<HTMLElement>(`${inside} button`)].find((b) => b.textContent!.trim().startsWith(text));
     const choose = async (name: string) => {
-      await click(root.querySelector<HTMLElement>('[aria-label="Theme"]')!.querySelector<HTMLElement>(`button:nth-child(${name === "Roman" ? 2 : 1})`));
+      await click(root.querySelector<HTMLElement>('[aria-label="Theme"]')!.querySelector<HTMLElement>(`button:nth-child(${["Middle-earth", "Roman", "1944"].indexOf(name) + 1})`));
       await click(root.querySelector<HTMLElement>('.md-modal [aria-label="Close"]'));
     };
     /** What there is to read, but for the names of the choice itself. */
-    const here = () => strangers(read(root));
+    const here = () => strangers(read(root), other);
 
     // In camp, on every tab.
     expect(here()).not.toEqual([]);
     await click(root.querySelector<HTMLElement>('[aria-label="Settings"]'));
-    await choose("Roman");
-    expect(localStorage.getItem("mordaunted:world")).toBe("roman");
+    await choose(other.choice);
+    expect(localStorage.getItem("mordaunted:world")).toBe(other.of);
     for (const tab of ["battles", "online", "skirmish"]) {
       await click(root.querySelector<HTMLElement>(`#md-camp-${tab}`));
       expect(here()).toEqual([]);
@@ -214,10 +239,10 @@ describe("on screen", () => {
     // In a battle: its screen, Forces and a card, and the battle as it is saved.
     await click(button("Start skirmish"));
     const saved = () => JSON.parse(localStorage.getItem("mordaunted:v1")!) as { start: GameState; game: GameState };
-    expect(saved().game.log[0].text).toMatch(/^(?!.*(?:Revolt|Empire))/);
+    expect(saved().game.log[0].text).not.toMatch(other.mine);
     expect(here()).toEqual([]);
     await click(root.querySelector<HTMLElement>(".md-forces-btn"));
-    expect(root.querySelector(".md-forces")!.textContent).toMatch(/Civilis[\s\S]*Cerialis/);
+    expect(root.querySelector(".md-forces")!.textContent).toMatch(other.forces);
     expect(here()).toEqual([]);
 
     // And back again, in the middle of it.
@@ -226,7 +251,7 @@ describe("on screen", () => {
     await click(button("Settings", ".md-menu"));
     await choose("Middle-earth");
     expect(root.querySelector(".md-forces")!.textContent).toMatch(/King[\s\S]*Dark Lord/);
-    expect(read(root)).not.toMatch(/Civilis|Revolt|Empire/);
+    expect(read(root)).not.toMatch(other.mine);
     expect(saved().game).toEqual(before);
   }, 60_000);
 });

@@ -361,7 +361,7 @@
 }
 /* always on one line: a longer name (--chars) is printed smaller */
 :root .md-open .md-open-top > div > b {
-  font-size: min(24px, 190cqw / var(--chars));
+  font-size: min(24px, 176cqw / var(--chars));
   white-space: nowrap;
 }
 :root .md-open .md-open-top .md-panel-cards {

@@ -6,7 +6,10 @@ import { FactionMark, FactionShape, GlyphShape } from "./Glyph";
 export const cardName = (name: string) => name.replace(/ [ABCXY]$/, "");
 
 /** A name too long for the width of a card is printed smaller on it (`--fit` in `cards.css`). */
-export const nameFit = (name: string) => (cardName(name).length > 12 ? ({ "--fit": 0.86 } as React.CSSProperties) : undefined);
+export const nameFit = (name: string) => {
+  const letters = cardName(name).length;
+  return letters > 12 ? ({ "--fit": letters === 13 ? 0.86 : 0.73 } as React.CSSProperties) : undefined;
+};
 
 /** The letter of a company, or of a heavy giant, in its colour, as on its cards, in a line of text. */
 export const LetterBadge = ({ of }: { of: Squad | Twin }) => (

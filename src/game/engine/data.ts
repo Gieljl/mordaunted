@@ -359,7 +359,7 @@ export const movesFreely = (id: UnitId) => kindOf(id) === "pathfinder" || kindOf
 // Each faction names its own cards and actions. Only names and blurbs change:
 // numbers, rules and action ids come from the base definitions above.
 //
-// There are two worlds to play in (Settings, Look; src/game/world.ts). The one
+// There are three worlds to play in (Settings, Look; src/game/world.ts). The one
 // here, Middle-earth, is also the one the engine writes the log in: on every
 // device, on the server and in every saved battle, whatever world a player
 // looks at it in. Another world's words are translated on the screen only.

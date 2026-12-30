@@ -56,6 +56,11 @@
   min-width: 0;
   padding-inline: var(--space-2);
 }
+/* a long name among short ones takes more of it, and stays on one line */
+.md-root .md-setting .md-seg-uneven button {
+  flex: 1 1 auto;
+  white-space: nowrap;
+}
 .md-setting-wide > *,
 .md-setting > :is(.md-note, .md-volume) {
   grid-column: 1 / -1;

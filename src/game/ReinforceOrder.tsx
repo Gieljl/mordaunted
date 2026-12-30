@@ -1,3 +1,4 @@
+/** @jsxImportSource ./words */
 import * as React from "react";
 import { SmallCard } from "./CardPicture";
 import { OrderCard, OrderLine, OrderNote } from "./OrderCard";

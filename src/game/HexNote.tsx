@@ -1,3 +1,4 @@
+/** @jsxImportSource ./words */
 import { ActIcon } from "./ActIcon";
 import { CardIcon, GiantMark, Glyph, PennantIcon } from "./Glyph";
 import { Sign } from "./Sign";

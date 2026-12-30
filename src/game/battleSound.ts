@@ -10,6 +10,7 @@ import { RAISE_END } from "./bannerAnim";
 import { BattleMusic, THEME, prepareHall } from "./music";
 import { inWorld, useWorld } from "./world";
 import { ROMAN_MUSIC } from "./worlds/romanMusic";
+import { WW2_MUSIC } from "./worlds/ww2Music";
 
 type IdleWindow = Window & {
   requestIdleCallback?: (cb: () => void, options?: { timeout: number }) => number;
@@ -98,7 +99,7 @@ export function useBattleMusic(battle: boolean, intensity: number) {
     let m: BattleMusic | null = null;
     // Start once the battle screen is drawn and the hall is ready: the music fades in anyway.
     const cancel = withHall((out) => {
-      m = new BattleMusic(out.ctx, out.out, undefined, inWorld({ middleEarth: THEME, roman: ROMAN_MUSIC }));
+      m = new BattleMusic(out.ctx, out.out, undefined, inWorld({ middleEarth: THEME, roman: ROMAN_MUSIC, ww2: WW2_MUSIC }));
       m.intensity = level.current;
       current.current = m;
       m.play(newWorld.current ? 0.4 : undefined);

@@ -15,7 +15,7 @@ export function About() {
       <p>
         Mordaunted is a fan game. Its rules are inspired by <i>Undaunted: Normandy</i>, the board game by Trevor Benjamin and David Thompson,
         published by Osprey Games. Its world is the Middle-earth of J.R.R. Tolkien's <i>The Lord of the Rings</i>
-        {inWorld({ middleEarth: ".", roman: ", or the one you see now: the Batavian Revolt." })}
+        {inWorld({ middleEarth: ".", roman: ", or the one you see now: the Batavian Revolt.", ww2: ", or the one you see now: the year 1944." })}
       </p>
       {inWorld({
         middleEarth: null,
@@ -25,6 +25,12 @@ export function About() {
             <i>Histories</i>. The battles here are made up, and so are the elephant and some of the places: the town was only called Noviomagus
             some thirty years later. The music begins with the Song of Seikilos, from a gravestone of the first or second century in what is now
             Turkey: the oldest song that is known whole, with its notes.
+          </p>
+        ),
+        ww2: (
+          <p>
+            This theme goes back to where the rules come from: infantry platoons in the year 1944, with the words that players of such games
+            know. The drawings, the texts, the battlefields and the music are made for Mordaunted. The places are real, the battles are made up.
           </p>
         ),
       })}

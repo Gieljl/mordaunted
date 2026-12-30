@@ -2,10 +2,12 @@
 import { describe, expect, it } from "vitest";
 import { THEME, type Piece } from "./music";
 import { ROMAN_MUSIC } from "./worlds/romanMusic";
+import { WW2_MUSIC } from "./worlds/ww2Music";
 
 describe.each<[string, Piece]>([
   ["Middle-earth", THEME],
   ["Roman", ROMAN_MUSIC],
+  ["1944", WW2_MUSIC],
 ])("the music of %s", (_, piece) => {
   const bars = piece.phrases.flatMap((phrase, p) => phrase.tune.map((notes, i) => ({ at: `phrase ${p + 1}, bar ${i + 1}`, notes, chord: phrase.chords[i] })));
 
