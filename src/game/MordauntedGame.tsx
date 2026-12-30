@@ -125,7 +125,8 @@ import { BattleToasts, ChatToast, DiceLookingBack, NoHistoryToast, RoundToast, t
 import { useFootRoom } from "./footRoom";
 import { resumeAt } from "./versionCheck";
 import { About } from "./About";
-import { useAudioUnlock, useBattleMusic, useEndSound, useEventSounds, useRoundCues } from "./battleSound";
+import { useAudioUnlock, useBattleMusic, useBattleSounds, useEndSound, useRoundCues, useStepSounds } from "./battleSound";
+import { playSfx } from "./playSfx";
 import { storeReinforcements, storedReinforcements } from "./ReinforcementsPicker";
 import { ControlRulePicker, storeControl, storedControl } from "./ControlRulePicker";
 import { AttackRoll } from "./AttackRoll";
@@ -861,6 +862,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   };
 
   const dispatch = (action: Action) => {
+    // The order is given: a stamp, before what comes of it is heard.
+    playSfx("confirm");
     if (net) {
       // Online: the server checks the action and answers with the new view.
       const entry = net.entry;
@@ -1106,8 +1109,13 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     ? 0.5
     : Math.min(1, (game.phase === "play" ? (game.active === viewer ? 0.55 : 0.85) : 0.4) + Math.min(0.15, game.round * 0.02));
   useBattleMusic(battleOn && game?.phase !== "over", intensity);
-  useEventSounds(game?.events ?? NO_EVENTS, liveCues);
-  const cueKey = !session ? "none" : net ? `net:${net.entry.id}:${viewer}` : `local:${startId(session.start)}:${viewer}`;
+  /** One battle from another, whoever looks at it. */
+  const battleKey = !session ? "none" : net ? `net:${net.entry.id}` : `local:${startId(session.start)}`;
+  // Two players at one device each see the move come to them on the screen that hands the device over: there it is not said.
+  useBattleSounds(game, liveCues, battleKey, mode === "hotseat" ? null : viewer);
+  // The orders that were missed are heard as they are shown, while they play by themselves.
+  useStepSounds(replaying ? replaySteps[step].events : NO_EVENTS, step, replaying && catching && playing);
+  const cueKey = `${battleKey}:${viewer}`;
   // Another battle, another player at this device or the tutorial's next step: the discard pile closes.
   React.useEffect(() => setPileOpen(null), [cueKey, battleOn, handover, saved?.tutorial?.step]);
   // Until the first bids are revealed nothing has happened that Analyse could show.
@@ -2495,7 +2503,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
                   setLogOpen(false);
                   setChatOpen(false);
                   closeSheets();
-                  setSel(card.id === sel && !sheet && !inReplay ? null : card.id);
+                  const open = card.id === sel && !sheet && !inReplay ? null : card.id;
+                  if (open !== null) playSfx("pick");
+                  setSel(open);
                 }}
               />
             ))}

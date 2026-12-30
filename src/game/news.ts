@@ -48,6 +48,20 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-30h",
+    title: "A sound for everything you see",
+    date: "30 December 2026",
+    items: [
+      { tag: "new", text: "Every weapon has a sound of its own, in every world: bows, spears and stone throwers in Middle-earth and the Roman world, and rifles, machine guns, mortars and tanks in 1944." },
+      { tag: "new", text: "Each world has its own calls for a new round, fresh troops, a banner and the end of a battle: horn and war drum, the cornu of the legions with a hand drum, or whistle and snare." },
+      { tag: "improved", text: "The dice are heard each time they touch the table. A unit that goes off the board is heard as it is flung away and as it lands beside it, and a horn sounds as its banner is up." },
+      { tag: "improved", text: "Blows, steps and drums are heard on a phone too. Most of them were too low for its small loudspeaker." },
+      { tag: "new", text: "A card you pick up and an order you give have a sound, and two notes tell you that it is your move. While you were away is no longer silent." },
+      { tag: "fixed", text: "A battle could stay silent after another one, and an online battle that opened played the sound of its last order. A Blast is heard as one throw, as it is seen." },
+      { tag: "fixed", text: "With the animations off, or on a device that asks for no movement, a sound no longer comes later than what it belongs to." },
+    ],
+  },
+  {
     id: "2026-12-30f",
     title: "Every card has its way",
     date: "30 December 2026",

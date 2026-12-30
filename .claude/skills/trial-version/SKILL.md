@@ -30,6 +30,9 @@ yarn shots --tap '[data-card]' --tap '[data-act=move]'   # with a card chosen an
   Thoran, on a server inside the page (`trial/server.ts`).
   `style` is the style sheet: every colour, letter size, button, message and
   card on one page (`trial/StyleSheet.tsx`).
+  `sounds` is the sound sheet: every sound under a button, and an attack as it
+  sounds in a battle, in each world (`trial/SoundSheet.tsx`). A change to the
+  sound is tried there, by ear: screenshots show nothing of it.
   `yarn shots --at home` takes the homepage, from top to bottom, and
   `--at stats` the statistics page, with made-up figures (`trial/stats.ts`).
 - Others in the address: `map`, `side` (1 leads the Shadow), `world` (`roman`

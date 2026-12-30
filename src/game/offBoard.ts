@@ -5,8 +5,8 @@
 
 import { DICE_ROLL, Fight, Scene, clamp, ease, gentle } from "./attackAnim";
 
-/** When it begins to tip up, stands on its edge, and is flung away: seconds after the attack lands. */
-const [TIP, UP, FLUNG] = [0.12, 0.44, 0.62];
+/** When it begins to tip up, stands on its edge, and is flung away: seconds after the attack lands. Each is heard (voices.ts). */
+export const [TIP, UP, FLUNG] = [0.12, 0.44, 0.62];
 /** From the moment the attack lands until it is gone (seconds). */
 export const OFF_LENGTH = 1.35;
 

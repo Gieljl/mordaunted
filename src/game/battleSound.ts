@@ -1,16 +1,26 @@
 // The battle's sound and round cues: music, a sound for each event, and the
 // start of a round (a banner, the deck shuffled, new cards dealt into the hand).
+//
+// A sound belongs to what is seen. `timeline` gives each its moment from the
+// times of the animations, so that a die is heard where it touches the table
+// and a horn as its banner is up. What each thing sounds like is in sounds.ts,
+// and which sound a unit has in voices.ts.
 
 import * as React from "react";
 import { Side } from "./engine/data";
 import { GameEvent, GameState } from "./engine/engine";
-import { Sfx, musicOutput, onAudioUnlocked, playSfx, unlockAudio, useSoundSettings } from "./audio";
-import { ATTACK_END, DICE_ROLL, DICE_STEP, lateBy } from "./attackAnim";
+import { musicOutput, onAudioUnlocked, unlockAudio, useSoundSettings } from "./audio";
+import { ATTACK_END, type AttackEvent, lateBy } from "./attackAnim";
 import { CLEARED, still } from "./cardMotion";
 import { NewCards, dealTimes, dealtIn } from "./deal";
 import { lossesBetween } from "./untilLanded";
-import { RAISE_END } from "./bannerAnim";
+import { RAISE_DOWN, RAISE_END, RAISE_UP } from "./bannerAnim";
+import { mapLook } from "./mapLook";
 import { BattleMusic, THEME, prepareHall } from "./music";
+import { playSfx } from "./playSfx";
+import { LAND, returnEnds, returnsBetween } from "./returnAnim";
+import type { Sfx } from "./sounds";
+import { ALL, type Cue, type Seen, attackCues, moveSound } from "./voices";
 import { inWorld, useWorld } from "./world";
 import { ROMAN_MUSIC } from "./worlds/romanMusic";
 import { WW2_MUSIC } from "./worlds/ww2Music";
@@ -120,7 +130,7 @@ export function useBattleMusic(battle: boolean, intensity: number) {
 }
 
 /** Roughly how long each sound takes, so the sounds of one action follow each other. */
-const LENGTH: Partial<Record<Sfx, number>> = { march: 0.45, flip: 0.25, capture: 0.9, reinforce: 0.7, deal: 0.12, tap: 0.1 };
+const LENGTH: Partial<Record<Sfx, number>> = { march: 0.45, stomp: 0.7, wheels: 0.7, tracks: 0.8, flip: 0.25, capture: 0.9, reinforce: 0.7, deal: 0.12, tap: 0.1 };
 
 const OTHER: Partial<Record<string, Sfx>> = {
   reinforce: "reinforce",
@@ -134,50 +144,109 @@ const OTHER: Partial<Record<string, Sfx>> = {
   recover: "tap",
 };
 
-/** The sound of each new event: cards turned over, marching feet, dice, blows and horn calls. */
-export function useEventSounds(events: Array<GameEvent & { n: number }>, live: boolean) {
-  const last = React.useRef(-1);
+/** Whether this device asks for no movement: then nothing is played out, and no sound waits for it. */
+const noMotion = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+/** What of an attack or a banner this device shows now. */
+export const seenNow = (): Seen => ({ rolls: !noMotion(), plays: mapLook().attacks && !noMotion() });
+
+const play = (cues: Cue[], later = 0) => cues.forEach(([sfx, at, level]) => playSfx(sfx, at + later, level));
+
+/**
+ * The sound of what happens in the battle on screen: each new event (cards turned over, marching feet, dice, blows and
+ * horn calls), a unit that is put back on the board, and two notes when it is the player's move again.
+ *
+ * `battle` tells one battle from another, whoever looks at it. What is on screen when a battle opens makes no sound, and
+ * neither does an order that is taken back.
+ */
+export function useBattleSounds(game: GameState | null, live: boolean, battle: string, viewer: Side | null) {
+  const heard = React.useRef<{ battle: string; game: GameState | null; viewer: Side | null }>({ battle: "", game: null, viewer });
   React.useEffect(() => {
-    const top = events.reduce((m, e) => Math.max(m, e.n), 0);
-    if (last.current < 0 || !live) {
-      // The events already on screen when the battle opens make no sound.
-      last.current = Math.max(last.current, top);
-      return;
-    }
-    const fresh = events.filter((e) => e.n > last.current);
-    last.current = Math.max(last.current, top);
-    for (const [sfx, at] of timeline(fresh).sounds) playSfx(sfx, at);
-  }, [events, live]);
+    const was = heard.current;
+    heard.current = { battle, game, viewer };
+    if (!game || !live || !was.game || was.battle !== battle || was.game === game || game.eventCount <= was.game.eventCount) return;
+    const before = was.game.eventCount;
+    const fresh = game.events.filter((e) => e.n > before);
+    const seen = seenNow();
+    // Units that come back are put down first; one that attacks at once is there before its weapon flies.
+    const attacks = fresh.filter((e): e is AttackEvent => e.kind === "attack");
+    const back = returnsBetween(was.game, game, attacks.length ? { events: attacks } : null);
+    const now = performance.now();
+    for (const r of back) playSfx("land", seen.plays ? (r.start - now) / 1000 + LAND / r.rate : 0);
+    const there = seen.plays ? Math.max(0, ...back.filter((r) => r.rate === 1).map((r) => (returnEnds(r) - now) / 1000)) : 0;
+    const { sounds, done } = timeline(fresh, seen, there);
+    play(sounds);
+    // The move comes to the player at this screen: said when the order that led to it has played out.
+    const mine = (g: GameState) => viewer !== null && g.phase === "play" && g.active === viewer;
+    if (mine(game) && was.viewer === viewer && !mine(was.game)) playSfx("yourMove", done + 0.15);
+  }, [game, live, battle, viewer]);
+}
+
+/**
+ * The sound of the orders that History plays by itself ("While you were away"): each as it comes on screen.
+ * `step` is the position shown, `on` while it plays.
+ */
+export function useStepSounds(events: GameEvent[], step: number, on: boolean) {
+  const heard = React.useRef(-1);
+  React.useEffect(() => {
+    if (!on || heard.current === step) return;
+    heard.current = step;
+    play(timeline(events, seenNow()).sounds);
+    // Only a new step sounds, not another look at the same one.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, on]);
+  React.useEffect(() => {
+    if (!on) heard.current = -1;
+  }, [on]);
 }
 
 /** Time to read the end of a round on the banner before the next round opens. */
 const READ_SCORE = 1.1;
+/** The horn of a banner has its long note 0.24 s in (sounds.ts): it falls as the new banner is up. */
+const CALL_LEAD = 0.24;
+/** After an attack the next thing is heard this much later than it landed. */
+const AFTER_ATTACK = 1.4;
 
 /**
  * The sounds of a batch of events, one after the other, and when everything
  * they show has played out, in seconds: an attack or a banner until the map is still again.
+ *
+ * `seen`: what of it this device shows (all of it, unless told otherwise). `there`: when the units that come back in
+ * this batch are on the board: only then one of them marches on.
  */
-export function timeline(events: GameEvent[]): { sounds: [Sfx, number][]; done: number } {
-  const sounds: [Sfx, number][] = [];
+export function timeline(events: GameEvent[], seen: Seen = ALL, there = 0): { sounds: Cue[]; done: number } {
+  const sounds: Cue[] = [];
   let at = 0;
   let done = 0;
-  for (const ev of events) {
+  let raised = 0;
+  for (let i = 0; i < events.length; i++) {
+    const ev = events[i];
     if (ev.kind === "attack") {
-      sounds.push(["dice", at]);
-      const result: Sfx = ev.result === "miss" ? "miss" : ev.result === "eliminated" || ev.result === "routed" ? "eliminated" : ev.result === "cover" ? "cover" : "hit";
-      const late = lateBy([ev]);
-      // Of more than one every die knocks as it comes to rest.
-      if (ev.rolls.length > 1) ev.rolls.forEach((_, i) => sounds.push(["tap", at + DICE_ROLL + i * DICE_STEP]));
-      sounds.push([result, at + late + DICE_ROLL]);
+      // A Blast is one throw at every unit of the hex: its dice roll together, and it lands once.
+      const thrown = [ev];
+      for (let next = events[i + 1]; next?.kind === "attack" && next.side === ev.side && next.unit === ev.unit; next = events[i + 1]) {
+        thrown.push(next);
+        i++;
+      }
+      const late = lateBy(thrown);
+      for (const [sfx, t, level] of attackCues(thrown, seen)) sounds.push([sfx, at + t, level]);
       done = Math.max(done, at + late + ATTACK_END);
-      at += late + 1.4;
+      at += late + AFTER_ATTACK;
       continue;
     }
-    const sfx: Sfx | undefined =
-      ev.kind === "bid" ? "flip" : ev.kind === "move" ? "march" : ev.kind === "capture" ? "capture" : ev.kind === "other" && ev.act ? OTHER[ev.act] : undefined;
+    if (ev.kind === "capture") {
+      // The banner goes up from the moment of the order, or once the unit that raises it is back on the board
+      // (bannerAnim.ts), each next one a little later.
+      const from = there + raised++ * 0.3;
+      if (seen.plays) sounds.push(["hoist", from + RAISE_DOWN], ["capture", from + RAISE_UP - CALL_LEAD]);
+      else sounds.push(["capture", at]);
+      done = Math.max(done, at + RAISE_END);
+      at += LENGTH.capture!;
+      continue;
+    }
+    if (ev.kind === "move") at = Math.max(at, there);
+    const sfx: Sfx | undefined = ev.kind === "bid" ? "flip" : ev.kind === "move" ? moveSound(ev.side, ev.unit) : ev.kind === "other" && ev.act ? OTHER[ev.act] : undefined;
     if (!sfx) continue;
     sounds.push([sfx, at]);
-    if (ev.kind === "capture") done = Math.max(done, at + RAISE_END);
     at += LENGTH[sfx] ?? 0.3;
   }
   return { sounds, done: Math.max(done, at) };

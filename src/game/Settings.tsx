@@ -10,8 +10,10 @@ import { setMapLook, useMapLook } from "./mapLook";
 import { SIDES, type World, say, setWorld, useWorld } from "./world";
 import { ActStamp } from "./ActIcon";
 import { CampMark, FactionMark, MapMark } from "./Glyph";
-import { playSfx, setSoundSettings, unlockAudio, useSoundSettings } from "./audio";
+import { setSoundSettings, unlockAudio, useSoundSettings } from "./audio";
+import { playSfx } from "./playSfx";
 import { SmallCard } from "./CardPicture";
+import { isIos } from "./device";
 import { DeckPile } from "./Piles";
 import { Compass, Sign } from "./Sign";
 
@@ -124,6 +126,9 @@ function LookSettings() {
   );
 }
 
+/** An iPhone plays the sound of a web page only while it is not set to silent: a player who hears nothing reads why here. */
+const SILENT = "An iPhone or iPad that is set to silent makes no sound in the game either.";
+
 /** Settings → Sound: music and sound effects, each with its volume. */
 function SoundSettingsTab() {
   const s = useSoundSettings();
@@ -140,7 +145,7 @@ function SoundSettingsTab() {
         />
         <Volume label="Music volume" value={s.musicVolume} disabled={!s.music} set={(musicVolume) => setSoundSettings({ musicVolume })} />
       </Setting>
-      <Setting name="Sound effects">
+      <Setting name="Sound effects" note={isIos() ? SILENT : undefined}>
         <OnOff
           label="Sound effects"
           on={s.sfx}

@@ -847,6 +847,23 @@ describe.concurrent("the style sheet shows every colour and fits", () => {
       }));
 });
 
+describe.concurrent("the sound sheet plays every sound and fits", () => {
+  for (const screen of ["small", "desktop"] as const)
+    it(screen, ({ expect }) =>
+      onPage({ screen }, async (page) => {
+        await openTrial(page, site.url, "at=sounds");
+        expect(await page.evaluate(() => document.querySelector(".trial-sheet")!.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+        // Each world, and in it an attack of every unit, every call and every sound by its name: none fails to play.
+        for (const world of ["Roman", "1944", "Middle-earth"]) {
+          await page.getByRole("button", { name: world, exact: true }).click();
+          const sounds = page.locator(".trial-sheet .md-btn");
+          const count = await sounds.count();
+          expect(count).toBeGreaterThan(90);
+          for (let i = 0; i < count; i++) await sounds.nth(i).click();
+        }
+      }));
+});
+
 describe.concurrent("a player gives orders", () => {
   for (const screen of screens)
     it(`against the computer, ${screen}`, () =>
