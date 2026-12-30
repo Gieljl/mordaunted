@@ -53,12 +53,17 @@ export function fightBetween(before: GameState, after: GameState, now: number): 
 
 export const targetSide = (e: AttackEvent): Side => e.targetSide ?? ((1 - e.side) as Side);
 
-export type Weapon = "spear" | "arrow" | "bolt" | "axe" | "stone" | "fire";
+export type Weapon = "spear" | "arrow" | "bolt" | "axe" | "stone" | "fire" | "bullet" | "shell";
+/** A large one: it grows as it comes nearer, and its shadow is as large. */
+export const isBig = (w: Weapon) => w === "stone" || w === "fire" || w === "shell";
+/** What comes to rest beside its target when it misses; the others are gone when they land. */
+const sticks = (w: Weapon) => !isBig(w) && w !== "bullet";
 type Style = "strike" | "ambush" | "volley" | "storm" | "magic" | "hurl" | "boulder";
 
 const STYLE: Record<UnitKind, Style> = { rifles: "strike", pathfinder: "ambush", heavy: "volley", marksman: "magic", mortar: "hurl", giantLight: "boulder", giantHeavy: "boulder" };
+const in1944 = () => theWorld() === "ww2";
 export const styleOf = (e: AttackEvent): Style =>
-  isElephant(e.side, e.unit) ? (e.suppress ? "magic" : "ambush") : e.blast ? "hurl" : e.suppress ? "storm" : STYLE[kindOf(e.unit)] ?? "strike";
+  in1944() ? (e.blast ? "hurl" : isGiant(e.unit) && !e.suppress ? "boulder" : e.suppress ? "storm" : "volley") : isElephant(e.side, e.unit) ? (e.suppress ? "magic" : "ambush") : e.blast ? "hurl" : e.suppress ? "storm" : STYLE[kindOf(e.unit)] ?? "strike";
 /** The one giant of the Roman world that is alive: it runs up and tramples, and its trumpeting goes over the map in rings. */
 const isElephant = (side: Side, id: UnitId) => side === 1 && id === "giantLight" && theWorld() === "roman";
 
@@ -101,8 +106,22 @@ const SALVO: Record<Style, [Salvo | null, Salvo | null]> = {
   ],
 };
 
+/** In 1944 both sides have the same: bullets, flat and one after the other, and shells. */
+const FIRE: Record<UnitKind, Salvo> = {
+  rifles: { n: 2, weapon: "bullet", from: 0.42, spread: 0.2, height: 2 },
+  pathfinder: { n: 2, weapon: "bullet", from: 0.5, spread: 0.14, height: 2 },
+  heavy: { n: 5, weapon: "bullet", from: 0.3, spread: 0.3, height: 2 },
+  marksman: { n: 1, weapon: "bullet", from: 0.62, spread: 0, height: 1 },
+  mortar: { n: 1, weapon: "shell", from: 0.36, spread: 0, height: 130 },
+  giantLight: { n: 1, weapon: "shell", from: 0.52, spread: 0, height: 5 },
+  giantHeavy: { n: 1, weapon: "shell", from: 0.52, spread: 0, height: 5 },
+};
+/** Suppress: a long burst. */
+const BURST: Salvo = { n: 14, weapon: "bullet", from: 0.14, spread: 0.42, height: 3 };
+
 /** The legionaries throw no axe but a spear. */
 function salvoOf(e: AttackEvent): Salvo | null {
+  if (in1944()) return e.suppress ? BURST : FIRE[kindOf(e.unit)];
   const salvo = SALVO[styleOf(e)][e.side];
   return salvo?.weapon === "axe" && theWorld() === "roman" ? { ...salvo, weapon: "spear" } : salvo;
 }
@@ -227,7 +246,7 @@ function shotsAt({ n, weapon, from, spread, height }: Salvo, t: number, A: Pt, w
       off.y += 9;
     }
     const q = clamp((t - leaves) / (lands - leaves));
-    if (q >= 1 && (!stuck || weapon === "stone" || weapon === "fire")) continue;
+    if (q >= 1 && (!stuck || !sticks(weapon))) continue;
     const at = (p: number) => ({ x: A.x + (way.x + off.x) * p, y: A.y + (way.y + off.y) * p, h: 4 * height * p * (1 - p) + 18 * (1 - p) + (stuck ? 1 : 12) * p });
     const [pos, was] = [at(q), at(q - 0.02)];
     out.push({
@@ -259,14 +278,14 @@ function bleed(f: Frame, b: number, way: number, T: Pt, wood: boolean) {
   for (let i = 0; i < 4; i++) f.stains.push({ x: T.x + Math.cos(way) * 15 + (noise(i + 3) - 0.5) * 26, y: T.y + 8 + Math.sin(way) * 17 + (noise(i + 13) - 0.5) * 9, r: (4 + noise(i + 23) * 4) * ease(b) });
 }
 
-/** Siege engines, Ents and the towers of the Roman world splinter instead of bleeding. */
-export const wooden = (side: Side, id: UnitId) => kindOf(id) === "mortar" || (isGiant(id) && (side === 0 || (theWorld() === "roman" && !isElephant(side, id))));
+/** Siege engines, Ents, the towers of the Roman world and the tanks of 1944 splinter instead of bleeding. */
+export const wooden = (side: Side, id: UnitId) => kindOf(id) === "mortar" || (isGiant(id) && (side === 0 || in1944() || (theWorld() === "roman" && !isElephant(side, id))));
 
-/** Whether the attack lands in flames: the Shadow's do, but not a troll's rock. */
-export const fiery = (e: AttackEvent) => e.side === 1 && styleOf(e) !== "boulder";
+/** Whether the attack lands in flames: the Shadow's do, but not a troll's rock; and in 1944 every shell. */
+export const fiery = (e: AttackEvent) => in1944() || (e.side === 1 && styleOf(e) !== "boulder");
 
-/** What flies off a unit that is hit: blood (orc blood is darker), or splinters of an engine or an Ent. */
-export const dropColour = (side: Side, id: UnitId) => (wooden(side, id) ? "#8a5b38" : side === 0 || theWorld() === "roman" ? "#b01018" : "#650b10");
+/** What flies off a unit that is hit: blood (orc blood is darker), or splinters of an engine, an Ent or a tank. */
+export const dropColour = (side: Side, id: UnitId) => (wooden(side, id) ? (in1944() ? "#565b5e" : "#8a5b38") : side === 0 || theWorld() !== "middleEarth" ? "#b01018" : "#650b10");
 
 /** Where a fight takes place on the map. */
 export interface Scene {

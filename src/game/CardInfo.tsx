@@ -1,3 +1,4 @@
+/** @jsxImportSource ./words */
 import * as React from "react";
 import { ActStamp } from "./ActIcon";
 import { SmallCard } from "./CardPicture";

@@ -20,7 +20,7 @@
 
 import { armorOf, ActionId, CardType, FALL_BACK, RECOVER, Side, TERRAIN, UnitId, mirrorHex } from "./engine/data";
 import { Action, Card, GameState, applyAction, newGame, spawnHex } from "./engine/engine";
-import { SIDES, actName, cardDef, getScenario, inWorld, lookName, onWorld } from "./world";
+import { SIDES, actName, cardDef, getScenario, inWorld, lookName, onWorld, say } from "./world";
 
 /** Buttons and panels the coach can point at: the `data-tut` names in the battle screen. */
 export type TutorialSpot =
@@ -174,7 +174,7 @@ const steps = (): TutorialStep[] => [
   },
   {
     title: "Your hand",
-    text: `Every round you draw 4 cards: one to bid, the others to give one order each. A unit's card orders that unit. ${inWorld({ middleEarth: `Your ${kind("major")} and`, roman: `${kind("major")} and your` })} ${kind("adjutant")}s have no token: they command the others.`,
+    text: `Every round you draw 4 cards: one to bid, the others to give one order each. A unit's card orders that unit. ${inWorld({ middleEarth: `Your ${kind("major")} and`, roman: `${kind("major")} and your`, ww2: `Your ${kind("major")} and` })} ${kind("adjutant")}s have no token: they command the others.`,
     more: `The large number in the corner of a card is its initiative {init:7}: it only counts when you bid the card. The letter at its picture is the company: a card of ${n("riflesA")} orders only ${n("riflesA")}, never ${n("riflesB")}.`,
     spot: ["hand"],
   },
@@ -193,12 +193,12 @@ const steps = (): TutorialStep[] => [
   },
   {
     title: "They came on",
-    text: `Their ${foe("pathA")} ${inWorld({ middleEarth: "rode into", roman: "crept into" })} ${townName()}, ${lookName("heavy", 1)} joined at their camp and their ${foe("riflesA")} advanced. Now it is your turn: play your cards one by one, one order each.`,
+    text: `Their ${foe("pathA")} ${inWorld({ middleEarth: "rode into", roman: "crept into", ww2: "slipped into" })} ${townName()}, ${lookName("heavy", 1)} joined at their camp and their ${foe("riflesA")} advanced. Now it is your turn: play your cards one by one, one order each.`,
     hexes: (g) => [...new Set([...enemyMoved(g), ...theirAttack(g)])],
   },
   {
     title: "Paths",
-    text: `${inWorld({ middleEarth: "Boot prints", roman: "Hoof prints" })} {path} are your paths. ${kind("rifles")} and ${kind("heavy")} can only go where you have a path. ${kind("pathfinder")} go anywhere, and open a path on every hex they enter.`,
+    text: `${inWorld({ middleEarth: "Boot prints", roman: "Hoof prints", ww2: "Boot prints" })} {path} are your paths. ${kind("rifles")} and ${kind("heavy")} can only go where you have a path. ${kind("pathfinder")} go anywhere, and open a path on every hex they enter.`,
     hexes: (g) => g.paths[0],
     figure: "path",
   },
@@ -246,7 +246,7 @@ const steps = (): TutorialStep[] => [
   },
   {
     title: actName("major", "reinforce", 0),
-    text: `Your {init:7} beat their {init:1}: you go first, and the initiative {lead:0} is yours. Tap ${inWorld({ middleEarth: "your ", roman: "" })}${n("major")}, choose ${order("major", "reinforce")} and press Confirm: {cards:3} from your reserve.`,
+    text: `Your {init:7} beat their {init:1}: you go first, and the initiative {lead:0} is yours. Tap ${inWorld({ middleEarth: "your ", roman: "", ww2: "your " })}${n("major")}, choose ${order("major", "reinforce")} and press Confirm: {cards:3} from your reserve.`,
     more: `You get ${n("riflesA")} twice and ${n("heavyA")}. The more cards a unit has, the more often it acts and the more hits it can take.`,
     card: "major",
     acts: ["reinforce"],
@@ -388,8 +388,10 @@ const steps = (): TutorialStep[] => [
   },
 ];
 /** The steps, in the words of the world on screen. */
-export let TUTORIAL = steps();
-onWorld(() => (TUTORIAL = steps()));
+const inWords = () =>
+  steps().map((s) => ({ ...s, title: say(s.title), text: say(s.text), ...(s.more && { more: say(s.more) }), ...(s.before && { before: { ...s.before, text: say(s.before.text) } }) }));
+export let TUTORIAL = inWords();
+onWorld(() => (TUTORIAL = inWords()));
 
 /** A step as this battle shows it. */
 export const stepIn = (game: GameState, step: number): TutorialStep | undefined => {
@@ -397,13 +399,15 @@ export const stepIn = (game: GameState, step: number): TutorialStep | undefined 
   return s?.before && !game.turnDiscard ? { ...s, ...s.before } : s;
 };
 
+/** The step with this title, as it is written above: `say` may have put it in other words. */
+const titled = (title: string) => steps().findIndex((s) => s.title === title);
 /** The parts of the tutorial, each from the step with this title on: what the player goes back to. */
 export const CHAPTERS: { name: string; from: number }[] = [
   { name: "The field", from: 0 },
-  { name: "Round 1", from: TUTORIAL.findIndex((s) => s.title === "Bid for the initiative") },
-  { name: "Round 2", from: TUTORIAL.findIndex((s) => s.title === "Round 2") },
-  { name: "Round 3", from: TUTORIAL.findIndex((s) => s.title === "Round 3") },
-  { name: "Round 4", from: TUTORIAL.findIndex((s) => s.title === "Dread") },
+  { name: "Round 1", from: titled("Bid for the initiative") },
+  { name: "Round 2", from: titled("Round 2") },
+  { name: "Round 3", from: titled("Round 3") },
+  { name: "Round 4", from: titled("Dread") },
 ];
 export const chapterOf = (step: number) => CHAPTERS.reduce((at, c, i) => (step >= c.from ? i : at), 0);
 

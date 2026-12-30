@@ -4,7 +4,7 @@
 import * as React from "react";
 import { Side, UnitId } from "./engine/data";
 import type { GameState } from "./engine/engine";
-import { ATTACK_END, DICE_ROLL, Fight, Frame, Pt, Scene, Weapon, attackFrame, boltPath, dropColour, ease, fiery, fightBetween, noise, targetSide, unitKey } from "./attackAnim";
+import { ATTACK_END, DICE_ROLL, Fight, Frame, Pt, Scene, Weapon, attackFrame, boltPath, dropColour, ease, fiery, fightBetween, isBig, noise, targetSide, unitKey } from "./attackAnim";
 import { PrintedCard } from "./CardPicture";
 import { CardPart, LostFrame, cardSpot, lostFrame } from "./lostCard";
 import { Off, holdFor, offFrame, offWay } from "./offBoard";
@@ -165,6 +165,19 @@ const WEAPON: Record<Weapon, React.ReactNode> = {
       <path d="M6 0Q5 5 0 5Q-7 4 -14 0Q-7 -4 0 -5Q5 -5 6 0Z" fill="#ffd23e" />
     </>
   ),
+  bullet: (
+    <>
+      <path d="M-18 0H3" stroke="#ffd23e" strokeOpacity="0.55" strokeWidth="2" strokeLinecap="round" />
+      <path d="M7 0Q5 -2 1 -2H-3V2H1Q5 2 7 0Z" fill="#c98f3c" stroke={INK} strokeWidth="0.7" />
+    </>
+  ),
+  shell: (
+    <>
+      <path d="M-6 -3L-12 -5V5L-6 3Z" fill="#4a4f45" stroke={INK} strokeWidth="0.8" />
+      <path d="M11 0Q6 -5 -1 -5Q-6 -4 -8 0Q-6 4 -1 5Q6 5 11 0Z" fill="#6b7261" stroke={INK} />
+      <path d="M2 -4.700V4.700" stroke="#d9a93a" strokeWidth="1.600" />
+    </>
+  ),
 };
 
 /** The card a unit loses, face up and on its face, as the cards in the hand. */
@@ -227,7 +240,7 @@ function Under({ f, T, fire, blood }: { f: Frame; T: Pt; fire: boolean; blood: s
         <ellipse key={`s${i}`} cx={s.x} cy={s.y} rx={s.r} ry={s.r * 0.62} fill={blood} fillOpacity="0.85" />
       ))}
       {f.shots.map((s, i) => {
-        const big = s.weapon === "stone" || s.weapon === "fire";
+        const big = isBig(s.weapon);
         return s.h > 3 ? <ellipse key={`h${i}`} cx={s.x} cy={s.y + 8} rx={big ? 8 : 5} ry={big ? 4 : 1.8} fill="#1a1008" fillOpacity="0.3" /> : null;
       })}
       {f.dust > 0 && f.dust < 1 && <Puff q={f.dust} at={T} fire={fire} />}
@@ -241,7 +254,7 @@ function Over({ f, A, T, dark, missed, blood, side, id }: { f: Frame; A: Pt; T: 
   return (
     <>
       {f.shots.map((s, i) => {
-        const big = s.weapon === "stone" || s.weapon === "fire";
+        const big = isBig(s.weapon);
         const angle = s.spin ?? (Math.atan2(s.vy - s.vh, s.vx) * 180) / Math.PI;
         return (
           <g key={`w${i}`} transform={`translate(${s.x.toFixed(1)} ${(s.y - s.h + 6).toFixed(1)}) rotate(${angle.toFixed(1)}) scale(${big ? (1 + s.h / 170).toFixed(2) : 1})`} opacity={s.opacity}>

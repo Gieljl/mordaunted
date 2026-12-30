@@ -1,7 +1,7 @@
 // Mordaunted battle music: an endless, soft piece, made as it plays.
 //
 // Each world has a piece of its own (`Piece`): Middle-earth's is here, the
-// Roman one in worlds/romanMusic.ts. This one is in C: the melody is the game's
+// Roman one in worlds/romanMusic.ts, that of 1944 in worlds/ww2Music.ts. This one is in C: the melody is the game's
 // ambient theme, played in its own order: a calm part in C major, a quiet
 // bridge and a darker part in C minor (Ab, Eb, Bb and G7 borrowed from it),
 // then round again. Four-bar phrases follow one another.

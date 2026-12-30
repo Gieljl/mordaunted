@@ -1,3 +1,4 @@
+/** @jsxImportSource ./words */
 import * as React from "react";
 import { MapView } from "./MapView";
 import { MAP_GROUPS } from "./engine/data";

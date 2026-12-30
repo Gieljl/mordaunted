@@ -4,6 +4,7 @@ import { SIDES, type World, inWorld, say } from "./world";
 import { CampStyle, useCampStyle } from "./campStyle";
 import { Emblem, TrailSign } from "./emblems";
 import { EAGLE } from "./romanEmblems";
+import { WW2_MARKS } from "./ww2Emblems";
 
 /** The emblem of a unit or card (emblems.tsx) in a 24x24 box, in currentColor, with its letter: its company's, or that of a heavy giant. */
 export function GlyphShape({ type, side, tagColor, noTag }: { type: CardType; side: Side; tagColor?: string; noTag?: boolean }) {
@@ -22,22 +23,16 @@ export function Glyph({ type, side, size = 24 }: { type: CardType; side: Side; s
   );
 }
 
-/** The mark of side 1 in a 24x24 box: a slit eye for the Shadow, an eagle for the Empire. */
-export const MARK_OF_THE_ENEMY: Record<World, string> = {
-  middleEarth: "M1.5 12C5 6.5 8.5 4.5 12 4.5S19 6.5 22.5 12C19 17.5 15.5 19.5 12 19.5S5 17.5 1.5 12zM12 6.5c-1.3 1.4-1.8 3.4-1.8 5.5s.5 4.1 1.8 5.5c1.3-1.4 1.8-3.4 1.8-5.5s-.5-4.1-1.8-5.5z",
-  roman: EAGLE,
+/** An eight-rayed star, for the Alliance and the Revolt. */
+const RAYS = "M12 1l1.6 6.1 4.9-4-2.4 5.9 6.3.2-5.4 3.1 4.3 4.6-6.1-1.3.3 6.4L12 17.6 8.5 22l.3-6.4-6.1 1.3L7 12.3 1.6 9.2l6.3-.2-2.4-5.9 4.9 4z";
+/** The mark of each side in a 24x24 box: beside the star a slit eye for the Shadow, an eagle for the Empire. */
+export const MARKS: Record<World, [string, string]> = {
+  middleEarth: [RAYS, "M1.5 12C5 6.5 8.5 4.5 12 4.5S19 6.5 22.5 12C19 17.5 15.5 19.5 12 19.5S5 17.5 1.5 12zM12 6.5c-1.3 1.4-1.8 3.4-1.8 5.5s.5 4.1 1.8 5.5c1.3-1.4 1.8-3.4 1.8-5.5s-.5-4.1-1.8-5.5z"],
+  roman: [RAYS, EAGLE],
+  ww2: WW2_MARKS,
 };
-/** Faction emblems in a 24x24 box: an eight-rayed star for side 0, and the mark of side 1. */
-export function FactionShape({ side }: { side: Side }) {
-  return side === 0 ? (
-    <path
-      fill="currentColor"
-      d="M12 1l1.6 6.1 4.9-4-2.4 5.9 6.3.2-5.4 3.1 4.3 4.6-6.1-1.3.3 6.4L12 17.6 8.5 22l.3-6.4-6.1 1.3L7 12.3 1.6 9.2l6.3-.2-2.4-5.9 4.9 4z"
-    />
-  ) : (
-    <path fill="currentColor" fillRule="evenodd" d={inWorld(MARK_OF_THE_ENEMY)} />
-  );
-}
+/** Faction emblems in a 24x24 box. */
+export const FactionShape = ({ side }: { side: Side }) => <path fill="currentColor" fillRule="evenodd" d={inWorld(MARKS)[side]} />;
 
 export function FactionMark({ side, size = 20 }: { side: Side; size?: number }) {
   return (
@@ -107,9 +102,16 @@ const GIANT_SIGN: Record<World, React.ReactNode> = {
       <circle cx="1.25" cy="2.35" r=".75" />
     </g>
   ),
+  ww2: (
+    <g fill="#fdf3d7">
+      <path d="M-1.700 -2.100H.6L1.050 -1.700H3.500V-1.050H1.050V-.450H-1.900z" />
+      <path d="M-2.900 -.150H2.100L3 .800H-3.100z" />
+      <path fillRule="evenodd" d="M-2.300 1.050H2.300a.850 .850 0 0 1 0 1.700H-2.300a.850 .850 0 0 1 0 -1.700zM-1.900 1.500a.4 .4 0 1 0 .01 0zM0 1.500a.4 .4 0 1 0 .01 0zM1.900 1.500a.4 .4 0 1 0 .01 0z" />
+    </g>
+  ),
 };
 /**
- * The giants' sign, a great fist (in the Roman world a tower on wheels), as the T of Undaunted's tanks: on every giant's token and
+ * The giants' sign, a great fist (in the Roman world a tower on wheels, in 1944 a tank), as the T of Undaunted's tanks: on every giant's token and
  * card, and on the one attack that hurts them. Drawn round 0,0 with radius 4.2.
  */
 export function GiantSign() {
@@ -158,7 +160,7 @@ export function ActChip({ spec }: { spec: ActionSpec }) {
   } else if ((spec.id === "move" || spec.id === "guide") && spec.n && spec.n > 1) {
     icon = <HexIcon />;
     n = spec.n;
-    label = `${n} hexes`;
+    label = say(`${n} hexes`);
   }
   if (!icon) return null;
   return (
