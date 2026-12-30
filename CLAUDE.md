@@ -95,14 +95,14 @@ What the owner has decided. Do not go back on it without asking.
   order: battlefield, army, opponent, Reinforcements, Control rule.
 - **The battles in Camp stand in groups by whose move it is** (`BattleList.tsx`):
   Your move, Their move, Waiting for an opponent, Finished. What waits for the
-  player lies on a plate, with the time left. A battle has the mark of the
+  player has a brown dot before it, and the time left. A battle has the mark of the
   player's own side with "You" under it, and beside it "vs" and the opponent:
   a mark or a name alone was not clear. The owner chose this on 30 December
   2026 over a small score for every battle. That name has the letters of the
   battlefields' names under Skirmish, no larger: larger was too heavy.
-  - **No filled brown in the list or on its tab**: the time left is a clock and
-    letters, and the number of battles that wait is in a ring. Filled, both drew
-    the eye before the battles did.
+  - **No battle lies on a plate of its own**: the owner found a light block for
+    each row too loud. The dot is the one on the tab Battles, and the time left
+    is a clock and letters, without a plate either.
 - **One main button (`.md-primary`) per screen.** Where the tutorial is offered,
   that is the one.
 - **A moment without anything to show has a print**: a stamp in `PRINTS`
