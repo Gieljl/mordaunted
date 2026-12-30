@@ -113,6 +113,7 @@ import { battleLog, retell, stopsOf } from "./logRows";
 import { setBackView, useBackView } from "./lookBack";
 import { useCardSwipe, useHandGlide } from "./cardMotion";
 import { ThrownCards, usePiles } from "./ToPile";
+import { FoeCards, foeTable, useFoeTable } from "./FoeCards";
 import { OpenCard, RisenCard } from "./RisenCard";
 import { Sign } from "./Sign";
 import { Story } from "./Story";
@@ -257,7 +258,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   useCardSwipe(handBox);
   const [chatOpen, setChatOpen] = React.useState(false);
   /** The discard pile laid open over the map. */
-  const [pileOpen, setPileOpen] = React.useState<"pile" | "played" | null>(null);
+  const [pileOpen, setPileOpen] = React.useState<"pile" | "played" | "foe" | null>(null);
   /**
    * The sheet over the map (Sheet.tsx): one at a time, and a card's details over the one they were opened from.
    * On a wide screen Forces, the log and the chat have a column of their own beside the map.
@@ -272,11 +273,11 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     setChatOpen(false);
   };
   /** The button of a sheet opens it, and closes it again. What was chosen for an order stays chosen under it. */
-  const toggleSheet = (to: "pile" | "played" | "chat" | "forces") => {
+  const toggleSheet = (to: "pile" | "played" | "foe" | "chat" | "forces") => {
     setInspect(null);
     closeSheets();
     if (sheet === to) return;
-    if (to === "pile" || to === "played") setPileOpen(to);
+    if (to === "pile" || to === "played" || to === "foe") setPileOpen(to);
     else if (to === "chat") setChatOpen(true);
     else setDrawer(true);
   };
@@ -1115,6 +1116,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const cues = useRoundCues(battleOn ? game : null, viewer, cueKey, justStarted, liveCues);
   /** My piles and played cards as they lie on the table; on a phone what comes up over the foot of the map lies over them. */
   const onTable = usePiles(battleOn ? game : null, viewer, cueKey, { live: liveCues, covered: !!sheet || (!wide && (sel !== null || logOpen)), roundEnds: !!cues.ending });
+  /** The enemy's cards on the table. */
+  const foeOnTable = useFoeTable(battleOn ? game : null, other(viewer), cueKey, { live: liveCues, online: !!net });
   // The attack or the banner that ends a battle plays out before the outcome covers the map.
   const settling = useSettling(game);
   useEndSound(game?.phase === "over" && !settling, !game || game.winner === null ? null : mode === "hotseat" ? true : game.winner === viewer, liveCues);
@@ -2390,8 +2393,18 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         <Slide show={sheet === "played" && !needHandover} from="bottom">
           <PileView cards={myTable.played} until={game.turnDiscard ? "turn" : "round"} side={viewer} onInfo={(type) => setInfo({ type, side: viewer })} onClose={() => setPileOpen(null)} />
         </Slide>
+        <Slide show={sheet === "foe" && !needHandover} from="bottom">
+          <PileView cards={table.players[foe].played} until={game.turnDiscard ? "turn" : "round"} side={foe} whose={foeName} onInfo={(type) => setInfo({ type, side: foe })} onClose={() => setPileOpen(null)} />
+        </Slide>
+        <FoeCards
+          table={(!inReplay && foeOnTable) || foeTable(table, foe, false)}
+          side={foe}
+          away={!!tutStep?.hexes}
+          open={sheet === "foe"}
+          onOpen={() => toggleSheet("foe")}
+        />
         {piles === "map" && (
-          <div className={`md-map-piles${tutStep?.hexes ? " md-map-piles-away" : ""}`}>
+          <div className={`md-map-piles${tutStep?.hexes ? " md-map-piles-away" : ""}`} data-side={viewer}>
             {deckPile}
             {discardPile}
           </div>

@@ -78,14 +78,12 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
       const sides = here.map((u) => u.side);
       const print = { pennant: value !== undefined || sc.noGiants.includes(hex), shield: cover > 0 || hill !== undefined, marks: camps.length + paths.length + aimed.length > 0 };
       const head = coveredTop(box) + EDGE;
-      const tools = Number.parseFloat(getComputedStyle(box).getPropertyValue("--beside-tools")) || EDGE;
-      // The parts of the map to choose from: clear of the buttons on the right or not, under a message or over it, above the note or beside it.
-      const parts = [width - tools, width - EDGE].flatMap((right) =>
-        [head, EDGE].flatMap((top) => [
-          { left: EDGE, right, top, bottom: note ? Math.min(foot, note.offsetTop - EDGE) : foot },
-          ...(note ? [{ left: note.offsetLeft + note.offsetWidth + EDGE, right, top, bottom: foot }] : []),
-        ]),
-      );
+      const right = width - EDGE;
+      // The parts of the map to choose from: under a message and the piles or over them, above the note or beside it.
+      const parts = [head, EDGE].flatMap((top) => [
+        { left: EDGE, right, top, bottom: note ? Math.min(foot, note.offsetTop - EDGE) : foot },
+        ...(note ? [{ left: note.offsetLeft + note.offsetWidth + EDGE, right, top, bottom: foot }] : []),
+      ]);
       const cell = chooses(crowd) ? CHOSEN_CELL : CELL;
       const tryAll = (w: number, small: boolean) =>
         parts.map((p) => {

@@ -112,10 +112,10 @@ function PileCards({ cards, side, onInfo }: { cards: Card[]; side: Side; onInfo:
 }
 
 /** What lies on the discard pile, or beside the hand (`until`: the turn, or in an older battle the round, after which that goes to the discard pile). */
-export function PileView({ cards, side, until, onInfo, onClose }: { cards: Card[]; side: Side; until?: "turn" | "round"; onInfo: (t: CardType) => void; onClose: () => void }) {
+export function PileView({ cards, side, until, whose, onInfo, onClose }: { cards: Card[]; side: Side; until?: "turn" | "round"; /** The enemy's name, for its cards. */ whose?: string; onInfo: (t: CardType) => void; onClose: () => void }) {
   return (
-    <Sheet className="md-cardpile-view" title={`${until ? `Played this ${until}` : "Discard pile"} · ${cards.length}`} onClose={onClose}>
-      {until && <p className="md-muted">They go to your discard pile when the {until} ends. Until then a hit cannot take them.</p>}
+    <Sheet className="md-cardpile-view" title={`${whose ? `${whose} played` : until ? `Played this ${until}` : "Discard pile"} · ${cards.length}`} onClose={onClose}>
+      {until && <p className="md-muted">They go to {whose ? "their owner's" : "your"} discard pile when the {until} ends. Until then a hit cannot take them.</p>}
       {cards.length > 0 ? <PileCards cards={cards} side={side} onInfo={onInfo} /> : !until && <p className="md-muted">Nothing here yet.</p>}
     </Sheet>
   );

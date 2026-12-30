@@ -1,15 +1,11 @@
 /* ================ the end of a battle: in the place of the hand, so that nothing lies over the battlefield ================ */
 .md-ended .md-bottom,
-.md-ended .md-map-piles {
+.md-ended :is(.md-map-piles, .md-foe) {
   display: none;
 }
 /* the map is low here on a phone: only what looks at the battle stays on it */
 .md-ended:not(.md-game-wide) .md-zoom {
   visibility: hidden;
-}
-/* and those beside each other above it, not over a wide battlefield */
-.md-ended:not(.md-game-wide) .md-tools {
-  flex-direction: row;
 }
 .be {
   position: relative;

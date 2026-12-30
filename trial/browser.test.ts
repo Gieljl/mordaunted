@@ -260,13 +260,13 @@ describe.concurrent("the sheets of a battle", () => {
       onPage({ screen }, async (page) => {
         await openTrial(page, site.url, "at=orders");
         const open = page.locator('.md-main > .md-slide:not([aria-hidden="true"]) > .md-sheet');
-        const openers = { Discard: '[data-pile="discard"]', Details: ".md-info-btn", Forces: ".md-forces-btn", Chat: ".md-chat-btn" };
+        const openers = { Forces: ".md-forces-btn", Chat: ".md-chat-btn", Discard: '[data-pile="discard"]', Details: ".md-info-btn" };
         const heads: Record<string, number> = {};
         for (const [title, opener] of Object.entries(openers)) {
           // On a wide screen Forces and the chat stand beside the map.
           if (screen.startsWith("desktop") && (title === "Forces" || title === "Chat")) continue;
-          // From here on a card is chosen for an order (on a wide screen it lies over the piles).
-          if (title === "Details") await page.locator(".md-hand [data-card]").first().click();
+          // From here on a card is chosen for an order. (On a phone held upright it takes the place of the buttons on the map.)
+          if (title === "Discard") await page.locator(".md-hand [data-card]").first().click();
           await page.locator(opener).filter({ visible: true }).first().click();
           await expect.poll(() => open.count()).toBe(1);
           if (title !== "Details") expect(await open.locator("h2").textContent()).toContain(title);
@@ -280,7 +280,7 @@ describe.concurrent("the sheets of a battle", () => {
           await open.getByRole("button", { name: "Close" }).click();
           await expect.poll(() => open.count()).toBe(0);
           // The card chosen for an order is there again.
-          if (title !== "Discard") await page.locator(".md-risen-up .md-opt").first().waitFor();
+          if (title === "Discard" || title === "Details") await page.locator(".md-risen-up .md-opt").first().waitFor();
         }
         expect(heads).toEqual(Object.fromEntries(Object.keys(heads).map((title) => [title, heads.Discard])));
       }));
@@ -305,12 +305,12 @@ describe.concurrent("a phone on its side leaves the height to the map", () => {
         }));
 });
 
-/** How many hexes have their middle under a card pile, and whether the whole battlefield is in the map's box. */
+/** How many hexes have their middle under a card pile of either side, and whether the whole battlefield is in the map's box. */
 const underPiles = (page: Page) =>
   page.evaluate(() => {
     const box = (e: Element) => e.getBoundingClientRect();
     const map = box(document.querySelector(".md-map")!);
-    const piles = [...document.querySelectorAll(".md-map-piles i, .md-map-piles b")].map(box).filter((r) => r.width);
+    const piles = [...document.querySelectorAll(".md-map-piles i, .md-map-piles b, .md-foe-pile > i, .md-foe-pile > b, .md-foe-played .md-small")].map(box).filter((r) => r.width);
     const hexes = [...document.querySelectorAll(".md-map .md-hex")].map(box);
     return {
       piles: piles.length > 0,
@@ -322,7 +322,7 @@ const underPiles = (page: Page) =>
     };
   });
 
-// On a phone the piles lie on the foot of the map: the battlefield moves up for them into the room above it.
+// On a phone the piles lie at the head of the map, and the buttons at its foot: the battlefield moves aside for them into the room there is.
 describe.concurrent("the card piles lie beside the battlefield on a phone", () => {
   for (const screen of ["small", "phone"] as const)
     for (const map of ["osgiliath", "helmsdeep", "wold"])
@@ -375,6 +375,54 @@ describe.concurrent("the buttons on the map have their name, in a battle as in H
         await page.getByRole("button", { name: "History" }).click();
         await page.getByRole("button", { name: "Timeline" }).waitFor();
         expect(await mapButtons(page)).toMatchObject({ buttons: 4, names: named ? 4 : 0, cut: 0, under: 0 });
+      }));
+});
+
+/** The screens the enemy is watched on, each with the side that is played. */
+const FOE_ENDS = { phone: 0, small: 1, landscape: 0, desktop: 1 } as const;
+
+// The enemy's cards: what it plays lies by its piles, clear of everything beside it, and goes to its discard pile when its turn ends.
+describe.concurrent("the enemy's cards lie at the head of the map", () => {
+  for (const [screen, side] of Object.entries(FOE_ENDS) as [Screen, 0 | 1][])
+    it(`${screen}, playing side ${side}`, ({ expect }) =>
+      onPage({ screen }, async (page) => {
+        await openTrial(page, site.url, `at=foe&side=${side}`);
+        const lies = page.locator(".md-foe-played:not(.md-foe-leaves)");
+        await expect.poll(() => lies.locator(":scope > span").count(), { timeout: 15000 }).toBeGreaterThan(0);
+        const seen = () =>
+          page.evaluate(() => {
+            const at = (e: Element) => e.getBoundingClientRect();
+            const meets = (a: DOMRect, b: DOMRect) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+            const cards = [...document.querySelectorAll(".md-foe-played .md-small")];
+            const beside = [...document.querySelectorAll(".md-foe-pile > i, .md-map-piles i, .md-tools button, .md-zoom button")];
+            return { over: cards.flatMap((c) => beside.filter((b) => meets(at(c), at(b)))).length, piles: document.querySelectorAll(".md-foe-pile").length };
+          });
+        await expect.poll(seen, { timeout: 5000 }).toEqual({ over: 0, piles: 2 });
+        // Closed: nothing on its piles says what is in them.
+        expect(await page.locator(".md-foe-pile .md-small").count()).toBe(0);
+        // A tap shows what it played; the sheet lies over the foot of the map, and its cross closes it.
+        await lies.click();
+        await page.locator(".md-slide-open .md-sheet h2", { hasText: "played" }).waitFor();
+        await page.locator(".md-slide-open").getByRole("button", { name: "Close" }).click();
+      }));
+});
+
+describe.concurrent("a message lies clear of the piles and the buttons", () => {
+  for (const screen of screens)
+    it(screen, ({ expect }) =>
+      onPage({ screen }, async (page) => {
+        await openTrial(page, site.url, "at=orders");
+        // The message on who goes first, with its two cards, is the widest there is.
+        await page.locator(".md-banner .tt-cards").first().waitFor();
+        await page.waitForTimeout(600);
+        const under = await page.evaluate(() => {
+          const at = (e: Element) => e.getBoundingClientRect();
+          const messages = [...document.querySelectorAll(".md-banner .tt")].map(at);
+          return [...document.querySelectorAll(".md-foe-pile > i, .md-foe-pile > b, .md-map-piles i, .md-map-piles b, .md-tools button, .md-zoom button")]
+            .filter((e) => messages.some((m) => m.left < at(e).right - 1 && m.right > at(e).left + 1 && m.top < at(e).bottom - 1 && m.bottom > at(e).top + 1))
+            .map((e) => e.parentElement!.className);
+        });
+        expect(under).toEqual([]);
       }));
 });
 

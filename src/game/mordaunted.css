@@ -32,6 +32,7 @@
 @import "./style/camp.css"; /* Camp: battles, a new skirmish, online play */
 @import "./style/battles.css"; /* Camp: the battles in progress */
 @import "./style/piles.css"; /* the draw and the discard pile */
+@import "./style/foe.css"; /* the enemy's cards on the table */
 @import "./style/tutorialGuide.css"; /* the tutorial's guide and its list of steps */
 @import "./style/calm.css"; /* the calmer look: goes over what stands above */
 @import "./style/log.css"; /* the battle log */

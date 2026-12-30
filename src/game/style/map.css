@@ -144,18 +144,13 @@
   font-size: 9.5px; /* own size: drawn on the map, in its units */
 }
 
-/* map tools: Forces, History, Timeline, Log and Chat in one column on the right, zoom below */
-/* --beside-tools: the room they take with the space around them, which a message over the map keeps free */
-.md-game {
-  --beside-tools: 76px;
-}
+/* map tools, at the foot of the map: Forces, History, Timeline, Log and Chat beside each other on the left, the zoom on the right */
 .md-tools {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  left: 8px;
+  bottom: 8px;
   z-index: var(--layer-tools);
   display: flex;
-  flex-direction: column;
   gap: var(--space-3);
 }
 /* A sign with its name under it, in a battle as in History. The smallest phones have no room for the names beside the map. */
@@ -172,9 +167,6 @@
   font: 600 var(--text-xs)/1 var(--book);
 }
 @media (max-width: 359px) {
-  .md-game {
-    --beside-tools: 52px;
-  }
   .md-tools button {
     width: 36px;
     height: 36px;
@@ -203,6 +195,18 @@
   position: relative;
   width: 36px;
   height: 36px;
+}
+/* on a phone in one row with the buttons on the left */
+@media (max-width: 719px) and (pointer: coarse) {
+  .md-game .md-zoom {
+    bottom: 12px;
+    flex-direction: row;
+  }
+}
+@media (max-width: 359px) and (pointer: coarse) {
+  .md-game .md-zoom {
+    bottom: 8px;
+  }
 }
 .md-root .md-zoom .md-map-turn {
   display: grid;
@@ -316,6 +320,10 @@
   background: var(--paper);
   box-shadow: var(--lifted);
   font-size: var(--text-s);
+}
+/* over the buttons at the foot of the map; on a computer there are none */
+.md-game:not(.md-game-wide) :is(.md-inspect, .md-map-note) {
+  bottom: 60px;
 }
 .md-inspect > b {
   font: 700 var(--text-l) var(--display);

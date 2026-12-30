@@ -204,7 +204,8 @@ What the owner has decided. Do not go back on it without asking.
   them all in one grid: compare a new one there.
 - **A map button for a part of the battle has its name under the sign**, in the
   battle as in History. Only a phone narrower than 360 px has no room for it.
-  A message over the map keeps `--beside-tools` (`map.css`) free for them.
+  They stand at the bottom left of the map, the zoom at the bottom right, in one
+  row on a phone and above each other on a phone on its side.
 - **The rules are shown with the pieces of the game**: its cards, hexes and
   units, not an icon with a heading and a sentence. The homepage and "The rules
   in brief" are the same strip (`InBrief.tsx`). The print on those pieces is in
@@ -212,10 +213,19 @@ What the owner has decided. Do not go back on it without asking.
 - **The map gets the room.** Nothing new takes height from it on a phone. On a
   phone on its side the bars, the hand and the chosen card stand in one column
   left of the map (`style/landscape.css`), and the map keeps the whole height.
-- **The card piles lie on the foot of the map, and the battlefield moves up for
-  them** where there is room above it (`clearOfCorners` in `MapView.tsx`). On a
-  phone the piles and the zoom buttons go away while a card, a sheet or a note
-  is open over them: never half in sight.
+- **The card piles of both sides lie at the head of the map, beside each other**,
+  each under the name of its side, and what the enemy plays by its piles
+  (`FoeCards.tsx`). The owner chose this on 30 December 2026 over the piles at the
+  foot, and the buttons at the head or all on the right.
+  - The enemy's discard pile is closed: the rules of Undaunted do not say whether
+    you may look through it, and its designers play that you may not.
+  - Messages keep clear of the piles (`--head` and `--beside-piles` in `piles.css`):
+    between them on a wide screen and on a phone on its side, under them on a
+    phone held upright. `coveredTop` in `MapView.tsx` reads the same `--head`.
+  - The battlefield moves up or down for the piles and the buttons where it has
+    room (`clearOfCorners` in `MapView.tsx`).
+  - On a phone the buttons at the foot go away while a card is open over them, and
+    the piles too while a sheet is: never half in sight.
 - **The cards you play lie beside your hand until your turn ends**
   (`PlayedCards` in `Piles.tsx`), small and over each other, as in Undaunted's
   play area. The owner asked for this on 30 December 2026: they are not on the
@@ -243,7 +253,8 @@ What the owner has decided. Do not go back on it without asking.
 - **What decides a battle is seen before it is said**: the banner goes up, then
   the score counts, and only then comes the end. A new round waits for the last
   attack to finish (`timeline` in `battleSound.ts`).
-- **On a computer nothing lies over the map that can stand beside it.** Messages
+- **On a computer nothing lies over the map that can stand beside it**, but for the
+  piles in its corners. Messages
   stand in the middle of the bar under the score (`.md-messages`), with only thrown
   dice under them on the table, for which the map makes room; the hand in
   the middle under the map, and the open card in the row of the hand, never over

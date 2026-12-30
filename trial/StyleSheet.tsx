@@ -14,6 +14,7 @@ import { MapView } from "../src/game/MapView";
 import { Forces } from "../src/game/ForcesTable";
 import { Modal } from "../src/game/Modal";
 import { OrderCard, OrderLine, OrderNote } from "../src/game/OrderCard";
+import { FoeCards } from "../src/game/FoeCards";
 import { DeckPile, DiscardPile, PlayedCards } from "../src/game/Piles";
 import { ReinforceOrder } from "../src/game/ReinforceOrder";
 import { OpenCard } from "../src/game/RisenCard";
@@ -334,6 +335,13 @@ export function StyleSheet() {
             </div>
           </One>
         </div>
+        <Frame name="the piles of both sides at the head of the map, with what the enemy plays" height={150} table>
+          <div className="md-map-piles" data-side="0">
+            <DeckPile count={7} side={0} whole />
+            <DiscardPile cards={[card("riflesA", 1), card("pathA", 2), card("static", 3)]} side={0} open={false} whole onOpen={none} />
+          </div>
+          <FoeCards table={{ deck: 5, discard: 4, played: [card("riflesA", 1), card("pathA", 2)], leaves: false }} side={1} open={false} onOpen={none} />
+        </Frame>
         <Frame name="the chosen card, with its actions" height={200} table>
           <div className="md-risen md-risen-up">
             <OpenCard type="adjutantA" side={0} onAbout={none} onClose={none}>

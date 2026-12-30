@@ -376,14 +376,14 @@ const steps = (): TutorialStep[] => [
   },
   {
     title: "The buttons",
-    text: `Forces shows every unit's cards, and History looks back at every order of the battle. The book holds the rules; the menu has Settings and the way back to camp.`,
+    text: `Forces shows every unit's cards, and History looks back at every order of the battle. The book holds the rules; the menu has Settings and the way back to camp. At the top of the map lie the piles of both sides: tap your discard pile to see its cards.`,
     more: `History can show a timeline and the whole log: tap a place in them to see that moment on the map. The cross or a tap on your hand goes back to the battle. On a wide screen both are under Log, beside the map. After the battle a tap on the outcome in the bar at the top opens the end screen again. In your own battles Undo takes back an order, as long as no dice rolled and no card was drawn.`,
     spot: ["tools", "rulebook", "menu"],
   },
   {
     title: "You are ready",
     text: `You hold {vp:8}: {vp:2} more and you win. Now play on by yourself. Tap a card and then Details to read what it can do.`,
-    more: `When neither side has infantry left on the map, the most victory points win. The end screen then shows what decided the battle, and Last order in History goes back to it.`,
+    more: `The cards the enemy plays lie by its piles at the top of the map until its turn ends: tap them to look at them. When neither side has infantry left on the map, the most victory points win. The end screen then shows what decided the battle, and Last order in History goes back to it.`,
     spot: ["vp"],
   },
 ];

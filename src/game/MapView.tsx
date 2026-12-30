@@ -1321,22 +1321,24 @@ export function coveredTop(el: HTMLElement): number {
   if (banner) return banner.offsetTop + banner.offsetHeight;
   // On a computer the message is in the bar, and only its dice lie on the map.
   const dice = el.closest(".md-root")?.querySelector(".md-messages .md-throw");
-  return dice ? Math.max(0, dice.getBoundingClientRect().bottom - el.getBoundingClientRect().top) : 0;
+  if (dice) return Math.max(0, dice.getBoundingClientRect().bottom - el.getBoundingClientRect().top);
+  // On a phone the piles lie there, where the messages come under them (--head in piles.css).
+  return Math.max(0, (Number.parseFloat(getComputedStyle(el).getPropertyValue("--head")) || 0) - 8);
 }
 
-/** The card piles that lie on the map, if they lie there. */
-const pilesOver = (el: HTMLElement) => el.closest(".md-main")?.querySelector(":scope > .md-map-piles");
+/** The card piles at the head of the map: the enemy's are always there. */
+const pilesOver = (el: HTMLElement) => el.closest(".md-main")?.querySelector(":scope > .md-foe");
 /** The part of a hex, from its middle, where its units and markers lie. */
 const HEX_FACE = 0.75 * S;
-/** What stays free above a map that has moved up (CSS px). */
-const HEAD_ROOM = 4;
+/** What stays free beside the edge that a map has moved to (CSS px). */
+const EDGE_ROOM = 4;
 /**
- * How far above the middle of its box the whole map lies (CSS px). The card piles at its foot and the buttons
- * in its corners lie on it: it moves up into the room left free above it as far as that hides less of its hexes.
+ * How far above the middle of its box the whole map lies (CSS px), below it where that is less than 0. The card piles at
+ * its head and the buttons at its foot lie on it: it moves into the room left free on either side as far as that hides less of its hexes.
  */
 function clearOfCorners(el: HTMLElement, sc: Scenario): number {
   const box = el.getBoundingClientRect();
-  const over = [...(el.closest(".md-main")?.querySelectorAll(".md-map-piles i, .md-map-piles b, .md-tools button, .md-zoom button") ?? [])].map((e) => e.getBoundingClientRect());
+  const over = [...(el.closest(".md-main")?.querySelectorAll(".md-map-piles i, .md-map-piles b, .md-foe-pile > i, .md-foe-pile > b, .md-tools button, .md-zoom button") ?? [])].map((e) => e.getBoundingClientRect());
   const { W, H } = mapSize(sc);
   const fit = Math.min(box.width / W, box.height / H);
   const [left, top] = [box.left + (box.width - W * fit) / 2, box.top + (box.height - H * fit) / 2];
@@ -1344,12 +1346,16 @@ function clearOfCorners(el: HTMLElement, sc: Scenario): number {
   const r = HEX_FACE * fit;
   const shared = (from: number, to: number, at: number) => Math.max(0, Math.min(to, at + r) - Math.max(from, at - r));
   const hidden = (up: number) => hexes.reduce((all, c) => over.reduce((sum, o) => sum + shared(o.left, o.right, c.x) * shared(o.top, o.bottom, c.y - up), all), 0);
-  const room = Math.min(...hexes.map((c) => c.y)) - S * fit - HEAD_ROOM - box.top;
+  const above = Math.min(...hexes.map((c) => c.y)) - S * fit - EDGE_ROOM - box.top;
+  const below = box.bottom - Math.max(...hexes.map((c) => c.y)) - S * fit - EDGE_ROOM;
   let best = { up: 0, hides: hidden(0) };
-  for (let up = 1; up <= room && best.hides; up++) {
-    const hides = hidden(up);
-    if (hides < best.hides) best = { up, hides };
-  }
+  for (let by = 1; by <= Math.max(above, below) && best.hides; by++)
+    for (const up of [by, -by]) {
+      if (up > above || -up > below) continue;
+      const hides = hidden(up);
+      // (By more than the rounding of the sum: else it moves for nothing.)
+      if (hides < best.hides - 0.5) best = { up, hides };
+    }
   return best.up;
 }
 

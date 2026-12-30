@@ -2,9 +2,9 @@
 /* what just happened, one under the other; the map makes room for it (coveredTop in MapView.tsx) */
 .md-banner {
   position: absolute;
-  top: 8px;
-  left: var(--beside-tools);
-  right: var(--beside-tools);
+  top: var(--head);
+  left: var(--beside-piles);
+  right: var(--beside-piles);
   z-index: var(--layer-message);
   display: flex;
   flex-direction: column;
@@ -321,7 +321,7 @@
 /* ---------- a chat message, and History while it is still empty */
 .md-root .md-chat-toast {
   position: absolute;
-  top: 8px;
+  top: var(--head);
   left: 50%;
   z-index: var(--layer-message);
   display: flex;
@@ -329,7 +329,7 @@
   gap: var(--space-3);
   box-sizing: border-box;
   width: max-content;
-  max-width: min(78%, 420px);
+  max-width: min(100% - 2 * var(--beside-piles), 420px);
   padding: var(--space-2) var(--space-4) var(--space-2) var(--space-3);
   border: 0;
   border-radius: var(--corner-card);
@@ -389,16 +389,7 @@
   transform: translateX(-50%);
 }
 
-/* on a phone: only the buttons on the right to keep clear of */
 @media (max-width: 719px) {
-  .md-banner {
-    left: 8px;
-    right: var(--beside-tools);
-  }
-  .md-root .md-chat-toast {
-    left: calc(50% + 4px - var(--beside-tools) / 2);
-    max-width: calc(100% - 8px - var(--beside-tools));
-  }
   /* cards for the discard pile: the pictures beside it say which (a screen reader still reads the names) */
   .tt-names {
     position: absolute;
