@@ -59,6 +59,38 @@
   box-shadow: none;
 }
 
+/* a card that comes to the discard pile from its reserve, its Dread or its bid: it falls from above and turns over just before it lies there */
+.md-foe-falls {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: var(--w);
+  height: var(--h);
+  rotate: -3deg;
+  animation: md-foe-falls 420ms cubic-bezier(0.4, 0, 0.6, 1) var(--delay) both; /* own time: FALLS in FoeCards.tsx */
+}
+.md-foe-falls .md-foe-back {
+  animation: md-foe-turns 420ms linear var(--delay) both; /* own time: FALLS in FoeCards.tsx */
+}
+@keyframes md-foe-falls {
+  from {
+    opacity: 0;
+    transform: translate(14px, -84px) rotate(14deg) scale(1.7);
+  }
+  30% {
+    opacity: 1;
+  }
+}
+@keyframes md-foe-turns {
+  from,
+  70% {
+    opacity: 0;
+  }
+  95%,
+  to {
+    opacity: 1;
+  }
+}
+
 /* what it played this turn: one button, with the cards over each other */
 .md-root .md-foe-played {
   pointer-events: auto;
@@ -84,14 +116,14 @@
 .md-foe-played > span:not(:last-child) {
   width: var(--step);
 }
-.md-foe-played .md-small {
+:is(.md-foe-played, .md-foe-falls) .md-small {
   padding: var(--space-1);
 }
 /* its initiative counts for nothing here; the picture is as large as on one's own piles */
-.md-foe-played .md-init {
+:is(.md-foe-played, .md-foe-falls) .md-init {
   display: none;
 }
-.md-foe-played .md-small .md-pic {
+:is(.md-foe-played, .md-foe-falls) .md-small .md-pic {
   transform: translateY(-9%) scale(1.22);
 }
 .md-foe-back {
@@ -147,5 +179,27 @@
   }
   .md-foe[data-side="0"] .md-foe-leaves > span {
     transform: translate(calc(var(--w) + var(--space-4)), calc(0px - var(--k) * var(--step) - var(--h) - var(--space-6)));
+  }
+}
+
+/* its new cards go up out of the picture, to its hand (deal.ts) */
+.md-foe-rises {
+  position: absolute;
+  inset: 0 auto auto 0;
+  box-sizing: border-box;
+  width: var(--w);
+  height: var(--h);
+  overflow: hidden;
+  border: 2px solid var(--card);
+  border-radius: var(--corner-plate);
+  box-shadow: 0 0 0 1px var(--edge), var(--lies);
+  animation: md-foe-rises 420ms cubic-bezier(0.5, 0, 0.7, 0.4) both; /* own time: RISES in deal.ts */
+}
+@keyframes md-foe-rises {
+  30% {
+    transform: translate(0, 10px) scale(1.12);
+  }
+  to {
+    transform: translate(6px, -110px) rotate(8deg) scale(1.6);
   }
 }

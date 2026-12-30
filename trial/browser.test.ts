@@ -162,7 +162,7 @@ async function playOn(page: Page, n: number): Promise<string[]> {
 
 // Tests that run at the same time: expect.poll has to come from the test itself.
 describe.concurrent("every moment of a battle opens", () => {
-  for (const at of ["bid", "wait", "orders", "foe", "away", "computer", "rouse", "banner", "reserve", "pinned", "played", "dice", "tutorial", "end", "lost", "rematch"])
+  for (const at of ["bid", "wait", "orders", "foe", "away", "computer", "rouse", "banner", "reserve", "pinned", "played", "dice", "supply", "round", "reshuffle", "tutorial", "end", "lost", "rematch"])
     for (const screen of screens)
       it(`${at}, ${screen}`, ({ expect }) =>
         onPage({ screen }, async (page) => {
@@ -175,7 +175,7 @@ describe.concurrent("every moment of a battle opens", () => {
           // Cards that are being dealt come from outside the screen.
           await expect.poll(() => outOfView(page), { timeout: 5000 }).toEqual([]);
           // The guide of the tutorial lies over the battle, and a card that is open over the hand and the foot of the map.
-          if (!["tutorial", "rouse", "banner", "reserve"].includes(at)) expect(await overlapping(page)).toEqual([]);
+          if (!["tutorial", "rouse", "banner", "reserve", "round", "reshuffle"].includes(at)) expect(await overlapping(page)).toEqual([]);
         }));
 });
 
@@ -201,6 +201,75 @@ describe.concurrent("the dice of an attack", () => {
           }, target);
           expect(over).toEqual([]);
         }));
+});
+
+// A card that a hit takes from the hand leaves it as the attack lands, and flies from there to its unit; what the enemy takes from
+// its reserve falls onto its discard pile, and counts as it lands.
+describe.concurrent("a card comes from where it lay", () => {
+  for (const screen of screens) {
+    it(`out of the hand to the unit that is hit, ${screen}`, ({ expect }) =>
+      onPage({ screen }, async (page) => {
+        await openTrial(page, site.url, "at=dice&dice=hand");
+        const { way, from, hand } = await page.evaluate(async () => {
+          const frame = () => new Promise((r) => requestAnimationFrame(r));
+          const middle = (e: Element) => (({ left, top, width, height }) => [left + width / 2, top + height / 2])(e.getBoundingClientRect());
+          const cards = () => new Map([...document.querySelectorAll(".md-hand [data-id]")].map((e) => [e.getAttribute("data-id")!, middle(e)]));
+          const card = () => document.querySelector(".md-hit-card");
+          let was = cards();
+          while (!card()) {
+            was = cards();
+            await frame();
+          }
+          /** Where it is seen on its way. */
+          const way: number[][] = [];
+          while (card() || cards().size === was.size) {
+            if (card()) way.push(middle(card()!));
+            await frame();
+          }
+          const left = cards();
+          return { way, from: was.get([...was.keys()].find((id) => !left.has(id))!)!, hand: [was.size, left.size] };
+        });
+        expect(hand[1]).toBe(hand[0] - 1);
+        // From its place in the hand straight to its unit: a busy browser sees only a few moments of it.
+        const e = (await saved(page)).game.events.find((e) => e.kind === "attack" && e.result === "hit");
+        const hex = (await page.locator(`.md-hex[data-hex="${e?.kind === "attack" ? e.to : -1}"]`).first().boundingBox())!;
+        const to = [hex.x + hex.width / 2, hex.y + hex.height / 2];
+        const long = Math.hypot(to[0] - from[0], to[1] - from[1]);
+        const done = way.map(([x, y]) => ((x - from[0]) * (to[0] - from[0]) + (y - from[1]) * (to[1] - from[1])) / long ** 2);
+        const aside = way.map(([x, y]) => Math.abs((x - from[0]) * (to[1] - from[1]) - (y - from[1]) * (to[0] - from[0])) / long);
+        expect(done).toEqual([...done].sort((a, b) => a - b));
+        expect(done[0]).toBeLessThan(0.6);
+        expect(Math.max(...aside)).toBeLessThan(hex.height * 1.5);
+      }));
+
+    it(`from the enemy's reserve onto its discard pile, one by one, ${screen}`, ({ expect }) =>
+      onPage({ screen }, async (page) => {
+        await openTrial(page, site.url, "at=supply");
+        const { seen, off } = await page.evaluate(async () => {
+          const frame = () => new Promise((r) => requestAnimationFrame(r));
+          const falls = () => document.querySelectorAll(".md-foe-falls");
+          const state = () => `${document.querySelector(".md-foe-discard b")!.textContent} ${falls().length}`;
+          while (!falls().length) await frame();
+          const seen = [state()];
+          // At the end it lies as the top card of the pile does.
+          const [way] = falls()[0].getAnimations();
+          const now = way.currentTime;
+          way.currentTime = Number(way.effect!.getComputedTiming().endTime) - 0.01;
+          const [a, b] = [falls()[0], document.querySelector(".md-foe-discard > i > span:last-child")!].map((e) => e.getBoundingClientRect());
+          const off = Math.max(...(["left", "top", "right", "bottom"] as const).map((s) => Math.abs(a[s] - b[s])));
+          way.currentTime = now;
+          while (falls().length) {
+            await frame();
+            if (seen.at(-1) !== state()) seen.push(state());
+          }
+          return { seen, off };
+        });
+        const [n, falls] = seen[0].split(" ").map(Number);
+        expect(falls).toBeGreaterThan(1);
+        expect(seen).toEqual(Array.from({ length: falls + 1 }, (_, i) => `${n + i} ${falls - i}`));
+        expect(off).toBeLessThan(1.5);
+      }));
+  }
 });
 
 describe.concurrent("a pinned side", () => {
@@ -493,19 +562,75 @@ describe.concurrent("played cards lie beside the hand until the turn ends", () =
           while (!document.querySelector(".md-thrown")) await frame();
           const going = document.querySelectorAll(".md-thrown").length;
           way = flight();
+          // As one stack: halfway they lie on each other.
+          way.at(400);
+          const middles = [...document.querySelectorAll(".md-thrown .md-small")].map(box).map((r) => [r.left + r.width / 2, r.top + r.height / 2]);
+          const apart = Math.max(...middles.map(([x, y]) => Math.hypot(x - middles[0][0], y - middles[0][1])));
           way.at();
           card = document.querySelector(".md-thrown:last-of-type .md-small") ?? card;
           const pileOff = off(box(card), box(pile.querySelector("i")!));
           way.go();
           while (document.querySelector(".md-thrown")) await frame();
-          return { before, during, going, after: { n: count(), beside: beside() }, whole, placeInView, besideOff, pileOff };
+          return { before, during, going, after: { n: count(), beside: beside() }, whole, placeInView, besideOff, pileOff, apart };
         });
         const n = seen.before;
         expect(lay).toBe(2);
         expect(seen).toMatchObject({ during: { n, beside: 3 }, going: 3, after: { n: n + 3, beside: 0 }, whole: true, placeInView: true });
         expect(seen.besideOff).toBeLessThan(1.5);
         expect(seen.pileOff).toBeLessThan(1.5);
+        expect(seen.apart).toBeLessThan(1.5);
       }));
+});
+
+// A new hand comes out of the draw pile, card by card: each starts as the pile lies there and lands on its own place in the
+// hand, and the number on the pile goes down with it. When the pile runs out the discard pile slides onto it first.
+describe.concurrent("new cards come out of the draw pile", () => {
+  for (const at of ["round", "reshuffle"])
+    for (const screen of screens)
+      it(`${at}, ${screen}`, ({ expect }) =>
+        onPage({ screen }, async (page) => {
+          await openTrial(page, site.url, `at=${at}`);
+          const { seen, slid, starts, ends } = await page.evaluate(async () => {
+            const frame = () => new Promise((r) => requestAnimationFrame(r));
+            const box = (e: Element) => e.getBoundingClientRect();
+            const off = (a: DOMRect, b: DOMRect) => Math.max(...(["left", "top", "right", "bottom"] as const).map((s) => Math.abs(a[s] - b[s])));
+            const pile = document.querySelector('.md-map-piles [data-pile="deck"]')!;
+            const flights = () => [...document.querySelectorAll<HTMLElement>(".md-dealing")];
+            const inHand = () => [...document.querySelectorAll<HTMLElement>(".md-hand [data-id]")].filter((c) => getComputedStyle(c).visibility === "visible").length;
+            const n = () => Number(pile.querySelector("b")!.textContent);
+            while (!flights().length && !document.querySelector(".md-map-piles .md-mixes")) await frame();
+            const [seen, starts, ends]: [string[], number[], number[]] = [[], [], []];
+            const known = new Set<Element>();
+            let slid = false;
+            while (known.size < 4 || flights().length) {
+              slid ||= !!document.querySelector(".md-map-piles .md-mixes");
+              for (const card of flights().filter((c) => !known.has(c))) {
+                known.add(card);
+                const [way] = card.getAnimations();
+                const now = way.currentTime;
+                way.currentTime = 0;
+                starts.push(off(box(card), box(pile.querySelector("i")!)));
+                way.currentTime = Number(way.effect!.getComputedTiming().endTime) - 0.01;
+                ends.push(Math.min(...[...document.querySelectorAll(".md-hand [data-id]")].map((c) => off(box(card), box(c)))));
+                way.currentTime = now;
+              }
+              const state = `${n()} ${inHand()}`;
+              if (seen.at(-1) !== state) seen.push(state);
+              await frame();
+            }
+            seen.push(`${n()} ${inHand()}`);
+            return { seen, slid, starts, ends };
+          });
+          const me = (await saved(page)).game.players[0];
+          expect(slid).toBe(at === "reshuffle");
+          expect(starts).toHaveLength(4);
+          expect(Math.max(...starts, ...ends)).toBeLessThan(1.5);
+          // The hand fills up and the pile goes down, but for the one time that it is made anew.
+          const [piles, hands] = [0, 1].map((i) => seen.map((s) => Number(s.split(" ")[i])));
+          expect(hands).toEqual([...hands].sort((a, b) => a - b));
+          expect(piles.filter((n, i) => i > 0 && n > piles[i - 1])).toHaveLength(at === "reshuffle" ? 1 : 0);
+          expect(seen.at(-1)).toBe(`${me.deck.length} 4`);
+        }));
 });
 
 // The cards of the reserve lie on the order: whatever is picked and said under them, they stay under the finger.

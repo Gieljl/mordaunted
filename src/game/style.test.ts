@@ -41,6 +41,7 @@ const FIGURES = [
   "./CardPicture.tsx",
   "./Coach.tsx", // the pieces beside a step of the tutorial
   "./Die.tsx", // a die, as it rolls and as it lies
+  "./HitFx.tsx", // the card that is lost
   "./InBrief.tsx",
   "./MapView.tsx",
   "./Rulebook.tsx", // the pieces and figures of the rules

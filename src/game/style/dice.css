@@ -112,6 +112,13 @@
 .md-throw .md-roller-miss > span {
   transform: scale(0.8);
 }
+/* the dice after the one that decided the attack: they roll out small and pale */
+.md-roller.md-roller-spare > span {
+  transform: scale(0.66);
+  animation: none;
+  opacity: 0.55;
+  transition: opacity var(--slide), transform var(--slide);
+}
 /* at the foot of the map they come to rest above the message */
 .md-at-foot .md-throw {
   order: -1;
@@ -131,6 +138,16 @@
   .md-throw {
     --die-size: 48px;
   }
+}
+
+/* ---------- the card that a hit takes on its way to its unit, over the whole screen (HitFx.tsx) */
+.md-hit-fx {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-bar);
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
 /* ---------- small, in a line: History on a computer, and each unit under a Blast */

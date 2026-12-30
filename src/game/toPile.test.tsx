@@ -45,6 +45,8 @@ describe("the cards before the player while they fly", () => {
   /** What lies beside the hand: the cards that are there, and then those on their way. */
   const beside = () => [ids(piles.table.filter((t) => t.there).map((t) => t.card)), ids(piles.table.filter((t) => !t.there).map((t) => t.card))];
   const ways = () => piles.flying.map((f) => [f.from, f.to, f.turn]);
+  /** How many go together. */
+  const together = () => piles.flying.map((f) => f.of);
   const goesOn = (a: GameState, b: GameState) => b.round === a.round && b.active === a.active;
 
   beforeEach(() => {
@@ -64,6 +66,7 @@ describe("the cards before the player while they fly", () => {
     show(now);
     const card = mine(now).played.at(-1)!.id;
     expect(ways()).toEqual([["order", "table", 0], ["reserve", "pile", 0], ["reserve", "pile", 1]]);
+    expect(together()).toEqual([1, 2, 2]);
     expect(beside()).toEqual([ids(mine(was).played), [card]]);
     land();
     expect(beside()).toEqual([ids(mine(now).played), []]);
@@ -99,6 +102,7 @@ describe("the cards before the player while they fly", () => {
     show(structuredClone(now));
     rest();
     expect(ways()).toEqual([["table", "pile", 0], ["table", "pile", 1], ["table", "pile", 2]]);
+    expect(together()).toEqual([3, 3, 3]);
     expect(beside()).toEqual([[], turn]);
     land();
     expect([beside(), piles.cards.length]).toEqual([[[], turn.slice(1)], mine(was).discard.length + 1]);

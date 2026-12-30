@@ -113,6 +113,8 @@ import { battleLog, retell, stopsOf } from "./logRows";
 import { setBackView, useBackView } from "./lookBack";
 import { useCardSwipe, useHandGlide } from "./cardMotion";
 import { ThrownCards, usePiles } from "./ToPile";
+import { DealtCards, Mixes } from "./DealFx";
+import { useDeal } from "./deal";
 import { FoeCards, foeTable, useFoeTable } from "./FoeCards";
 import { useUntilLanded, withLying } from "./untilLanded";
 import { OpenCard, RisenCard } from "./RisenCard";
@@ -192,8 +194,6 @@ const NO_EVENTS: GameState["events"] = [];
 const TUTORIAL_LINGER = 2500;
 /** The pause before each order of the enemy in the tutorial: time to read the one before it. */
 const TUTORIAL_PACE = 2800;
-/** How long four cards take to fly into the hand once they start: one after the other, 0.1 s apart, 0.48 s each. */
-const DEALT = 0.8;
 
 /** A chance in whole percent; never 100% (nor 0%): a roll is never certain. */
 const pct = (x: number) => `${Math.min(99, Math.max(1, Math.round(x * 100)))}%`;
@@ -286,6 +286,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     else setDrawer(true);
   };
   const piles = usePileStyle();
+  /** My discard pile as it lay before it was shuffled. */
+  const lastPile = React.useRef<Card[]>([]);
   /** The opponent's newest line, shown briefly over the map while the chat is closed. */
   const [chatToast, setChatToast] = React.useState<ChatMessage | null>(null);
   /** Online: every earlier position of the open battle, fetched for analysis. */
@@ -1122,6 +1124,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const onTable = usePiles(battleOn ? game : null, viewer, cueKey, { live: liveCues, covered: !!sheet || (!wide && (sel !== null || logOpen)), roundEnds: !!cues.ending });
   /** The enemy's cards on the table. */
   const foeOnTable = useFoeTable(battleOn ? game : null, other(viewer), cueKey, { live: liveCues, online: !!net, roundEnds: !!cues.ending });
+  /** The new cards of both sides, on their way out of the draw piles. */
+  const deal = useDeal(battleOn ? game : null, viewer, cueKey, cues.cards, liveCues);
   /** While an attack has not landed, the cards it takes still lie where they lay: the piles and the hand do not give the throw away. */
   const notLanded = useUntilLanded(battleOn ? game : null, viewer, cueKey, liveCues, handBox);
   // The attack or the banner that ends a battle plays out before the outcome covers the map.
@@ -1141,10 +1145,10 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     else if (step.when?.(saved.game)) {
       // The enemy is done: a moment to see its last order (the dice of an attack) before the coach goes on;
       // at a new round, until the round has played out and the new cards are in the hand.
-      const timer = window.setTimeout(next, Math.max(TUTORIAL_LINGER, (cues.dealDelay + DEALT) * 1000));
+      const timer = window.setTimeout(next, Math.max(TUTORIAL_LINGER, cues.dealtBy * 1000));
       return () => window.clearTimeout(timer);
     }
-  }, [saved, inSetup, net, cues.dealDelay]);
+  }, [saved, inSetup, net, cues.dealtBy]);
 
   // The control rule of the battle on screen. Offline it can change at any time; online the host chose it for the
   // whole battle, and the tutorial follows the Normandy rule it was written for.
@@ -1456,9 +1460,24 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const [myLoss, foeLoss] = [inReplay ? undefined : notLanded?.losses?.[viewer], inReplay ? undefined : notLanded?.losses?.[foe]];
   /** The cards of both sides as they lie until then: Forces and the hand show these. */
   const cardsNow = !inReplay && notLanded ? notLanded.table : table;
-  const pilesNow = inReplay
+  const pilesHeld = inReplay
     ? { deck: myTable.deck.length, cards: myTable.discard, table: myTable.played.map((card) => ({ card, there: true })) }
     : myLoss ? { ...onTable, deck: onTable.deck + myLoss.deck.length, cards: withLying(onTable.cards, myLoss.discard) } : onTable;
+  /** New cards on their way out of the draw piles; until the last round has played out those are still the piles of its end. */
+  const [myDeal, foeDeal] = inReplay || cues.ending ? [null, null] : [deal.mine, deal.foe];
+  const unmixed = myDeal?.discard(pilesHeld.deck) ?? null;
+  const pilesNow = myDeal ? { ...pilesHeld, deck: myDeal.deck(pilesHeld.deck), cards: unmixed === null ? pilesHeld.cards : lastPile.current.slice(0, unmixed) } : pilesHeld;
+  if (!myDeal && !inReplay) lastPile.current = pilesNow.cards;
+  /** The same of the enemy. */
+  const foePiles = { ...((!inReplay && foeOnTable) || foeTable(table, foe, false)) };
+  if (foeDeal) {
+    const { deck } = foeTable(game, foe, !!net);
+    foePiles.deck = foeDeal.deck(deck);
+    foePiles.discard = foeDeal.discard(deck) ?? foePiles.discard;
+  } else if (foeLoss) {
+    foePiles.deck += foeLoss.deck.length;
+    foePiles.discard += foeLoss.discard.length;
+  }
   const deckPile = <DeckPile count={pilesNow.deck} side={viewer} whole={piles === "map"} />;
   const discardPile = <DiscardPile cards={pilesNow.cards} side={viewer} open={pileOpen === "pile"} whole={piles === "map"} onOpen={togglePile} />;
   const selCard = hand.find((c) => c.id === sel) ?? null;
@@ -2325,8 +2344,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           turned={mapTurned}
           onTurn={!tutStep ? turnMap : undefined}
           previous={inReplay ? (replaySteps[replayIndex - 1] ?? null) : undefined}
+          viewer={inReplay ? undefined : viewer}
         />
-        {cues.banner && <RoundToast key={cues.banner.n} {...cues.banner} side={viewer} />}
+        {cues.banner && <RoundToast key={cues.banner.n} {...cues.banner} />}
         {/* On a phone they come at the foot of the map, in the middle, beside the buttons. */}
         {!wide && (
           <div className="md-at-foot">
@@ -2408,7 +2428,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           <PileView cards={table.players[foe].played} until={game.turnDiscard ? "turn" : "round"} side={foe} whose={foeName} onInfo={(type) => setInfo({ type, side: foe })} onClose={() => setPileOpen(null)} />
         </Slide>
         <FoeCards
-          table={(!inReplay && foeOnTable && (foeLoss ? { ...foeOnTable, deck: foeOnTable.deck + foeLoss.deck.length, discard: foeOnTable.discard + foeLoss.discard.length } : foeOnTable)) || foeTable(table, foe, false)}
+          deal={foeDeal}
+          table={foePiles}
           side={foe}
           away={!!tutStep?.hexes}
           open={sheet === "foe"}
@@ -2418,6 +2439,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           <div className={`md-map-piles${tutStep?.hexes ? " md-map-piles-away" : ""}`} data-side={viewer}>
             {deckPile}
             {discardPile}
+            {myDeal?.mixes && <Mixes side={viewer} top={lastPile.current.at(-1)?.type} />}
           </div>
         )}
         {net && (
@@ -2450,7 +2472,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             ref={handBox}
             aria-label="Your hand"
             data-tut="hand"
-            style={{ "--deal-delay": `${cues.dealDelay}s` } as React.CSSProperties}
           >
             {piles === "hand" && <div className="md-piles-col">{deckPile}{discardPile}</div>}
             {bidCard && <CardFace card={bidCard} side={viewer} dim tag="Your bid" />}
@@ -2461,7 +2482,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
                 side={viewer}
                 // Under a sheet it waits in the hand, and a tap brings it back.
                 selected={card.id === sel && !sheet}
-                deal={inReplay && !catching ? undefined : cues.dealt.get(card.id)}
+                away={deal.mine?.away.has(card.id)}
                 dim={!tutAllows(card)}
                 onClick={() => {
                   if (inReplay) {
@@ -2483,6 +2504,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           <PlayedCards cards={pilesNow.table} side={viewer} open={pileOpen === "played"} onOpen={() => toggleSheet("played")} />
         </div>
         <ThrownCards flying={onTable.flying} side={viewer} onLand={onTable.land} />
+        {deal.mine && <DealtCards deal={deal.mine} side={viewer} />}
         <RisenCard show={!!openCard && !inReplay && !sheet && (wide || !logOpen)} id={sel} fate={(id) => {
           // What was played first: the last card of a round may be shuffled and drawn again already.
           if ([...onTable.cards, ...onTable.table.map((t) => t.card)].some((c) => c.id === id)) return "pile";

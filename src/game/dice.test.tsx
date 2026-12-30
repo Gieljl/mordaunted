@@ -3,7 +3,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ATTACK_END, type AttackEvent, DICE_ROLL, DICE_STEP, fightBetween, lateBy } from "./attackAnim";
+import { ATTACK_END, type AttackEvent, DICE_ROLL, DICE_STEP, decidedAt, decider, fightBetween, lateBy } from "./attackAnim";
 import { roundWait, timeline } from "./battleSound";
 import { after, facesOf, lying, turned } from "./d10";
 import { needed, rolling, thrownIn } from "./DiceRoll";
@@ -58,13 +58,23 @@ describe("the die", () => {
   });
 });
 
-describe("the attack waits for the last die", () => {
-  it("lands, and is over, as much later as its further dice take", () => {
-    expect(lateBy([attack([5])])).toBe(0);
-    expect(lateBy([attack([5, 6, 7, 8])])).toBeCloseTo(3 * DICE_STEP);
+describe("the attack waits for the die that decides it", () => {
+  const MISS = { result: "miss" } as const;
+
+  it("which is the first that hits, or without one the last", () => {
+    expect([[8], [8, 9, 0], [2, 8, 3], [2, 0], [2, 3, 4]].map((rolls) => decider(attack(rolls)))).toEqual([0, 0, 1, 1, 2]);
+    expect(decidedAt(attack([2, 8, 3]))).toBeCloseTo(DICE_ROLL + DICE_STEP);
+  });
+
+  it("lands, and is over, as much later as the dice before it take", () => {
+    expect(lateBy([attack([5], MISS)])).toBe(0);
+    expect(lateBy([attack([8])])).toBe(0);
+    expect(lateBy([attack([5, 6, 7, 8])])).toBeCloseTo(2 * DICE_STEP);
+    // A miss waits for all of them.
+    expect(lateBy([attack([5, 6, 2, 3], MISS)])).toBeCloseTo(3 * DICE_STEP);
     // A Blast throws a die at each unit, all at once.
-    expect(lateBy([attack([5]), attack([8])])).toBe(0);
-    expect(timeline([attack([5])]).done).toBe(ATTACK_END);
+    expect(lateBy([attack([5], MISS), attack([8])])).toBe(0);
+    expect(timeline([attack([5], MISS)]).done).toBe(ATTACK_END);
     expect(timeline([attack([5, 6, 7])]).done).toBeCloseTo(ATTACK_END + 2 * DICE_STEP);
     expect(roundWait([attack([5, 6, 7]), { n: 2, kind: "score", held: [0, 0] } as never])).toBeCloseTo(ATTACK_END + 2 * DICE_STEP);
   });
@@ -73,14 +83,21 @@ describe("the attack waits for the last die", () => {
     const before = newGame("osgiliath", 1);
     const n = before.eventCount + 1;
     const fight = fightBetween(before, { ...before, eventCount: n, events: [attack([3, 8, 0], { n })] }, 1000)!;
-    expect(fight.start).toBeCloseTo(1000 + 2 * DICE_STEP * 1000);
+    expect(fight.start).toBeCloseTo(1000 + DICE_STEP * 1000);
   });
 
-  it("is heard with the last die, after a knock of each", () => {
-    const { sounds } = timeline([attack([5, 6, 7])]);
-    const knocks = sounds.filter(([sfx]) => sfx === "tap").map(([, at]) => at);
-    expect(knocks).toHaveLength(3);
-    expect(sounds.find(([sfx]) => sfx === "hit")![1]).toBeCloseTo(knocks[2]);
+  it("is heard as it lands, and each of the dice knocks", () => {
+    const heard = (ev: AttackEvent) => {
+      const { sounds } = timeline([ev]);
+      return { knocks: sounds.filter(([sfx]) => sfx === "tap").map(([, at]) => at), lands: sounds.find(([sfx]) => sfx === ev.result)![1] };
+    };
+    const hit = heard(attack([5, 8, 2]));
+    expect(hit.knocks).toHaveLength(3);
+    expect(hit.lands).toBeCloseTo(hit.knocks[1]);
+    const miss = heard(attack([5, 4, 2], MISS));
+    expect(miss.lands).toBeCloseTo(miss.knocks[2]);
+    // One die is heard as it lands: no knock before that.
+    expect(heard(attack([8])).knocks).toEqual([]);
   });
 });
 
@@ -124,6 +141,19 @@ describe("the dice on screen", () => {
     show([ev]);
     expect(all(".md-die-rolls")).toEqual([]);
     expect(heads()).toEqual(["Hit: card lost"]);
+  });
+
+  it("say that it hits with the first that does: those after it roll out small and pale", () => {
+    show([attack([8, 9, 2])]);
+    const spare = () => all(".md-roller").map((e) => e.classList.contains("md-roller-spare"));
+    expect(spare()).toEqual([false, false, false]);
+    wait(DICE_ROLL + DICE_STEP / 2);
+    expect(heads()).toEqual(["Hit: card lost"]);
+    expect(spare()).toEqual([false, true, true]);
+    expect(all(".md-die-rolls")).toHaveLength(2);
+    wait(2 * DICE_STEP);
+    expect(all(".md-die-rolls")).toEqual([]);
+    expect(all(".md-die text").map((e) => e.textContent)).toEqual(["8", "9", "2"]);
   });
 
   it("come to rest, wherever between two looks at the clock their time is up", () => {

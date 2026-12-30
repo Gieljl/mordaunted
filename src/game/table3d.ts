@@ -49,7 +49,7 @@ import {
   BufferGeometry,
 } from "three";
 import { ATTACK_END, DICE_ROLL, Frame, Pt, Scene, Weapon, attackFrame, boltPath, dropColour, ease, fiery, gentle, noise, targetSide, unitKey } from "./attackAnim";
-import { TABLE_HIGHER, cardSpot, lostFrame } from "./lostCard";
+import { TABLE_HIGHER, arrives, cardSpot, lostFrame } from "./lostCard";
 import { offFrame, offWay } from "./offBoard";
 import { Arrival, returnEnds, returnFrame, returnTime } from "./returnAnim";
 import { FLIES, Raise, raiseEnds, raiseFrame, raiseTime } from "./bannerAnim";
@@ -495,7 +495,7 @@ export class Table {
         m.scale.setScalar(20);
       }
       const card = cards[i];
-      if (card) this.drawLost(card, i, t - DICE_ROLL, at);
+      if (card) this.drawLost(card, i, t - DICE_ROLL);
       if (f.shield > 0) this.drawShield(f.shield, T, at);
     });
   }
@@ -531,17 +531,30 @@ export class Table {
     s.renderOrder = 6;
     this.air.add(s);
   }
-  /** The lost card, in its pieces. Left, right and down are as the player sees the table, however it is turned. */
-  private drawLost(card: CardPrints, i: number, t: number, at: (x: number, y: number, h: number) => Vector3) {
-    const { scene } = this.fight!;
+  /** Where the lost card of event i goes, and from there a place to the right, down and above it, as the player sees the table, however it is turned. */
+  private lostPlace(scene: Scene, i: number) {
     const { A, T } = scene;
-    const e = scene.fight.events[i];
     const a = rad(this.view.turn);
     const [cos, sin] = [Math.cos(a), Math.sin(a)];
     const seen = (p: Pt): Pt => ({ x: p.x * cos - p.y * sin, y: p.x * sin + p.y * cos });
     const spot = cardSpot({ ...scene, A: seen(A), T: T.map(seen), W: Infinity }, i);
-    const f = lostFrame(e, t, spot.way);
-    const place = (x: number, y: number, h: number) => at(T[i].x + (x + spot.x) * cos + y * sin, T[i].y - (x + spot.x) * sin + y * cos, h);
+    return { way: spot.way, place: (x: number, y: number, h: number) => new Vector3(T[i].x + (x + spot.x) * cos + y * sin - this.W / 2, h, T[i].y - (x + spot.x) * sin + y * cos - this.H / 2) };
+  }
+  /** Where the lost card of event i arrives on the canvas (CSS px), and how large one unit of the map is there. */
+  cardArrives(scene: Scene, i: number): Pt & { k: number } {
+    this.aim();
+    const p = this.lostPlace(scene, i).place(0, 0, 8 + arrives(scene.fight.events[i]).h * TABLE_HIGHER);
+    const beside = p.clone().add(new Vector3(10, 0, 0).applyQuaternion(this.camera.quaternion));
+    const [here, there] = [this.onCanvas(p), this.onCanvas(beside)];
+    return { ...here, k: Math.hypot(there.x - here.x, there.y - here.y) / 10 };
+  }
+  /** The lost card, in its pieces. */
+  private drawLost(card: CardPrints, i: number, t: number) {
+    const { scene } = this.fight!;
+    const e = scene.fight.events[i];
+    const a = rad(this.view.turn);
+    const { way, place } = this.lostPlace(scene, i);
+    const f = lostFrame(e, t, way, !!scene.lay?.[i]);
     if (f.shadow) this.glassy("spot", () => new CircleGeometry(1, 24).rotateX(-Math.PI / 2), "#1a1008", f.shadow.opacity).position.copy(place(f.shadow.x, f.shadow.y, 5.2));
     if (f.shadow) this.air.children[this.air.children.length - 1].scale.setScalar(f.shadow.r);
     f.parts.forEach((p, k) => {
@@ -693,7 +706,10 @@ export class Table {
   /** Where a point of the map, on the board's surface, comes in the window. */
   spot(p: Pt): Pt {
     this.aim();
-    const v = new Vector3(p.x - this.W / 2, 0, p.y - this.H / 2).project(this.camera);
+    return this.onCanvas(new Vector3(p.x - this.W / 2, 0, p.y - this.H / 2));
+  }
+  private onCanvas(p: Vector3): Pt {
+    const v = p.clone().project(this.camera);
     return { x: ((v.x + 1) / 2) * this.size.w, y: ((1 - v.y) / 2) * this.size.h };
   }
   private ray(p: Pt) {
