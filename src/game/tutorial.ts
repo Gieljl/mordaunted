@@ -72,6 +72,8 @@ export interface TutorialStep {
   when?: (game: GameState) => boolean;
   /** A picture under the text. */
   figure?: CoachFigure;
+  /** What it says instead in a battle begun before played cards went to the discard pile at the end of a turn (GameState.turnDiscard). */
+  before?: Pick<TutorialStep, "text" | "hexes">;
   /** The attack the "attack" picture adds up: the player's attacking unit and the hex of its target. */
   aim?: { unit: UnitId; at: (game: GameState) => number };
 }
@@ -213,6 +215,7 @@ const steps = (): TutorialStep[] => [
   {
     title: actName("riflesA", "move", 0),
     text: `Now your ${kind("rifles")} can follow. Tap ${n("riflesA")}, choose ${order("riflesA", "move")}, tap the village and press Confirm. They go one hex per order.`,
+    more: `The card of your last order lies beside your hand. When your turn ends, the cards you played go to your discard pile.`,
     card: "riflesA",
     acts: ["move"],
     to: () => [LANE],
@@ -221,7 +224,7 @@ const steps = (): TutorialStep[] => [
   {
     title: actName("adjutantA", "push", 0),
     text: `Your ${kind("adjutant")} can make company A act twice. Tap ${n("adjutantA")} and choose ${order("adjutantA", "push")} ${n("riflesA")}: their card comes back to your hand, to play again.`,
-    more: `A ${kind("adjutant")} takes back a card of its own company that you played this round, but not the card you bid.`,
+    more: `A ${kind("adjutant")} takes back a card of its own company that you played this turn, but not the card you bid.`,
     card: "adjutantA",
     acts: ["push"],
     option: "push-riflesA",
@@ -287,7 +290,7 @@ const steps = (): TutorialStep[] => [
   {
     title: "Casualties",
     text: `The ${foe("pathA")} lost their last card: no dots left. They still stand there, but the next hit takes them off the map.`,
-    more: `A hit takes a card from the hand first, then the discard pile, then the deck, and it is gone for good. A card already played for an order this round is safe. A unit without cards needs a new one from the reserve to act again.`,
+    more: `A hit takes a card from the hand first, then the discard pile, then the deck, and it is gone for good. The cards you play lie there too, once your turn is over. A unit without cards needs a new one from the reserve to act again.`,
     hexes: town,
     figure: "casualty",
   },
@@ -347,8 +350,12 @@ const steps = (): TutorialStep[] => [
   },
   {
     title: "Your losses",
-    text: `Your ${n("pathA")} were hit with no card left to lose, so they left the map. The card they played this round was safe: play it later for an order and they return here, at your camp {camp}.`,
-    hexes: camp,
+    text: `Your ${n("pathA")} were hit. The card they played lay on your discard pile by then, and it was their last: no dots left. The next hit takes them off the map, unless you bring them a new card from your reserve.`,
+    hexes: (g) => g.units.filter((u) => u.side === 0 && u.id === "pathA" && u.hex >= 0).map((u) => u.hex),
+    before: {
+      text: `Your ${n("pathA")} were hit with no card left to lose, so they left the map. The card they played this round was safe: play it later for an order and they return here, at your camp {camp}.`,
+      hexes: camp,
+    },
   },
   {
     title: "Dread",
@@ -383,6 +390,12 @@ const steps = (): TutorialStep[] => [
 /** The steps, in the words of the world on screen. */
 export let TUTORIAL = steps();
 onWorld(() => (TUTORIAL = steps()));
+
+/** A step as this battle shows it. */
+export const stepIn = (game: GameState, step: number): TutorialStep | undefined => {
+  const s = TUTORIAL[step];
+  return s?.before && !game.turnDiscard ? { ...s, ...s.before } : s;
+};
 
 /** The parts of the tutorial, each from the step with this title on: what the player goes back to. */
 export const CHAPTERS: { name: string; from: number }[] = [

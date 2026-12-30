@@ -216,10 +216,17 @@ What the owner has decided. Do not go back on it without asking.
   them** where there is room above it (`clearOfCorners` in `MapView.tsx`). On a
   phone the piles and the zoom buttons go away while a card, a sheet or a note
   is open over them: never half in sight.
-- **A card that goes to the discard pile lands on it** (`ToPile.tsx`): it flies
-  there as the small card that the pile shows, and only then lies on top and
-  counts. The cards played this round lie on it too, and the piles wait with the
-  new hand until the last card of a round has landed.
+- **The cards you play lie beside your hand until your turn ends**
+  (`PlayedCards` in `Piles.tsx`), small and over each other, as in Undaunted's
+  play area. The owner asked for this on 30 December 2026: they are not on the
+  discard pile yet. They take no room from the map: on a phone they lie on the
+  right of the hand, on its side in the last place of the hand, on a computer in
+  the right corner under the map, where the hand stays in the middle.
+- **A card counts where it has landed** (`ToPile.tsx`): what is played flies to
+  its place beside the hand, and after the last one they go to the discard pile
+  together. What comes from the reserve, a bid and Dread go straight there. The
+  piles wait with the new hand until the last card of a round has landed
+  (`CLEARED` in `cardMotion.ts`).
 - **What decides a battle is seen before it is said**: the banner goes up, then
   the score counts, and only then comes the end. A new round waits for the last
   attack to finish (`timeline` in `battleSound.ts`).

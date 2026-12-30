@@ -44,3 +44,71 @@
   color: var(--faded);
   font-style: italic;
 }
+
+/* ---------- the cards played this turn: beside the hand until the turn ends, small and laid down loosely, over each other */
+.md-hand-area {
+  position: relative;
+  /* one of them, two more at 30px from it, and the room round them */
+  --room: 122px;
+}
+.md-root .md-played {
+  position: absolute;
+  z-index: var(--layer-corner);
+  right: 0;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3) 0;
+  border: 0;
+  background: var(--vellum);
+  color: var(--faded);
+  font: 600 var(--text-xs)/1.2 var(--book);
+}
+.md-played > i {
+  display: flex;
+  font-style: normal;
+}
+.md-played > i > span {
+  flex: none;
+}
+.md-played > i > span:not(:last-child) {
+  width: var(--step);
+}
+.md-played .md-small {
+  --w: 46px;
+  padding: var(--space-1);
+}
+.md-played-comes {
+  visibility: hidden;
+}
+.md-root .md-played[aria-expanded="true"] .md-small {
+  box-shadow: 0 0 0 2px var(--bark);
+}
+.md-hand-off .md-played > i {
+  opacity: 0.6;
+}
+/* under the bar with the piles, where that is above the hand */
+.md-piles-bar .md-played {
+  top: 45px;
+}
+/* the last card of the hand can be moved out from under them; once the hand is empty they still have the height of it */
+.md-hand:has(+ .md-played) {
+  min-height: calc(100px + max(0px, env(safe-area-inset-bottom) - 18px));
+  padding-right: var(--room);
+}
+/* a wide screen: the hand stays in the middle, and gives way to them only where it has no room for that */
+@media (min-width: 720px) {
+  .md-hand:has(+ .md-played) {
+    padding-right: var(--space-3);
+  }
+  .md-hand:has(+ .md-played)::before {
+    flex: 0 1000 var(--room);
+  }
+  .md-hand:has(+ .md-played)::after {
+    flex: none;
+    width: var(--room);
+  }
+}

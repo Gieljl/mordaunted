@@ -140,12 +140,12 @@
   height: 20px;
   padding-bottom: 0;
 }
-/* its initiative counts for nothing here */
-.md-cardpile-whole .md-init {
+/* its initiative counts for nothing here, nor on a card that is played */
+:is(.md-cardpile-whole, .md-played) .md-init {
   display: none;
 }
 /* as a card that flies there has it when it lands (throwCard in cardMotion.ts) */
-.md-cardpile-whole .md-small .md-pic {
+:is(.md-cardpile-whole, .md-played) .md-small .md-pic {
   transform: translateY(-9%) scale(1.22);
 }
 

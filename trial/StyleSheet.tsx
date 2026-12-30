@@ -12,7 +12,7 @@ import { MapView } from "../src/game/MapView";
 import { Forces } from "../src/game/ForcesTable";
 import { Modal } from "../src/game/Modal";
 import { OrderCard, OrderLine, OrderNote } from "../src/game/OrderCard";
-import { DeckPile, DiscardPile } from "../src/game/Piles";
+import { DeckPile, DiscardPile, PlayedCards } from "../src/game/Piles";
 import { ReinforceOrder } from "../src/game/ReinforceOrder";
 import { OpenCard } from "../src/game/RisenCard";
 import { OnOff, Setting } from "../src/game/Settings";
@@ -295,6 +295,11 @@ export function StyleSheet() {
           <One name="the back"><span className="trial-back"><CardBack side={0} /></span></One>
           <One name="draw pile"><DeckPile count={7} side={0} whole /></One>
           <One name="discard pile"><DiscardPile cards={[card("riflesA", 1), card("pathA", 2), card("static", 3)]} side={0} open={false} whole onOpen={none} /></One>
+          <One name="played cards, beside the hand">
+            <div className="md-hand-area" style={{ width: 122, height: 100 }}>
+              <PlayedCards cards={[card("pathA", 1), card("riflesA", 2), card("adjutantA", 3)].map((c) => ({ card: c, there: true }))} side={0} open={false} onOpen={none} />
+            </div>
+          </One>
         </div>
         <Frame name="the chosen card, with its actions" height={200} table>
           <div className="md-risen md-risen-up">

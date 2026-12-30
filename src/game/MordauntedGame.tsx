@@ -4,7 +4,7 @@ import "../fonts.css";
 import "../style/tokens.css";
 import "./mordaunted.css";
 import "./buttons.css";
-import { DeckPile, DiscardPile, PileBar, PileView } from "./Piles";
+import { DeckPile, DiscardPile, PileBar, PileView, PlayedCards } from "./Piles";
 import { usePileStyle } from "./pileStyle";
 import {
   CardType,
@@ -57,7 +57,7 @@ import { reduceMotion } from "./AttackFx";
 import { ATTACK_END } from "./attackAnim";
 import { MapView } from "./MapView";
 import { startsAbove } from "./facing";
-import { TUTORIAL, cardTypeOf, furthest, goToStep } from "./tutorial";
+import { TUTORIAL, cardTypeOf, furthest, goToStep, stepIn } from "./tutorial";
 import { RoundMark, type SideStatus, type Status, StatusBar, type TimeLeft } from "./StatusBar";
 import { StepList, TutorialGuide } from "./TutorialGuide";
 import { useTutorialLock } from "./useTutorialLock";
@@ -256,26 +256,26 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   useCardSwipe(handBox);
   const [chatOpen, setChatOpen] = React.useState(false);
   /** The discard pile laid open over the map. */
-  const [pileOpen, setPileOpen] = React.useState(false);
+  const [pileOpen, setPileOpen] = React.useState<"pile" | "played" | null>(null);
   /**
    * The sheet over the map (Sheet.tsx): one at a time, and a card's details over the one they were opened from.
    * On a wide screen Forces, the log and the chat have a column of their own beside the map.
    */
-  const sheet = info ? "details" : pileOpen ? "pile" : wide ? null : chatOpen ? "chat" : drawer ? "forces" : null;
+  const sheet = info ? "details" : pileOpen ? pileOpen : wide ? null : chatOpen ? "chat" : drawer ? "forces" : null;
   const closeSheets = () => {
     setInfo(null);
-    setPileOpen(false);
+    setPileOpen(null);
     setDrawer(false);
     if (wide) return;
     setLogOpen(false);
     setChatOpen(false);
   };
   /** The button of a sheet opens it, and closes it again. What was chosen for an order stays chosen under it. */
-  const toggleSheet = (to: "pile" | "chat" | "forces") => {
+  const toggleSheet = (to: "pile" | "played" | "chat" | "forces") => {
     setInspect(null);
     closeSheets();
     if (sheet === to) return;
-    if (to === "pile") setPileOpen(true);
+    if (to === "pile" || to === "played") setPileOpen(to);
     else if (to === "chat") setChatOpen(true);
     else setDrawer(true);
   };
@@ -1096,7 +1096,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   useEventSounds(game?.events ?? NO_EVENTS, liveCues);
   const cueKey = !session ? "none" : net ? `net:${net.entry.id}:${viewer}` : `local:${startId(session.start)}:${viewer}`;
   // Another battle, another player at this device or the tutorial's next step: the discard pile closes.
-  React.useEffect(() => setPileOpen(false), [cueKey, battleOn, handover, saved?.tutorial?.step]);
+  React.useEffect(() => setPileOpen(null), [cueKey, battleOn, handover, saved?.tutorial?.step]);
   // Until the first bids are revealed nothing has happened that Analyse could show.
   const nothingYet = !!game && game.phase === "bid" && game.round === 1;
   React.useEffect(() => setNoHistory(0), [cueKey, battleOn, nothingYet]);
@@ -1107,7 +1107,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   turnKey.current = cueKey;
   const turnMap = React.useCallback(() => setTurnedIn((key) => (key === turnKey.current ? null : turnKey.current)), []);
   const cues = useRoundCues(battleOn ? game : null, viewer, cueKey, justStarted, liveCues);
-  /** My piles as they lie on the table; on a phone what comes up over the foot of the map lies over them. */
+  /** My piles and played cards as they lie on the table; on a phone what comes up over the foot of the map lies over them. */
   const onTable = usePiles(battleOn ? game : null, viewer, cueKey, { live: liveCues, covered: !!sheet || (!wide && (sel !== null || logOpen)), roundEnds: !!cues.ending });
   // The attack or the banner that ends a battle plays out before the outcome covers the map.
   const settling = useSettling(game);
@@ -1436,16 +1436,16 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const foeName = net?.view.names?.[foe] ?? SIDES[foe].name;
   const hand = me.hand;
   const togglePile = () => toggleSheet("pile");
-  /** What the piles show: in Analyse those of that position. The cards played this round lie on the discard pile too. */
-  const pilesNow = inReplay ? { deck: myTable.deck.length, cards: [...myTable.discard, ...myTable.played] } : onTable;
+  /** What the piles show, and what lies beside the hand: in Analyse those of that position. */
+  const pilesNow = inReplay ? { deck: myTable.deck.length, cards: myTable.discard, table: myTable.played.map((card) => ({ card, there: true })) } : onTable;
   const deckPile = <DeckPile count={pilesNow.deck} side={viewer} whole={piles === "map"} />;
-  const discardPile = <DiscardPile cards={pilesNow.cards} side={viewer} open={pileOpen} whole={piles === "map"} onOpen={togglePile} />;
+  const discardPile = <DiscardPile cards={pilesNow.cards} side={viewer} open={pileOpen === "pile"} whole={piles === "map"} onOpen={togglePile} />;
   const selCard = hand.find((c) => c.id === sel) ?? null;
   const selDef = selCard ? cardDef(selCard.type, viewer) : null;
   const selUnit = selCard && selDef!.role === "unit" ? unitOf(game, viewer, selCard.type as UnitId) : null;
   // Tutorial: the step may ask for one card and certain actions only.
   const tutIndex = session.tutorial?.step ?? TUTORIAL.length;
-  const tutStep = !inReplay && game.phase !== "over" ? TUTORIAL[tutIndex] : undefined;
+  const tutStep = !inReplay && game.phase !== "over" ? stepIn(game, tutIndex) : undefined;
   // While a step explains (Next), the cards wait; while it asks for an order, only that order can be given.
   const tutAsks = !!tutStep?.expect;
   const tutWaits = !!tutStep && !tutStep.expect && !tutStep.when;
@@ -2375,7 +2375,10 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           {panel}
         </Slide>
         <Slide show={sheet === "pile" && !needHandover} from="bottom">
-          <PileView discard={myTable.discard} played={myTable.played} side={viewer} onInfo={(type) => setInfo({ type, side: viewer })} onClose={() => setPileOpen(false)} />
+          <PileView cards={myTable.discard} side={viewer} onInfo={(type) => setInfo({ type, side: viewer })} onClose={() => setPileOpen(null)} />
+        </Slide>
+        <Slide show={sheet === "played" && !needHandover} from="bottom">
+          <PileView cards={myTable.played} until={game.turnDiscard ? "turn" : "round"} side={viewer} onInfo={(type) => setInfo({ type, side: viewer })} onClose={() => setPileOpen(null)} />
         </Slide>
         {piles === "map" && (
           <div className={`md-map-piles${tutStep?.hexes ? " md-map-piles-away" : ""}`}>
@@ -2407,7 +2410,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
 
       <footer className="md-bottom">
         <div className={`md-hand-area md-piles-${piles}${inReplay && !catching ? " md-hand-off" : ""}`}>
-          {piles === "bar" && <PileBar deck={pilesNow.deck} cards={pilesNow.cards} side={viewer} open={pileOpen} onOpen={togglePile} />}
+          {piles === "bar" && <PileBar deck={pilesNow.deck} cards={pilesNow.cards} side={viewer} open={pileOpen === "pile"} onOpen={togglePile} />}
           <div
             className="md-hand"
             ref={handBox}
@@ -2443,11 +2446,12 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             ))}
             {!deskHand.length && !bidCard && <p className="md-muted md-hand-empty">No cards in hand.</p>}
           </div>
+          <PlayedCards cards={pilesNow.table} side={viewer} open={pileOpen === "played"} onOpen={() => toggleSheet("played")} />
         </div>
         <ThrownCards flying={onTable.flying} side={viewer} onLand={onTable.land} />
         <RisenCard show={!!openCard && !inReplay && !sheet && (wide || !logOpen)} id={sel} fate={(id) => {
-          // The pile first: the last card of a round may be shuffled and drawn again already.
-          if ([...onTable.cards, ...onTable.flying.map((f) => f.card)].some((c) => c.id === id)) return "pile";
+          // What was played first: the last card of a round may be shuffled and drawn again already.
+          if ([...onTable.cards, ...onTable.table.map((t) => t.card)].some((c) => c.id === id)) return "pile";
           return game.bids[viewer]?.id === id || me.hand.some((c) => c.id === id) ? "hand" : "reserve";
         }}>
           {openCard}

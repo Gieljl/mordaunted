@@ -48,6 +48,15 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-30b",
+    title: "A place for the cards you play",
+    date: "30 December 2026",
+    items: [
+      { tag: "new", text: "The cards you play lie beside your hand during your turn. Tap them to look at them." },
+      { tag: "changed", text: "When your turn ends they go to your discard pile together, as in Undaunted. From then on a hit can take them. Before, they were safe until the end of the round. Battles that are under way keep the old rule." },
+    ],
+  },
+  {
     id: "2026-12-30",
     title: "The Roman theme",
     date: "30 December 2026",

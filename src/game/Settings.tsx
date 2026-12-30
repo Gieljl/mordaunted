@@ -273,13 +273,16 @@ export function ButtonGuide() {
         Every order in words: tap one to see it.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="chat" /></span>} name="Chat.">
-        Online, with your opponent: a dot means a new message.
+        Online: a dot means a new message.
       </Row>
       <Row icon={<span className="md-guide-pile"><DeckPile count={7} side={0} whole /></span>} name="Draw and discard pile.">
-        The cards in each: tap the discard pile to see them.
+        Tap the discard pile to see its cards.
+      </Row>
+      <Row icon={<SmallCard type="pathA" side={0} width={36} />} name="Played.">
+        Your cards of this turn; tap to look.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="plus" size={16} /> <Sign of="minus" size={16} /></span>} name="Zoom.">
-        In, out or the <Sign of="whole" size={16} /> whole map; on a touch screen you pinch.
+        In, out or the <Sign of="whole" size={16} /> whole map; you can pinch too.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="table" /></span>} name="3D table.">
         Turn it with one finger or the right mouse button.

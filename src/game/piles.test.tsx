@@ -64,7 +64,7 @@ describe("the draw and the discard pile", () => {
   const sheets = () => [...root.querySelectorAll(".md-slide-open .md-sheet h2")].map((h) => h.textContent);
   const cross = () => root.querySelector<HTMLElement>('.md-slide-open .md-sheet [aria-label="Close"]');
 
-  it("have the cards played this round on the discard pile, told apart when it is laid open", async () => {
+  it("lie apart from the cards that are played: those are beside the hand, and a tap shows them", async () => {
     await act(async () => app.unmount());
     const battle = structuredClone(battles.amonsul);
     const me = battle.game.players[0];
@@ -73,10 +73,18 @@ describe("the draw and the discard pile", () => {
     app = createRoot(root);
     await act(async () => app.render(<MordauntedGame onExit={() => {}} />));
     await click(root.querySelector("[data-battle=skirmish]"));
-    expect(pile("discard")!.querySelector("b")!.textContent).toBe(String(me.discard.length + 1));
+    expect(pile("discard")!.querySelector("b")!.textContent).toBe(String(me.discard.length));
+    const played = () => root.querySelector<HTMLElement>(".md-played");
+    expect([...played()!.querySelectorAll<HTMLElement>("[data-id]")].map((c) => Number(c.dataset.id))).toEqual([me.played[0].id]);
     await click(pile("discard"));
-    expect(sheets()).toEqual([`Discard pile · ${me.discard.length + 1}`]);
-    expect(root.querySelector(".md-cardpile-view h4")!.textContent).toBe("Played this round · 1");
+    expect(sheets()).toEqual([`Discard pile · ${me.discard.length}`]);
+    // One sheet at a time. This battle began when they lay there until the round ended.
+    await click(played());
+    expect(sheets()).toEqual(["Played this round · 1"]);
+    expect(root.querySelector(".md-slide-open .md-cardpile-view p")!.textContent).toContain("when the round ends");
+    expect(root.querySelectorAll(".md-slide-open .md-minicard")).toHaveLength(1);
+    await click(played());
+    expect(sheets()).toEqual([]);
   });
 
   it("opens on a tap with every discarded card, each opening its details, and closes on the next", async () => {

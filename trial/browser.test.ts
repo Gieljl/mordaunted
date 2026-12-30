@@ -157,7 +157,7 @@ async function playOn(page: Page, n: number): Promise<string[]> {
 
 // Tests that run at the same time: expect.poll has to come from the test itself.
 describe.concurrent("every moment of a battle opens", () => {
-  for (const at of ["bid", "wait", "orders", "foe", "away", "computer", "rouse", "banner", "reserve", "pinned", "tutorial", "end", "lost", "rematch"])
+  for (const at of ["bid", "wait", "orders", "foe", "away", "computer", "rouse", "banner", "reserve", "pinned", "played", "tutorial", "end", "lost", "rematch"])
     for (const screen of screens)
       it(`${at}, ${screen}`, ({ expect }) =>
         onPage({ screen }, async (page) => {
@@ -349,44 +349,66 @@ describe.concurrent("the buttons on the map have their name, in a battle as in H
       }));
 });
 
-// A card that is played flies to the discard pile, lands as the pile shows it, and counts from then on.
-describe.concurrent("a played card lands on the discard pile", () => {
+// A card that is played lands beside the hand, as it lies there. After the last one they go to the discard pile together,
+// land as the pile shows them, and count there from then on.
+describe.concurrent("played cards lie beside the hand until the turn ends", () => {
   for (const screen of ["phone", "small", "landscape", "desktop"] as Screen[])
     it(screen, ({ expect }) =>
       onPage({ screen }, async (page) => {
-        await openTrial(page, site.url, "at=reserve");
-        const rally = page.locator('.md-risen-up .md-opt[data-act="rally"]');
-        await rally.waitFor();
+        await openTrial(page, site.url, "at=played");
+        // On a phone the open card lies over them.
+        const lay = await page.locator(".md-played [data-id]").count();
+        await page.locator(".md-hand [data-card]").click();
+        const hold = page.locator('.md-risen-up .md-opt[data-act="hold"]');
+        await hold.waitFor();
         const seen = await page.evaluate(async () => {
           const pile = document.querySelector('.md-map-piles [data-pile="discard"]')!;
-          const look = () => ({ n: Number(pile.querySelector("b")!.textContent), top: pile.querySelector(".md-small:last-child .md-small-name")!.textContent });
+          const count = () => Number(pile.querySelector("b")!.textContent);
+          const beside = () => [...document.querySelectorAll<HTMLElement>(".md-played [data-id]")].filter((c) => getComputedStyle(c).visibility === "visible").length;
           const frame = () => new Promise((r) => requestAnimationFrame(r));
           const box = (e: Element) => e.getBoundingClientRect();
-          const before = look();
-          document.querySelector<HTMLElement>('.md-risen .md-opt[data-act="rally"]')!.click();
-          while (!document.querySelector(".md-thrown")) await frame();
-          const card = document.querySelector(".md-thrown .md-small")!;
-          const all = document.getAnimations().filter((a) => (a.effect as KeyframeEffect).target?.closest(".md-thrown"));
-          const last = Math.max(...all.map((a) => Number(a.effect!.getComputedTiming().endTime)));
-          // Hanging over the desk, it is whole in view; at the end it lies on the pile.
-          for (const a of all) (a.pause(), (a.currentTime = 239));
-          const hangs = box(card);
-          for (const a of all) a.currentTime = last - 0.01;
-          const [end, under] = [box(card), box(pile.querySelector("i")!)];
-          const during = look();
-          for (const a of all) a.play();
-          while (document.querySelector(".md-thrown")) await frame();
-          return {
-            before, during, after: look(),
-            whole: hangs.left >= 0 && hangs.top >= 0 && hangs.right <= innerWidth && hangs.bottom <= innerHeight,
-            off: Math.max(...(["left", "top", "right", "bottom"] as const).map((s) => Math.abs(end[s] - under[s]))),
+          const inView = (r: DOMRect) => r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;
+          const off = (a: DOMRect, b: DOMRect) => Math.max(...(["left", "top", "right", "bottom"] as const).map((s) => Math.abs(a[s] - b[s])));
+          /** The cards on their way: at `ms`, or at the end. */
+          const flight = () => {
+            const all = document.getAnimations().filter((a) => (a.effect as KeyframeEffect).target?.closest(".md-thrown"));
+            const last = Math.max(...all.map((a) => Number(a.effect!.getComputedTiming().endTime)));
+            for (const a of all) a.pause();
+            return { at: (ms?: number) => all.forEach((a) => (a.currentTime = ms ?? last - 0.01)), go: () => all.forEach((a) => a.play()) };
           };
+          const before = count();
+          document.querySelector<HTMLElement>('.md-risen .md-opt[data-act="hold"]')!.click();
+          while (!document.querySelector(".md-thrown, [data-tut=confirm]")) await frame();
+          document.querySelector<HTMLElement>("[data-tut=confirm]")?.click();
+          while (!document.querySelector(".md-thrown")) await frame();
+          // Hanging over the desk, it is whole in view; at the end it lies in its place beside the hand.
+          let card = document.querySelector(".md-thrown .md-small")!;
+          let way = flight();
+          way.at(239);
+          const whole = inView(box(card));
+          way.at();
+          const place = document.querySelector(`.md-played [data-id="${card.closest<HTMLElement>(".md-thrown")!.dataset.id}"] .md-small`)!;
+          const besideOff = off(box(card), box(place));
+          const placeInView = inView(box(place));
+          way.go();
+          while (document.querySelector(".md-thrown")) await frame();
+          const during = { n: count(), beside: beside() };
+          // Then all of them go, and the last lands on top.
+          while (!document.querySelector(".md-thrown")) await frame();
+          const going = document.querySelectorAll(".md-thrown").length;
+          way = flight();
+          way.at();
+          card = document.querySelector(".md-thrown:last-of-type .md-small") ?? card;
+          const pileOff = off(box(card), box(pile.querySelector("i")!));
+          way.go();
+          while (document.querySelector(".md-thrown")) await frame();
+          return { before, during, going, after: { n: count(), beside: beside() }, whole, placeInView, besideOff, pileOff };
         });
-        expect(seen.before.top).not.toBe("King");
-        expect(seen.during).toEqual(seen.before);
-        expect(seen.after).toEqual({ n: seen.before.n + 1, top: "King" });
-        expect(seen.whole).toBe(true);
-        expect(seen.off).toBeLessThan(1.5);
+        const n = seen.before;
+        expect(lay).toBe(2);
+        expect(seen).toMatchObject({ during: { n, beside: 3 }, going: 3, after: { n: n + 3, beside: 0 }, whole: true, placeInView: true });
+        expect(seen.besideOff).toBeLessThan(1.5);
+        expect(seen.pileOff).toBeLessThan(1.5);
       }));
 });
 

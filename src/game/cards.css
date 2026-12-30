@@ -204,7 +204,7 @@
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
-/* a whole card on its way to the discard pile: up from behind the open card, over the hand */
+/* a whole card on its way beside the hand, up from behind the open card, or to the discard pile */
 .md-thrown {
   position: fixed;
   z-index: var(--layer-corner);

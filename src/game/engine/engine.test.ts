@@ -112,7 +112,7 @@ describe("mordaunted engine", () => {
     expect(unitOf(state, 1, "riflesA").hex).toBe(-1);
   });
 
-  it("bid cards go straight to the discard pile; cards played for an action reach it at round end", () => {
+  it("bid cards go straight to the discard pile; cards played for an action reach it when the turn ends", () => {
     let s = newGame("crossroads", 8);
     const bids = [s.players[0].hand[0], s.players[1].hand[0]];
     s = applyAction(s, { t: "bid", side: 0, cardId: bids[0].id });
@@ -121,9 +121,45 @@ describe("mordaunted engine", () => {
       expect(s.players[side].played).toHaveLength(0);
       expect(s.players[side].discard.map((c) => c.id)).toContain(bids[side].id);
     }
+    // The first side plays: its cards lie before it, and go to its discard pile together when the other side's turn begins.
+    const first = s.active;
+    const hand = s.players[first].hand.map((c) => c.id);
+    for (const [i, id] of hand.entries()) {
+      expect(s.players[first].played.map((c) => c.id)).toEqual(hand.slice(0, i));
+      expect(s.players[first].discard.some((c) => hand.includes(c.id))).toBe(false);
+      s = applyAction(s, { t: "play", side: first, cardId: id, act: "hold" });
+    }
+    expect([s.round, s.active]).toEqual([1, 1 - first]);
+    expect(s.players[first].played).toEqual([]);
+    expect(s.players[first].discard.map((c) => c.id)).toEqual(expect.arrayContaining(hand));
     while (s.round === 1 && s.phase === "play") s = applyAction(s, aiAction(s, s.active)!);
     expect(s.players[0].played).toHaveLength(0);
     expect(s.players[1].played).toHaveLength(0);
+  });
+
+  it("a draw in the middle of a turn shuffles the discard pile only: the cards played this turn stay where they are", () => {
+    const s = newGame("walledtown", 8);
+    s.phase = "play";
+    s.active = 0;
+    Object.assign(s.players[0], { deck: [], hand: [{ id: 901, type: "major" }, { id: 902, type: "riflesA" }], played: [{ id: 903, type: "riflesB" }], discard: [{ id: 904, type: "static" }, { id: 905, type: "pathA" }] });
+    const t = applyAction(s, { t: "play", side: 0, cardId: 901, act: "rally" });
+    const p = t.players[0];
+    expect(p.played.map((c) => c.id)).toEqual([903, 901]);
+    expect(p.hand.map((c) => c.id).sort()).toEqual([902, 904, 905]);
+    expect([p.deck, p.discard]).toEqual([[], []]);
+  });
+
+  it("a battle begun before that keeps the played cards out of the discard pile until the round ends", () => {
+    let s = newGame("crossroads", 8, { turnDiscard: false });
+    expect(s.turnDiscard).toBeUndefined();
+    for (const side of [0, 1] as const) s = applyAction(s, { t: "bid", side, cardId: s.players[side].hand[0].id });
+    const first = s.active;
+    const hand = s.players[first].hand.map((c) => c.id);
+    for (const id of hand) s = applyAction(s, { t: "play", side: first, cardId: id, act: "hold" });
+    expect([s.round, s.active]).toEqual([1, 1 - first]);
+    expect(s.players[first].played.map((c) => c.id)).toEqual(hand);
+    while (s.round === 1 && s.phase === "play") s = applyAction(s, aiAction(s, s.active)!);
+    expect(s.players[first].played).toEqual([]);
   });
 
   it("a hit can take the card you just bid: it lies on the discard pile", () => {
@@ -817,7 +853,8 @@ describe("mordaunted scouting cost and pinning", () => {
     const t = applyAction(s, { t: "play", side: 0, cardId: 7800, act: "move", hex });
     expect(t.players[0].reserve.static).toBe(before.supply - marks);
     expect(t.players[0].discard.filter((c) => c.type === "static").length).toBe(marks);
-    expect(t.players[0].discard.length).toBe(before.discard + marks);
+    // And the card itself: with it the turn is over.
+    expect(t.players[0].discard.length).toBe(before.discard + marks + 1);
     expect(t.players[1].reserve.static).toBe(before.foe);
     // Moving onto a hex that is already a path costs nothing.
     expect(newPaths(t, unitOf(t, 0, "pathA"), hex)).toEqual([]);

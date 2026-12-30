@@ -6,7 +6,7 @@ import { Action, GameState, actingUnit, applyAction, captureBlocked, cardOptions
 import { aiAction } from "./engine/ai";
 import { CARDS } from "./engine/data";
 import { COACH_ICONS, coachParts } from "./Coach";
-import { TUTORIAL, TutorialStep, furthest, goToStep, newTutorialGame, stepBefore } from "./tutorial";
+import { TUTORIAL, TutorialStep, furthest, goToStep, newTutorialGame, stepBefore, stepIn } from "./tutorial";
 
 /**
  * The order the coach leads the player to: its card, action and hex. Strict:
@@ -53,8 +53,8 @@ function computer(g: GameState): GameState {
 }
 
 /** Play the tutorial through, step by step; for each step the position while it shows. */
-function playThrough(): { step: TutorialStep; game: GameState }[] {
-  let g = computer(newTutorialGame());
+function playThrough(start = newTutorialGame()): { step: TutorialStep; game: GameState }[] {
+  let g = computer(start);
   const seen: { step: TutorialStep; game: GameState }[] = [];
   for (const step of TUTORIAL) {
     seen.push({ step, game: g });
@@ -125,16 +125,26 @@ describe("the tutorial", () => {
     expect(run[raise].game.players[0].vp).toBe(6);
     expect(run[raise + 1].game.players[0].vp).toBe(8);
     expect(run[raise + 1].game.flags[east]).toBe(0);
-    // Your losses: one hit took the Rangers, whose only card was safe, off the map; the banner and the infantry stay.
+    // Your losses: one hit took the only card of the Rangers, played that turn, from the discard pile; they, the banner and the infantry stay.
     const losses = at("Your losses").game;
     expect(losses.log.filter((e) => e.round === 3 && e.side === 1 && /, hits:/.test(e.text))).toHaveLength(1);
-    expect(losses.log.some((e) => e.round === 3 && /Rangers A .*leaves the board/.test(e.text))).toBe(true);
-    expect([unitOf(losses, 0, "pathA").hex, strength(losses, 0, "pathA")]).toEqual([-1, 1]);
+    expect(losses.log.some((e) => e.round === 3 && /Rangers A .*one card removed/.test(e.text))).toBe(true);
+    expect([unitOf(losses, 0, "pathA").hex, strength(losses, 0, "pathA")]).toEqual([east, 0]);
     expect([unitOf(losses, 0, "riflesA").hex, losses.flags[east]]).toEqual([east, 0]);
     // Round 4: two Dread in hand, and scouts to take one out of the game.
     const dread = at("Dread").game.players[0].hand;
     expect(dread.filter((c) => c.type === "static")).toHaveLength(2);
     expect(dread.some((c) => CARDS[c.type].kind === "pathfinder")).toBe(true);
+  });
+
+  it("tells a battle begun before played cards were discarded at the end of a turn what happens there", () => {
+    const { turnDiscard: _, ...before } = newTutorialGame();
+    const old = playThrough(before);
+    const i = old.findIndex((r) => r.step.title === "Your losses");
+    expect([unitOf(old[i].game, 0, "pathA").hex, strength(old[i].game, 0, "pathA")]).toEqual([-1, 1]);
+    expect(stepIn(old[i].game, i)!.text).toContain("left the map");
+    expect(stepIn(old[i].game, i)!.hexes!(old[i].game)).toHaveLength(1);
+    expect(stepIn(run[i].game, i)).toBe(TUTORIAL[i]);
   });
 
   it("leads the scouts' Dash hex by hex: through the village into Bree, both new paths", () => {
