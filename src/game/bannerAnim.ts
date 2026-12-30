@@ -8,7 +8,8 @@
 import * as React from "react";
 import type { Side } from "./engine/data";
 import type { GameState } from "./engine/engine";
-import { clamp, ease, fightBetween, gentle, holdFor } from "./attackAnim";
+import { clamp, ease, fightBetween, gentle } from "./attackAnim";
+import { holdFor } from "./offBoard";
 import { RETURN_LENGTH } from "./returnAnim";
 
 /** The old banner is down; the new one is up; all lies still again (seconds). */

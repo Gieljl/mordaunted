@@ -2,7 +2,7 @@ import * as React from "react";
 import { armorOf, isGiant, CampKey, HEX_EDGES, HexEdge, LETTER_COLORS, Scenario, Side, TERRAIN, Terrain, UnitId, UNIT_IDS, campKey, campSites, colOf, neighbors, ownCamps, letterOf, rowOf, setupOf, setupWith } from "./engine/data";
 import { GameState, Unit, aimOf, strength } from "./engine/engine";
 import { SIDES, actName, cardDef, say, theLook } from "./world";
-import { AttackFx, UnitMotion, reduceMotion, usePlayback } from "./AttackFx";
+import { AttackFx, OffMotion, RISES, UnitMotion, goesOff, reduceMotion, usePlayback } from "./AttackFx";
 import { lostReach } from "./lostCard";
 import { ReturnFx, ReturnMotion } from "./ReturnFx";
 import { Arrival, Return, useReturns } from "./returnAnim";
@@ -1044,6 +1044,37 @@ export function TokenArt(props: TokenProps) {
   );
 }
 
+/** The layers a counter is drawn in when it is turned over, from its back to its face: together its thickness. */
+const LAYERS = [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1];
+/** A counter turned over in the air: `lean` 0 flat, 90 on its edge, 180 upside down. The edge away from `way` (-1 or 1) comes up first. */
+export function TokenTurned({ lean, way, ...props }: TokenProps & { lean: number; way: number }) {
+  const { raised } = useMapLook();
+  const { side, takingCover, routed } = props;
+  const [, plain, dark] = takingCover || routed ? GREY_WOOD : WOOD[side];
+  const [cos, sin] = [Math.cos((lean * Math.PI) / 180), Math.sin((lean * Math.PI) / 180)];
+  const [thick, slant] = raised ? [RAISE / RISES, SLANT] : [1.6, 1];
+  /** Lying `c` above the middle of the counter. */
+  const layer = (c: number) => `matrix(${cos.toFixed(4)} ${(RISES * way * sin).toFixed(4)} 0 ${slant} ${(way * c * sin).toFixed(2)} ${(-RISES * c * cos).toFixed(2)})`;
+  const shape = (fill: string, stroke?: string) =>
+    side === 0 ? <circle r={TOKEN_R + RIM / 2} fill={fill} stroke={stroke} strokeWidth="0.8" /> : <path d={chamfer(TOKEN_H + RIM / 2, 5)} fill={fill} stroke={stroke} strokeWidth="0.8" />;
+  // What is farthest from the eye first: with the face up its back, and the other way round.
+  const front = cos > 0;
+  return (
+    <>
+      {(front ? LAYERS : [...LAYERS].reverse()).map((k) => (
+        <g key={k} transform={layer((k - 0.5) * thick)}>
+          {shape(k === 0 ? plain : dark, k === 0 ? dark : undefined)}
+        </g>
+      ))}
+      {front && (
+        <g transform={layer(thick / 2)}>
+          <TokenFace {...props} />
+        </g>
+      )}
+    </>
+  );
+}
+
 /** The printed face of a counter: rim, emblem, letter, armour and one dot per card. */
 export function TokenFace({ side, id, cards, takingCover, routed, immune }: TokenProps) {
   const grey = routed || takingCover;
@@ -1606,23 +1637,35 @@ export const isImmune = (u: Unit, immune: MapProps["immune"]) => isGiant(u.id) &
 
 /** The unit tokens: parchment counters, each in its spot on its hex. */
 const Tokens = React.memo(function Tokens({ state, sc, layouts, byHex, scene, arrivals, immune }: { arrivals: Arrival[]; state: GameState; sc: Scenario; immune: MapProps["immune"]; layouts: Map<number, HexLayout>; byHex: Map<number, Unit[]>; scene: Scene | null }) {
+  const art = (u: Unit): TokenProps => ({ side: u.side, id: u.id, cards: strength(state, u.side, u.id), takingCover: u.takingCover, routed: !!u.routed, immune: isImmune(u, immune) });
   const token = (u: Unit) => {
     const c = hexCenter(sc, u.hex);
     const at = layouts.get(u.hex)!.units[byHex.get(u.hex)!.indexOf(u)];
     return (
       <g className="md-token" style={{ transform: `translate(${c.x + at.x}px, ${c.y + at.y}px) scale(${at.s})` }}>
-        <TokenArt side={u.side} id={u.id} cards={strength(state, u.side, u.id)} takingCover={u.takingCover} routed={!!u.routed} immune={isImmune(u, immune)} />
+        <TokenArt {...art(u)} />
       </g>
     );
   };
-  const units = state.units.filter((u) => u.hex >= 0);
+  const there = state.units.filter((u) => u.hex >= 0);
+  // A unit that goes off the board flies over the others: it comes last.
+  const off = (u: Unit) => goesOff(scene, u.side, u.id);
+  const units = scene ? [...there.filter((u) => !off(u)), ...there.filter(off)] : there;
   const landing = (u: Unit) => arrivals.find((a) => a.side === u.side && a.id === u.id);
   return (
     <g pointerEvents="none">
       {units.map((u) => (
         <UnitMotion key={`${u.side}-${u.id}`} scene={scene} side={u.side} id={u.id}>
           {/* A unit that is still coming down is drawn over the others, below; its place here waits for it. */}
-          <g visibility={landing(u) ? "hidden" : undefined}>{token(u)}</g>
+          <g visibility={landing(u) ? "hidden" : undefined}>
+            {off(u) ? (
+              <OffMotion scene={scene!} side={u.side} id={u.id} turned={(lean, way) => <TokenTurned {...art(u)} lean={lean} way={way} />}>
+                {token(u)}
+              </OffMotion>
+            ) : (
+              token(u)
+            )}
+          </g>
         </UnitMotion>
       ))}
       {units.map((u) => {
@@ -1699,10 +1742,11 @@ function sceneOf(sc: Scenario, fight: Fight): Scene {
   const at = (side: Side, id: UnitId, hex: number) => {
     const c = hexCenter(sc, hex);
     const spot = layouts.get(hex)!.units[byHex.get(hex)!.findIndex((u) => u.side === side && u.id === id)];
-    return { x: c.x + spot.x, y: c.y + spot.y };
+    return { x: c.x + spot.x, y: c.y + spot.y, s: spot.s };
   };
   const [e] = fight.events;
-  return { W: mapSize(sc).W, fight, A: at(e.side, e.unit, e.from), T: fight.events.map((ev) => at(targetSide(ev), ev.target, ev.to)) };
+  const targets = fight.events.map((ev) => at(targetSide(ev), ev.target, ev.to));
+  return { W: mapSize(sc).W, fight, A: at(e.side, e.unit, e.from), T: targets, S: targets.map((t) => t.s) };
 }
 
 /** Units coming back to the board, each with its own place on its hex. */
@@ -1723,7 +1767,7 @@ type TableMap = typeof import("./TableMap").TableMap;
 export const MapView = React.memo(function MapView(props: MapProps) {
   const sc = props.turned ? turnedMap(props.scenario) : props.scenario;
   const look = useMapLook();
-  const { shown: played, fight, last } = usePlayback(props.state, props.previous);
+  const { shown: played, fight, last } = usePlayback(props.state, props.previous, look.attacks);
   const waiting = played !== props.state;
   const { shown, returns } = useReturns(props.state, played, fight, look.attacks && !reduceMotion(), props.previous);
   const raises = useRaises(props.state, played, look.attacks && !reduceMotion(), props.previous);

@@ -4,8 +4,9 @@
 import { createRoot } from "react-dom/client";
 import { act } from "react";
 import { AttackFx } from "./AttackFx";
-import { ATTACK_END, AttackEvent, DICE_ROLL, attackFrame, dropColour, fiery, fightBetween, holdFor } from "./attackAnim";
+import { ATTACK_END, AttackEvent, DICE_ROLL, attackFrame, dropColour, fiery, fightBetween } from "./attackAnim";
 import { LOST_LENGTH, cardSpot, lostFrame, lostStyle } from "./lostCard";
+import { OFF_LENGTH, holdFor, offFrame, offWay, paceAfter } from "./offBoard";
 import { SCENARIOS, Side, UNIT_IDS, UnitId, distance } from "./engine/data";
 import { GameState, applyAction, newGame } from "./engine/engine";
 import { setMapLook } from "./mapLook";
@@ -54,14 +55,76 @@ describe("an attack on the map", () => {
     expect(fightBetween({ ...before, scenarioId: "another" }, after, 0)).toBeNull();
   });
 
-  it("holds the old position until the dice fall, and longer for a unit that topples", () => {
+  it("holds the old position until the dice fall, and longer for a unit that goes off the board", () => {
     const hit = fightBetween(...attack(true), 0)!;
     expect(holdFor(hit)).toBe(DICE_ROLL);
     const [before, after] = attack(true, 0);
     const last = fightBetween(before, after, 0)!;
     expect(last.events[0].result).toBe("eliminated");
-    expect(holdFor(last)).toBeGreaterThan(DICE_ROLL);
+    expect(holdFor(last)).toBe(DICE_ROLL + OFF_LENGTH);
+    expect(holdFor(last)).toBeLessThanOrEqual(ATTACK_END);
+    // The computer's next order would cut it short.
+    expect(paceAfter(last.events)).toBeGreaterThan(holdFor(last));
+    expect(paceAfter(hit.events)).toBeLessThan(paceAfter(last.events));
   });
+
+  it("tips a beaten unit up where it lies, and flings it past the edge of the board", () => {
+    // Away from the attacker, unless the other edge is much nearer.
+    expect(offWay({ A: { x: 100, y: 0 }, T: [{ x: 200, y: 0 }], W: 400 }, 0)).toMatchObject({ way: 1, edge: 200 });
+    expect(offWay({ A: { x: 300, y: 0 }, T: [{ x: 200, y: 0 }], W: 400 }, 0)).toMatchObject({ way: -1, edge: 200 });
+    expect(offWay({ A: { x: 10, y: 0 }, T: [{ x: 60, y: 0 }], W: 400 }, 0)).toMatchObject({ way: -1, edge: 60 });
+    for (const way of [-1, 1])
+      for (const edge of [20, 200, 400])
+        for (const scale of [0.6, 1]) {
+          const at = (t: number) => offFrame({ way, edge, drift: 0 }, t, scale);
+          expect(at(0)).toMatchObject({ h: 0, lean: 0, size: scale, opacity: 1 });
+          expect(at(0.45).lean).toBeGreaterThan(50);
+          expect(Math.abs(at(0.45).x)).toBeLessThan(20);
+          expect(at(OFF_LENGTH)).toMatchObject({ opacity: 0 });
+          expect(at(OFF_LENGTH).x * way).toBeGreaterThan(edge + 50);
+          // Nowhere does it jump.
+          for (let t = 0; t < OFF_LENGTH; t += 0.01) {
+            const [a, b] = [at(t), at(t + 0.01)];
+            expect(Math.hypot(a.x - b.x, a.h - b.h)).toBeLessThan(20);
+            expect(Math.abs(a.lean - b.lean)).toBeLessThan(14);
+          }
+        }
+  });
+
+  for (const attacks of [true, false])
+    it(`${attacks ? "draws a beaten unit over the others until it is off the board" : "has a beaten unit gone as soon as the dice lie still, without the animations"}`, async () => {
+      setMapLook({ attacks });
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+      const root = document.createElement("div");
+      document.body.appendChild(root);
+      const app = createRoot(root);
+      const show = (state: GameState) =>
+        act(async () => app.render(<MapView state={state} scenario={sc} targets={[]} targetKind={null} chosenHex={null} focusHex={null} inspectHex={null} onHexTap={() => {}} />));
+      const wait = (s: number) => act(async () => vi.advanceTimersByTime(s * 1000));
+      const names = () => [...root.querySelectorAll(".md-token title")].map((t) => t.textContent);
+      const beaten = "Shadow Orc Warband A";
+      try {
+        const [before, after] = attack(true, 0);
+        await show(before);
+        const units = names().length;
+        await show(after);
+        await wait(DICE_ROLL - 0.05);
+        expect(names()).toHaveLength(units);
+        if (attacks) expect(names()[units - 1]).toBe(beaten);
+        await wait(0.1);
+        // In the air it is drawn as a counter that turns over, no longer as one that lies on its hex.
+        expect(names()).not.toContain(beaten);
+        expect(!!root.querySelector(".md-off")).toBe(attacks);
+        await wait(OFF_LENGTH);
+        expect(root.querySelector(".md-off")).toBeNull();
+        expect(names()).toHaveLength(units - 1);
+      } finally {
+        await act(async () => app.unmount());
+        root.remove();
+        vi.useRealTimers();
+        setMapLook({ attacks: true });
+      }
+    });
 
   for (const table of [false, true])
     it(`does not give the outcome away on the ${table ? "map in place of a table this device cannot show" : "flat map"}`, async () => {
@@ -123,8 +186,8 @@ describe("an attack on the map", () => {
   it("keeps the lost card on the map, and gone in time", () => {
     const e: AttackEvent = { n: 1, kind: "attack", side: 0, unit: "giantLight", target: "giantLight", from, to, rolls: [9], need: 5, suppress: false, result: "hit" };
     const fight = { id: 1, count: 1, start: 0, before: newGame(sc.id, 1), events: [e] };
-    expect(cardSpot({ fight, A: { x: 100, y: 0 }, T: [{ x: 170, y: 0 }], W: 400 }, 0).way).toBe(1);
-    expect(cardSpot({ fight, A: { x: 300, y: 0 }, T: [{ x: 370, y: 0 }], W: 400 }, 0).way).toBe(-1);
+    expect(cardSpot({ fight, A: { x: 100, y: 0 }, T: [{ x: 170, y: 0 }], S: [1], W: 400 }, 0).way).toBe(1);
+    expect(cardSpot({ fight, A: { x: 300, y: 0 }, T: [{ x: 370, y: 0 }], S: [1], W: 400 }, 0).way).toBe(-1);
     expect(DICE_ROLL + LOST_LENGTH).toBeLessThanOrEqual(ATTACK_END);
     for (const side of [0, 1] as Side[])
       for (const unit of UNIT_IDS)
@@ -247,7 +310,7 @@ describe("an attack on the map", () => {
               const A = { x: 10, y: 10 };
               for (let t = 0; t <= ATTACK_END; t += 0.15) expect(JSON.stringify(attackFrame(e, t, A, T))).not.toMatch(/null,"v|NaN/);
               if (result === "hit") {
-                const scene = { fight: { id: 1, count: 1, start: performance.now() - 1200, before, events: [e] }, A, T: [T], W: 200 };
+                const scene = { fight: { id: 1, count: 1, start: performance.now() - 1200, before, events: [e] }, A, T: [T], S: [1], W: 200 };
                 await act(async () => app.render(<><AttackFx scene={scene} part="under" /><AttackFx scene={scene} part="over" /></>));
                 expect(root.innerHTML).not.toContain("NaN");
               }

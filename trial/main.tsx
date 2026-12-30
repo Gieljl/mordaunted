@@ -6,9 +6,9 @@
 //   at     bid, wait, orders, foe (online, against a computer called Thoran), computer, tutorial, camp,
 //          battles (the camp, with a battle that waits for you, one that waits for Kwok, an invite and one that is lost),
 //          away (online: History, at what Thoran did while you were away),
-//          rouse, banner, reserve, pinned (against the computer: the Ents in their camp with the Ent Elder in the hand, a banner to
-//          take from the enemy, and the King with the whole reserve to pick from, each with its card open; and an enemy
-//          without infantry),
+//          rouse, banner, reserve, kill, pinned (against the computer: the Ents in their camp with the Ent Elder in the hand, a
+//          banner to take from the enemy, the King with the whole reserve to pick from, and an attack that throws its one
+//          target off the board, each with its card open; and an enemy without infantry),
 //          end, lost (the last order against the computer, won and lost) or rematch (an online battle that is over);
 //          style is no moment but the style sheet: everything the screen is made of (StyleSheet.tsx);
 //          stats is the statistics page, with the figures of battles nobody played
@@ -37,6 +37,7 @@ const MOMENTS = {
   rouse: "Rouse the Ents",
   banner: "Raise a banner",
   reserve: "Cards from the reserve",
+  kill: "A unit off the board",
   pinned: "A pinned enemy",
   tutorial: "The tutorial",
   camp: "The camp",
@@ -53,7 +54,7 @@ const asked = q.get("at");
 const first: Moment = asked && asked in MOMENTS ? (asked as Moment) : "orders";
 const side: Side = q.get("side") === "1" ? 1 : 0;
 /** The battlefield; at the end of a battle one that both sides win now and then. */
-const mapAt = (at: Moment) => q.get("map") ?? (at === "rouse" ? "wold" : at === "pinned" ? "brandywine" : at === "end" || at === "lost" || at === "rematch" ? "crossroads" : "osgiliath");
+const mapAt = (at: Moment) => q.get("map") ?? (at === "rouse" ? "wold" : at === "pinned" || at === "kill" ? "brandywine" : at === "end" || at === "lost" || at === "rematch" ? "crossroads" : "osgiliath");
 const round = Number(q.get("round") ?? 3);
 
 /** A page without storage (an artifact, say) keeps the battle in memory. */
@@ -93,6 +94,19 @@ const ABOUT: Partial<Record<Moment, (game: GameState) => Cards>> = {
   rouse: (game) => game.players[side].hand.filter((c) => c.type === "giantCommander" && cardOptions(game, side, c).some((o) => o.enabled && o.movers?.length === 3)),
   // A command that takes cards from the whole reserve.
   reserve: (game) => game.players[side].hand.filter((c) => c.type === "major"),
+  // An attack with one target, which goes off the board.
+  kill: (game) =>
+    game.players[side].hand.filter((c) => {
+      if (!cardOptions(game, side, c).some((o) => o.act === "shoot" && o.enabled)) return false;
+      const after = game.units.flatMap((u) => {
+        try {
+          return u.side === side || u.hex < 0 ? [] : [applyAction(game, { t: "play", side, cardId: c.id, act: "shoot", target: u.id })];
+        } catch {
+          return [];
+        }
+      });
+      return after.length === 1 && after[0].phase !== "over" && after[0].events.some((e) => e.kind === "attack" && e.result === "eliminated");
+    }),
   // The enemy's banner on an objective, and it does not end the battle.
   banner: (game) =>
     game.players[side].hand.filter((c) =>
@@ -165,9 +179,9 @@ function prepare(at: Moment) {
   if (at === "tutorial") return store.removeItem("mordaunted:tutorial-done");
   store.setItem("mordaunted:tutorial-done", "1");
   opens = null;
-  if (at === "computer" || at === "rouse" || at === "banner" || at === "reserve" || at === "pinned") store.setItem("mordaunted:v1", JSON.stringify(againstComputer(at)));
+  if (at === "computer" || at === "rouse" || at === "banner" || at === "reserve" || at === "kill" || at === "pinned") store.setItem("mordaunted:v1", JSON.stringify(againstComputer(at)));
   if (at === "end" || at === "lost") store.setItem("mordaunted:v1", JSON.stringify(beforeTheEnd(at === "end" ? side : other(side))));
-  if (at === "camp" || at === "style" || at === "computer" || at === "rouse" || at === "banner" || at === "reserve" || at === "pinned" || at === "end" || at === "lost") return;
+  if (at === "camp" || at === "style" || at === "computer" || at === "rouse" || at === "banner" || at === "reserve" || at === "kill" || at === "pinned" || at === "end" || at === "lost") return;
   if (at === "battles") {
     const list = BATTLES.map(([stage, side, map, round, foe]) => {
       if (stage === "invite") server.invite(side, map);

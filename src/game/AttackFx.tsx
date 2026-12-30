@@ -4,9 +4,10 @@
 import * as React from "react";
 import { Side, UnitId } from "./engine/data";
 import type { GameState } from "./engine/engine";
-import { ATTACK_END, DICE_ROLL, Fight, Frame, Pt, Scene, Weapon, attackFrame, boltPath, dropColour, ease, fiery, fightBetween, holdFor, noise, targetSide, unitKey } from "./attackAnim";
+import { ATTACK_END, DICE_ROLL, Fight, Frame, Pt, Scene, Weapon, attackFrame, boltPath, dropColour, ease, fiery, fightBetween, noise, targetSide, unitKey } from "./attackAnim";
 import { PrintedCard } from "./CardPicture";
 import { CardPart, LostFrame, cardSpot, lostFrame } from "./lostCard";
+import { Off, holdFor, offFrame, offWay } from "./offBoard";
 
 const INK = "#241a10";
 
@@ -20,9 +21,10 @@ export const reduceMotion = () => typeof window !== "undefined" && !!window.matc
  *
  * In Analyse `previous` is the position before the one shown (null for the
  * first): there every attack plays out that comes on screen, also after a step
- * back or a jump.
+ * back or a jump. `animated`: the player has the animations on; without them a
+ * unit is off the board as soon as the dice lie still.
  */
-export function usePlayback(state: GameState, previous?: GameState | null): { shown: GameState; fight: Fight | null; last: Fight | null } {
+export function usePlayback(state: GameState, previous?: GameState | null, animated = true): { shown: GameState; fight: Fight | null; last: Fight | null } {
   // Worked out while rendering, so the outcome never shows for even one frame.
   const seen = React.useRef<{ state: GameState; analyse: boolean; fight: Fight | null; last: Fight | null }>({ state, analyse: false, fight: null, last: null });
   const analyse = previous !== undefined;
@@ -42,13 +44,13 @@ export function usePlayback(state: GameState, previous?: GameState | null): { sh
   React.useEffect(() => {
     if (!fight) return;
     const left = (s: number) => Math.max(0, s * 1000 - (performance.now() - fight.start));
-    const land = window.setTimeout(() => setStep({ id: fight.id, landed: true, over: false }), left(holdFor(fight)));
+    const land = window.setTimeout(() => setStep({ id: fight.id, landed: true, over: false }), left(animated ? holdFor(fight) : DICE_ROLL));
     const end = window.setTimeout(() => setStep({ id: fight.id, landed: true, over: true }), left(ATTACK_END));
     return () => {
       window.clearTimeout(land);
       window.clearTimeout(end);
     };
-  }, [fight]);
+  }, [fight, animated]);
   return { shown: fight && !at.landed ? fight.before : state, fight: at.over ? null : fight, last };
 }
 
@@ -69,22 +71,55 @@ function useClock(scene: Scene | null): number {
   return start === undefined ? 0 : Math.min(ATTACK_END, (performance.now() - start) / 1000);
 }
 
-/** A unit's own part in the attack: it lunges, is knocked back, topples. x, y is where it stands on the map. */
+/** Which event of the scene hits this unit; -1 for none. */
+const hitOn = (scene: Scene | null, side: Side, id: UnitId) => scene?.fight.events.findIndex((e) => e.target === id && targetSide(e) === side) ?? -1;
+/** Whether this unit goes off the board in the scene: it is drawn over the others then. */
+export const goesOff = (scene: Scene | null, side: Side, id: UnitId) => scene?.fight.events[hitOn(scene, side, id)]?.result === "eliminated";
+
+/** A unit's own part in the attack: it lunges, or is knocked back. */
 export function UnitMotion({ scene, side, id, children }: { scene: Scene | null; side: Side; id: UnitId; children: React.ReactNode }) {
   const events = scene?.fight.events ?? [];
-  const hit = events.findIndex((e) => e.target === id && targetSide(e) === side);
+  const hit = hitOn(scene, side, id);
   const attacks = events.length > 0 && events[0].unit === id && events[0].side === side;
   const mine = hit >= 0 || attacks ? scene : null;
   const t = useClock(mine);
   if (!mine) return <g>{children}</g>;
-  const at = mine.T[Math.max(0, hit)];
-  const f = attackFrame(events[Math.max(0, hit)], t, mine.A, at);
+  const f = attackFrame(events[Math.max(0, hit)], t, mine.A, mine.T[Math.max(0, hit)]);
   const own = attacks ? f.attacker : { dx: 0, dy: 0 };
-  const { dx, dy, tilt, opacity } = hit >= 0 ? f.target : { dx: 0, dy: 0, tilt: 0, opacity: 1 };
+  const { dx, dy } = hit >= 0 ? f.target : { dx: 0, dy: 0 };
+  return <g transform={`translate(${(own.dx + dx).toFixed(2)} ${(own.dy + dy).toFixed(2)})`}>{children}</g>;
+}
+
+/**
+ * A unit that goes off the board, drawn where it is at that moment. `turned` draws its counter turned over so far
+ * (degrees) to that side; until the attack lands it lies there as ever (children).
+ */
+export function OffMotion({ scene, side, id, turned, children }: { scene: Scene; side: Side; id: UnitId; turned: (lean: number, way: number) => React.ReactNode; children: React.ReactNode }) {
+  const t = useClock(scene) - DICE_ROLL;
+  if (t < 0) return <>{children}</>;
+  const i = hitOn(scene, side, id);
+  const off = offWay(scene, i);
+  const f = offFrame(off, t, scene.S[i]);
+  // Higher is nearer to the eye, so larger.
+  const size = f.size * Math.max(0.2, 1 + f.h / 240);
   return (
-    <g transform={`translate(${(own.dx + dx).toFixed(2)} ${(own.dy + dy).toFixed(2)}) rotate(${tilt.toFixed(1)} ${at.x} ${at.y + 14})`} opacity={opacity < 1 ? opacity : undefined}>
-      {children}
+    <g className="md-off" transform={`translate(${(scene.T[i].x + f.x).toFixed(2)} ${(scene.T[i].y + f.y - f.h * RISES).toFixed(2)}) scale(${size.toFixed(3)})`} opacity={f.opacity < 1 ? f.opacity : undefined}>
+      {turned(f.lean, off.way)}
     </g>
+  );
+}
+/** The flat map looks down at a slant: so much of a height shows, up the map. */
+export const RISES = 0.62;
+
+/** The shadow and the dust of a unit that goes off the board, on the ground. */
+function OffGround({ off, t, T, W, scale }: { off: Off; t: number; T: Pt; W: number; scale: number }) {
+  const f = offFrame(off, t, scale);
+  const x = T.x + f.x;
+  return (
+    <>
+      {t > 0 && x > 0 && x < W && <ellipse cx={x + 2} cy={T.y + f.y + 8 * f.size} rx={19 * f.size * Math.max(0.35, Math.abs(Math.cos((f.lean * Math.PI) / 180)))} ry={12 * f.size} fill="#1a1008" fillOpacity={0.36 * (1 - f.h / 190)} />}
+      {f.dust > 0 && f.dust < 1 && <Puff q={f.dust} at={T} />}
+    </>
   );
 }
 
@@ -171,6 +206,19 @@ function Lost({ f, T, side, id }: { f: LostFrame; T: Pt; side: Side; id: UnitId 
   );
 }
 
+/** A ring of dust, from 0 to 1. */
+function Puff({ q, at, fire }: { q: number; at: Pt; fire?: boolean }) {
+  return (
+    <>
+      {Array.from({ length: 9 }, (_, i) => {
+        const a = (i / 9) * 2 * Math.PI;
+        const r = 8 + ease(q) * 24;
+        return <circle key={i} cx={at.x + Math.cos(a) * r} cy={at.y + 10 + Math.sin(a) * r * 0.55} r={3 + noise(i) * 5} fill={fire && i % 2 ? "#f0681e" : "#e6d6ad"} fillOpacity={0.85 * (1 - q)} />;
+      })}
+    </>
+  );
+}
+
 /** Shadows, dust and stains, under the units. */
 function Under({ f, T, fire, blood }: { f: Frame; T: Pt; fire: boolean; blood: string }) {
   return (
@@ -182,13 +230,7 @@ function Under({ f, T, fire, blood }: { f: Frame; T: Pt; fire: boolean; blood: s
         const big = s.weapon === "stone" || s.weapon === "fire";
         return s.h > 3 ? <ellipse key={`h${i}`} cx={s.x} cy={s.y + 8} rx={big ? 8 : 5} ry={big ? 4 : 1.8} fill="#1a1008" fillOpacity="0.3" /> : null;
       })}
-      {f.dust > 0 &&
-        f.dust < 1 &&
-        Array.from({ length: 9 }, (_, i) => {
-          const a = (i / 9) * 2 * Math.PI;
-          const r = 8 + ease(f.dust) * 24;
-          return <circle key={`d${i}`} cx={T.x + Math.cos(a) * r} cy={T.y + 10 + Math.sin(a) * r * 0.55} r={3 + noise(i) * 5} fill={fire && i % 2 ? "#f0681e" : "#e6d6ad"} fillOpacity={0.85 * (1 - f.dust)} />;
-        })}
+      {f.dust > 0 && f.dust < 1 && <Puff q={f.dust} at={T} fire={fire} />}
     </>
   );
 }
@@ -246,7 +288,10 @@ export function AttackFx({ scene, part }: { scene: Scene; part: "under" | "over"
         const blood = dropColour(side, e.target);
         const key = unitKey(side, e.target);
         return part === "under" ? (
-          <Under key={key} f={f} T={T} fire={fiery(e)} blood={blood} />
+          <React.Fragment key={key}>
+            <Under f={f} T={T} fire={fiery(e)} blood={blood} />
+            {e.result === "eliminated" && <OffGround off={offWay(scene, i)} t={t - DICE_ROLL} T={T} W={scene.W} scale={scene.S[i]} />}
+          </React.Fragment>
         ) : (
           <Over key={key} f={f} A={A} T={T} dark={e.side === 1} missed={e.result === "miss"} blood={blood} side={side} id={e.target} />
         );

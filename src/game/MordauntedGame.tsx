@@ -55,6 +55,7 @@ import { DefenceSum } from "./Dice";
 import { OrderCard, OrderLine, OrderNote } from "./OrderCard";
 import { reduceMotion } from "./AttackFx";
 import { ATTACK_END } from "./attackAnim";
+import { paceAfter } from "./offBoard";
 import { MapView } from "./MapView";
 import { startsAbove } from "./facing";
 import { TUTORIAL, cardTypeOf, furthest, goToStep } from "./tutorial";
@@ -964,7 +965,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       if (!live || !action) return;
       const play = () => setSaved((prev) => (prev && prev.game === game ? commit(prev, action) : prev));
       if (bid) play();
-      else timer = window.setTimeout(play, Math.max(0, 1500 - (Date.now() - asked)));
+      else timer = window.setTimeout(play, Math.max(0, paceAfter(game.events) * 1000 - (Date.now() - asked)));
     });
     return () => {
       live = false;

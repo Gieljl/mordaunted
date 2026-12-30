@@ -12,7 +12,7 @@ export type AttackEvent = Extract<GameEvent, { kind: "attack" }> & { n: number }
 
 /** The dice on screen tumble this long (seconds) before they show their faces: that is when the attack lands. */
 export const DICE_ROLL = 0.9;
-/** An attack is over: the computer waits this long between its orders too. */
+/** The computer waits this long (seconds) between its orders, and longer after one that throws a unit off the board (paceAfter). */
 export const ATTACK_DONE = 1.5;
 /** Only the lost card hangs in the air a little longer. */
 export const ATTACK_END = 2.5;
@@ -50,9 +50,6 @@ export function fightBetween(before: GameState, after: GameState, now: number): 
 }
 
 export const targetSide = (e: AttackEvent): Side => e.targetSide ?? ((1 - e.side) as Side);
-
-/** When (seconds) the map may show the new position: as the dice fall, or once a beaten unit has toppled. */
-export const holdFor = (fight: Fight) => (fight.events.some((e) => e.result === "eliminated") ? ATTACK_DONE : DICE_ROLL);
 
 export type Weapon = "spear" | "arrow" | "bolt" | "axe" | "stone" | "fire";
 type Style = "strike" | "ambush" | "volley" | "storm" | "magic" | "hurl" | "boulder";
@@ -129,7 +126,7 @@ export interface Shot extends Pt {
 export interface Frame {
   shots: Shot[];
   attacker: { dx: number; dy: number };
-  target: { dx: number; dy: number; tilt: number; opacity: number; flash: number };
+  target: { dx: number; dy: number; flash: number };
   /** The wizard's lightning: 0, or which of its shapes shows. */
   bolt: number;
   /** Light gathering round a hero, 0 to 1. */
@@ -163,7 +160,7 @@ export function attackFrame(e: AttackEvent, t: number, A: Pt, T: Pt): Frame {
   const miss = e.result === "miss";
   /** Time since it landed. */
   const u = t - DICE_ROLL;
-  const f: Frame = { shots: [], attacker: { dx: 0, dy: 0 }, target: { dx: 0, dy: 0, tilt: 0, opacity: 1, flash: 0 }, bolt: 0, glow: 0, rings: [], dust: 0, shield: 0, drops: [], stains: [] };
+  const f: Frame = { shots: [], attacker: { dx: 0, dy: 0 }, target: { dx: 0, dy: 0, flash: 0 }, bolt: 0, glow: 0, rings: [], dust: 0, shield: 0, drops: [], stains: [] };
 
   const salvo = salvoOf(e);
   if (salvo) f.shots = shotsAt(salvo, t, A, { x: dx, y: dy }, miss);
@@ -206,11 +203,6 @@ export function attackFrame(e: AttackEvent, t: number, A: Pt, T: Pt): Frame {
   if (e.result === "cover") {
     f.shield = clamp(u / 0.3);
     return f;
-  }
-  if (e.result === "eliminated") {
-    f.target.tilt = 88 * ease(clamp(u / 0.32));
-    f.target.opacity = 1 - clamp((u - 0.32) / 0.28);
-    f.dust ||= clamp((u - 0.2) / 0.4);
   }
   bleed(f, clamp(u / 0.5, 0.01), Math.atan2(ny, nx), T, wooden(targetSide(e), e.target));
   return f;
@@ -280,6 +272,8 @@ export interface Scene {
   A: Pt;
   /** Where the unit of each event stands. */
   T: Pt[];
+  /** How large the counter of each of them is there: smaller on a crowded hex. */
+  S: number[];
   /** How wide the map is. */
   W: number;
 }
