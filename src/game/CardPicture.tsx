@@ -1,16 +1,28 @@
-import { CARDS, CardType, cardDef, SIDES, SQUAD_COLORS, Side } from "./engine/data";
+import { CARDS, CardType, LETTER_COLORS, Side, Squad, Twin, letterOf } from "./engine/data";
+import { cardDef, SIDES } from "./world";
 import { FactionMark, FactionShape, GlyphShape } from "./Glyph";
 
-/** A card's name as printed on it: without its company, whose letter is on the picture. */
-export const cardName = (name: string) => name.replace(/ [ABC]$/, "");
+/** A card's name as printed on it: without its letter, which is on the picture. */
+export const cardName = (name: string) => name.replace(/ [ABCXY]$/, "");
+
+/** A name too long for the width of a card is printed smaller on it (`--fit` in `cards.css`). */
+export const nameFit = (name: string) => (cardName(name).length > 12 ? ({ "--fit": 0.86 } as React.CSSProperties) : undefined);
+
+/** The letter of a company, or of a heavy giant, in its colour, as on its cards, in a line of text. */
+export const LetterBadge = ({ of }: { of: Squad | Twin }) => (
+  <i className="md-co md-co-text" style={{ background: LETTER_COLORS[of] }}>
+    {of}
+  </i>
+);
 
 /**
  * The picture on a playing card, filling the box it stands in: the emblem, light on the plain colour of its
- * side, with its company in a round badge. A commander's is darker, a Dread's is grey. The emblem keeps clear of the
+ * side, with its letter in a round badge. A commander's is darker, a Dread's is grey. The emblem keeps clear of the
  * initiative: `beside` it, or `below` it on a tall picture; `plain`: in the middle, for a card without its initiative.
  */
 export function CardPicture({ type, side, at = "beside" }: { type: CardType; side: Side; at?: "beside" | "below" | "plain" }) {
-  const { squad, kind } = CARDS[type];
+  const { kind } = CARDS[type];
+  const letter = letterOf(type);
   const dead = type === "static";
   return (
     <>
@@ -25,7 +37,7 @@ export function CardPicture({ type, side, at = "beside" }: { type: CardType; sid
           <GlyphShape type={type} side={side} noTag />
         </g>
       </svg>
-      {squad && <i className="md-co" style={{ background: SQUAD_COLORS[squad] }} aria-hidden="true">{squad}</i>}
+      {letter && <i className="md-co" style={{ background: LETTER_COLORS[letter] }} aria-hidden="true">{letter}</i>}
     </>
   );
 }
@@ -39,7 +51,7 @@ export function SmallCard({ type, side, width }: { type: CardType; side: Side; w
         <CardPicture type={type} side={side} at="below" />
         <span className="md-init">{def.initiative}</span>
       </span>
-      <span className="md-small-name">{cardName(def.name)}</span>
+      <span className="md-small-name" style={nameFit(def.name)}>{cardName(def.name)}</span>
     </span>
   );
 }
@@ -64,7 +76,8 @@ export function PrintedCard({ type, side }: { type?: CardType; side: Side }) {
         </g>
       </>
     );
-  const { squad, kind } = CARDS[type];
+  const { kind } = CARDS[type];
+  const letter = letterOf(type);
   const { name, initiative } = cardDef(type, side);
   const ground = type === "static" ? "#5a554d" : kind ? SIDES[side].color : mix(SIDES[side].color, "#100c08", 0.64);
   const short = cardName(name);
@@ -79,11 +92,11 @@ export function PrintedCard({ type, side }: { type?: CardType; side: Side }) {
       <text x="-7.4" y="-9.5" textAnchor="middle" className="md-lost-init">
         {initiative}
       </text>
-      {squad && (
+      {letter && (
         <>
-          <circle cx="7.3" cy="5.6" r="2.7" fill={SQUAD_COLORS[squad]} stroke="#f7eed6" strokeWidth="0.5" />
+          <circle cx="7.3" cy="5.6" r="2.7" fill={LETTER_COLORS[letter]} stroke="#f7eed6" strokeWidth="0.5" />
           <text x="7.3" y="7.1" textAnchor="middle" className="md-lost-squad">
-            {squad}
+            {letter}
           </text>
         </>
       )}

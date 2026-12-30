@@ -6,6 +6,7 @@
 
 import { Side, UnitId, UnitKind, isGiant, kindOf } from "./engine/data";
 import type { GameEvent, GameState } from "./engine/engine";
+import { theWorld } from "./world";
 
 export type AttackEvent = Extract<GameEvent, { kind: "attack" }> & { n: number };
 
@@ -57,10 +58,13 @@ export type Weapon = "spear" | "arrow" | "bolt" | "axe" | "stone" | "fire";
 type Style = "strike" | "ambush" | "volley" | "storm" | "magic" | "hurl" | "boulder";
 
 const STYLE: Record<UnitKind, Style> = { rifles: "strike", pathfinder: "ambush", heavy: "volley", marksman: "magic", mortar: "hurl", giantLight: "boulder", giantHeavy: "boulder" };
-export const styleOf = (e: AttackEvent): Style => (e.blast ? "hurl" : e.suppress ? "storm" : STYLE[kindOf(e.unit)] ?? "strike");
+export const styleOf = (e: AttackEvent): Style =>
+  isElephant(e.side, e.unit) ? (e.suppress ? "magic" : "ambush") : e.blast ? "hurl" : e.suppress ? "storm" : STYLE[kindOf(e.unit)] ?? "strike";
+/** The one giant of the Roman world that is alive: it runs up and tramples, and its trumpeting goes over the map in rings. */
+const isElephant = (side: Side, id: UnitId) => side === 1 && id === "giantLight" && theWorld() === "roman";
 
 /** What an attack throws or shoots; null for teeth and magic. */
-export const weaponOf = (e: AttackEvent): Weapon | null => SALVO[styleOf(e)][e.side]?.weapon ?? null;
+export const weaponOf = (e: AttackEvent): Weapon | null => salvoOf(e)?.weapon ?? null;
 
 interface Salvo {
   n: number;
@@ -97,6 +101,12 @@ const SALVO: Record<Style, [Salvo | null, Salvo | null]> = {
     { n: 1, weapon: "stone", from: 0.36, spread: 0, height: 60 },
   ],
 };
+
+/** The legionaries throw no axe but a spear. */
+function salvoOf(e: AttackEvent): Salvo | null {
+  const salvo = SALVO[styleOf(e)][e.side];
+  return salvo?.weapon === "axe" && theWorld() === "roman" ? { ...salvo, weapon: "spear" } : salvo;
+}
 
 export interface Pt {
   x: number;
@@ -155,7 +165,7 @@ export function attackFrame(e: AttackEvent, t: number, A: Pt, T: Pt): Frame {
   const u = t - DICE_ROLL;
   const f: Frame = { shots: [], attacker: { dx: 0, dy: 0 }, target: { dx: 0, dy: 0, tilt: 0, opacity: 1, flash: 0 }, bolt: 0, glow: 0, rings: [], dust: 0, shield: 0, drops: [], stains: [] };
 
-  const salvo = SALVO[style][e.side];
+  const salvo = salvoOf(e);
   if (salvo) f.shots = shotsAt(salvo, t, A, { x: dx, y: dy }, miss);
 
   // The attacker's own move.
@@ -255,14 +265,14 @@ function bleed(f: Frame, b: number, way: number, T: Pt, wood: boolean) {
   for (let i = 0; i < 4; i++) f.stains.push({ x: T.x + Math.cos(way) * 15 + (noise(i + 3) - 0.5) * 26, y: T.y + 8 + Math.sin(way) * 17 + (noise(i + 13) - 0.5) * 9, r: (4 + noise(i + 23) * 4) * ease(b) });
 }
 
-/** Siege engines and Ents splinter instead of bleeding. */
-export const wooden = (side: Side, id: UnitId) => kindOf(id) === "mortar" || (side === 0 && isGiant(id));
+/** Siege engines, Ents and the towers of the Roman world splinter instead of bleeding. */
+export const wooden = (side: Side, id: UnitId) => kindOf(id) === "mortar" || (isGiant(id) && (side === 0 || (theWorld() === "roman" && !isElephant(side, id))));
 
 /** Whether the attack lands in flames: the Shadow's do, but not a troll's rock. */
 export const fiery = (e: AttackEvent) => e.side === 1 && styleOf(e) !== "boulder";
 
 /** What flies off a unit that is hit: blood (orc blood is darker), or splinters of an engine or an Ent. */
-export const dropColour = (side: Side, id: UnitId) => (wooden(side, id) ? "#8a5b38" : side === 0 ? "#b01018" : "#650b10");
+export const dropColour = (side: Side, id: UnitId) => (wooden(side, id) ? "#8a5b38" : side === 0 || theWorld() === "roman" ? "#b01018" : "#650b10");
 
 /** Where a fight takes place on the map. */
 export interface Scene {

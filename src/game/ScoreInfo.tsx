@@ -1,6 +1,7 @@
 import { FactionMark, PennantIcon } from "./Glyph";
-import { SIDES, Scenario, Side, goalOf, goalsText } from "./engine/data";
+import { Scenario, Side, goalOf } from "./engine/data";
 import { GameState } from "./engine/engine";
+import { SIDES, goalsText } from "./world";
 import { sideInk } from "./theme";
 
 /** What a side's score means: the banners it holds, its goal and how it wins. */

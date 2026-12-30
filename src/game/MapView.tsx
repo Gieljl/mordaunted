@@ -1,6 +1,7 @@
 import * as React from "react";
-import { armorOf, isGiant, CARDS, CampKey, HEX_EDGES, HexEdge, SIDES, SQUAD_COLORS, Scenario, Side, TERRAIN, Terrain, UnitId, actName, UNIT_IDS, campKey, campSites, cardDef, colOf, neighbors, ownCamps, rowOf, setupOf, setupWith } from "./engine/data";
+import { armorOf, isGiant, CampKey, HEX_EDGES, HexEdge, LETTER_COLORS, Scenario, Side, TERRAIN, Terrain, UnitId, UNIT_IDS, campKey, campSites, colOf, neighbors, ownCamps, letterOf, rowOf, setupOf, setupWith } from "./engine/data";
 import { GameState, Unit, aimOf, strength } from "./engine/engine";
+import { SIDES, actName, cardDef, say, theLook } from "./world";
 import { AttackFx, UnitMotion, reduceMotion, usePlayback } from "./AttackFx";
 import { lostReach } from "./lostCard";
 import { ReturnFx, ReturnMotion } from "./ReturnFx";
@@ -1043,12 +1044,15 @@ export function TokenArt(props: TokenProps) {
   );
 }
 
-/** The printed face of a counter: rim, emblem, company letter, armour and one dot per card. */
+/** The printed face of a counter: rim, emblem, letter, armour and one dot per card. */
 export function TokenFace({ side, id, cards, takingCover, routed, immune }: TokenProps) {
   const grey = routed || takingCover;
   const look = grey ? { ...SIDES[side], color: GREY_RIM, ink: GREY_INK } : SIDES[side];
   const face = grey ? GREY_FACE : VELLUM;
-  const squad = CARDS[id].squad;
+  const letter = letterOf(id);
+  // Below the emblem: the letter, the giants' sign and the armour, as many of them as it has.
+  const giant = isGiant(id);
+  const [atLetter, atSign, atArmour] = letter && giant ? [-9, 0, 9] : [-5, -5, letter || giant ? 5 : 0];
   const clip = `md-tok-${React.useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   return (
     <>
@@ -1063,24 +1067,24 @@ export function TokenFace({ side, id, cards, takingCover, routed, immune }: Toke
       ) : (
         <path d={chamfer(TOKEN_H, 5)} fill={face} stroke={look.color} strokeWidth={RIM} strokeLinejoin="round" />
       )}
-      {/* The emblem on the top half; company letter and armour below. */}
+      {/* The emblem on the top half; letter and armour below. */}
       <g transform="translate(-6.75 -11.35) scale(0.5625)" color={look.ink}>
         <GlyphShape type={id} side={side} noTag />
       </g>
-      {squad && (
+      {letter && (
         <g opacity={grey ? 0.55 : undefined}>
-          <circle cx="-5" cy="7" r="3.9" fill={grey ? GREY_LETTER : SQUAD_COLORS[squad]} />
-          <text x="-5" y="9.03" textAnchor="middle" className="md-tok-letter">
-            {squad}
+          <circle cx={atLetter} cy="7" r="3.9" fill={grey ? GREY_LETTER : LETTER_COLORS[letter]} />
+          <text x={atLetter} y="9.03" textAnchor="middle" className="md-tok-letter">
+            {letter}
           </text>
         </g>
       )}
-      {isGiant(id) && (
-        <g transform="translate(-5 7)">
+      {giant && (
+        <g transform={`translate(${atSign} 7)`}>
           <GiantSign />
         </g>
       )}
-      <g transform={`translate(${squad || isGiant(id) ? 5 : 0} 7)`} color={look.ink}>
+      <g transform={`translate(${atArmour} 7)`} color={look.ink}>
         <path d={ARMOUR_SHIELD} fill="none" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" />
         <text y="1.74" textAnchor="middle" className="md-tok-armor" fill="currentColor">
           {armorOf(id, side)}
@@ -1521,9 +1525,9 @@ export function campMarks(sc: Scenario, giants: boolean, moved?: GameState["camp
 /** A camp's tooltip: what returns there. */
 function campTitle(side: Side, key: CampKey | undefined): string {
   if (!key) return `${SIDES[side].name} camp: reinforced units return here`;
-  if (key === "hero") return `${SIDES[side].name} camp of the ${cardDef("marksman", side).name}: it returns here`;
+  if (key === "hero") return `${SIDES[side].name} camp of ${theLook("marksman", side)}: it returns here`;
   if (key === "siege") return `${SIDES[side].name} camp of the ${cardDef("mortar", side).name}: it returns here`;
-  if (key === "giants") return `${SIDES[side].name} camp of the giants: they return here`;
+  if (key === "giants") return say(`${SIDES[side].name} camp of the giants: they return here`);
   return `${SIDES[side].name} camp of company ${key}: its units return here`;
 }
 

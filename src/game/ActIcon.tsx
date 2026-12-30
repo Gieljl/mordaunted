@@ -1,10 +1,12 @@
 import * as React from "react";
-import { type ActionId, SIDES, type Side } from "./engine/data";
+import { type ActionId, type Side } from "./engine/data";
+import { MARK_OF_THE_ENEMY } from "./Glyph";
+import { SIDES, type World, inWorld } from "./world";
 import { H, K, L, Layers, M, type Op, X, XK, at, o } from "./woodcut";
 
 /**
- * The icons of the actions, as woodcuts (woodcut.tsx). An action has the picture of its own name: footprints for Range
- * Ahead, paws for Prowl.
+ * The icons of the actions, as woodcuts (woodcut.tsx). Both sides have the same ones; only for the giants, who are
+ * towers on wheels there, the Roman world has its own (ROMAN).
  */
 export type ActIconKind = ActionId | "bid" | "orders" | "wait" | "gone" | "routed" | "cover" | "chat" | "nolink" | "history" | Print;
 type Print = "tent" | "horn" | "seal" | "signpost";
@@ -50,11 +52,8 @@ const cardUp: Op[] = [
 ];
 const R45 = "rotate(45 24 24)";
 /** The mark of each side (FactionShape in Glyph.tsx), cut out of its banner. */
-const MARK = [
-  "M12 1l1.6 6.1 4.9-4-2.4 5.9 6.3.2-5.4 3.1 4.3 4.6-6.1-1.3.3 6.4L12 17.6 8.5 22l.3-6.4-6.1 1.3L7 12.3 1.6 9.2l6.3-.2-2.4-5.9 4.900 4z",
-  "M1.500 12C5 6.500 8.500 4.500 12 4.500S19 6.500 22.500 12C19 17.500 15.500 19.500 12 19.500S5 17.500 1.500 12zM12 6.500c-1.300 1.400-1.800 3.400-1.800 5.500s.500 4.100 1.800 5.500c1.300-1.400 1.800-3.400 1.800-5.500s-.500-4.100-1.800-5.500z",
-];
-const mark = (side: Side) => X(MARK[side], "translate(24 23.500) scale(.86) translate(-12 -12)");
+const STAR = "M12 1l1.6 6.1 4.9-4-2.4 5.9 6.3.2-5.4 3.1 4.3 4.6-6.1-1.3.3 6.4L12 17.6 8.5 22l.3-6.4-6.1 1.3L7 12.3 1.6 9.2l6.3-.2-2.4-5.9 4.900 4z";
+const mark = (side: Side) => X(side === 0 ? STAR : inWorld(MARK_OF_THE_ENEMY), "translate(24 23.500) scale(.86) translate(-12 -12)");
 /** The banner of a side at the end of a battle: raised on its pole, or fallen, the pole snapped and the cloth torn. */
 const raised = (side: Side): Op[] => [
   L("M22.300 8h3.400v40h-3.400z"),
@@ -157,6 +156,18 @@ const KIND: Record<ActIconKind, Op[]> = {
   recover: [L("M5 5q19 7 38 0v18c0 13-9 19-19 24C14 42 5 36 5 23z"), M("M24 8.500q9 0 19-3.500v18c0 13-9 19-19 24z"), X("M24 12l11 12h-6v11H19V24h-6z")],
 };
 
+/** A wheel with its spokes, and a tower with battlements. */
+const wheel = (x: number, y: number): Op[] => [L(o(x, y, 10.500)), M(`M${x} ${y - 10.5}a10.500 10.500 0 0 1 0 21z`), X(o(x, y, 6.800)), K(`M${x} ${y - 7}v14M${x - 7} ${y}h14`, 2.600), L(o(x, y, 3))];
+const tower: Op[] = [L("M11 2h6v5h4V2h6v5h4V2h6v14H11z"), L("M14 16h20l4 25H10z"), M("M24 7h3V2h0v5h4V2h6v14h-3l4 25H24z"), X("M20 41V31a4 4 0 0 1 8 0v10z"), X("M22 19h4v6h-4z")];
+/** What the Roman world draws otherwise. */
+const OTHERWISE: Record<World, Partial<Record<ActIconKind, Op[]>>> = {
+  middleEarth: {},
+  roman: {
+    advance: [...wheel(12.500, 34), ...wheel(35.500, 34), L("M24 0l11 13h-7v9h-8v-9h-7z")],
+    fell: [...at(tower, "translate(1 3) rotate(-24 24 40) scale(.8)"), L("M0 38h13l5 4 4-6 4 6 6-4h16v8H36l-7 4-5-3-5 3-7-4H0z")],
+  },
+};
+
 /** Every icon, for the style sheet of the trial version. */
 export const ACT_ICONS = Object.keys(KIND) as ActIconKind[];
 
@@ -164,7 +175,7 @@ export const ACT_ICONS = Object.keys(KIND) as ActIconKind[];
 export function ActIcon({ act, size = 20 }: { act: ActIconKind; size?: number }) {
   return (
     <svg viewBox="-1 -1 50 50" width={size} height={size} aria-hidden="true" style={{ flex: "none" }}>
-      <Layers ops={KIND[act]} />
+      <Layers ops={inWorld(OTHERWISE)[act] ?? KIND[act]} />
     </svg>
   );
 }

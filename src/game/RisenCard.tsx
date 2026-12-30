@@ -1,6 +1,7 @@
 import * as React from "react";
 import { flushSync } from "react-dom";
-import { cardDef, CardType, SIDES, Side } from "./engine/data";
+import { CardType, Side } from "./engine/data";
+import { cardDef, SIDES } from "./world";
 import { CardPicture, cardName } from "./CardPicture";
 import { Sign } from "./Sign";
 import { closeCard, leave, openCard, still } from "./cardMotion";

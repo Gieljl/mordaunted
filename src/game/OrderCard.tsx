@@ -1,6 +1,7 @@
 import * as React from "react";
 import { ActIcon, type ActIconKind } from "./ActIcon";
-import { SIDES, type Side } from "./engine/data";
+import { type Side } from "./engine/data";
+import { SIDES } from "./world";
 
 /**
  * An order that waits for Confirm, on a playing card: where the open card has its picture, this one has the sign and

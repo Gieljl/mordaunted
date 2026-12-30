@@ -1,5 +1,6 @@
 import * as React from "react";
-import { SIDES, Side, getScenario } from "./engine/data";
+import { Side } from "./engine/data";
+import { SIDES, getScenario } from "./world";
 import { sideInk } from "./theme";
 
 /** At the bottom of the camp, always in sight: the battle as it is picked now, on one line, and the button that starts it. */

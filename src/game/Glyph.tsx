@@ -1,13 +1,15 @@
 import * as React from "react";
-import { ActionSpec, CARDS, CampKey, CardType, SIDES, SQUAD_COLORS, Side } from "./engine/data";
+import { ActionSpec, CampKey, CardType, SQUAD_COLORS, Side, letterOf } from "./engine/data";
+import { SIDES, type World, inWorld, say } from "./world";
 import { CampStyle, useCampStyle } from "./campStyle";
 import { Emblem, TrailSign } from "./emblems";
+import { EAGLE } from "./romanEmblems";
 
-/** The emblem of a unit or card (emblems.tsx) in a 24x24 box, in currentColor, with its company's letter. */
+/** The emblem of a unit or card (emblems.tsx) in a 24x24 box, in currentColor, with its letter: its company's, or that of a heavy giant. */
 export function GlyphShape({ type, side, tagColor, noTag }: { type: CardType; side: Side; tagColor?: string; noTag?: boolean }) {
   return (
     <g transform="translate(1 1) scale(0.22)">
-      <Emblem type={type} side={side} letter={noTag ? undefined : CARDS[type].squad} letterColor={tagColor} />
+      <Emblem type={type} side={side} letter={noTag ? undefined : letterOf(type)} letterColor={tagColor} />
     </g>
   );
 }
@@ -20,10 +22,12 @@ export function Glyph({ type, side, size = 24 }: { type: CardType; side: Side; s
   );
 }
 
-/**
- * Faction emblems in a 24x24 box: an eight-rayed star for the Alliance, a
- * slit eye in flames for the Shadow.
- */
+/** The mark of side 1 in a 24x24 box: a slit eye for the Shadow, an eagle for the Empire. */
+export const MARK_OF_THE_ENEMY: Record<World, string> = {
+  middleEarth: "M1.5 12C5 6.5 8.5 4.5 12 4.5S19 6.5 22.5 12C19 17.5 15.5 19.5 12 19.5S5 17.5 1.5 12zM12 6.5c-1.3 1.4-1.8 3.4-1.8 5.5s.5 4.1 1.8 5.5c1.3-1.4 1.8-3.4 1.8-5.5s-.5-4.1-1.8-5.5z",
+  roman: EAGLE,
+};
+/** Faction emblems in a 24x24 box: an eight-rayed star for side 0, and the mark of side 1. */
 export function FactionShape({ side }: { side: Side }) {
   return side === 0 ? (
     <path
@@ -31,9 +35,7 @@ export function FactionShape({ side }: { side: Side }) {
       d="M12 1l1.6 6.1 4.9-4-2.4 5.9 6.3.2-5.4 3.1 4.3 4.6-6.1-1.3.3 6.4L12 17.6 8.5 22l.3-6.4-6.1 1.3L7 12.3 1.6 9.2l6.3-.2-2.4-5.9 4.9 4z"
     />
   ) : (
-    <g fill="currentColor">
-      <path fillRule="evenodd" d="M1.5 12C5 6.5 8.5 4.5 12 4.5S19 6.5 22.5 12C19 17.5 15.5 19.5 12 19.5S5 17.5 1.5 12zM12 6.5c-1.3 1.4-1.8 3.4-1.8 5.5s.5 4.1 1.8 5.5c1.3-1.4 1.8-3.4 1.8-5.5s-.5-4.1-1.8-5.5z" />
-    </g>
+    <path fill="currentColor" fillRule="evenodd" d={inWorld(MARK_OF_THE_ENEMY)} />
   );
 }
 
@@ -88,28 +90,40 @@ export const HillIcon = ({ size = 18 }: { size?: number }) => (
   </svg>
 );
 
+const GIANT_SIGN: Record<World, React.ReactNode> = {
+  middleEarth: (
+    <g fill="#fdf3d7">
+      <rect x="-2.5" y="-2.5" width="1.15" height="2.6" rx=".5" />
+      <rect x="-1.2" y="-2.8" width="1.15" height="2.9" rx=".5" />
+      <rect x=".1" y="-2.7" width="1.15" height="2.8" rx=".5" />
+      <rect x="1.4" y="-2.3" width="1.15" height="2.4" rx=".5" />
+      <path d="M-2.5 .4H.9c.7 0 .7 1-.1 1H-.6v.4H2.55V1.2C2.55 2 2 2.3 1.7 2.5V3.1H-1.5V2.5C-2.1 2.2-2.5 1.6-2.5 1z" />
+    </g>
+  ),
+  roman: (
+    <g fill="#fdf3d7">
+      <path d="M-2.2 -3h1.05v.85h.65V-3H.5v.85h.65V-3H2.2v2H1.75L2.2 1.7H-2.2L-1.75 -1H-2.200z" />
+      <circle cx="-1.25" cy="2.35" r=".75" />
+      <circle cx="1.25" cy="2.35" r=".75" />
+    </g>
+  ),
+};
 /**
- * The giants' sign, a great fist, as the T of Undaunted's tanks: on every giant's token and
+ * The giants' sign, a great fist (in the Roman world a tower on wheels), as the T of Undaunted's tanks: on every giant's token and
  * card, and on the one attack that hurts them. Drawn round 0,0 with radius 4.2.
  */
 export function GiantSign() {
   return (
     <>
       <circle r="4.2" className="md-giant-disc" />
-      <g fill="#fdf3d7">
-        <rect x="-2.5" y="-2.5" width="1.15" height="2.6" rx=".5" />
-        <rect x="-1.2" y="-2.8" width="1.15" height="2.9" rx=".5" />
-        <rect x=".1" y="-2.7" width="1.15" height="2.8" rx=".5" />
-        <rect x="1.4" y="-2.3" width="1.15" height="2.4" rx=".5" />
-        <path d="M-2.5 .4H.9c.7 0 .7 1-.1 1H-.6v.4H2.55V1.2C2.55 2 2 2.3 1.7 2.5V3.1H-1.5V2.5C-2.1 2.2-2.5 1.6-2.5 1z" />
-      </g>
+      {inWorld(GIANT_SIGN)}
     </>
   );
 }
 /** The giants' sign in a line of text. */
 export const GiantMark = ({ size = 17 }: { size?: number }) => (
-  <svg viewBox="-4.4 -4.4 8.8 8.8" width={size} height={size} role="img" aria-label="Giants" className="md-giant-mark">
-    <title>Giants</title>
+  <svg viewBox="-4.4 -4.4 8.8 8.8" width={size} height={size} role="img" aria-label={say("Giants")} className="md-giant-mark">
+    <title>{say("Giants")}</title>
     <GiantSign />
   </svg>
 );
@@ -136,7 +150,7 @@ export function ActChip({ spec }: { spec: ActionSpec }) {
   if (spec.dice) {
     icon = <DieIcon />;
     n = spec.dice;
-    label = spec.id === "fell" ? `${n} dice, at giants only` : `${n} dice`;
+    label = spec.id === "fell" ? say(`${n} dice, at giants only`) : `${n} dice`;
   } else if ((spec.id === "reinforce" || spec.id === "rally") && spec.n) {
     icon = <CardIcon />;
     n = spec.n;
@@ -179,11 +193,11 @@ export const MapMark = ({ children, size = 20, reach = 11 }: { children: React.R
   </svg>
 );
 
-/** Printed on a hex giants cannot enter: a troll's head behind a red bar, as on a road sign. */
+/** Printed on a hex giants cannot enter: a troll's head (or a tower) behind a red bar, as on a road sign. */
 export function NoGiantsMark() {
   return (
     <>
-      <title>No giants here</title>
+      <title>{say("No giants here")}</title>
       <circle r="6.9" fill={VELLUM} />
       <g transform="translate(-5.4 -5.4) scale(0.45)" color="#3b3122">
         <GlyphShape type="giantHeavy1" side={1} noTag />

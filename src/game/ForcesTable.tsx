@@ -1,7 +1,8 @@
 import * as React from "react";
 import { Glyph } from "./Glyph";
-import { CARDS, CARD_TYPES, CardType, SIDES, Side, UnitId, cardDef, getScenario, goalOf, other } from "./engine/data";
+import { CARDS, CARD_TYPES, CardType, Side, UnitId, goalOf, other } from "./engine/data";
 import { GameState, strength, unitOf } from "./engine/engine";
+import { SIDES, cardDef, getScenario, useWorld } from "./world";
 import { sideInk } from "./theme";
 
 /** Every unit's cards. Drawn again only when the battle moves on, not on every tap. */
@@ -32,6 +33,7 @@ const Cards = ({ n, as }: { n: number; as: "play" | "reserve" | "lost" }) =>
  * the viewer's two piles show. `when`: in Analyse, the moment these forces are from.
  */
 export function ForcesTable({ game, viewer, deck, discard, when, onInfo }: { game: GameState; viewer: Side; deck: number; discard: number; when?: string; onInfo: (t: CardType, side: Side) => void }) {
+  useWorld();
   const sc = getScenario(game.scenarioId);
   return (
     <div className="md-forces">

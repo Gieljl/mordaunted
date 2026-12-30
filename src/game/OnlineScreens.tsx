@@ -5,8 +5,9 @@
 
 import * as React from "react";
 import { sideInk } from "./theme";
-import { REINFORCEMENTS_NOTE } from "./ReinforcementsPicker";
-import { CONTROL_RULES, ControlRule, DEFAULT_CONTROL, SIDES, Side, getScenario, missionText } from "./engine/data";
+import { reinforcementsNote } from "./ReinforcementsPicker";
+import { CONTROL_RULES, ControlRule, DEFAULT_CONTROL, Side } from "./engine/data";
+import { SIDES, getScenario, missionText, plain } from "./world";
 import { ActStamp } from "./ActIcon";
 import { MordauntedLogo } from "./Glyph";
 import { OnOff, Setting } from "./Settings";
@@ -110,9 +111,8 @@ export function ReopenSeat({ entry, view }: { entry: OnlineEntry; view: MatchVie
   const { copied, copy, fieldRef } = useCopy(url);
   const foeSide = (1 - view.side) as Side;
   const foe = view.names?.[foeSide] ?? null;
-  const sc = getScenario(view.scenarioId);
   const me = view.names?.[view.side];
-  const { canShare, share } = useShare(`${me ?? "Your opponent"} opened your seat again in our battle of Mordaunted on ${sc.name}. This link brings you back:`, url, copy);
+  const { canShare, share } = useShare(`${me ?? "Your opponent"} opened your seat again in our battle of Mordaunted on ${plain.getScenario(view.scenarioId).name}. This link brings you back:`, url, copy);
   const make = async () => {
     setBusy(true);
     setError(null);
@@ -407,7 +407,7 @@ export function Lobby({
   const [moving, setMoving] = React.useState(false);
   const sc = getScenario(view.scenarioId);
   const me = view.names?.[view.side];
-  const text = `${me ? `${me} invites you` : "Join me"} for a battle of Mordaunted on ${sc.name} (${CLOCKS[view.clock].name}). You lead the ${SIDES[(1 - view.side) as Side].name}.`;
+  const text = `${me ? `${me} invites you` : "Join me"} for a battle of Mordaunted on ${plain.getScenario(view.scenarioId).name} (${CLOCKS[view.clock].name}). You lead the ${plain.SIDES[(1 - view.side) as Side].name}.`;
   const { canShare, share } = useShare(text, url, copy);
   return (
     <div className="md-setup">
@@ -554,7 +554,7 @@ export function JoinScreen({
             </p>
             {preview.reinforcements && (
               <p className="md-muted md-note">
-                <b>With Reinforcements.</b> {REINFORCEMENTS_NOTE}
+                <b>With Reinforcements.</b> {reinforcementsNote()}
               </p>
             )}
             <button className="md-btn md-primary md-block" disabled={busy} onClick={onAccept}>

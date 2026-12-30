@@ -7,22 +7,35 @@ import { EXTRA_BATTLEFIELDS } from "./battlefields";
 export type Side = 0 | 1;
 export const other = (s: Side): Side => (s === 0 ? 1 : 0);
 
+/** A faction: its name (one word, in the singular: texts say "the Shadow wins") and its colours. */
+export interface Faction {
+  name: string;
+  full: string;
+  color: string;
+  dark: string;
+  light: string;
+  /** Its colour for text on the vellum page. */
+  ink: string;
+}
 /**
  * The two factions. Both play by exactly the same rules; only names and looks
  * differ. Side 0 (bottom of the map, the player against the computer) is the
- * Alliance of Elves and Men, side 1 the armies of the Shadow. `ink` is the
- * side's colour for text on the vellum page.
+ * Alliance of Elves and Men, side 1 the armies of the Shadow.
  */
-export const SIDES = [
+export const SIDES: readonly [Faction, Faction] = [
   { name: "Alliance", full: "Alliance of Elves and Men", color: "#3d6fb6", dark: "#1d3a66", light: "#a9cbff", ink: "#2a5390" },
   { name: "Shadow", full: "Armies of the Shadow", color: "#b0382c", dark: "#5c1711", light: "#ffb2a3", ink: "#962b1f" },
-] as const;
+];
 
 export type Squad = "A" | "B" | "C";
 export const SQUADS: Squad[] = ["A", "B", "C"];
 /** Company colours: the disc behind the company letter on each token. */
 export const SQUAD_COLORS: Record<Squad, string> = { A: "#d9a93a", B: "#aab1b8", C: "#74a94f" };
 export const SQUAD_COLOR_NAMES: Record<Squad, string> = { A: "gold", B: "silver", C: "green" };
+/** The two heavy giants of a side are the same but for a letter of their own, as a company has one. */
+export type Twin = "X" | "Y";
+/** The colour behind each letter on a card or a token. */
+export const LETTER_COLORS: Record<Squad | Twin, string> = { ...SQUAD_COLORS, X: "#6fb3b8", Y: "#d99a6c" };
 export type UnitKind = "rifles" | "pathfinder" | "heavy" | "marksman" | "mortar" | "giantLight" | "giantHeavy";
 
 export type UnitId =
@@ -111,6 +124,8 @@ export interface CardDef {
   kind?: UnitKind;
   /** Unit and Adjutant cards: the squad they belong to. */
   squad?: Squad;
+  /** Which of the two heavy giants it is. */
+  twin?: Twin;
   blurb: string;
   actions: ActionSpec[];
 }
@@ -198,8 +213,9 @@ const adjutant = (squad: Squad): CardDef => ({
  * Panther and Panzer IVs. CARDS holds the Ents' numbers, SHADOW_CARDS what
  * differs for the trolls, GIANT_ARMOR the armour of both.
  */
-const giant = (type: UnitId, kind: "giantLight" | "giantHeavy", short: string, initiative: number, steps: number, fell: number): CardDef => ({
+const giant = (type: UnitId, kind: "giantLight" | "giantHeavy", short: string, initiative: number, steps: number, fell: number, twin?: Twin): CardDef => ({
   type,
+  ...(twin && { twin }),
   name: KIND_NAME[kind],
   short,
   initiative,
@@ -300,8 +316,8 @@ export const CARDS: Record<CardType, CardDef> = {
     ],
   },
   giantLight: giant("giantLight", "giantLight", "GL", 4, 2, 1),
-  giantHeavy1: giant("giantHeavy1", "giantHeavy", "G1", 2, 1, 2),
-  giantHeavy2: giant("giantHeavy2", "giantHeavy", "G2", 2, 1, 2),
+  giantHeavy1: giant("giantHeavy1", "giantHeavy", "G1", 2, 1, 2, "X"),
+  giantHeavy2: giant("giantHeavy2", "giantHeavy", "G2", 2, 1, 2, "Y"),
   static: {
     type: "static",
     name: "Dread",
@@ -319,6 +335,8 @@ const SHADOW_CARDS: Partial<Record<CardType, CardDef>> = {
 };
 
 export const kindOf = (id: UnitId): UnitKind => CARDS[id].kind!;
+/** The letter on a card and its token: its company's, or which of the two heavy giants it is. */
+export const letterOf = (type: CardType): Squad | Twin | undefined => CARDS[type].squad ?? CARDS[type].twin;
 /** Card types belonging to a squad (its three units). */
 export const squadTypes = (squad: Squad): UnitId[] => UNIT_IDS.filter((id) => CARDS[id].squad === squad);
 
@@ -340,17 +358,32 @@ export const movesFreely = (id: UnitId) => kindOf(id) === "pathfinder" || kindOf
 // ---------------------------------------------------------------- themes
 // Each faction names its own cards and actions. Only names and blurbs change:
 // numbers, rules and action ids come from the base definitions above.
+//
+// There are two worlds to play in (Settings, Look; src/game/world.ts). The one
+// here, Middle-earth, is also the one the engine writes the log in: on every
+// device, on the server and in every saved battle, whatever world a player
+// looks at it in. Another world's words are translated on the screen only.
 
-type Look = "major" | "captain" | "adjutant" | "giantCommander" | "static" | UnitKind;
-interface Flavour {
+export type Look = "major" | "captain" | "adjutant" | "giantCommander" | "static" | UnitKind;
+export interface Flavour {
   name: string;
+  /** The name of one person ("Civilis"), who gets no "the". */
+  person?: true;
   blurb: (squad?: Squad) => string;
   acts: Partial<Record<ActionId, string>>;
-  /** Names of their own for card types that share a look (the two heavy giants). */
-  names?: Partial<Record<CardType, string>>;
 }
 
-const THEMES: Record<Side, Record<Look, Flavour>> = {
+/** What a world calls everything that is not the same in every world. */
+export interface Words {
+  sides: readonly [Faction, Faction];
+  cards: Record<Side, Record<Look, Flavour>>;
+  /** The giants: what a side calls one of its own and all of them, and what both sides' are called together. */
+  giants: { one: [string, string]; many: [string, string]; all: string };
+  /** A text of the rules, which speak of giants, in this world's words. */
+  say: (text: string) => string;
+}
+
+const THEMES: Words["cards"] = {
   0: {
     rifles: {
       name: "Spearmen",
@@ -383,9 +416,8 @@ const THEMES: Record<Side, Record<Look, Flavour>> = {
       acts: { move: "Stride", shoot: "Strike", suppress: "Hurl Rocks", fell: "Break" },
     },
     giantHeavy: {
-      name: "Old Ent",
-      names: { giantHeavy1: "Oak Ent", giantHeavy2: "Ash Ent" },
-      blurb: () => "An old Ent, slow to rouse and hard to stop. Not part of a company. Only a troll's Splinter can hurt it, and nothing drives it into cover.",
+      name: "Oak Ent",
+      blurb: () => "One of two old Ents, X and Y, slow to rouse and hard to stop. Not part of a company. Only a troll's Splinter can hurt it, and nothing drives it into cover.",
       acts: { move: "Stride", shoot: "Strike", suppress: "Hurl Rocks", fell: "Break" },
     },
     giantCommander: {
@@ -447,9 +479,8 @@ const THEMES: Record<Side, Record<Look, Flavour>> = {
       acts: { move: "Lumber", shoot: "Club", suppress: "Hurl Rocks", fell: "Splinter" },
     },
     giantHeavy: {
-      name: "Great Troll",
-      names: { giantHeavy1: "Cave Troll", giantHeavy2: "Stone Troll" },
-      blurb: () => "A great troll with a hide like rock. Not part of a company. Only an Ent's Break can hurt it, and nothing drives it into cover.",
+      name: "Stone Troll",
+      blurb: () => "One of two great trolls, X and Y, with a hide like rock. Not part of a company. Only an Ent's Break can hurt it, and nothing drives it into cover.",
       acts: { move: "Lumber", shoot: "Club", suppress: "Hurl Rocks", fell: "Splinter" },
     },
     giantCommander: {
@@ -483,32 +514,41 @@ const THEMES: Record<Side, Record<Look, Flavour>> = {
 
 const lookOf = (def: CardDef): Look => def.kind ?? (def.type.startsWith("adjutant") ? "adjutant" : (def.type as Look));
 
-function themed(side: Side, def: CardDef): CardDef {
-  const t = THEMES[side][lookOf(def)];
-  return {
-    ...def,
-    name: def.squad ? `${t.name} ${def.squad}` : (t.names?.[def.type] ?? t.name),
-    blurb: t.blurb(def.squad),
-    actions: def.actions.map((a) => ({ ...a, name: t.acts[a.id] ?? a.name })),
+/** The cards and the texts of the rules in the words of one world. */
+export function namesFrom({ sides, cards, giants, say }: Words) {
+  const themed = (side: Side, def: CardDef): CardDef => {
+    const t = cards[side][lookOf(def)];
+    return {
+      ...def,
+      name: [t.name, letterOf(def.type)].filter(Boolean).join(" "),
+      blurb: t.blurb(def.squad),
+      actions: def.actions.map((a) => ({ ...a, name: t.acts[a.id] ?? a.name, text: say(a.text) })),
+    };
   };
+  const defs = ([0, 1] as Side[]).map(
+    (side) => Object.fromEntries(CARD_TYPES.map((type) => [type, themed(side, (side === 1 && SHADOW_CARDS[type]) || CARDS[type])])) as Record<CardType, CardDef>,
+  );
+  /** A card as one side has it: that faction's names, and its own numbers where the sides differ (the giants). */
+  const cardDef = (type: CardType, side: Side): CardDef => defs[side][type];
+  /** The faction name of a unit kind or command card, without company letter ("Spearmen", "King"). */
+  const lookName = (look: Look, side: Side) => cards[side][look].name;
+  /** The same in a sentence: "the King", but "Civilis". */
+  const theLook = (look: Look, side: Side) => (cards[side][look].person ? "" : "the ") + lookName(look, side);
+  /** A faction's name for one action of a card type, e.g. the Rangers' "Kindle Hope". */
+  const actName = (type: CardType, act: ActionId, side: Side) => cardDef(type, side).actions.find((a) => a.id === act)?.name ?? act;
+  /** What can hurt the giants of this side, in a sentence: "Only an Ent's Break can hurt trolls." */
+  const giantRule = (side: Side) => `Only ${giants.one[other(side)]}'s ${actName("giantLight", "fell", other(side))} can hurt ${giants.many[side]}.`;
+  return { SIDES: sides, giants, say, cardDef, lookName, theLook, actName, giantRule };
 }
+export type Names = ReturnType<typeof namesFrom>;
 
-const CARD_DEFS = ([0, 1] as Side[]).map(
-  (side) => Object.fromEntries(CARD_TYPES.map((type) => [type, themed(side, (side === 1 && SHADOW_CARDS[type]) || CARDS[type])])) as Record<CardType, CardDef>,
-);
-
-/** A card as one side has it: that faction's names, and its own numbers where the sides differ (the giants). */
-export const cardDef = (type: CardType, side: Side): CardDef => CARD_DEFS[side][type];
-/** The faction name of a unit kind or command card, without company letter ("Spearmen", "King"). */
-export const lookName = (look: Look, side: Side) => THEMES[side][look].name;
-/** A faction's name for one action of a card type, e.g. the Rangers' "Kindle Hope". */
-export const actName = (type: CardType, act: ActionId, side: Side) =>
-  cardDef(type, side).actions.find((a) => a.id === act)?.name ?? act;
-
-/** What a side calls its giants. */
-export const GIANTS_NAME: [string, string] = ["Ents", "trolls"];
-/** What can hurt the giants of this side, in a sentence: "Only an Ent's Break can hurt trolls." */
-export const giantRule = (side: Side) => `Only ${side === 1 ? "an Ent" : "a troll"}'s ${actName("giantLight", "fell", side === 1 ? 0 : 1)} can hurt ${GIANTS_NAME[side]}.`;
+export const MIDDLE_EARTH: Names = namesFrom({
+  sides: SIDES,
+  cards: THEMES,
+  giants: { one: ["an Ent", "a troll"], many: ["Ents", "trolls"], all: "Ents and trolls" },
+  say: (text) => text,
+});
+export const { cardDef, lookName, actName, giantRule } = MIDDLE_EARTH;
 
 export const HOLD: ActionSpec = { id: "hold", name: "Discard", text: "Discard this card without effect." };
 /** Fall Back: thin the deck by sending a card back to the reserve, until it is reinforced again. */
@@ -1395,7 +1435,7 @@ export const SCENARIOS: Scenario[] = [
     deck: { major: 1, captain: 1, adjutantA: 1, adjutantB: 1, riflesA: 1, riflesB: 1, pathA: 1, pathB: 1, giantCommander: 1, giantLight: 1, static: 2 },
     reserve: { adjutantC: 1, riflesA: 4, riflesB: 4, riflesC: 5, pathA: 2, pathB: 2, pathC: 3, heavyA: 3, heavyB: 3, heavyC: 3, mortar: 3, marksman: 3, giantLight: 2, giantHeavy1: 3, giantHeavy2: 3, static: 8 },
     side1: {
-      // The Shadow all together in the hedged fields in the east, with the Stone Troll.
+      // The Shadow all together in the hedged fields in the east, with a Stone Troll.
       starts: { riflesA: [4, 1], pathA: [4, 1], riflesB: [4, 1], pathB: [4, 1], giantHeavy2: [4, 1] },
       spawn: [4, 1],
       paths: [
@@ -1512,7 +1552,7 @@ export const goalOf = (sc: Scenario, side: Side): number | null => (sc.targets ?
  * controlling 2 victory points within 15 rounds; if it has not by then, the
  * Shadow holds out and wins." Null on a battlefield where both sides share the goal.
  */
-export function goalsText(sc: Scenario): string | null {
+export function goalsText(sc: Scenario, { SIDES } = MIDDLE_EARTH): string | null {
   if (!sc.targets) return null;
   const targets = sc.targets;
   const within = sc.roundCap !== undefined ? ` within ${sc.roundCap} rounds` : "";
@@ -1538,17 +1578,19 @@ export function goalsText(sc: Scenario): string | null {
 }
 
 /** Who moves the camp where the battlefield allows it: "The King or Marshal". */
-const campMovers = (side: Side) => `${side === 0 ? "The " : "the "}${lookName("major", side)} or ${lookName("captain", side)}`;
+const campMovers = (side: Side, { theLook, lookName }: Names) => `${theLook("major", side)} or ${lookName("captain", side)}`;
 
 /** The battlefield's mission in a sentence: the goal, the points each side starts with, and who holds the initiative. */
-export function missionText(sc: Scenario): string {
-  const goals = goalsText(sc);
-  const banners = startBannersText(sc);
+export function missionText(sc: Scenario, names = MIDDLE_EARTH): string {
+  const { SIDES, giants } = names;
+  const goals = goalsText(sc, names);
+  const banners = startBannersText(sc, names);
   let text = goals ?? `Control ${sc.target} victory points to win`;
   if (banners) text += goals ? ` ${banners[0].toUpperCase()}${banners.slice(1)}.` : `; ${banners}.`;
   else if (!goals) text += ".";
-  if (sc.giants) text += " Ents and trolls always take part here.";
-  if (sc.movingCamp) text += ` ${campMovers(0)} and ${campMovers(1)} can move their camp to an objective they control.`;
+  if (sc.giants) text += ` ${giants.all} always take part here.`;
+  const movers = `${campMovers(0, names)} and ${campMovers(1, names)}`;
+  if (sc.movingCamp) text += ` ${movers[0].toUpperCase()}${movers.slice(1)} can move their camp to an objective they control.`;
   return text + (sc.initiative !== undefined ? ` The ${SIDES[sc.initiative].name} holds the initiative at the start.` : "");
 }
 
@@ -1559,7 +1601,7 @@ export const pinText = (sc: Scenario) =>
     : "a side with no infantry on the board plays on; only when neither side has infantry on the board does the battle end, and then the most victory points win.";
 
 /** The victory points the sides start with, in words ("each side starts with 6 on its own banners"); empty when none. */
-export function startBannersText(sc: Scenario): string {
+export function startBannersText(sc: Scenario, { SIDES } = MIDDLE_EARTH): string {
   const [a, b] = [startVp(sc, 0), startVp(sc, 1)];
   if (a === b) return a ? `each side starts with ${a} on its own banners` : "";
   return ([0, 1] as Side[])

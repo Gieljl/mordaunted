@@ -24,10 +24,7 @@ import {
   RECOVER,
   AIM_RANGE,
   KIND_NAME,
-  SCENARIOS,
-  SIDES,
   REINFORCEMENTS,
-  goalsText,
   SQUADS,
   SQUAD_COLOR_NAMES,
   Scenario,
@@ -35,22 +32,19 @@ import {
   TERRAIN,
   Terrain,
   UnitId,
-  actName,
   isGiant,
-  cardDef,
-  lookName,
   mirrored,
   ownCamps,
   routs,
-  startBannersText,
   totalVp,
   setupOf,
 } from "./engine/data";
 import { isHit, newGame } from "./engine/engine";
+import { SCENARIOS, SIDES, goalsText, actName, cardDef, lookName, startBannersText, inWorld, say, theLook, giants } from "./world";
 import { DefenceSum, Dice, DieFaces } from "./Dice";
 import { ActChip, AimMark, CampMark, CardIcon, DieIcon, FactionMark, FactionShape, GiantMark, GlyphShape, HexIcon, HillIcon, MapMark, NoGiantsMark, PathMark, PennantIcon } from "./Glyph";
 import { ActIcon, ActIconKind, ActStamp } from "./ActIcon";
-import { PrintedCard, SmallCard } from "./CardPicture";
+import { LetterBadge, PrintedCard, SmallCard } from "./CardPicture";
 import { HexTile, MapView, TokenArt } from "./MapView";
 import { InBrief } from "./InBrief";
 import { ButtonGuide } from "./Settings";
@@ -111,7 +105,7 @@ function SymbolKey() {
     [<span className="md-initbox">5</span>, "Initiative"],
     [<span className="md-shieldbox">4</span>, "Armour"],
     [<span className="md-shieldbox md-coverbox">1</span>, "Cover"],
-    [<GiantMark size={20} />, "Giant, and what hurts it"],
+    [<GiantMark size={20} />, say("Giant, and what hurts it")],
     [<DieIcon />, "Dice to roll"],
     [<HexIcon />, "Hexes"],
     [<CardIcon />, "Cards"],
@@ -142,6 +136,8 @@ const both = (a: string, b: string) => (a === b ? a : `${a} | ${b}`);
 const bothAct = (type: CardType, act: ActionId) => both(actName(type, act, 0), actName(type, act, 1));
 /** Both factions' names for a unit kind or command card. */
 const look = (l: Parameters<typeof lookName>[0]) => both(lookName(l, 0), lookName(l, 1));
+/** The same in a sentence: "the King | Dark Lord", but "Civilis | Cerialis". */
+const theLooks = (l: Parameters<typeof lookName>[0]) => (([0, 1] as Side[]).every((side) => theLook(l, side) !== lookName(l, side)) ? `the ${look(l)}` : both(theLook(l, 0), theLook(l, 1)));
 
 /** The chance that at least one of `dice` d10s hits when `need` is needed (a 0 always hits). */
 export function hitChance(need: number, dice: number) {
@@ -162,7 +158,7 @@ interface CardRow {
   side?: Side;
 }
 
-const UNIT_ROWS: CardRow[] = [
+const unitRows = (): CardRow[] => [
   { type: "riflesA", title: KIND_NAME.rifles, names: look("rifles") },
   { type: "pathA", title: KIND_NAME.pathfinder, names: look("pathfinder") },
   { type: "heavyA", title: KIND_NAME.heavy, names: look("heavy") },
@@ -170,18 +166,18 @@ const UNIT_ROWS: CardRow[] = [
   { type: "mortar", title: KIND_NAME.mortar, names: look("mortar") },
 ];
 
-const COMMAND_ROWS: CardRow[] = [
+const commandRows = (): CardRow[] => [
   { type: "major", title: CARDS.major.name, names: look("major") },
   { type: "captain", title: CARDS.captain.name, names: look("captain") },
   { type: "adjutantA", title: "Lieutenant A, B, C", names: look("adjutant") },
 ];
 
 /** The cards the Reinforcements add, in a chapter of their own. */
-const GIANT_ROWS: CardRow[] = [
-  { type: "giantCommander", title: CARDS.giantCommander.name, names: look("giantCommander") },
+const giantRows = (): CardRow[] => [
+  { type: "giantCommander", title: say(CARDS.giantCommander.name), names: look("giantCommander") },
   ...([0, 1] as Side[]).flatMap((side) => [
-    { type: "giantLight" as const, title: cardDef("giantLight", side).name, names: `Giant of the ${SIDES[side].name}`, side },
-    { type: "giantHeavy1" as const, title: `${cardDef("giantHeavy1", side).name}, ${cardDef("giantHeavy2", side).name}`, names: `Two giants of the ${SIDES[side].name}`, side },
+    { type: "giantLight" as const, title: cardDef("giantLight", side).name, names: say(`Giant of the ${SIDES[side].name}`), side },
+    { type: "giantHeavy1" as const, title: `${lookName("giantHeavy", side)} X, Y`, names: say(`Two giants of the ${SIDES[side].name}`), side },
   ]),
 ];
 const GIANT_ACTS = { shoot: "Any enemy unit but a giant.", suppress: "Any enemy unit but a giant: a hit drives it into cover.", fell: "An enemy giant, and nothing else." };
@@ -287,7 +283,7 @@ function ActionCard({ row }: { row: CardRow }) {
             <div>
               <b>{side === undefined ? bothAct(row.type, a.id) : a.name}</b>
               <ActChip spec={a} />{" "}
-              <span className="md-act-text">{(side !== undefined && a.id === "move" ? `${a.n === 1 ? "1 hex" : `Up to ${a.n} hexes`}, on your paths.` : BRIEF[row.type]?.[a.id]) ?? a.text}</span>
+              <span className="md-act-text">{(side !== undefined && a.id === "move" ? `${a.n === 1 ? "1 hex" : `Up to ${a.n} hexes`}, on your paths.` : say(BRIEF[row.type]?.[a.id] ?? a.text))}</span>
             </div>
           </li>
         ))}
@@ -309,7 +305,7 @@ function ActionOverview() {
     <>
       <h4>Units</h4>
       <div className="md-acts">
-        {UNIT_ROWS.map((row) => (
+        {unitRows().map((row) => (
           <ActionCard key={row.type} row={row} />
         ))}
         <section className="md-actcard" aria-label="Any card">
@@ -334,7 +330,7 @@ function ActionOverview() {
       </div>
       <h4>Command cards (no token)</h4>
       <div className="md-acts">
-        {COMMAND_ROWS.map((row) => (
+        {commandRows().map((row) => (
           <ActionCard key={row.type} row={row} />
         ))}
         <section className="md-actcard" aria-label="Dread">
@@ -550,6 +546,103 @@ function TokenGuide() {
         ))}
       </svg>
     </figure>
+  );
+}
+
+// ------------------------------------------------------------ companies
+
+/** Whether something goes, in the corner of a picture. */
+const Verdict = ({ yes }: { yes: boolean }) => (
+  <>
+    <circle r="11" className={yes ? "md-verdict-yes" : "md-verdict-no"} />
+    <path d={yes ? "M-5 0.5l3.5 3.5L5 -4" : "M-4 -4L4 4M4 -4L-4 4"} className="md-verdict-mark" />
+  </>
+);
+
+/** What a company is and what its letter is for, in two pictures; and who has no letter. */
+function CompanyGuide() {
+  const card = (type: CardType, x: number) => (
+    <g transform={`translate(${x} 44) scale(2.1)`}>
+      <PrintedCard type={type} side={0} />
+    </g>
+  );
+  const token = (id: UnitId, x: number, yes: boolean) => (
+    <g transform={`translate(${x} 44)`}>
+      <g transform="scale(1.6)">
+        <TokenArt side={0} id={id} cards={3} />
+      </g>
+      <g transform="translate(26 -26)">
+        <Verdict yes={yes} />
+      </g>
+    </g>
+  );
+  const arrow = (from: number, to: number) => (
+    <>
+      <path d={`M${from} 44H${to - 8}`} className="md-cycle-arrow" />
+      <path d={`M${to} 44l-9 -5.5v11z`} className="md-cycle-head" />
+    </>
+  );
+  const [ownA, ownB, leader] = [cardDef("riflesA", 0).name, cardDef("riflesB", 0).name, cardDef("adjutantA", 0).name];
+  return (
+    <>
+      <p>
+        A company is a group of your units with the same letter, on their cards and on their tokens. There are three:{" "}
+        {SQUADS.map((q, i) => (
+          <React.Fragment key={q}>
+            {i > 0 && ", "}
+            <LetterBadge of={q} /> {SQUAD_COLOR_NAMES[q]}
+          </React.Fragment>
+        ))}
+        .
+      </p>
+      <figure className="md-fig">
+        <svg viewBox="0 0 340 88" className="md-fig-svg" role="img" aria-label={`${ownA}: the card orders the token with the same letter, not ${ownB}.`}>
+          {card("riflesA", 50)}
+          {arrow(84, 144)}
+          {token("riflesA", 184, true)}
+          {token("riflesB", 280, false)}
+        </svg>
+      </figure>
+      <p>
+        <b>A card is for one unit: the one with its name and its letter.</b> A card of {ownA} never orders {ownB}, and a hit on {ownA} takes away a card of {ownA}.
+      </p>
+      <figure className="md-fig">
+        <svg viewBox="0 0 340 88" className="md-fig-svg" role="img" aria-label={`${leader} commands company A: ${(["riflesA", "pathA", "heavyA"] as const).map((t) => cardDef(t, 0).name).join(", ")}.`}>
+          {card("adjutantA", 50)}
+          {arrow(84, 124)}
+          {card("riflesA", 158)}
+          {card("pathA", 218)}
+          {card("heavyA", 278)}
+        </svg>
+      </figure>
+      <p>
+        <b>{capital(theLooks("adjutant"))} commands one company.</b> {leader} brings in cards of company A from your reserve, or gives you back one that you played this round. Companies B and C work the same.
+      </p>
+      <ul className="md-who">
+        <li>
+          <span className="md-who-ico">
+            <Emblem type="major" side={0} />
+            <Emblem type="captain" side={0} />
+          </span>
+          <span>
+            <b>
+              {capital(theLooks("major"))}, {theLooks("captain")}
+            </b>{" "}
+            command every company, and the units without one.
+          </span>
+        </li>
+        <li>
+          <span className="md-who-ico">
+            <Emblem type="marksman" side={0} />
+            <Emblem type="mortar" side={0} />
+          </span>
+          <span>
+            <b>No company:</b> {say("the hero, the siege engine and the giants.")} The <LetterBadge of="X" /> and <LetterBadge of="Y" /> of {look("giantHeavy")} only tell the two apart.
+          </span>
+        </li>
+      </ul>
+      <p>For the rest the letter makes no difference: paths, banners and points are for all your units together, and any of them can share a hex. Only a few battlefields give each company a camp of its own.</p>
+    </>
   );
 }
 
@@ -885,8 +978,7 @@ function ObjectiveHex({ owner, units = [], verdict }: { owner?: Side; units?: { 
       ))}
       {verdict !== undefined && (
         <g transform="translate(28 -30)">
-          <circle r="11" className={verdict ? "md-verdict-yes" : "md-verdict-no"} />
-          <path d={verdict ? "M-5 0.5l3.5 3.5L5 -4" : "M-4 -4L4 4M4 -4L-4 4"} className="md-verdict-mark" />
+          <Verdict yes={verdict} />
         </g>
       )}
     </svg>
@@ -1024,7 +1116,7 @@ function WhoGoesWhere() {
     },
     {
       who: <ActStamp act="guide" size={34} />,
-      name: `Led by the ${look("captain")}`,
+      name: `Led by ${theLooks("captain")}`,
       text: "Any unit: onto your paths or your banners. Makes no paths.",
     },
   ];
@@ -1140,7 +1232,7 @@ function Battlefield({ sc }: { sc: Scenario }) {
             </Fact>
             {sc.giants && (
               <Fact icon={<Emblem type="giantHeavy1" side={0} size={22} />} name="Reinforcements.">
-                Always: Ents and trolls take part.{sc.noGiants.length > 0 && " They cannot enter the hexes with the red sign."}
+                Always: {inWorld({ middleEarth: "Ents and trolls", roman: "colossi" })} take part.{sc.noGiants.length > 0 && " They cannot enter the hexes with the red sign."}
               </Fact>
             )}
             {!mirrored(sc) && (
@@ -1149,7 +1241,7 @@ function Battlefield({ sc }: { sc: Scenario }) {
               </Fact>
             )}
             <Fact icon={<MapMark><CampMark side={0} /></MapMark>} name="Camps.">
-              {sc.movingCamp ? `One for each side. The ${look("major")} or ${look("captain")} can move it to another objective you control.` : own ? "Units return at camps of their own: see the marks on the map." : "One for each side."}
+              {sc.movingCamp ? `One for each side. ${capital(theLooks("major"))} or ${look("captain")} can move it to another objective you control.` : own ? "Units return at camps of their own: see the marks on the map." : "One for each side."}
             </Fact>
             <Fact icon={<PathIco side={0} />} name="Paths at the start.">
               Your start hexes and camp, and {sc.pathsNote ?? "every hex next to them"}.
@@ -1182,10 +1274,10 @@ function GiantGuide() {
   const cy = 46;
   type Token = { side: Side; id: UnitId; immune?: boolean };
   const scenes: { title: string; text: string; left: Token[]; right: Token[]; ok: boolean }[] = [
-    { title: "A unit attacks a giant", text: "No harm: no attack, no Blast, no cover.", left: [{ side: 0, id: "heavyA" }], right: [{ side: 1, id: "giantHeavy1", immune: true }], ok: false },
-    { title: "A giant fells a giant", text: `Only ${bothAct("giantHeavy1", "fell")} takes its cards.`, left: [{ side: 0, id: "giantHeavy1" }], right: [{ side: 1, id: "giantHeavy2" }], ok: true },
-    { title: "A giant attacks a unit", text: "Like any other attack.", left: [{ side: 0, id: "giantLight" }], right: [{ side: 1, id: "riflesA" }], ok: true },
-    { title: bothAct("giantCommander", "advance"), text: "Giants go together to a unit of yours.", left: [{ side: 0, id: "giantHeavy1" }, { side: 0, id: "giantHeavy2" }], right: [{ side: 0, id: "riflesA" }], ok: true },
+    { title: say("A unit attacks a giant"), text: "No harm: no attack, no Blast, no cover.", left: [{ side: 0, id: "heavyA" }], right: [{ side: 1, id: "giantHeavy1", immune: true }], ok: false },
+    { title: say("A giant fells a giant"), text: `Only ${bothAct("giantHeavy1", "fell")} takes its cards.`, left: [{ side: 0, id: "giantHeavy1" }], right: [{ side: 1, id: "giantHeavy2" }], ok: true },
+    { title: say("A giant attacks a unit"), text: "Like any other attack.", left: [{ side: 0, id: "giantLight" }], right: [{ side: 1, id: "riflesA" }], ok: true },
+    { title: bothAct("giantCommander", "advance"), text: say("Giants go together to a unit of yours."), left: [{ side: 0, id: "giantHeavy1" }, { side: 0, id: "giantHeavy2" }], right: [{ side: 0, id: "riflesA" }], ok: true },
   ];
   const tokens = (list: Token[], x: number) =>
     list.map((t, i) => (
@@ -1223,7 +1315,12 @@ function GiantChapter() {
   return (
     <>
       <p>
-        An option when you start a battle, on any battlefield and online too; {SCENARIOS.filter((sc) => sc.giants).map(shortName).join(" and ")} always have them, some on the map from the start. <b>Ents</b> join the {SIDES[0].name} and <b>trolls</b> the {SIDES[1].name}. Elsewhere the setup stays as it is, and each side adds these cards to its reserve:
+        An option when you start a battle, on any battlefield and online too; {SCENARIOS.filter((sc) => sc.giants).map(shortName).join(" and ")} always have them, some on the map from the start.{" "}
+        {inWorld({
+          middleEarth: <><b>Ents</b> join the {SIDES[0].name} and <b>trolls</b> the {SIDES[1].name}.</>,
+          roman: <>The {SIDES[0].name} gets <b>a ram and two towers</b>, the {SIDES[1].name} <b>an elephant and two towers</b>: together the colossi.</>,
+        })}{" "}
+        Elsewhere the setup stays as it is, and each side adds these cards to its reserve:
       </p>
       {([0, 1] as Side[]).map((side) => (
         <div key={side} className="md-muster">
@@ -1233,7 +1330,7 @@ function GiantChapter() {
             <ul>
               {CARD_TYPES.filter((t) => REINFORCEMENTS[t]).map((t) => (
                 <li key={t} title={`${REINFORCEMENTS[t]} ${cardDef(t, side).name}`} aria-label={`${REINFORCEMENTS[t]} ${cardDef(t, side).name}`}>
-                  <Emblem type={t} side={side} size={24} />
+                  <Emblem type={t} side={side} size={24} tag />
                   <span aria-hidden="true">{REINFORCEMENTS[t]}</span>
                 </li>
               ))}
@@ -1241,29 +1338,38 @@ function GiantChapter() {
           </div>
         </div>
       ))}
-      <h4>Only a giant can hurt a giant</h4>
+      <h4>{say("Only a giant can hurt a giant")}</h4>
       <p>
-        Every giant bears this sign: <GiantMark size={20} />. So does the one attack that hurts it: {bothAct("giantHeavy1", "fell")}.
+        {say("Every giant bears this sign:")} <GiantMark size={20} />. So does the one attack that hurts it: {bothAct("giantHeavy1", "fell")}.
       </p>
       <GiantGuide />
+      <h4>Two of the same</h4>
+      <p>
+        Each side has two of its heavy ones: {lookName("giantHeavy", 0)} <LetterBadge of="X" /> and <LetterBadge of="Y" />, {lookName("giantHeavy", 1)} <LetterBadge of="X" /> and <LetterBadge of="Y" />. They are the same but for that letter: a card with an X orders the one with an X.
+      </p>
       <h4>Their cards</h4>
-      <p>The sides' giants differ. The Ents have a quick one; the trolls have the {cardDef("giantLight", 1).name}, the last to act and the strongest of all.</p>
+      <p>
+        {inWorld({
+          middleEarth: `The sides' giants differ. The Ents have a quick one; the trolls have the ${cardDef("giantLight", 1).name}, the last to act and the strongest of all.`,
+          roman: `The sides' colossi differ. The ${SIDES[0].name} has a quick one, the ${cardDef("giantLight", 0).name}; the ${SIDES[1].name} has the ${cardDef("giantLight", 1).name}, the last to act and the strongest of all.`,
+        })}
+      </p>
       <div className="md-acts">
-        {GIANT_ROWS.map((row) => (
+        {giantRows().map((row) => (
           <ActionCard key={row.title} row={row} />
         ))}
       </div>
       <Fine>
         <ul>
-          <li>A giant's defence is its armour, the cover of its hex and the distance, as for any unit. Its armour counts only against {bothAct("giantHeavy1", "fell")}.</li>
-          <li>Giants never take cover, so they never have to Regroup.</li>
-          <li>Giants cannot capture objectives and do not save their side from being pinned. Like any unit, they do keep enemy infantry from capturing the hex they stand on (see Control).</li>
+          <li>{say("A giant's defence is its armour, the cover of its hex and the distance, as for any unit.")} Its armour counts only against {bothAct("giantHeavy1", "fell")}.</li>
+          <li>{say("Giants never take cover, so they never have to Regroup.")}</li>
+          <li>{say("Giants cannot capture objectives and do not save their side from being pinned. Like any unit, they do keep enemy infantry from capturing the hex they stand on (see Control).")}</li>
           <li>
-            Giants cannot enter a walled town, nor a hex with this sign: <MapMark><g transform="scale(1.3)"><NoGiantsMark /></g></MapMark>
+            {say("Giants cannot enter a walled town, nor a hex with this sign:")} <MapMark><g transform="scale(1.3)"><NoGiantsMark /></g></MapMark>
           </li>
-          <li>The {look("captain")} can lead them like any other unit.</li>
-          <li>Unless the battlefield puts them on the map, they start off it and come in at your camp. Where each company has a camp of its own, the giants' camp has their mark: <MapMark><CampMark side={0} camp="giants" /></MapMark> <MapMark><CampMark side={1} camp="giants" /></MapMark></li>
-          <li>The {look("major")} and the {look("captain")} can bring in giants and their {look("giantCommander")}; the {look("giantCommander")} brings in giants only.</li>
+          <li>{capital(theLooks("captain"))} can lead them like any other unit.</li>
+          <li>Unless the battlefield puts them on the map, they start off it and come in at your camp. {say("Where each company has a camp of its own, the giants' camp has their mark:")} <MapMark><CampMark side={0} camp="giants" /></MapMark> <MapMark><CampMark side={1} camp="giants" /></MapMark></li>
+          <li>{say(`${capital(theLooks("major"))} and ${theLooks("captain")} can bring in giants and their ${look("giantCommander")}; the ${look("giantCommander")} brings in giants only.`)}</li>
           <li>The choice holds for the whole battle.</li>
         </ul>
       </Fine>
@@ -1309,6 +1415,7 @@ const CHAPTERS: [string, string, React.ReactNode][] = [
   ["rb-round", "Each round", <ActIcon act="push" size={16} />],
   ["rb-cards", "Cards", <ActIcon act="bid" size={16} />],
   ["rb-tokens", "Units", <ActIcon act="recover" size={16} />],
+  ["rb-companies", "Companies", <LetterBadge of="A" />],
   ["rb-paths", "Paths", <ActIcon act="move" size={16} />],
   ["rb-attacks", "Attacks", <ActIcon act="shoot" size={16} />],
   ["rb-hills", "Hills", <HillIcon size={16} />],
@@ -1344,7 +1451,7 @@ function ThisBattlefield({ sc, round, control, reinforcements }: { sc: Scenario;
         )}
         {reinforcements && (
           <Fact icon={<Emblem type="giantHeavy1" side={0} size={22} />} name="Reinforcements.">
-            Ents and trolls take part: see their chapter.
+            {giants.all} take part: see their chapter.
           </Fact>
         )}
       </ul>
@@ -1410,9 +1517,6 @@ export function Rules({ control, battle, chapter }: { control?: ControlRule; cha
       <Fine>
         <ul>
           <li>
-            Three companies ({SQUADS.map((q) => `${q} ${SQUAD_COLOR_NAMES[q]}`).join(", ")}), each with infantry, scouts and archers; one hero and one siege engine of no company.
-          </li>
-          <li>
             Units with a card in your starting deck start on the map; the others join at your camp when you reinforce them. Each battlefield deals its own cards
             <SeeMaps />.
           </li>
@@ -1420,6 +1524,9 @@ export function Rules({ control, battle, chapter }: { control?: ControlRule; cha
           <li>Any number of units can share a hex, enemies too. They never block a move or an attack.</li>
         </ul>
       </Fine>
+
+      <h3 id="rb-companies">Companies</h3>
+      <CompanyGuide />
 
       <h3 id="rb-paths">Paths</h3>
       <PathGuide />
@@ -1542,7 +1649,7 @@ export function Rules({ control, battle, chapter }: { control?: ControlRule; cha
               ))}
             </span>
             <span>
-              On {SCENARIOS.filter(ownCamps).map(shortName).join(", ")} units return only at their own camp: a company at its letter, hero, siege engine and giants at their own mark.
+              On {SCENARIOS.filter(ownCamps).map(shortName).join(", ")} units return only at their own camp: a company at its letter, {say("hero, siege engine and giants at their own mark.")}
             </span>
           </li>
         )}
@@ -1552,7 +1659,7 @@ export function Rules({ control, battle, chapter }: { control?: ControlRule; cha
               <ActIcon act="camp" size={26} />
             </span>
             <span>
-              On {SCENARIOS.filter((sc) => sc.movingCamp).map(shortName).join(", ")} the camp can move: play your {look("major")} or {look("captain")} for {MOVE_CAMP.name}, instead of an action of its own, and put it on another objective you control.
+              On {SCENARIOS.filter((sc) => sc.movingCamp).map(shortName).join(", ")} the camp can move: play {inWorld({ middleEarth: "your ", roman: "" })}{look("major")} or {look("captain")} for {MOVE_CAMP.name}, instead of an action of its own, and put it on another objective you control.
             </span>
           </li>
         )}

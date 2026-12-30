@@ -3,7 +3,8 @@ import "../fonts.css";
 import "../style/tokens.css";
 import "./home.css";
 import { GlyphShape } from "../game/Glyph";
-import { CardType, SIDES, Side, getScenario } from "../game/engine/data";
+import { CardType, Side } from "../game/engine/data";
+import { SIDES, getScenario, inWorld } from "../game/world";
 import { About } from "../game/About";
 import { AddToHome } from "../game/AddToHome";
 import { InBrief } from "../game/InBrief";
@@ -118,7 +119,7 @@ export function Home() {
       <header className="hn-table">
         <div className="hn-title">
           <h1>Mordaunted</h1>
-          <p>Elves and Men against the armies of the Shadow</p>
+          <p>{inWorld({ middleEarth: "Elves and Men against the armies of the Shadow", roman: "The Batavi against the legions of Rome" })}</p>
         </div>
         <img className="hn-board" src={`${import.meta.env.BASE_URL}battlefield.webp`} width={1325} height={1101} alt="The Battle for Bree in progress: the Shadow in red holds the walled town, the Alliance in blue waits in the woods below" />
         <nav className="hn-play" aria-label="Play">

@@ -2,7 +2,8 @@
 
 import { FactionMark } from "./Glyph";
 import { Modal } from "./Modal";
-import { SIDES, Scenario, Side, lookName } from "./engine/data";
+import { Scenario, Side } from "./engine/data";
+import { SIDES, lookName } from "./world";
 import { sideInk } from "./theme";
 
 /** A side is pinned: it has no infantry on the board. Stands above what its score means, in the same popup. */

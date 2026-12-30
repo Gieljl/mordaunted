@@ -20,8 +20,9 @@ import { Compass, LINES, PARTS, Sign, type SignName, type SignSize } from "../sr
 import { StartBar } from "../src/game/StartBar";
 import { StatusBar } from "../src/game/StatusBar";
 import { BattleToasts, ChatToast, NoHistoryToast, RoundToast } from "../src/game/Toasts";
-import { type CardType, type UnitId, cardDef, getScenario } from "../src/game/engine/data";
+import { type CardType, type UnitId } from "../src/game/engine/data";
 import { newGame, unitsAt } from "../src/game/engine/engine";
+import { cardDef, getScenario } from "../src/game/world";
 import { type ThemeChoice, setThemeChoice, useThemeChoice } from "../src/game/theme";
 import tokens from "../src/style/tokens.css?raw";
 import "./styleSheet.css";

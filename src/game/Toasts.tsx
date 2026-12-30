@@ -1,7 +1,8 @@
 // The messages of a battle as slips of the playing cards: a stamp for what was done, what came of it in large, who and where small.
 import * as React from "react";
-import { CARD_TYPES, CardType, DIE, SIDES, Scenario, Side, TERRAIN, cardDef, isGiant } from "./engine/data";
+import { CARD_TYPES, CardType, DIE, Scenario, Side, TERRAIN, isGiant } from "./engine/data";
 import { GameEvent, isHit } from "./engine/engine";
+import { SIDES, cardDef, onWorld, told } from "./world";
 import { DICE_ROLL } from "./attackAnim";
 import { type ActIconKind, ActStamp } from "./ActIcon";
 import { CardBack, SmallCard } from "./CardPicture";
@@ -31,7 +32,9 @@ export function useRoll(ev: Extract<GameEvent, { kind: "attack" }>, again?: bool
   }, [rolling, ev]);
   return { rolling, faces: rolling ? faces : ev.rolls };
 }
-const NAMES = CARD_TYPES.flatMap((type) => ([0, 1] as Side[]).map((side) => ({ type, side, name: cardDef(type, side).name }))).sort((a, b) => b.name.length - a.name.length);
+const namesNow = () => CARD_TYPES.flatMap((type) => ([0, 1] as Side[]).map((side) => ({ type, side, name: cardDef(type, side).name }))).sort((a, b) => b.name.length - a.name.length);
+let NAMES = namesNow();
+onWorld(() => (NAMES = namesNow()));
 /** The units and cards of a side named in a sentence, in order. */
 function named(text: string, side: Side): CardType[] {
   const out: CardType[] = [];
@@ -126,7 +129,8 @@ export function toastNotes(events: Ev[], c: Ctx): Note[] {
   return out;
 
   function say(ev: Extract<Ev, { kind: "other" }>, before: Ev | undefined, moved: Note | undefined) {
-    const { side, text, act } = ev;
+    const { side, act } = ev;
+    const text = told(ev.text);
     const foe = other(side);
     const own = named(text, side);
     const who = own[0];

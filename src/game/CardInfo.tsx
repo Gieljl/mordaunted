@@ -2,7 +2,8 @@ import * as React from "react";
 import { ActStamp } from "./ActIcon";
 import { SmallCard } from "./CardPicture";
 import { ActChip, GiantMark } from "./Glyph";
-import { CardType, FALL_BACK, HOLD, Side, UnitId, armorOf, cardDef, giantRule, isGiant } from "./engine/data";
+import { CardType, FALL_BACK, HOLD, Side, UnitId, armorOf, isGiant } from "./engine/data";
+import { cardDef, giantRule } from "./world";
 
 /** A card explained: its numbers and what each of its actions does. */
 export function CardInfo({ type, side }: { type: CardType; side: Side }) {

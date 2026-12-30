@@ -12,6 +12,7 @@
 //          style is no moment but the style sheet: everything the screen is made of (StyleSheet.tsx);
 //          stats is the statistics page, with the figures of battles nobody played
 //   map    the battlefield's id          side   0 the Alliance, 1 the Shadow
+//   world  roman: in the Roman world (Settings changes it too); without: Middle-earth
 //   round  how far the battle is         bar    a bar on top to go to another moment
 //   tap    what to tap once it is open: a CSS selector, more than once for one after the other
 import * as React from "react";
@@ -21,6 +22,7 @@ import { type Side, other } from "../src/game/engine/data";
 import { type Action, type GameState, applyAction, cardOptions, isPinned, newGame, unitOf } from "../src/game/engine/engine";
 import { RELEASES } from "../src/game/news";
 import { useThemeChoice } from "../src/game/theme";
+import { setWorld } from "../src/game/world";
 import * as server from "./server";
 import "./trial.css";
 
@@ -74,6 +76,7 @@ function storage(): Storage {
   }
 }
 const store = storage();
+if (q.has("world")) setWorld(q.get("world") === "roman" ? "roman" : "middleEarth");
 
 /** The last order of the battle that is on screen: the moments at the end begin just before it. */
 let lastOrder: { card: string; act: string } | null = null;

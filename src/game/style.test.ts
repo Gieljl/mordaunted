@@ -82,7 +82,7 @@ const all = Object.entries(styles).flatMap(([file, text]) => declarations(file, 
 const wrong = (property: RegExp, bad: (d: Declaration) => boolean) => all.filter((d) => property.test(d.property) && bad(d)).map((d) => `${d.at} ${d.property}: ${d.value}`);
 
 /** Pictures with colours of their own: the map and its pieces, the attacks on it, the 3D table and the drawing on a card. */
-const DRAWINGS = ["AttackFx.tsx", "BannerFx.tsx", "CardPicture.tsx", "Glyph.tsx", "MapView.tsx", "ReturnFx.tsx", "TableMap.tsx", "attackAnim.ts", "emblems.tsx", "engine/data.ts", "lostCard.ts", "table3d.ts"];
+const DRAWINGS = ["AttackFx.tsx", "BannerFx.tsx", "CardPicture.tsx", "Glyph.tsx", "MapView.tsx", "ReturnFx.tsx", "TableMap.tsx", "attackAnim.ts", "emblemParts.tsx", "emblems.tsx", "engine/data.ts", "lostCard.ts", "table3d.ts"];
 const COLOUR = /(?<![\w&/])#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})\b(?!-)|\b(?:rgb|hsl|hwb|lab|lch|oklab|oklch)a?\(/gi;
 
 describe("the style comes from src/style/tokens.css", () => {

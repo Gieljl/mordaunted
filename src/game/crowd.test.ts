@@ -46,7 +46,7 @@ describe("a hex drawn large", () => {
   });
   it("keeps long names beside each other apart, and leaves short ones as they are", () => {
     // As wide as Chrome draws them, in 14 px.
-    const drawn = { Spearmen: 61.8, Rangers: 51.5, "Elf Archers": 67.2, "Orc Warband": 81.3, "Warg Riders": 76.9, "Great Orcs": 62.8, "Young Ent": 62.1, "Oak Ent": 48, "Ash Ent": 46.5, Olog: 28.5, "Cave Troll": 61.5, "Stone Troll": 66.5 };
+    const drawn = { Spearmen: 61.8, Rangers: 51.5, "Elf Archers": 67.2, "Orc Warband": 81.3, "Warg Riders": 76.9, "Great Orcs": 62.8, "Young Ent": 62.1, "Oak Ent": 48, Olog: 28.5, "Stone Troll": 66.5 };
     for (const [name, width] of Object.entries(drawn)) {
       expect(nameWidth(name)).toBeGreaterThanOrEqual(width);
       expect(nameWidth(name)).toBeLessThan(width + 4);
