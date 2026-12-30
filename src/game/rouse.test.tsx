@@ -111,12 +111,12 @@ describe("Rouse", () => {
     expect(going()).toEqual([]);
     expect(panel()).toContain("Tap who goes.");
     expect(button(/^Done$/)!.disabled).toBe(true);
-    await click(root.querySelector('.md-lift [aria-label="Oak Ent"]'));
-    expect(going()).toEqual(["Oak Ent"]);
+    await click(root.querySelector('.md-lift [aria-label="Oak Ent X"]'));
+    expect(going()).toEqual(["Oak Ent X"]);
     expect(button(/^Done$/)!.disabled).toBe(false);
     // Back only puts the hex back; once more, and the card has its actions again.
     await click(button(/^Back$/));
-    expect(panel()).toContain("Tap a hex for Oak Ent.");
+    expect(panel()).toContain("Tap a hex for Oak Ent X.");
     await click(button(/^Back$/));
     expect(rouse()).toHaveLength(1);
   });

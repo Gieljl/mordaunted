@@ -249,13 +249,6 @@ const OakEnt = ({ t }: Drawn) => (
     <path {...t.cut} d="M22 27c3-6 10-8 15-4M50 18c4-5 12-5 15 1" />
   </>
 );
-const AshEnt = ({ t }: Drawn) => (
-  <>
-    <EntTrunk t={t} />
-    <path {...t.l} d="M50-7l16 20h-8l17 16H65l16 17H19l16-17H25l17-16h-8z" />
-    <path {...t.m} d="M50-7l16 20h-8l17 16H65l16 17H50z" />
-  </>
-);
 const EntElder = ({ t }: Drawn) => (
   <>
     <path {...t.l} d="M46.5 76h7v24h-7z" />
@@ -276,23 +269,6 @@ const Olog = ({ t }: Drawn) => (
     <path {...t.m} d="M50 1c11 0 19 7 19 19v13H50z" />
     <Mirror>
       <path {...t.d} d="M36 17h11v7H36z" />
-    </Mirror>
-  </>
-);
-const CaveTroll = ({ t }: Drawn) => (
-  <>
-    <path {...t.l} d="M50 21c25 0 39 10 43 29l6 46H80l-4-30-4 5 3 29H57L50 83 43 100H25l3-29-4-5-4 30H1l6-46c4-19 18-29 43-29z" />
-    <path {...t.m} d="M50 21c25 0 39 10 43 29l6 46H80l-4-30-4 5 3 29H57L50 83z" />
-    <path {...t.d} d="M50-2c18 0 26 11 25 25S64 47 50 47 26 37 25 23 32-2 50-2z" />
-    <Mirror>
-      <path {...t.l} d="M34 18L19 10c0 11 6 18 16 19z" />
-    </Mirror>
-    <path {...t.l} d="M50 2c14 0 20 9 19 20S61 42 50 42 32 33 31 22 36 2 50 2z" />
-    <circle {...t.d} cx="42" cy="19" r="4" />
-    <circle {...t.d} cx="58" cy="19" r="4" />
-    <path {...t.d} d="M38 29h24v6H38z" />
-    <Mirror>
-      <path {...t.l} d="M39 36l3-13 5 13z" />
     </Mirror>
   </>
 );
@@ -331,8 +307,7 @@ const EMBLEMS: Record<string, [Drawing, Drawing]> = {
   marksman: [Wizard, Wraith],
   mortar: [Trebuchet, Catapult],
   giantLight: [YoungEnt, Olog],
-  giantHeavy1: [OakEnt, CaveTroll],
-  giantHeavy2: [AshEnt, StoneTroll],
+  giantHeavy: [OakEnt, StoneTroll],
   giantCommander: [EntElder, TrollMaster],
   major: [King, DarkLord],
   captain: [Marshal, Warlord],
@@ -343,11 +318,11 @@ const EMBLEMS: Record<string, [Drawing, Drawing]> = {
 const OTHERWISE: Record<World, Partial<Record<string, [Drawing | null, Drawing | null]>>> = { middleEarth: {}, roman: ROMAN_EMBLEMS };
 const drawingOf = (type: CardType, side: Side): Drawing => {
   const { kind } = CARDS[type];
-  const key = type.startsWith("adjutant") ? "adjutant" : !kind || kind === "giantHeavy" ? type : kind;
+  const key = type.startsWith("adjutant") ? "adjutant" : kind ?? type;
   return inWorld(OTHERWISE)[key]?.[side] ?? EMBLEMS[key][side];
 };
 
-/** A unit's or card's emblem. `letter`: its company, cut free from the emblem in the bottom right corner. */
+/** A unit's or card's emblem. `letter`: as on its card, cut free from the emblem in the bottom right corner. */
 export function Emblem({ type, side, letter, letterColor }: { type: CardType; side: Side; letter?: string; letterColor?: string }) {
   const id = `md-emb-${React.useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const Draw = drawingOf(type, side);

@@ -44,7 +44,7 @@ import { SCENARIOS, SIDES, goalsText, actName, cardDef, lookName, startBannersTe
 import { DefenceSum, Dice, DieFaces } from "./Dice";
 import { ActChip, AimMark, CampMark, CardIcon, DieIcon, FactionMark, FactionShape, GiantMark, GlyphShape, HexIcon, HillIcon, MapMark, NoGiantsMark, PathMark, PennantIcon } from "./Glyph";
 import { ActIcon, ActIconKind, ActStamp } from "./ActIcon";
-import { CompanyBadge, PrintedCard, SmallCard } from "./CardPicture";
+import { LetterBadge, PrintedCard, SmallCard } from "./CardPicture";
 import { HexTile, MapView, TokenArt } from "./MapView";
 import { InBrief } from "./InBrief";
 import { ButtonGuide } from "./Settings";
@@ -177,7 +177,7 @@ const giantRows = (): CardRow[] => [
   { type: "giantCommander", title: say(CARDS.giantCommander.name), names: look("giantCommander") },
   ...([0, 1] as Side[]).flatMap((side) => [
     { type: "giantLight" as const, title: cardDef("giantLight", side).name, names: say(`Giant of the ${SIDES[side].name}`), side },
-    { type: "giantHeavy1" as const, title: `${cardDef("giantHeavy1", side).name}, ${cardDef("giantHeavy2", side).name}`, names: say(`Two giants of the ${SIDES[side].name}`), side },
+    { type: "giantHeavy1" as const, title: `${lookName("giantHeavy", side)} X, Y`, names: say(`Two giants of the ${SIDES[side].name}`), side },
   ]),
 ];
 const GIANT_ACTS = { shoot: "Any enemy unit but a giant.", suppress: "Any enemy unit but a giant: a hit drives it into cover.", fell: "An enemy giant, and nothing else." };
@@ -590,7 +590,7 @@ function CompanyGuide() {
         {SQUADS.map((q, i) => (
           <React.Fragment key={q}>
             {i > 0 && ", "}
-            <CompanyBadge company={q} /> {SQUAD_COLOR_NAMES[q]}
+            <LetterBadge of={q} /> {SQUAD_COLOR_NAMES[q]}
           </React.Fragment>
         ))}
         .
@@ -637,7 +637,7 @@ function CompanyGuide() {
             <Emblem type="mortar" side={0} />
           </span>
           <span>
-            <b>No company:</b> {say("the hero, the siege engine and the giants. Their cards have no letter.")}
+            <b>No company:</b> {say("the hero, the siege engine and the giants.")} The <LetterBadge of="X" /> and <LetterBadge of="Y" /> of {look("giantHeavy")} only tell the two apart.
           </span>
         </li>
       </ul>
@@ -1330,7 +1330,7 @@ function GiantChapter() {
             <ul>
               {CARD_TYPES.filter((t) => REINFORCEMENTS[t]).map((t) => (
                 <li key={t} title={`${REINFORCEMENTS[t]} ${cardDef(t, side).name}`} aria-label={`${REINFORCEMENTS[t]} ${cardDef(t, side).name}`}>
-                  <Emblem type={t} side={side} size={24} />
+                  <Emblem type={t} side={side} size={24} tag />
                   <span aria-hidden="true">{REINFORCEMENTS[t]}</span>
                 </li>
               ))}
@@ -1343,6 +1343,10 @@ function GiantChapter() {
         {say("Every giant bears this sign:")} <GiantMark size={20} />. So does the one attack that hurts it: {bothAct("giantHeavy1", "fell")}.
       </p>
       <GiantGuide />
+      <h4>Two of the same</h4>
+      <p>
+        Each side has two of its heavy ones: {lookName("giantHeavy", 0)} <LetterBadge of="X" /> and <LetterBadge of="Y" />, {lookName("giantHeavy", 1)} <LetterBadge of="X" /> and <LetterBadge of="Y" />. They are the same but for that letter: a card with an X orders the one with an X.
+      </p>
       <h4>Their cards</h4>
       <p>
         {inWorld({
@@ -1411,7 +1415,7 @@ const CHAPTERS: [string, string, React.ReactNode][] = [
   ["rb-round", "Each round", <ActIcon act="push" size={16} />],
   ["rb-cards", "Cards", <ActIcon act="bid" size={16} />],
   ["rb-tokens", "Units", <ActIcon act="recover" size={16} />],
-  ["rb-companies", "Companies", <CompanyBadge company="A" />],
+  ["rb-companies", "Companies", <LetterBadge of="A" />],
   ["rb-paths", "Paths", <ActIcon act="move" size={16} />],
   ["rb-attacks", "Attacks", <ActIcon act="shoot" size={16} />],
   ["rb-hills", "Hills", <HillIcon size={16} />],

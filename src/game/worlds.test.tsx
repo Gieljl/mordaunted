@@ -116,7 +116,7 @@ describe("the names", () => {
     const names = ([0, 1] as Side[]).flatMap((side) => CARD_TYPES.filter((t) => t !== "static").map((t) => world.cardDef(t, side).name));
     expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
     // Longer than this and it is wider than the card it is printed on.
-    expect(names.filter((n) => n.replace(/ [ABC]$/, "").length > 13)).toEqual([]);
+    expect(names.filter((n) => n.replace(/ [ABCXY]$/, "").length > 13)).toEqual([]);
     const fields = world.SCENARIOS.map((s) => s.name.split(" – ")[0]);
     expect(new Set(fields).size).toBe(fields.length);
   });

@@ -1,15 +1,15 @@
 import * as React from "react";
-import { ActionSpec, CARDS, CampKey, CardType, SQUAD_COLORS, Side } from "./engine/data";
+import { ActionSpec, CampKey, CardType, SQUAD_COLORS, Side, letterOf } from "./engine/data";
 import { SIDES, type World, inWorld, say } from "./world";
 import { CampStyle, useCampStyle } from "./campStyle";
 import { Emblem, TrailSign } from "./emblems";
 import { EAGLE } from "./romanEmblems";
 
-/** The emblem of a unit or card (emblems.tsx) in a 24x24 box, in currentColor, with its company's letter. */
+/** The emblem of a unit or card (emblems.tsx) in a 24x24 box, in currentColor, with its letter: its company's, or that of a heavy giant. */
 export function GlyphShape({ type, side, tagColor, noTag }: { type: CardType; side: Side; tagColor?: string; noTag?: boolean }) {
   return (
     <g transform="translate(1 1) scale(0.22)">
-      <Emblem type={type} side={side} letter={noTag ? undefined : CARDS[type].squad} letterColor={tagColor} />
+      <Emblem type={type} side={side} letter={noTag ? undefined : letterOf(type)} letterColor={tagColor} />
     </g>
   );
 }

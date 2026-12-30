@@ -53,9 +53,8 @@ export const ROMAN: Words = {
         acts: { move: "Roll", shoot: "Strike", suppress: "Hurl Rocks", fell: "Break" },
       },
       giantHeavy: {
-        name: "Tower",
-        names: { giantHeavy1: "Oak Tower", giantHeavy2: "Ash Tower" },
-        blurb: () => "A tower of two storeys on wheels, slow to move and hard to stop. Not part of a company. Only a Roman colossus's Splinter can hurt it, and nothing drives it into cover.",
+        name: "Oak Tower",
+        blurb: () => "One of two towers, X and Y, of two storeys on wheels, slow to move and hard to stop. Not part of a company. Only a Roman colossus's Splinter can hurt it, and nothing drives it into cover.",
         acts: { move: "Roll", shoot: "Strike", suppress: "Hurl Rocks", fell: "Break" },
       },
       giantCommander: {
@@ -119,9 +118,8 @@ export const ROMAN: Words = {
         acts: { move: "Lumber", shoot: "Trample", suppress: "Trumpet", fell: "Splinter" },
       },
       giantHeavy: {
-        name: "Tower",
-        names: { giantHeavy1: "Iron Tower", giantHeavy2: "Siege Tower" },
-        blurb: () => "A siege tower of the legion, on wheels. Not part of a company. Only a Batavian colossus's Break can hurt it, and nothing drives it into cover.",
+        name: "Siege Tower",
+        blurb: () => "One of two siege towers of the legion, X and Y, on wheels. Not part of a company. Only a Batavian colossus's Break can hurt it, and nothing drives it into cover.",
         acts: { move: "Roll", shoot: "Strike", suppress: "Hurl Rocks", fell: "Splinter" },
       },
       giantCommander: {

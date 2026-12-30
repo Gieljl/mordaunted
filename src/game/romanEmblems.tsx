@@ -98,25 +98,6 @@ const OakTower = ({ t }: Drawn) => (
     <Wheels t={t} />
   </>
 );
-const AshTower = ({ t }: Drawn) => (
-  <>
-    <TowerBody t={t} />
-    <path {...t.l} d="M50-16l35 34H15z" />
-    <path {...t.m} d="M50-16l35 34H50z" />
-    <path {...t.cut} d="M26 50h48M31 78l38-26M69 78L31 52" />
-    <path {...t.d} d="M43 26h14v15H43z" />
-    <Wheels t={t} />
-  </>
-);
-const IronTower = ({ t }: Drawn) => (
-  <>
-    <TowerBody t={t} />
-    <Merlons t={t} />
-    <path {...t.cut} d="M26 39h48M23 60h54" />
-    {[[34, 28], [50, 28], [66, 28], [33, 50], [50, 50], [67, 50], [32, 71], [50, 71], [68, 71]].map(([x, y], i) => <circle key={i} {...t.d} cx={x} cy={y} r="3.4" />)}
-    <Wheels t={t} />
-  </>
-);
 const SiegeTower = ({ t }: Drawn) => (
   <>
     <TowerBody t={t} />
@@ -244,8 +225,7 @@ export const ROMAN_EMBLEMS: Partial<Record<string, [Drawing | null, Drawing | nu
   marksman: [Veleda, Augur],
   mortar: [StoneThrower, null],
   giantLight: [BatteringRam, Elephant],
-  giantHeavy1: [OakTower, IronTower],
-  giantHeavy2: [AshTower, SiegeTower],
+  giantHeavy: [OakTower, SiegeTower],
   giantCommander: [Mallet, Winch],
   major: [Civilis, Wreath],
   captain: [null, Legate],

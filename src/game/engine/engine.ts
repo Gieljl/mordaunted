@@ -369,7 +369,30 @@ function applyFixes(state: GameState): GameState {
 }
 
 export function upgradeState(state: GameState): GameState {
-  return applyFixes(upgradeFields(state));
+  return applyFixes(upgradeNames(upgradeFields(state)));
+}
+
+/**
+ * Units that have another name now. The log is kept in sentences, and History reads the names in them, so they get
+ * the new ones there. In this order: what became a "Stone Troll X" must not be read as an old Stone Troll.
+ */
+const RENAMED: [RegExp, string][] = [
+  [/\bOak Ent\b(?! [XY]\b)/g, "Oak Ent X"],
+  [/\bAsh Ent\b/g, "Oak Ent Y"],
+  [/\bStone Troll\b(?! [XY]\b)/g, "Stone Troll Y"],
+  [/\bCave Troll\b/g, "Stone Troll X"],
+];
+const renamed = (text: string) => RENAMED.reduce((t, [was, is]) => t.replace(was, is), text);
+
+function upgradeNames(state: GameState): GameState {
+  const anew = <T extends object>(lines: T[]) => lines.map((line) => ("text" in line && typeof line.text === "string" ? { ...line, text: renamed(line.text) } : line));
+  const old = (lines?: object[]) => lines?.some((line) => "text" in line && typeof line.text === "string" && renamed(line.text) !== line.text);
+  if (!old(state.log) && !old(state.events)) return state;
+  return {
+    ...state,
+    log: anew(state.log),
+    events: anew(state.events),
+  };
 }
 
 function upgradeFields(state: GameState): GameState {

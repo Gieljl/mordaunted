@@ -32,6 +32,10 @@ export const SQUADS: Squad[] = ["A", "B", "C"];
 /** Company colours: the disc behind the company letter on each token. */
 export const SQUAD_COLORS: Record<Squad, string> = { A: "#d9a93a", B: "#aab1b8", C: "#74a94f" };
 export const SQUAD_COLOR_NAMES: Record<Squad, string> = { A: "gold", B: "silver", C: "green" };
+/** The two heavy giants of a side are the same but for a letter of their own, as a company has one. */
+export type Twin = "X" | "Y";
+/** The colour behind each letter on a card or a token. */
+export const LETTER_COLORS: Record<Squad | Twin, string> = { ...SQUAD_COLORS, X: "#6fb3b8", Y: "#d99a6c" };
 export type UnitKind = "rifles" | "pathfinder" | "heavy" | "marksman" | "mortar" | "giantLight" | "giantHeavy";
 
 export type UnitId =
@@ -120,6 +124,8 @@ export interface CardDef {
   kind?: UnitKind;
   /** Unit and Adjutant cards: the squad they belong to. */
   squad?: Squad;
+  /** Which of the two heavy giants it is. */
+  twin?: Twin;
   blurb: string;
   actions: ActionSpec[];
 }
@@ -207,8 +213,9 @@ const adjutant = (squad: Squad): CardDef => ({
  * Panther and Panzer IVs. CARDS holds the Ents' numbers, SHADOW_CARDS what
  * differs for the trolls, GIANT_ARMOR the armour of both.
  */
-const giant = (type: UnitId, kind: "giantLight" | "giantHeavy", short: string, initiative: number, steps: number, fell: number): CardDef => ({
+const giant = (type: UnitId, kind: "giantLight" | "giantHeavy", short: string, initiative: number, steps: number, fell: number, twin?: Twin): CardDef => ({
   type,
+  ...(twin && { twin }),
   name: KIND_NAME[kind],
   short,
   initiative,
@@ -309,8 +316,8 @@ export const CARDS: Record<CardType, CardDef> = {
     ],
   },
   giantLight: giant("giantLight", "giantLight", "GL", 4, 2, 1),
-  giantHeavy1: giant("giantHeavy1", "giantHeavy", "G1", 2, 1, 2),
-  giantHeavy2: giant("giantHeavy2", "giantHeavy", "G2", 2, 1, 2),
+  giantHeavy1: giant("giantHeavy1", "giantHeavy", "G1", 2, 1, 2, "X"),
+  giantHeavy2: giant("giantHeavy2", "giantHeavy", "G2", 2, 1, 2, "Y"),
   static: {
     type: "static",
     name: "Dread",
@@ -328,6 +335,8 @@ const SHADOW_CARDS: Partial<Record<CardType, CardDef>> = {
 };
 
 export const kindOf = (id: UnitId): UnitKind => CARDS[id].kind!;
+/** The letter on a card and its token: its company's, or which of the two heavy giants it is. */
+export const letterOf = (type: CardType): Squad | Twin | undefined => CARDS[type].squad ?? CARDS[type].twin;
 /** Card types belonging to a squad (its three units). */
 export const squadTypes = (squad: Squad): UnitId[] => UNIT_IDS.filter((id) => CARDS[id].squad === squad);
 
@@ -362,8 +371,6 @@ export interface Flavour {
   person?: true;
   blurb: (squad?: Squad) => string;
   acts: Partial<Record<ActionId, string>>;
-  /** Names of their own for card types that share a look (the two heavy giants). */
-  names?: Partial<Record<CardType, string>>;
 }
 
 /** What a world calls everything that is not the same in every world. */
@@ -409,9 +416,8 @@ const THEMES: Words["cards"] = {
       acts: { move: "Stride", shoot: "Strike", suppress: "Hurl Rocks", fell: "Break" },
     },
     giantHeavy: {
-      name: "Old Ent",
-      names: { giantHeavy1: "Oak Ent", giantHeavy2: "Ash Ent" },
-      blurb: () => "An old Ent, slow to rouse and hard to stop. Not part of a company. Only a troll's Splinter can hurt it, and nothing drives it into cover.",
+      name: "Oak Ent",
+      blurb: () => "One of two old Ents, X and Y, slow to rouse and hard to stop. Not part of a company. Only a troll's Splinter can hurt it, and nothing drives it into cover.",
       acts: { move: "Stride", shoot: "Strike", suppress: "Hurl Rocks", fell: "Break" },
     },
     giantCommander: {
@@ -473,9 +479,8 @@ const THEMES: Words["cards"] = {
       acts: { move: "Lumber", shoot: "Club", suppress: "Hurl Rocks", fell: "Splinter" },
     },
     giantHeavy: {
-      name: "Great Troll",
-      names: { giantHeavy1: "Cave Troll", giantHeavy2: "Stone Troll" },
-      blurb: () => "A great troll with a hide like rock. Not part of a company. Only an Ent's Break can hurt it, and nothing drives it into cover.",
+      name: "Stone Troll",
+      blurb: () => "One of two great trolls, X and Y, with a hide like rock. Not part of a company. Only an Ent's Break can hurt it, and nothing drives it into cover.",
       acts: { move: "Lumber", shoot: "Club", suppress: "Hurl Rocks", fell: "Splinter" },
     },
     giantCommander: {
@@ -515,7 +520,7 @@ export function namesFrom({ sides, cards, giants, say }: Words) {
     const t = cards[side][lookOf(def)];
     return {
       ...def,
-      name: def.squad ? `${t.name} ${def.squad}` : (t.names?.[def.type] ?? t.name),
+      name: [t.name, letterOf(def.type)].filter(Boolean).join(" "),
       blurb: t.blurb(def.squad),
       actions: def.actions.map((a) => ({ ...a, name: t.acts[a.id] ?? a.name, text: say(a.text) })),
     };
@@ -1430,7 +1435,7 @@ export const SCENARIOS: Scenario[] = [
     deck: { major: 1, captain: 1, adjutantA: 1, adjutantB: 1, riflesA: 1, riflesB: 1, pathA: 1, pathB: 1, giantCommander: 1, giantLight: 1, static: 2 },
     reserve: { adjutantC: 1, riflesA: 4, riflesB: 4, riflesC: 5, pathA: 2, pathB: 2, pathC: 3, heavyA: 3, heavyB: 3, heavyC: 3, mortar: 3, marksman: 3, giantLight: 2, giantHeavy1: 3, giantHeavy2: 3, static: 8 },
     side1: {
-      // The Shadow all together in the hedged fields in the east, with the Stone Troll.
+      // The Shadow all together in the hedged fields in the east, with a Stone Troll.
       starts: { riflesA: [4, 1], pathA: [4, 1], riflesB: [4, 1], pathB: [4, 1], giantHeavy2: [4, 1] },
       spawn: [4, 1],
       paths: [

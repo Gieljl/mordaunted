@@ -211,3 +211,24 @@ describe("the Reinforcements", () => {
     }
   }, 120_000);
 });
+
+describe("the two heavy giants of a side", () => {
+  it("have one name and a letter each", () => {
+    const names = ([0, 1] as Side[]).map((side) => (["giantHeavy1", "giantHeavy2"] as UnitId[]).map((id) => cardDef(id, side).name));
+    expect(names).toEqual([["Oak Ent X", "Oak Ent Y"], ["Stone Troll X", "Stone Troll Y"]]);
+  });
+
+  it("get that name in the log and the messages of a battle that began when they had two", () => {
+    const old = newGame("wold", 5);
+    old.log.push({ round: 1, side: 1, text: "Shadow Cave Troll: Splinter at Alliance Ash Ent [9] needing 7+ (armour 5, cover 0, distance 2), hits." });
+    old.log.push({ round: 1, side: 1, text: "Shadow Stone Troll moves. Alliance Oak Ent looks on." });
+    old.events.push({ kind: "other", side: 0, text: "Oak Ent, Ash Ent", n: 99 });
+    const now = upgradeState(old);
+    expect(now.log.slice(-2).map((l) => l.text)).toEqual([
+      "Shadow Stone Troll X: Splinter at Alliance Oak Ent Y [9] needing 7+ (armour 5, cover 0, distance 2), hits.",
+      "Shadow Stone Troll Y moves. Alliance Oak Ent X looks on.",
+    ]);
+    expect(now.events[now.events.length - 1]).toMatchObject({ text: "Oak Ent X, Oak Ent Y" });
+    expect(upgradeState(now)).toBe(now);
+  });
+});
