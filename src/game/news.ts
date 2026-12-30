@@ -48,6 +48,20 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-30",
+    title: "The Roman theme",
+    date: "30 December 2026",
+    items: [
+      { tag: "new", text: "Play the Batavian revolt against Rome, round Nijmegen in the year 69: choose Roman in Settings, under Look. It has its own names, pictures and battle music, with the same rules. You can switch during a battle too." },
+      { tag: "improved", text: "Your battles in Camp stand in groups, with the ones that wait for your move on top. Each shows which side you lead and who you play against." },
+      { tag: "improved", text: "Tap a hex and it comes out of the map, large enough to read its units and to tap the one you want, also as the target of an attack." },
+      { tag: "improved", text: "An order that waits for Confirm is printed on its card, with one sentence on what it comes down to." },
+      { tag: "new", text: "The rulebook has a chapter on companies: a card with a letter orders only the unit with the same letter." },
+      { tag: "changed", text: "The two heavy giants of a side have one name now, with a letter to tell them apart: Oak Ent X and Y, and Stone Troll X and Y." },
+      { tag: "improved", text: "On a phone fewer hexes lie under your card piles, and in the dark theme the hex you chose is easier to see." },
+    ],
+  },
+  {
     id: "2026-12-29b",
     title: "Back to the battle",
     date: "29 December 2026",
