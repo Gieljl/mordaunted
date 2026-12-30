@@ -157,7 +157,7 @@ export function useScore(state: GameState | null, on: boolean, previous?: GameSt
       const now = performance.now();
       const fight = fightBetween(before, state, now);
       // The map shows what follows on an attack once its dice lie still.
-      const [first] = raisesBetween(before, state, now + (fight ? holdFor(fight) * 1000 : 0));
+      const [first] = raisesBetween(before, state, fight ? fight.start + holdFor(fight) * 1000 : now);
       if (first) count = { start: first.start, from: pointsOf(before), to: pointsOf(state) };
       else if (was.count && pointsOf(state).join() === was.count.to.join()) count = was.count;
     }

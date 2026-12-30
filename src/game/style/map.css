@@ -297,50 +297,6 @@
   justify-content: center;
   gap: var(--space-2) var(--space-3);
 }
-.md-banner-roll .md-dice {
-  padding-left: var(--space-3);
-}
-.md-dice {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-/* ten-sided die: a kite shape, tumbling while it rolls */
-.md-die {
-  display: inline-grid;
-  place-items: center;
-  width: 34px;
-  height: 38px;
-  padding-bottom: var(--space-1);
-  clip-path: polygon(50% 0, 100% 42%, 50% 100%, 0 42%);
-  background: var(--plate);
-  color: var(--ink);
-  font-style: normal;
-  font-size: var(--text-s);
-  font-weight: 800;
-}
-.md-die-rolling {
-  background: var(--die-rolling);
-  animation: md-tumble 0.35s linear infinite; /* own time: a die that rolls */
-}
-.md-die-hit {
-  background: var(--hit);
-  color: var(--cream);
-  animation: md-pop var(--slide) ease-out;
-}
-@keyframes md-tumble {
-  50% {
-    transform: rotate(180deg) scale(0.8);
-  }
-  100% {
-    transform: rotate(360deg) scale(1);
-  }
-}
-@keyframes md-pop {
-  50% {
-    transform: scale(1.35);
-  }
-}
 .md-hit {
   color: var(--hit-ink);
 }

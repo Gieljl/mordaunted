@@ -103,7 +103,7 @@ export function OffMotion({ scene, side, id, turned, children }: { scene: Scene;
   // Higher is nearer to the eye, so larger.
   const size = f.size * Math.max(0.2, 1 + f.h / 240);
   return (
-    <g className="md-off" transform={`translate(${(scene.T[i].x + f.x).toFixed(2)} ${(scene.T[i].y + f.y - f.h * RISES).toFixed(2)}) scale(${size.toFixed(3)})`} opacity={f.opacity < 1 ? f.opacity : undefined}>
+    <g className="md-flung" transform={`translate(${(scene.T[i].x + f.x).toFixed(2)} ${(scene.T[i].y + f.y - f.h * RISES).toFixed(2)}) scale(${size.toFixed(3)})`} opacity={f.opacity < 1 ? f.opacity : undefined}>
       {turned(f.lean, off.way)}
     </g>
   );

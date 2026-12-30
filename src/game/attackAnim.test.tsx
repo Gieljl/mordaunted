@@ -6,7 +6,7 @@ import { act } from "react";
 import { AttackFx } from "./AttackFx";
 import { ATTACK_END, AttackEvent, DICE_ROLL, attackFrame, dropColour, fiery, fightBetween } from "./attackAnim";
 import { LOST_LENGTH, cardSpot, lostFrame, lostStyle } from "./lostCard";
-import { OFF_LENGTH, holdFor, offFrame, offWay, paceAfter } from "./offBoard";
+import { OFF_LENGTH, holdFor, offFrame, offWay } from "./offBoard";
 import { SCENARIOS, Side, UNIT_IDS, UnitId, distance } from "./engine/data";
 import { GameState, applyAction, newGame } from "./engine/engine";
 import { setMapLook } from "./mapLook";
@@ -63,9 +63,6 @@ describe("an attack on the map", () => {
     expect(last.events[0].result).toBe("eliminated");
     expect(holdFor(last)).toBe(DICE_ROLL + OFF_LENGTH);
     expect(holdFor(last)).toBeLessThanOrEqual(ATTACK_END);
-    // The computer's next order would cut it short.
-    expect(paceAfter(last.events)).toBeGreaterThan(holdFor(last));
-    expect(paceAfter(hit.events)).toBeLessThan(paceAfter(last.events));
   });
 
   it("tips a beaten unit up where it lies, and flings it past the edge of the board", () => {
@@ -114,9 +111,9 @@ describe("an attack on the map", () => {
         await wait(0.1);
         // In the air it is drawn as a counter that turns over, no longer as one that lies on its hex.
         expect(names()).not.toContain(beaten);
-        expect(!!root.querySelector(".md-off")).toBe(attacks);
+        expect(!!root.querySelector(".md-flung")).toBe(attacks);
         await wait(OFF_LENGTH);
-        expect(root.querySelector(".md-off")).toBeNull();
+        expect(root.querySelector(".md-flung")).toBeNull();
         expect(names()).toHaveLength(units - 1);
       } finally {
         await act(async () => app.unmount());

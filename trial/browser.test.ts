@@ -157,15 +157,44 @@ async function playOn(page: Page, n: number): Promise<string[]> {
 
 // Tests that run at the same time: expect.poll has to come from the test itself.
 describe.concurrent("every moment of a battle opens", () => {
-  for (const at of ["bid", "wait", "orders", "foe", "away", "computer", "rouse", "banner", "reserve", "kill", "pinned", "tutorial", "end", "lost", "rematch"])
+  for (const at of ["bid", "wait", "orders", "foe", "away", "computer", "rouse", "banner", "reserve", "pinned", "dice", "tutorial", "end", "lost", "rematch"])
     for (const screen of screens)
       it(`${at}, ${screen}`, ({ expect }) =>
         onPage({ screen }, async (page) => {
           await openTrial(page, site.url, `at=${at}`);
+          // The card of the attack is open over the map until its dice are thrown, and then slides away.
+          if (at === "dice") {
+            await page.locator(".md-throw").waitFor();
+            await expect.poll(() => page.locator("button", { hasText: /^Back$/ }).count(), { timeout: 5000 }).toBe(0);
+          }
           // Cards that are being dealt come from outside the screen.
           await expect.poll(() => outOfView(page), { timeout: 5000 }).toEqual([]);
           // The guide of the tutorial lies over the battle, and a card that is open over the hand and the foot of the map.
-          if (!["tutorial", "rouse", "banner", "reserve", "kill"].includes(at)) expect(await overlapping(page)).toEqual([]);
+          if (!["tutorial", "rouse", "banner", "reserve"].includes(at)) expect(await overlapping(page)).toEqual([]);
+        }));
+});
+
+describe.concurrent("the dice of an attack", () => {
+  for (const screen of screens)
+    for (const [dice, count] of [["1", 1], ["4", 4]] as const)
+      it(`lie side by side in sight, clear of the message, the buttons and the target: ${count}, ${screen}`, ({ expect }) =>
+        onPage({ screen }, async (page) => {
+          await openTrial(page, site.url, `at=dice&dice=${dice}`);
+          await page.locator(".md-throw").waitFor();
+          await expect.poll(() => page.locator(".md-throw-row .md-die-rolls").count(), { timeout: 5000 }).toBe(0);
+          expect(await page.locator(".md-throw-row .md-die").count()).toBe(count);
+          // The hit is still landing, and the map makes room.
+          await page.waitForTimeout(700);
+          const [target] = (await saved(page)).game.events.flatMap((e) => (e.kind === "attack" ? [e.to] : []));
+          const over = await page.evaluate((target) => {
+            const at = (e: Element) => e.getBoundingClientRect();
+            const meets = (a: DOMRect, b: DOMRect) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+            const dice = [...document.querySelectorAll(".md-throw-row .md-die")];
+            const beside = [...document.querySelectorAll(`.md-banner .tt, .md-throw small, .md-main button, .md-top, .md-bottom, .md-hex[data-hex="${target}"]`)];
+            const outside = dice.filter((d) => at(d).left < 0 || at(d).right > innerWidth || at(d).top < 0);
+            return [...outside.map(() => "off the screen"), ...dice.flatMap((d, i) => [...beside, ...dice.slice(i + 1)].filter((b) => (b as HTMLElement).checkVisibility({ visibilityProperty: true }) && meets(at(d), at(b))).map((b) => b.getAttribute("class")))];
+          }, target);
+          expect(over).toEqual([]);
         }));
 });
 

@@ -2,7 +2,7 @@
 // and how attacker and target move. Plain numbers in map units, the same for
 // the flat map (AttackFx.tsx) and the 3D table (table3d.ts).
 //
-// Everything flies while the dice roll; once they lie still the target answers.
+// Everything flies while the last of the dice rolls; once they all lie still the target answers.
 
 import { Side, UnitId, UnitKind, isGiant, kindOf } from "./engine/data";
 import type { GameEvent, GameState } from "./engine/engine";
@@ -10,11 +10,13 @@ import { theWorld } from "./world";
 
 export type AttackEvent = Extract<GameEvent, { kind: "attack" }> & { n: number };
 
-/** The dice on screen tumble this long (seconds) before they show their faces: that is when the attack lands. */
+/** The first die rolls this long (seconds) before it lies still: an attack with one die lands then. */
 export const DICE_ROLL = 0.9;
-/** The computer waits this long (seconds) between its orders, and longer after one that throws a unit off the board (paceAfter). */
-export const ATTACK_DONE = 1.5;
-/** Only the lost card hangs in the air a little longer. */
+/** Every further die lies still this much later, so that they are read one after the other. */
+export const DICE_STEP = 0.28;
+/** How much later (seconds) an attack lands, and is over, for the dice after its first. */
+export const lateBy = (events: { rolls: number[] }[]) => (Math.max(1, ...events.map((e) => e.rolls.length)) - 1) * DICE_STEP;
+/** An attack is over: a beaten unit is off the board (offBoard.ts), and a lost card is gone (lostCard.ts). */
 export const ATTACK_END = 2.5;
 
 /** An attack being played out: one, or for a Blast one on every unit of the hex. */
@@ -23,7 +25,7 @@ export interface Fight {
   id: number;
   /** The number of the last event it led to. */
   count: number;
-  /** When it began (performance.now()). */
+  /** When what flies sets off (performance.now()): so that it lands as the last die lies still. */
   start: number;
   /** The battle as it was before the attack: the map shows it until the attack lands. */
   before: GameState;
@@ -46,7 +48,7 @@ export function fightBetween(before: GameState, after: GameState, now: number): 
   const at = new Map(events.flatMap((e) => [[unitKey(e.side, e.unit), e.from] as const, [unitKey(targetSide(e), e.target), e.to] as const]));
   const moved = before.units.some((u) => (at.get(unitKey(u.side, u.id)) ?? u.hex) !== u.hex);
   const stood = moved ? { ...before, units: before.units.map((u) => ({ ...u, hex: at.get(unitKey(u.side, u.id)) ?? u.hex })) } : before;
-  return { id: ++plays, count: after.eventCount, start: now, before: stood, events };
+  return { id: ++plays, count: after.eventCount, start: now + lateBy(events) * 1000, before: stood, events };
 }
 
 export const targetSide = (e: AttackEvent): Side => e.targetSide ?? ((1 - e.side) as Side);

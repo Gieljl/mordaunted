@@ -3,19 +3,15 @@
 // over and over. Plain numbers in map units, the same for the flat map
 // (AttackFx.tsx) and the 3D table (table3d.ts).
 
-import type { GameEvent } from "./engine/engine";
-import { ATTACK_DONE, DICE_ROLL, Fight, Scene, clamp, ease, gentle } from "./attackAnim";
+import { DICE_ROLL, Fight, Scene, clamp, ease, gentle } from "./attackAnim";
 
 /** When it begins to tip up, stands on its edge, and is flung away: seconds after the attack lands. */
 const [TIP, UP, FLUNG] = [0.12, 0.44, 0.62];
 /** From the moment the attack lands until it is gone (seconds). */
 export const OFF_LENGTH = 1.35;
 
-const thrownOff = (events: GameEvent[]) => events.some((e) => e.kind === "attack" && e.result === "eliminated");
 /** When (seconds) the map may show the new position: as the dice fall, or once a beaten unit has gone off the board. */
-export const holdFor = (fight: Fight) => DICE_ROLL + (thrownOff(fight.events) ? OFF_LENGTH : 0);
-/** How long (seconds) the computer waits with its next order after these events: a unit goes off the board before anything else happens. */
-export const paceAfter = (events: GameEvent[]) => (thrownOff(events) ? DICE_ROLL + OFF_LENGTH + 0.2 : ATTACK_DONE);
+export const holdFor = (fight: Fight) => DICE_ROLL + (fight.events.some((e) => e.result === "eliminated") ? OFF_LENGTH : 0);
 
 /** Tipped up this far (degrees) when it is let go, and turned this much further in the air. */
 const TIPPED = 58;

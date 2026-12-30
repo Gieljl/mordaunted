@@ -1313,11 +1313,14 @@ export function openHeight(el: HTMLElement): number {
   return bottom;
 }
 
-/** How far down the message of what just happened reaches over the map's box (CSS px from its top); 0 without one. */
+/** How far down the message of what just happened, with its dice, reaches over the map's box (CSS px from its top); 0 without one. */
 export function coveredTop(el: HTMLElement): number {
   const banner = el.closest(".md-main")?.querySelector<HTMLElement>(".md-banner");
   // Its place in the layout, without the drop it comes in with.
-  return banner ? banner.offsetTop + banner.offsetHeight : 0;
+  if (banner) return banner.offsetTop + banner.offsetHeight;
+  // On a computer the message is in the bar, and only its dice lie on the map.
+  const dice = el.closest(".md-root")?.querySelector(".md-messages .md-throw");
+  return dice ? Math.max(0, dice.getBoundingClientRect().bottom - el.getBoundingClientRect().top) : 0;
 }
 
 /** The card piles that lie on the map, if they lie there. */

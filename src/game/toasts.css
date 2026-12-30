@@ -128,24 +128,26 @@
 .tt b.tt-own {
   color: var(--hit-ink);
 }
-/* the dice, and before them the number they need */
-.tt-dice,
-.tt-dice > span {
-  display: inline-flex;
-  flex: none;
+/* an attack: what came of it takes the place of "Rolling…", in the width of the wider of the two */
+.tt-heads {
+  display: grid;
   align-items: center;
-  gap: 1px;
+  justify-items: start;
 }
-.tt-dice small {
-  margin-right: var(--space-2);
-  color: var(--faded);
+.tt-heads > * {
+  grid-area: 1 / 1;
+}
+.tt-not-yet {
+  visibility: hidden;
+}
+/* a Blast: a die for every unit, and what hits */
+.tt-top small {
   font: 700 var(--text-s) var(--book);
+  white-space: nowrap;
 }
-.tt .md-die {
-  width: 23px;
-  height: 26px;
-  padding-bottom: var(--space-1);
-  font-size: var(--text-xs);
+.tt .md-dice {
+  --die-size: 38px;
+  margin: 0 calc(var(--space-2) * -1) 0 auto;
 }
 /* the cards it is about, too small for their names */
 .tt-cards {
@@ -234,14 +236,6 @@
 }
 .md-root .tt-w3 :is(p, b, small) {
   color: var(--print);
-}
-.tt-w3 .md-die {
-  background: color-mix(in srgb, var(--print) 25%, transparent);
-  color: var(--print);
-}
-.tt-w3 .md-die-hit {
-  background: var(--print);
-  color: var(--print-ink);
 }
 @keyframes tt-pop {
   from {
@@ -426,10 +420,6 @@
   }
   .tt-top {
     column-gap: var(--space-2);
-  }
-  .tt .md-die {
-    width: 20px;
-    height: 23px;
   }
   .tt-cards {
     gap: var(--space-1);

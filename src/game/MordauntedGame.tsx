@@ -54,8 +54,7 @@ import { ActStamp } from "./ActIcon";
 import { DefenceSum } from "./Dice";
 import { OrderCard, OrderLine, OrderNote } from "./OrderCard";
 import { reduceMotion } from "./AttackFx";
-import { ATTACK_END } from "./attackAnim";
-import { paceAfter } from "./offBoard";
+import { ATTACK_END, lateBy } from "./attackAnim";
 import { MapView } from "./MapView";
 import { startsAbove } from "./facing";
 import { TUTORIAL, cardTypeOf, furthest, goToStep } from "./tutorial";
@@ -117,7 +116,7 @@ import { OpenCard, RisenCard } from "./RisenCard";
 import { Sign } from "./Sign";
 import { Story } from "./Story";
 import { AddToHome } from "./AddToHome";
-import { BattleToasts, ChatToast, NoHistoryToast, RoundToast, toastNotes } from "./Toasts";
+import { BattleToasts, ChatToast, DiceLookingBack, NoHistoryToast, RoundToast, toastNotes } from "./Toasts";
 import { resumeAt } from "./versionCheck";
 import { About } from "./About";
 import { useAudioUnlock, useBattleMusic, useEndSound, useEventSounds, useRoundCues } from "./battleSound";
@@ -965,7 +964,12 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       if (!live || !action) return;
       const play = () => setSaved((prev) => (prev && prev.game === game ? commit(prev, action) : prev));
       if (bid) play();
-      else timer = window.setTimeout(play, Math.max(0, paceAfter(game.events) * 1000 - (Date.now() - asked)));
+      else {
+        // The last attack plays out first: all its dice, and time to read what came of it.
+        const attacks = game.events.flatMap((e) => (e.kind === "attack" ? [e] : []));
+        const wait = attacks.length ? (ATTACK_END + lateBy(attacks)) * 1000 : 1500;
+        timer = window.setTimeout(play, Math.max(0, wait - (Date.now() - asked)));
+      }
     });
     return () => {
       live = false;
@@ -1042,8 +1046,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   };
   React.useEffect(() => {
     if (!catching || !playing || replay === null || !replaySteps.length) return;
-    const attacks = replaySteps[Math.min(replay, replaySteps.length - 1)].events.filter((e) => e.kind === "attack").length;
-    const wait = attacks ? ATTACK_END * 1000 + 900 : 2200;
+    const attacks = replaySteps[Math.min(replay, replaySteps.length - 1)].events.flatMap((e) => (e.kind === "attack" ? [e] : []));
+    const wait = attacks.length ? (ATTACK_END + lateBy(attacks)) * 1000 + 900 : 2200;
     const t = window.setTimeout(() => (nextStop === undefined ? caughtUp.current() : setReplay(nextStop)), wait);
     return () => window.clearTimeout(t);
   }, [catching, playing, replay, replaySteps, nextStop]);
@@ -2175,10 +2179,13 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     />
   );
 
+  /** On a phone History has no log beside the map: the dice of the attack on it roll over the battlefield, as in the battle. */
+  const diceBack = lookingBack && !wide ? notes.flatMap((n) => (n.roll ? [n.roll] : [])) : [];
+
   /** What comes and goes: what just happened, a line of the chat, no connection. */
   const messages = (
     <>
-      {notes.length > 0 && !barAway && !lookingBack && !(over && !settling) && <BattleToasts key={bannerKey} notes={notes} again={inReplay} />}
+      {notes.length > 0 && !barAway && !lookingBack && !(over && !settling) && <BattleToasts key={bannerKey} notes={notes} viewer={viewer} />}
       {net && netError && (
         <div className="md-net-error" role="alert">
           <ActStamp act="nolink" />
@@ -2305,6 +2312,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         />
         {cues.banner && <RoundToast key={cues.banner.n} {...cues.banner} side={viewer} />}
         {!wide && messages}
+        {diceBack.length > 0 && <DiceLookingBack key={bannerKey} attacks={diceBack} viewer={viewer} />}
         {inspect !== null && <HexNote hex={inspect} sc={sc} state={shown} onInfo={(type, side) => setInfo({ type, side })} onClose={() => setInspect(null)} />}
         <div className="md-tools" data-tut={wide ? undefined : "tools"}>
           {!wide && <button className="md-forces-btn" onClick={() => toggleSheet("forces")} aria-pressed={sheet === "forces"} aria-label="Forces" title="Forces: every unit's cards, in play, in reserve and lost" data-tut="forces">
