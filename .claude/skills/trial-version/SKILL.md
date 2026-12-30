@@ -21,7 +21,7 @@ yarn shots --tap '[data-card]' --tap '[data-act=move]'   # with a card chosen an
 - The moments (`at`) are at the top of `trial/main.tsx`: `bid`, `wait`,
   `orders`, `foe`, `away` (History, at what was missed), `computer`, `rouse`
   (the Ent Elder with three Ents), `banner` (one to take from the enemy), `reserve`
-  (the King, with the whole reserve to pick from), `pinned` (an enemy without infantry),
+  (the King, with the whole reserve to pick from), `pinned` (an enemy without infantry), `played` (your last order, the others beside your hand),
   `dice` (an attack is thrown as it opens; `dice=1` to `4` for how many, `dice=blast`,
   `dice=foe` for one of the enemy, `result=miss` and so on for what comes of it),
   `tutorial`, `camp`, `battles` (Camp, with a battle in every group), and the end of a battle: `end`, `lost`, `rematch`. The online ones play against a computer called

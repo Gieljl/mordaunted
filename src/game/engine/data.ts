@@ -203,7 +203,7 @@ const adjutant = (squad: Squad): CardDef => ({
   blurb: `Command card of company ${squad}. No token on the map.`,
   actions: [
     { id: "reinforce", name: "Reinforce", n: 2, text: `Add up to 2 company ${squad} cards from your reserve to your discard pile.` },
-    { id: "push", name: "Push", n: 1, text: `Take 1 company ${squad} card you played this round back into your hand, to play it again.` },
+    { id: "push", name: "Push", n: 1, text: `Take 1 company ${squad} card you played this turn back into your hand, to play it again.` },
   ],
 });
 

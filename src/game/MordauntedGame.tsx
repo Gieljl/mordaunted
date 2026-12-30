@@ -5,7 +5,7 @@ import "../fonts.css";
 import "../style/tokens.css";
 import "./mordaunted.css";
 import "./buttons.css";
-import { DeckPile, DiscardPile, PileBar, PileView } from "./Piles";
+import { DeckPile, DiscardPile, PileBar, PileView, PlayedCards } from "./Piles";
 import { usePileStyle } from "./pileStyle";
 import {
   CardType,
@@ -58,7 +58,7 @@ import { reduceMotion } from "./AttackFx";
 import { ATTACK_END, lateBy } from "./attackAnim";
 import { MapView } from "./MapView";
 import { startsAbove } from "./facing";
-import { TUTORIAL, cardTypeOf, furthest, goToStep } from "./tutorial";
+import { TUTORIAL, cardTypeOf, furthest, goToStep, stepIn } from "./tutorial";
 import { RoundMark, type SideStatus, type Status, StatusBar, type TimeLeft } from "./StatusBar";
 import { StepList, TutorialGuide } from "./TutorialGuide";
 import { useTutorialLock } from "./useTutorialLock";
@@ -113,11 +113,14 @@ import { battleLog, retell, stopsOf } from "./logRows";
 import { setBackView, useBackView } from "./lookBack";
 import { useCardSwipe, useHandGlide } from "./cardMotion";
 import { ThrownCards, usePiles } from "./ToPile";
+import { FoeCards, foeTable, useFoeTable } from "./FoeCards";
+import { useUntilLanded, withLying } from "./untilLanded";
 import { OpenCard, RisenCard } from "./RisenCard";
 import { Sign } from "./Sign";
 import { Story } from "./Story";
 import { AddToHome } from "./AddToHome";
 import { BattleToasts, ChatToast, DiceLookingBack, NoHistoryToast, RoundToast, toastNotes } from "./Toasts";
+import { useFootRoom } from "./footRoom";
 import { resumeAt } from "./versionCheck";
 import { About } from "./About";
 import { useAudioUnlock, useBattleMusic, useEndSound, useEventSounds, useRoundCues } from "./battleSound";
@@ -253,30 +256,32 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   /** On a wide screen: which tab the column beside the map shows. */
   const wide = useMedia(WIDE);
   const handBox = React.useRef<HTMLDivElement>(null);
+  const mainBox = React.useRef<HTMLElement>(null);
+  useFootRoom(mainBox);
   useHandGlide(handBox);
   useCardSwipe(handBox);
   const [chatOpen, setChatOpen] = React.useState(false);
   /** The discard pile laid open over the map. */
-  const [pileOpen, setPileOpen] = React.useState(false);
+  const [pileOpen, setPileOpen] = React.useState<"pile" | "played" | "foe" | null>(null);
   /**
    * The sheet over the map (Sheet.tsx): one at a time, and a card's details over the one they were opened from.
    * On a wide screen Forces, the log and the chat have a column of their own beside the map.
    */
-  const sheet = info ? "details" : pileOpen ? "pile" : wide ? null : chatOpen ? "chat" : drawer ? "forces" : null;
+  const sheet = info ? "details" : pileOpen ? pileOpen : wide ? null : chatOpen ? "chat" : drawer ? "forces" : null;
   const closeSheets = () => {
     setInfo(null);
-    setPileOpen(false);
+    setPileOpen(null);
     setDrawer(false);
     if (wide) return;
     setLogOpen(false);
     setChatOpen(false);
   };
   /** The button of a sheet opens it, and closes it again. What was chosen for an order stays chosen under it. */
-  const toggleSheet = (to: "pile" | "chat" | "forces") => {
+  const toggleSheet = (to: "pile" | "played" | "foe" | "chat" | "forces") => {
     setInspect(null);
     closeSheets();
     if (sheet === to) return;
-    if (to === "pile") setPileOpen(true);
+    if (to === "pile" || to === "played" || to === "foe") setPileOpen(to);
     else if (to === "chat") setChatOpen(true);
     else setDrawer(true);
   };
@@ -1102,7 +1107,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   useEventSounds(game?.events ?? NO_EVENTS, liveCues);
   const cueKey = !session ? "none" : net ? `net:${net.entry.id}:${viewer}` : `local:${startId(session.start)}:${viewer}`;
   // Another battle, another player at this device or the tutorial's next step: the discard pile closes.
-  React.useEffect(() => setPileOpen(false), [cueKey, battleOn, handover, saved?.tutorial?.step]);
+  React.useEffect(() => setPileOpen(null), [cueKey, battleOn, handover, saved?.tutorial?.step]);
   // Until the first bids are revealed nothing has happened that Analyse could show.
   const nothingYet = !!game && game.phase === "bid" && game.round === 1;
   React.useEffect(() => setNoHistory(0), [cueKey, battleOn, nothingYet]);
@@ -1113,8 +1118,12 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   turnKey.current = cueKey;
   const turnMap = React.useCallback(() => setTurnedIn((key) => (key === turnKey.current ? null : turnKey.current)), []);
   const cues = useRoundCues(battleOn ? game : null, viewer, cueKey, justStarted, liveCues);
-  /** My piles as they lie on the table; on a phone what comes up over the foot of the map lies over them. */
+  /** My piles and played cards as they lie on the table; on a phone what comes up over the foot of the map lies over them. */
   const onTable = usePiles(battleOn ? game : null, viewer, cueKey, { live: liveCues, covered: !!sheet || (!wide && (sel !== null || logOpen)), roundEnds: !!cues.ending });
+  /** The enemy's cards on the table. */
+  const foeOnTable = useFoeTable(battleOn ? game : null, other(viewer), cueKey, { live: liveCues, online: !!net, roundEnds: !!cues.ending });
+  /** While an attack has not landed, the cards it takes still lie where they lay: the piles and the hand do not give the throw away. */
+  const notLanded = useUntilLanded(battleOn ? game : null, viewer, cueKey, liveCues, handBox);
   // The attack or the banner that ends a battle plays out before the outcome covers the map.
   const settling = useSettling(game);
   useEndSound(game?.phase === "over" && !settling, !game || game.winner === null ? null : mode === "hotseat" ? true : game.winner === viewer, liveCues);
@@ -1442,16 +1451,22 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const foeName = net?.view.names?.[foe] ?? SIDES[foe].name;
   const hand = me.hand;
   const togglePile = () => toggleSheet("pile");
-  /** What the piles show: in Analyse those of that position. The cards played this round lie on the discard pile too. */
-  const pilesNow = inReplay ? { deck: myTable.deck.length, cards: [...myTable.discard, ...myTable.played] } : onTable;
+  /** What the piles show, and what lies beside the hand: in Analyse those of that position. */
+  /** What an attack that has not landed takes from me, and from the enemy. */
+  const [myLoss, foeLoss] = [inReplay ? undefined : notLanded?.losses?.[viewer], inReplay ? undefined : notLanded?.losses?.[foe]];
+  /** The cards of both sides as they lie until then: Forces and the hand show these. */
+  const cardsNow = !inReplay && notLanded ? notLanded.table : table;
+  const pilesNow = inReplay
+    ? { deck: myTable.deck.length, cards: myTable.discard, table: myTable.played.map((card) => ({ card, there: true })) }
+    : myLoss ? { ...onTable, deck: onTable.deck + myLoss.deck.length, cards: withLying(onTable.cards, myLoss.discard) } : onTable;
   const deckPile = <DeckPile count={pilesNow.deck} side={viewer} whole={piles === "map"} />;
-  const discardPile = <DiscardPile cards={pilesNow.cards} side={viewer} open={pileOpen} whole={piles === "map"} onOpen={togglePile} />;
+  const discardPile = <DiscardPile cards={pilesNow.cards} side={viewer} open={pileOpen === "pile"} whole={piles === "map"} onOpen={togglePile} />;
   const selCard = hand.find((c) => c.id === sel) ?? null;
   const selDef = selCard ? cardDef(selCard.type, viewer) : null;
   const selUnit = selCard && selDef!.role === "unit" ? unitOf(game, viewer, selCard.type as UnitId) : null;
   // Tutorial: the step may ask for one card and certain actions only.
   const tutIndex = session.tutorial?.step ?? TUTORIAL.length;
-  const tutStep = !inReplay && game.phase !== "over" ? TUTORIAL[tutIndex] : undefined;
+  const tutStep = !inReplay && game.phase !== "over" ? stepIn(game, tutIndex) : undefined;
   // While a step explains (Next), the cards wait; while it asks for an order, only that order can be given.
   const tutAsks = !!tutStep?.expect;
   const tutWaits = !!tutStep && !tutStep.expect && !tutStep.when;
@@ -1740,12 +1755,12 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       return { icon: pending.act, text: !canConfirm ? say("Tap a next hex") : dashGoesOn ? "Confirm or go on" : "Confirm" };
     };
     const theirs = (): Pick<SideStatus, "icon" | "text"> => {
-      const left = game.players[foe].hand.length;
+      const left = (notLanded?.table ?? game).players[foe].hand.length;
       return bids ? { icon: "bid", text: "Choosing a bid" } : retreat ? { icon: "fallback", text: "Drives you back" } : { icon: "orders", text: `${left} card${left === 1 ? "" : "s"} to go` };
     };
     const half = (side: Side): SideStatus => {
       const active = over || roundEnds ? false : bids ? !game.bidReady[side] : game.active === side;
-      const idle: Pick<SideStatus, "icon" | "text"> = roundEnds ? { icon: "done", text: "Done" } : bids ? { icon: "done", text: "Bid is in" } : game.players[side].hand.length && !over ? { icon: "wait", text: "Up next" } : { icon: "done", text: "Done" };
+      const idle: Pick<SideStatus, "icon" | "text"> = roundEnds ? { icon: "done", text: "Done" } : bids ? { icon: "done", text: "Bid is in" } : (notLanded?.table ?? game).players[side].hand.length && !over ? { icon: "wait", text: "Up next" } : { icon: "done", text: "Done" };
       return {
         name: side === viewer ? "You" : foeName,
         online: side === foe && net ? foeOnline : null,
@@ -2015,7 +2030,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   }
 
   /** The hand on the desk: of the position in History, but what was missed plays out above the hand as it is now. */
-  const desk = catching ? game : table;
+  const desk = catching ? game : cardsNow;
   const deskHand = desk.players[viewer].hand;
   const bidCard = desk.phase === "bid" ? desk.bids[viewer] : null;
   const holder = shown.initiative;
@@ -2186,7 +2201,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   /** What comes and goes: what just happened, a line of the chat, no connection. */
   const messages = (
     <>
-      {notes.length > 0 && !barAway && !lookingBack && !(over && !settling) && <BattleToasts key={bannerKey} notes={notes} viewer={viewer} />}
+      {notes.length > 0 && !barAway && !lookingBack && !(over && !settling) && <BattleToasts key={bannerKey} notes={notes} viewer={viewer} foot={!wide} />}
       {net && netError && (
         <div className="md-net-error" role="alert">
           <ActStamp act="nolink" />
@@ -2285,7 +2300,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       {/* A computer has room for them in the middle of the bar, clear of the map; elsewhere they lie over the map. */}
       {wide && <div className="md-messages">{messages}</div>}
 
-      <main className="md-main">
+      <main className="md-main" ref={mainBox}>
         <MapView
           state={shown}
           scenario={sc}
@@ -2312,23 +2327,25 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           previous={inReplay ? (replaySteps[replayIndex - 1] ?? null) : undefined}
         />
         {cues.banner && <RoundToast key={cues.banner.n} {...cues.banner} side={viewer} />}
-        {!wide && messages}
-        {diceBack.length > 0 && <DiceLookingBack key={bannerKey} attacks={diceBack} viewer={viewer} />}
+        {/* On a phone they come at the foot of the map, in the middle, beside the buttons. */}
+        {!wide && (
+          <div className="md-at-foot">
+            {messages}
+            {diceBack.length > 0 && <DiceLookingBack key={bannerKey} attacks={diceBack} viewer={viewer} />}
+          </div>
+        )}
         {inspect !== null && <HexNote hex={inspect} sc={sc} state={shown} onInfo={(type, side) => setInfo({ type, side })} onClose={() => setInspect(null)} />}
         <div className="md-tools" data-tut={wide ? undefined : "tools"}>
           {!wide && <button className="md-forces-btn" onClick={() => toggleSheet("forces")} aria-pressed={sheet === "forces"} aria-label="Forces" title="Forces: every unit's cards, in play, in reserve and lost" data-tut="forces">
             <Sign of="helm" />
-            <span>Forces</span>
           </button>}
           {lookingBack && !wide && (
             <>
               <button aria-pressed={back.time} onClick={() => setBackView({ time: !back.time })} aria-label="Timeline" title="Timeline">
                 <Sign of="timeline" />
-                <span>Timeline</span>
               </button>
               <button aria-pressed={back.log} onClick={() => setBackView({ log: !back.log })} aria-label="Log" title="Log">
                 <Sign of="log" />
-                <span>Log</span>
               </button>
             </>
           )}
@@ -2343,7 +2360,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               title={playing ? "Stop at this order" : "Play what happened while you were away"}
             >
               <Sign of={playing ? "pause" : "play"} />
-              <span>{playing ? "Pause" : "Play"}</span>
             </button>
           )}
           {!lookingBack && (
@@ -2363,7 +2379,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               title="History: look back at every order"
             >
               <Sign of="history" />
-              <span>{analyseBusy ? "Loading" : "History"}</span>
             </button>
           )}
           {net && (
@@ -2375,7 +2390,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
               title="Chat with your opponent"
             >
               <Sign of="chat" />
-              <span>Chat</span>
               {chatUnread && <i className="md-dot" aria-hidden="true" />}
             </button>
           )}
@@ -2385,10 +2399,23 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           {panel}
         </Slide>
         <Slide show={sheet === "pile" && !needHandover} from="bottom">
-          <PileView discard={myTable.discard} played={myTable.played} side={viewer} onInfo={(type) => setInfo({ type, side: viewer })} onClose={() => setPileOpen(false)} />
+          <PileView cards={myTable.discard} side={viewer} onInfo={(type) => setInfo({ type, side: viewer })} onClose={() => setPileOpen(null)} />
         </Slide>
+        <Slide show={sheet === "played" && !needHandover} from="bottom">
+          <PileView cards={myTable.played} until={game.turnDiscard ? "turn" : "round"} side={viewer} onInfo={(type) => setInfo({ type, side: viewer })} onClose={() => setPileOpen(null)} />
+        </Slide>
+        <Slide show={sheet === "foe" && !needHandover} from="bottom">
+          <PileView cards={table.players[foe].played} until={game.turnDiscard ? "turn" : "round"} side={foe} whose={foeName} onInfo={(type) => setInfo({ type, side: foe })} onClose={() => setPileOpen(null)} />
+        </Slide>
+        <FoeCards
+          table={(!inReplay && foeOnTable && (foeLoss ? { ...foeOnTable, deck: foeOnTable.deck + foeLoss.deck.length, discard: foeOnTable.discard + foeLoss.discard.length } : foeOnTable)) || foeTable(table, foe, false)}
+          side={foe}
+          away={!!tutStep?.hexes}
+          open={sheet === "foe"}
+          onOpen={() => toggleSheet("foe")}
+        />
         {piles === "map" && (
-          <div className={`md-map-piles${tutStep?.hexes ? " md-map-piles-away" : ""}`}>
+          <div className={`md-map-piles${tutStep?.hexes ? " md-map-piles-away" : ""}`} data-side={viewer}>
             {deckPile}
             {discardPile}
           </div>
@@ -2401,7 +2428,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         {!wide && (
           <Slide show={sheet === "forces"} from="bottom" className="md-forces-sheet">
             <Sheet title="Forces" onClose={closeSheets}>
-              <Forces game={table} viewer={viewer} deck={pilesNow.deck} discard={pilesNow.cards.length} when={tableWhen} onInfo={(type, side) => setInfo({ type, side })} />
+              <Forces game={cardsNow} viewer={viewer} deck={pilesNow.deck} discard={pilesNow.cards.length} when={tableWhen} onInfo={(type, side) => setInfo({ type, side })} />
             </Sheet>
           </Slide>
         )}
@@ -2417,7 +2444,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
 
       <footer className="md-bottom">
         <div className={`md-hand-area md-piles-${piles}${inReplay && !catching ? " md-hand-off" : ""}`}>
-          {piles === "bar" && <PileBar deck={pilesNow.deck} cards={pilesNow.cards} side={viewer} open={pileOpen} onOpen={togglePile} />}
+          {piles === "bar" && <PileBar deck={pilesNow.deck} cards={pilesNow.cards} side={viewer} open={pileOpen === "pile"} onOpen={togglePile} />}
           <div
             className="md-hand"
             ref={handBox}
@@ -2441,7 +2468,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
                     // The hand is the way back to the battle: with this card open, if it can still be played.
                     exitReplay();
                     if (saved?.tutorial || over || game.retreat?.length || !hand.some((c) => c.id === card.id)) return;
-                  } else if (!tutAllows(card) || driving || ended) return;
+                  } else if (!tutAllows(card) || driving || ended || !hand.some((c) => c.id === card.id)) return;
                   clearChoice();
                   setInspect(null);
                   setLogOpen(false);
@@ -2453,11 +2480,12 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             ))}
             {!deskHand.length && !bidCard && <p className="md-muted md-hand-empty">No cards in hand.</p>}
           </div>
+          <PlayedCards cards={pilesNow.table} side={viewer} open={pileOpen === "played"} onOpen={() => toggleSheet("played")} />
         </div>
         <ThrownCards flying={onTable.flying} side={viewer} onLand={onTable.land} />
         <RisenCard show={!!openCard && !inReplay && !sheet && (wide || !logOpen)} id={sel} fate={(id) => {
-          // The pile first: the last card of a round may be shuffled and drawn again already.
-          if ([...onTable.cards, ...onTable.flying.map((f) => f.card)].some((c) => c.id === id)) return "pile";
+          // What was played first: the last card of a round may be shuffled and drawn again already.
+          if ([...onTable.cards, ...onTable.table.map((t) => t.card)].some((c) => c.id === id)) return "pile";
           return game.bids[viewer]?.id === id || me.hand.some((c) => c.id === id) ? "hand" : "reserve";
         }}>
           {openCard}
@@ -2481,7 +2509,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             )}
           </div>
           <div className="md-dock-body">
-            {chatOpen && chatPanel ? chatPanel : logOpen ? storyPanel(false) : <Forces game={table} viewer={viewer} deck={pilesNow.deck} discard={pilesNow.cards.length} when={tableWhen} onInfo={(type, side) => setInfo({ type, side })} />}
+            {chatOpen && chatPanel ? chatPanel : logOpen ? storyPanel(false) : <Forces game={cardsNow} viewer={viewer} deck={pilesNow.deck} discard={pilesNow.cards.length} when={tableWhen} onInfo={(type, side) => setInfo({ type, side })} />}
           </div>
         </aside>
       )}

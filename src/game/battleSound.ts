@@ -6,6 +6,7 @@ import { HAND_SIZE, Side } from "./engine/data";
 import { GameEvent, GameState } from "./engine/engine";
 import { Sfx, musicOutput, onAudioUnlocked, playSfx, unlockAudio, useSoundSettings } from "./audio";
 import { ATTACK_END, DICE_ROLL, DICE_STEP, lateBy } from "./attackAnim";
+import { CLEARED, still } from "./cardMotion";
 import { RAISE_END } from "./bannerAnim";
 import { BattleMusic, THEME, prepareHall } from "./music";
 import { inWorld, useWorld } from "./world";
@@ -239,7 +240,8 @@ export function useRoundCues(game: GameState | null, viewer: Side, key: string, 
           delayed: newRound,
           banner: newRound ? { n: dealt.current.batch + 1, round: game.round, reshuffled: prev.deck < Math.min(fresh.length, HAND_SIZE), first: false } : null,
           // The action that ended the round plays out first: its dice, its result, the end of the round.
-          wait: newRound ? roundWait(game.events) : 0,
+          // Of the player's own turn also the cards, on their way to the discard pile.
+          wait: newRound ? Math.max(roundWait(game.events), prev.ids.size && !still() ? CLEARED : 0) : 0,
           // What ended the round stays on screen meanwhile, even once the next round's bids clear it.
           ending: newRound ? game.events : [],
         };

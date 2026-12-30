@@ -93,14 +93,14 @@ describe("Analyse", () => {
     const shows = async (state: GameState, when: string | null) => {
       const me = state.players[0];
       const open = await forces();
-      // The cards played this round lie on the discard pile too.
-      const discard = me.discard.length + me.played.length;
+      const discard = me.discard.length;
       expect(open.text).toContain(`Deck ${me.deck.length}, discard ${discard}.`);
       if (when === null) expect(open.when).toBeNull();
       else expect(open.when).toContain(when);
       expect(root.querySelector('[data-pile="deck"] b')!.textContent).toBe(String(me.deck.length));
       expect(root.querySelector('[data-pile="discard"] b')!.textContent).toBe(String(discard));
       expect([...root.querySelectorAll<HTMLElement>(".md-hand .md-card[aria-pressed]")].map((c) => c.dataset.card)).toEqual(me.hand.map((c) => c.type));
+      expect([...root.querySelectorAll<HTMLElement>(".md-played [data-id]")].map((c) => Number(c.dataset.id))).toEqual(me.played.map((c) => c.id));
     };
     const live = save.game as unknown as GameState;
     await shows(live, null);

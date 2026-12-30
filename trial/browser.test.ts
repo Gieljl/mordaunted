@@ -63,7 +63,12 @@ const overlapping = (page: Page) =>
     // (A row of Forces that is scrolled out of its column lies under nothing: it is not on screen.)
     const all = [...document.querySelectorAll(".md-game button:not(.md-hand *, .md-forces *)")]
       .filter((b) => b.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
-      .map((b) => ({ name: b.getAttribute("aria-label") ?? b.textContent!.trim(), at: b.getBoundingClientRect() }));
+      .map((b) => {
+        const { left, top, right, bottom } = b.getBoundingClientRect();
+        // The piles hang from under the bar: what the map cuts off of them is not there.
+        const cut = b.closest(".md-main")?.getBoundingClientRect();
+        return { name: b.getAttribute("aria-label") ?? b.textContent!.trim(), at: { left, right, top: Math.max(top, cut?.top ?? top), bottom } };
+      });
     return all.flatMap((a, i) =>
       all
         .slice(i + 1)
@@ -157,7 +162,7 @@ async function playOn(page: Page, n: number): Promise<string[]> {
 
 // Tests that run at the same time: expect.poll has to come from the test itself.
 describe.concurrent("every moment of a battle opens", () => {
-  for (const at of ["bid", "wait", "orders", "foe", "away", "computer", "rouse", "banner", "reserve", "pinned", "dice", "tutorial", "end", "lost", "rematch"])
+  for (const at of ["bid", "wait", "orders", "foe", "away", "computer", "rouse", "banner", "reserve", "pinned", "played", "dice", "tutorial", "end", "lost", "rematch"])
     for (const screen of screens)
       it(`${at}, ${screen}`, ({ expect }) =>
         onPage({ screen }, async (page) => {
@@ -260,13 +265,13 @@ describe.concurrent("the sheets of a battle", () => {
       onPage({ screen }, async (page) => {
         await openTrial(page, site.url, "at=orders");
         const open = page.locator('.md-main > .md-slide:not([aria-hidden="true"]) > .md-sheet');
-        const openers = { Discard: '[data-pile="discard"]', Details: ".md-info-btn", Forces: ".md-forces-btn", Chat: ".md-chat-btn" };
+        const openers = { Forces: ".md-forces-btn", Chat: ".md-chat-btn", Discard: '[data-pile="discard"]', Details: ".md-info-btn" };
         const heads: Record<string, number> = {};
         for (const [title, opener] of Object.entries(openers)) {
           // On a wide screen Forces and the chat stand beside the map.
           if (screen.startsWith("desktop") && (title === "Forces" || title === "Chat")) continue;
-          // From here on a card is chosen for an order (on a wide screen it lies over the piles).
-          if (title === "Details") await page.locator(".md-hand [data-card]").first().click();
+          // From here on a card is chosen for an order. (On a phone held upright it takes the place of the buttons on the map.)
+          if (title === "Discard") await page.locator(".md-hand [data-card]").first().click();
           await page.locator(opener).filter({ visible: true }).first().click();
           await expect.poll(() => open.count()).toBe(1);
           if (title !== "Details") expect(await open.locator("h2").textContent()).toContain(title);
@@ -280,7 +285,7 @@ describe.concurrent("the sheets of a battle", () => {
           await open.getByRole("button", { name: "Close" }).click();
           await expect.poll(() => open.count()).toBe(0);
           // The card chosen for an order is there again.
-          if (title !== "Discard") await page.locator(".md-risen-up .md-opt").first().waitFor();
+          if (title === "Discard" || title === "Details") await page.locator(".md-risen-up .md-opt").first().waitFor();
         }
         expect(heads).toEqual(Object.fromEntries(Object.keys(heads).map((title) => [title, heads.Discard])));
       }));
@@ -305,12 +310,12 @@ describe.concurrent("a phone on its side leaves the height to the map", () => {
         }));
 });
 
-/** How many hexes have their middle under a card pile, and whether the whole battlefield is in the map's box. */
+/** How many hexes have their middle under a card pile of either side, and whether the whole battlefield is in the map's box. */
 const underPiles = (page: Page) =>
   page.evaluate(() => {
     const box = (e: Element) => e.getBoundingClientRect();
     const map = box(document.querySelector(".md-map")!);
-    const piles = [...document.querySelectorAll(".md-map-piles i, .md-map-piles b")].map(box).filter((r) => r.width);
+    const piles = [...document.querySelectorAll(".md-map-piles i, .md-map-piles b, .md-foe-pile > i, .md-foe-pile > b, .md-foe-played .md-small")].map(box).filter((r) => r.width);
     const hexes = [...document.querySelectorAll(".md-map .md-hex")].map(box);
     return {
       piles: piles.length > 0,
@@ -322,7 +327,7 @@ const underPiles = (page: Page) =>
     };
   });
 
-// On a phone the piles lie on the foot of the map: the battlefield moves up for them into the room above it.
+// On a phone the piles lie at the head of the map, and the buttons down its right side: the battlefield moves aside for them into the room there is.
 describe.concurrent("the card piles lie beside the battlefield on a phone", () => {
   for (const screen of ["small", "phone"] as const)
     for (const map of ["osgiliath", "helmsdeep", "wold"])
@@ -343,79 +348,163 @@ describe.concurrent("the card piles lie beside the battlefield on a phone", () =
         }));
 });
 
-/** The buttons on the map: how many show their name, and whether a name is cut off or a message lies over them. */
+/** The buttons on the map that are in sight: their sizes and right edges, what they say, and whether one lies over another, off the map or under a message. */
 const mapButtons = (page: Page) =>
   page.evaluate(() => {
     const box = (e: Element) => e.getBoundingClientRect();
-    const buttons = [...document.querySelectorAll(".md-tools button")];
-    const names = buttons.map((b) => b.querySelector("span:last-of-type")!).filter((n) => box(n).width > 0);
+    const meets = (a: DOMRect, b: DOMRect) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+    // From the top down.
+    const buttons = [...document.querySelectorAll<HTMLElement>(".md-tools button, .md-zoom button")].filter((b) => b.checkVisibility({ visibilityProperty: true })).sort((a, b) => box(a).top - box(b).top);
+    const boxes = buttons.map(box);
+    const main = box(document.querySelector(".md-main")!);
     const messages = [...document.querySelectorAll(".md-banner .tt")].map(box);
+    const round = (n: number) => Math.round(n);
     return {
       buttons: buttons.length,
-      names: names.length,
-      cut: names.filter((n) => box(n).left < box(n.parentElement!).left + 3 || box(n).right > box(n.parentElement!).right - 3).length,
+      own: buttons.filter((b) => b.closest(".md-tools")).length,
+      sizes: [...new Set(boxes.map((b) => `${round(b.width)}x${round(b.height)}`))],
+      rights: [...new Set(boxes.map((b) => round(main.right - b.right)))],
+      // Forces, History and Chat stand above the map's own, in one column to the foot of the map.
+      order: buttons.map((b) => (b.closest(".md-tools") ? "tools" : "zoom")).join(" ").replace(/(\w+)( \1)+/g, "$1"),
+      foot: round(box(document.querySelector(".md-map")!).bottom - Math.max(...boxes.map((b) => b.bottom))),
+      words: buttons.map((b) => b.textContent!.trim()).join(""),
+      named: buttons.filter((b) => b.getAttribute("aria-label") && b.title).length,
+      over: boxes.filter((b, i) => boxes.some((c, j) => j > i && meets(b, c))).length,
+      off: boxes.filter((b) => b.top < main.top || b.bottom > main.bottom || b.right > main.right).length,
       messages: messages.length,
-      under: buttons.map(box).filter((b) => messages.some((m) => m.right > b.left && m.left < b.right && m.bottom > b.top && m.top < b.bottom)).length,
+      under: boxes.filter((b) => messages.some((m) => meets(m, b))).length,
     };
   });
 
-describe.concurrent("the buttons on the map have their name, in a battle as in History", () => {
-  // From the narrowest phone that has room for the names.
-  const PHONES: [name: string, width: number, height: number, names: boolean][] = [["320", 320, 568, false], ["360", 360, 640, true], ["390", 390, 760, true], ["780 on its side", 780, 360, true]];
-  for (const [name, width, height, named] of PHONES)
+describe.concurrent("the buttons on the map stand in one column at its bottom right, all as large and without words, in a battle as in History", () => {
+  const PHONES: [name: string, width: number, height: number, size: number][] = [["320", 320, 568, 36], ["360", 360, 640, 40], ["390", 390, 760, 40], ["780 on its side", 780, 360, 40], ["568 on its side", 568, 320, 35]];
+  for (const [name, width, height, size] of PHONES)
     it(name, ({ expect }) =>
       onPage({ screen: "phone" }, async (page) => {
         await page.setViewportSize({ width, height });
         await openTrial(page, site.url, "at=orders");
         // The message on who goes first, with its two cards, is the widest there is.
         await page.locator(".md-banner .tt-cards").first().waitFor();
+        const column = { sizes: [`${size}x${size}`], rights: [8], foot: 8, words: "", over: 0, off: 0, under: 0 };
         const battle = await mapButtons(page);
-        expect(battle).toMatchObject({ buttons: 3, names: named ? 3 : 0, cut: 0, under: 0 });
+        // Forces, History and Chat; the compass, the 3D table and the whole map.
+        expect(battle).toMatchObject({ ...column, buttons: 6, own: 3, named: 6, order: "tools zoom" });
         expect(battle.messages).toBeGreaterThan(0);
         await page.getByRole("button", { name: "History" }).click();
         await page.getByRole("button", { name: "Timeline" }).waitFor();
-        expect(await mapButtons(page)).toMatchObject({ buttons: 4, names: named ? 4 : 0, cut: 0, under: 0 });
+        // Forces, Timeline, Log and Chat: the map's own are not shown there.
+        expect(await mapButtons(page)).toMatchObject({ ...column, buttons: 4, own: 4, named: 4, order: "tools" });
       }));
 });
 
-// A card that is played flies to the discard pile, lands as the pile shows it, and counts from then on.
-describe.concurrent("a played card lands on the discard pile", () => {
+/** The screens the enemy is watched on, each with the side that is played. */
+const FOE_ENDS = { phone: 0, small: 1, landscape: 0, desktop: 1 } as const;
+
+// The enemy's cards: what it plays lies by its piles, clear of everything beside it, and goes to its discard pile when its turn ends.
+describe.concurrent("the enemy's cards lie at the head of the map", () => {
+  for (const [screen, side] of Object.entries(FOE_ENDS) as [Screen, 0 | 1][])
+    it(`${screen}, playing side ${side}`, ({ expect }) =>
+      onPage({ screen }, async (page) => {
+        await openTrial(page, site.url, `at=foe&side=${side}`);
+        const lies = page.locator(".md-foe-played:not(.md-foe-leaves)");
+        await expect.poll(() => lies.locator(":scope > span").count(), { timeout: 15000 }).toBeGreaterThan(0);
+        const seen = () =>
+          page.evaluate(() => {
+            const at = (e: Element) => e.getBoundingClientRect();
+            const meets = (a: DOMRect, b: DOMRect) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+            const cards = [...document.querySelectorAll(".md-foe-played .md-small")];
+            const beside = [...document.querySelectorAll(".md-foe-pile > i, .md-map-piles i, .md-tools button, .md-zoom button")];
+            return { over: cards.flatMap((c) => beside.filter((b) => meets(at(c), at(b)))).length, piles: document.querySelectorAll(".md-foe-pile").length };
+          });
+        await expect.poll(seen, { timeout: 5000 }).toEqual({ over: 0, piles: 2 });
+        // Closed: nothing on its piles says what is in them.
+        expect(await page.locator(".md-foe-pile .md-small").count()).toBe(0);
+        // A tap shows what it played; the sheet lies over the foot of the map, and its cross closes it.
+        await lies.click();
+        await page.locator(".md-slide-open .md-sheet h2", { hasText: "played" }).waitFor();
+        await page.locator(".md-slide-open").getByRole("button", { name: "Close" }).click();
+      }));
+});
+
+describe.concurrent("a message lies clear of the piles and the buttons", () => {
+  for (const screen of screens)
+    it(screen, ({ expect }) =>
+      onPage({ screen }, async (page) => {
+        await openTrial(page, site.url, "at=orders");
+        // The message on who goes first, with its two cards, is the widest there is.
+        await page.locator(".md-banner .tt-cards").first().waitFor();
+        await page.waitForTimeout(600);
+        const under = await page.evaluate(() => {
+          const at = (e: Element) => e.getBoundingClientRect();
+          const messages = [...document.querySelectorAll(".md-banner .tt")].map(at);
+          return [...document.querySelectorAll(".md-foe-pile > i, .md-foe-pile > b, .md-map-piles i, .md-map-piles b, .md-tools button, .md-zoom button")]
+            .filter((e) => messages.some((m) => m.left < at(e).right - 1 && m.right > at(e).left + 1 && m.top < at(e).bottom - 1 && m.bottom > at(e).top + 1))
+            .map((e) => e.parentElement!.className);
+        });
+        expect(under).toEqual([]);
+      }));
+});
+
+// A card that is played lands beside the hand, as it lies there. After the last one they go to the discard pile together,
+// land as the pile shows them, and count there from then on.
+describe.concurrent("played cards lie beside the hand until the turn ends", () => {
   for (const screen of ["phone", "small", "landscape", "desktop"] as Screen[])
     it(screen, ({ expect }) =>
       onPage({ screen }, async (page) => {
-        await openTrial(page, site.url, "at=reserve");
-        const rally = page.locator('.md-risen-up .md-opt[data-act="rally"]');
-        await rally.waitFor();
+        await openTrial(page, site.url, "at=played");
+        // On a phone the open card lies over them.
+        const lay = await page.locator(".md-played [data-id]").count();
+        await page.locator(".md-hand [data-card]").click();
+        const hold = page.locator('.md-risen-up .md-opt[data-act="hold"]');
+        await hold.waitFor();
         const seen = await page.evaluate(async () => {
           const pile = document.querySelector('.md-map-piles [data-pile="discard"]')!;
-          const look = () => ({ n: Number(pile.querySelector("b")!.textContent), top: pile.querySelector(".md-small:last-child .md-small-name")!.textContent });
+          const count = () => Number(pile.querySelector("b")!.textContent);
+          const beside = () => [...document.querySelectorAll<HTMLElement>(".md-played [data-id]")].filter((c) => getComputedStyle(c).visibility === "visible").length;
           const frame = () => new Promise((r) => requestAnimationFrame(r));
           const box = (e: Element) => e.getBoundingClientRect();
-          const before = look();
-          document.querySelector<HTMLElement>('.md-risen .md-opt[data-act="rally"]')!.click();
-          while (!document.querySelector(".md-thrown")) await frame();
-          const card = document.querySelector(".md-thrown .md-small")!;
-          const all = document.getAnimations().filter((a) => (a.effect as KeyframeEffect).target?.closest(".md-thrown"));
-          const last = Math.max(...all.map((a) => Number(a.effect!.getComputedTiming().endTime)));
-          // Hanging over the desk, it is whole in view; at the end it lies on the pile.
-          for (const a of all) (a.pause(), (a.currentTime = 239));
-          const hangs = box(card);
-          for (const a of all) a.currentTime = last - 0.01;
-          const [end, under] = [box(card), box(pile.querySelector("i")!)];
-          const during = look();
-          for (const a of all) a.play();
-          while (document.querySelector(".md-thrown")) await frame();
-          return {
-            before, during, after: look(),
-            whole: hangs.left >= 0 && hangs.top >= 0 && hangs.right <= innerWidth && hangs.bottom <= innerHeight,
-            off: Math.max(...(["left", "top", "right", "bottom"] as const).map((s) => Math.abs(end[s] - under[s]))),
+          const inView = (r: DOMRect) => r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;
+          const off = (a: DOMRect, b: DOMRect) => Math.max(...(["left", "top", "right", "bottom"] as const).map((s) => Math.abs(a[s] - b[s])));
+          /** The cards on their way: at `ms`, or at the end. */
+          const flight = () => {
+            const all = document.getAnimations().filter((a) => (a.effect as KeyframeEffect).target?.closest(".md-thrown"));
+            const last = Math.max(...all.map((a) => Number(a.effect!.getComputedTiming().endTime)));
+            for (const a of all) a.pause();
+            return { at: (ms?: number) => all.forEach((a) => (a.currentTime = ms ?? last - 0.01)), go: () => all.forEach((a) => a.play()) };
           };
+          const before = count();
+          document.querySelector<HTMLElement>('.md-risen .md-opt[data-act="hold"]')!.click();
+          while (!document.querySelector(".md-thrown, [data-tut=confirm]")) await frame();
+          document.querySelector<HTMLElement>("[data-tut=confirm]")?.click();
+          while (!document.querySelector(".md-thrown")) await frame();
+          // Hanging over the desk, it is whole in view; at the end it lies in its place beside the hand.
+          let card = document.querySelector(".md-thrown .md-small")!;
+          let way = flight();
+          way.at(239);
+          const whole = inView(box(card));
+          way.at();
+          const place = document.querySelector(`.md-played [data-id="${card.closest<HTMLElement>(".md-thrown")!.dataset.id}"] .md-small`)!;
+          const besideOff = off(box(card), box(place));
+          const placeInView = inView(box(place));
+          way.go();
+          while (document.querySelector(".md-thrown")) await frame();
+          const during = { n: count(), beside: beside() };
+          // Then all of them go, and the last lands on top.
+          while (!document.querySelector(".md-thrown")) await frame();
+          const going = document.querySelectorAll(".md-thrown").length;
+          way = flight();
+          way.at();
+          card = document.querySelector(".md-thrown:last-of-type .md-small") ?? card;
+          const pileOff = off(box(card), box(pile.querySelector("i")!));
+          way.go();
+          while (document.querySelector(".md-thrown")) await frame();
+          return { before, during, going, after: { n: count(), beside: beside() }, whole, placeInView, besideOff, pileOff };
         });
-        expect(seen.before.top).not.toBe("King");
-        expect(seen.during).toEqual(seen.before);
-        expect(seen.after).toEqual({ n: seen.before.n + 1, top: "King" });
-        expect(seen.whole).toBe(true);
-        expect(seen.off).toBeLessThan(1.5);
+        const n = seen.before;
+        expect(lay).toBe(2);
+        expect(seen).toMatchObject({ during: { n, beside: 3 }, going: 3, after: { n: n + 3, beside: 0 }, whole: true, placeInView: true });
+        expect(seen.besideOff).toBeLessThan(1.5);
+        expect(seen.pileOff).toBeLessThan(1.5);
       }));
 });
 

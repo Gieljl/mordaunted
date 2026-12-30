@@ -183,10 +183,10 @@ export function toastNotes(events: Ev[], c: Ctx): Note[] {
 // ---------------------------------------------------------------- on screen
 
 const inSide = (side?: Side) => (side === undefined ? undefined : ({ "--side": SIDES[side].color } as React.CSSProperties));
-function Shown({ note }: { note: Note }) {
+function Shown({ note, waits }: { note: Note; waits?: boolean }) {
   const { side, icon, line, cards } = note;
   return (
-    <div className={`tt tt-w${note.weight}${note.dull ? " tt-dull" : ""}`} style={inSide(side)}>
+    <div className={`tt tt-w${note.weight}${note.dull ? " tt-dull" : ""}${waits ? " tt-wait" : ""}`} style={inSide(side)} aria-hidden={waits || undefined}>
       {icon && <ActStamp act={icon} side={side} />}
       <div className="tt-body">
         {note.head && <div className="tt-top"><b className="tt-head">{note.head}</b></div>}
@@ -196,8 +196,8 @@ function Shown({ note }: { note: Note }) {
     </div>
   );
 }
-/** An attack: its dice roll over the battlefield under the message, or in it (`inside`) where a Blast has one for every unit. */
-function Attacked({ note, inside, mine }: { note: Note; inside: boolean; mine: boolean }) {
+/** An attack: its dice roll over the battlefield to the message, or in it (`inside`) where a Blast has one for every unit. */
+function Attacked({ note, inside, mine, foot }: { note: Note; inside: boolean; mine: boolean; foot?: boolean }) {
   const ev = note.roll!;
   const { t, done } = useThrow(ev);
   const dice = thrownIn([ev]);
@@ -217,16 +217,25 @@ function Attacked({ note, inside, mine }: { note: Note; inside: boolean; mine: b
         </div>
         {inside && <DiceInPlace dice={dice} t={t} done={done} size={38} />}
       </div>
-      {!inside && <DiceOnTable dice={dice} t={t} done={done} mine={mine} />}
+      {!inside && <DiceOnTable dice={dice} t={t} done={done} mine={mine} foot={foot} />}
     </>
   );
 }
-/** What just happened, over the map. */
-export const BattleToasts = ({ notes, viewer }: { notes: Note[]; viewer?: Side }) => {
+/** What an attack led to in the same order, such as the end of the round: it has its place, and is said once the dice lie still. */
+function Later({ note, roll }: { note: Note; roll: Attack }) {
+  return <Shown note={note} waits={!useThrow(roll).done} />;
+}
+/** What just happened: at the foot of the map (`foot`), or on a computer in the bar over it. */
+export const BattleToasts = ({ notes, viewer, foot }: { notes: Note[]; viewer?: Side; foot?: boolean }) => {
   const blast = notes.filter((n) => n.roll).length > 1;
+  /** The last attack among them, and of a Blast the one whose dice lie still last. */
+  const last = notes.reduce((at, n, i) => (n.roll ? i : at), -1);
+  const longest = notes.reduce<Attack | undefined>((a, n) => (n.roll && (!a || n.roll.rolls.length > a.rolls.length) ? n.roll : a), undefined);
   return (
     <div className="md-banner" role="status">
-      {notes.map((n) => (n.roll ? <Attacked key={n.key} note={n} inside={blast} mine={n.side === viewer} /> : <Shown key={n.key} note={n} />))}
+      {notes.map((n, i) =>
+        n.roll ? <Attacked key={n.key} note={n} inside={blast} mine={n.side === viewer} foot={foot} /> : longest && i > last ? <Later key={n.key} note={n} roll={longest} /> : <Shown key={n.key} note={n} />,
+      )}
     </div>
   );
 };
@@ -235,7 +244,7 @@ export function DiceLookingBack({ attacks, viewer }: { attacks: Attack[]; viewer
   const { t, done } = useThrow(attacks[0], true);
   return (
     <div className="md-banner">
-      <DiceOnTable dice={thrownIn(attacks)} t={t} done={done} mine={attacks[0].side === viewer} />
+      <DiceOnTable dice={thrownIn(attacks)} t={t} done={done} mine={attacks[0].side === viewer} foot />
     </div>
   );
 }

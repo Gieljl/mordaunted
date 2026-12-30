@@ -1,0 +1,151 @@
+/* ---------- the enemy's cards on the table (FoeCards.tsx): its two piles, closed, at the head of the map (piles.css) and what it plays, open */
+.md-foe {
+  --w: var(--pile-w);
+  --h: var(--pile-h);
+  /* how far each next card that was played lies from the one before it: as far as the room between the piles of both sides allows */
+  --step: min(22px, calc((100vw - 5 * var(--w) - 84px) / max(1, var(--n) - 1)));
+  pointer-events: none;
+}
+/* the played cards beside the discard pile, on the inside */
+.md-foe[data-side="0"],
+.md-foe[data-side="0"] .md-foe-piles {
+  flex-direction: row-reverse;
+}
+.md-foe-piles {
+  display: flex;
+  gap: var(--space-4);
+}
+.md-foe-pile {
+  position: relative;
+  width: var(--w);
+}
+.md-foe-pile > i {
+  position: relative;
+  display: block;
+  height: var(--h);
+}
+.md-foe-pile > i > span,
+.md-foe-back {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 2px solid var(--card);
+  border-radius: var(--corner-plate);
+  box-shadow: 0 0 0 1px var(--edge);
+}
+.md-foe-pile > i > span:last-child {
+  box-shadow: 0 0 0 1px var(--edge), var(--lies);
+}
+/* the draw pile neat, the discard pile loose */
+.md-foe-deck > i > span:nth-last-child(2) {
+  translate: 2px 2px;
+}
+.md-foe-deck > i > span:nth-last-child(3) {
+  translate: 4px 4px;
+}
+.md-foe-discard > i > span:nth-last-child(1) {
+  rotate: -3deg;
+}
+.md-foe-discard > i > span:nth-last-child(2) {
+  rotate: 8deg;
+}
+.md-foe-discard > i > span:nth-last-child(3) {
+  rotate: -11deg;
+}
+.md-foe-none > i > span,
+.md-foe-none > i > span:last-child {
+  border: 1.5px dashed var(--cream);
+  box-shadow: none;
+}
+
+/* what it played this turn: one button, with the cards over each other */
+.md-root .md-foe-played {
+  pointer-events: auto;
+  position: relative;
+  display: flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.md-foe-played::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+.md-foe-played > span {
+  position: relative;
+  flex: none;
+  width: var(--w);
+  height: var(--h);
+  animation: md-foe-lays var(--slow) cubic-bezier(0.3, 0, 0.3, 1) backwards;
+}
+.md-foe-played > span:not(:last-child) {
+  width: var(--step);
+}
+.md-foe-played .md-small {
+  padding: var(--space-1);
+}
+/* its initiative counts for nothing here; the picture is as large as on one's own piles */
+.md-foe-played .md-init {
+  display: none;
+}
+.md-foe-played .md-small .md-pic {
+  transform: translateY(-9%) scale(1.22);
+}
+.md-foe-back {
+  right: auto;
+  width: var(--w);
+  opacity: 0;
+}
+@keyframes md-foe-lays {
+  from {
+    opacity: 0;
+    transform: translateY(-60px) scale(1.7);
+  }
+  35% {
+    opacity: 1;
+  }
+}
+/* the turn is over: they turn over and go to the discard pile */
+.md-foe-leaves > span {
+  transform: translateX(calc(var(--i) * var(--step) + var(--w) + var(--space-4)));
+  transition: transform 460ms cubic-bezier(0.4, 0, 0.2, 1); /* own time: AWAY in FoeCards.tsx */
+}
+.md-foe[data-side="0"] .md-foe-leaves > span {
+  transform: translateX(calc(0px - var(--k) * var(--step) - var(--w) - var(--space-4)));
+}
+.md-foe-leaves .md-foe-back {
+  opacity: 1;
+  transition: opacity var(--quick);
+}
+
+/* on a wide screen the map has room beside it: what is played lies down its side, under the piles */
+@media (min-width: 720px) and (min-height: 600px) {
+  .md-foe {
+    --step: 18px;
+    gap: var(--space-6);
+  }
+  .md-foe[data-side="0"],
+  .md-foe[data-side="1"] {
+    flex-direction: column-reverse;
+    align-items: flex-end;
+  }
+  .md-foe[data-side="0"] {
+    align-items: flex-start;
+  }
+  .md-root .md-foe-played {
+    flex-direction: column;
+  }
+  .md-foe-played > span:not(:last-child) {
+    width: var(--w);
+    height: var(--step);
+  }
+  .md-foe-leaves > span {
+    transform: translate(calc(0px - var(--w) - var(--space-4)), calc(0px - var(--k) * var(--step) - var(--h) - var(--space-6)));
+  }
+  .md-foe[data-side="0"] .md-foe-leaves > span {
+    transform: translate(calc(var(--w) + var(--space-4)), calc(0px - var(--k) * var(--step) - var(--h) - var(--space-6)));
+  }
+}

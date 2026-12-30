@@ -205,9 +205,18 @@ What the owner has decided. Do not go back on it without asking.
   back, arrows, zoom, menu) is lines (`LINES` there). A sign has one of three
   sizes, 16, 20 or 24, and at each its lines are as thick. The style sheet shows
   them all in one grid: compare a new one there.
-- **A map button for a part of the battle has its name under the sign**, in the
-  battle as in History. Only a phone narrower than 360 px has no room for it.
-  A message over the map keeps `--beside-tools` (`map.css`) free for them.
+- **The buttons on the map stand in one column at its bottom right, all as large
+  and without words** (`--map-btn` in `style/map.css`): Forces, History and Chat
+  above the map's own (compass, 3D, whole map), in the battle as in History. The
+  owner chose this on 30 December 2026 over names under the signs, a row at the
+  foot and a column on each side. The Button guide in Settings names them, and
+  the tutorial shows their signs in its words (`{sign:helm}`).
+- **On a phone a message comes at the foot of the map, in the middle**
+  (`.md-at-foot` in `toasts.css`), beside that column, with the dice of an attack
+  above it. The owner chose this with the column. It lies above what is open over
+  the foot (an open card, a sheet, the note on a hex, the strip of History:
+  `footRoom.ts`), and an attack comes out from under it (`messageTop` in
+  `MapView.tsx`).
 - **The rules are shown with the pieces of the game**: its cards, hexes and
   units, not an icon with a heading and a sentence. The homepage and "The rules
   in brief" are the same strip (`InBrief.tsx`). The print on those pieces is in
@@ -215,17 +224,39 @@ What the owner has decided. Do not go back on it without asking.
 - **The map gets the room.** Nothing new takes height from it on a phone. On a
   phone on its side the bars, the hand and the chosen card stand in one column
   left of the map (`style/landscape.css`), and the map keeps the whole height.
-- **The card piles lie on the foot of the map, and the battlefield moves up for
-  them** where there is room above it (`clearOfCorners` in `MapView.tsx`). On a
-  phone the piles and the zoom buttons go away while a card, a sheet or a note
-  is open over them: never half in sight.
-- **A card that goes to the discard pile lands on it** (`ToPile.tsx`): it flies
-  there as the small card that the pile shows, and only then lies on top and
-  counts. The cards played this round lie on it too, and the piles wait with the
-  new hand until the last card of a round has landed.
+- **The card piles of both sides lie at the head of the map, beside each other**,
+  each under the name of its side, and what the enemy plays by its piles
+  (`FoeCards.tsx`). The owner chose this on 30 December 2026 over the piles at the
+  foot.
+  - The enemy's discard pile is closed: the rules of Undaunted do not say whether
+    you may look through it, and its designers play that you may not.
+  - On a phone held upright the piles are as wide as the map: an attack and a
+    large hex keep clear of them (`--head` in `piles.css`, `coveredTop` in
+    `MapView.tsx`). What the enemy plays lies between the piles there, and down
+    the side of the map on a wide screen.
+  - The battlefield moves up or down for the piles and the buttons where it has
+    room (`clearOfCorners` in `MapView.tsx`).
+  - On a phone the buttons go away while a card is open over the foot of the map,
+    and the piles too while a sheet is: never half in sight. A message then has
+    the whole width.
+- **The cards you play lie beside your hand until your turn ends**
+  (`PlayedCards` in `Piles.tsx`), small and over each other, as in Undaunted's
+  play area. The owner asked for this on 30 December 2026: they are not on the
+  discard pile yet. They take no room from the map: on a phone they lie on the
+  right of the hand, on its side in the last place of the hand, on a computer in
+  the right corner under the map, where the hand stays in the middle.
+- **A card counts where it has landed** (`ToPile.tsx`): what is played flies to
+  its place beside the hand, and after the last one they go to the discard pile
+  together. What comes from the reserve, a bid and Dread go straight there. The
+  piles wait with the new hand until the last card of a round has landed
+  (`CLEARED` in `cardMotion.ts`).
+- **Nothing gives an attack away before its dice lie still** (`untilLanded.ts`): the map shows the position before
+  the attack until then, and so do the hand, the piles of both sides and Forces. A card that a hit takes lies where it
+  lay, and when the attack lands the pile it leaves dips. What the attack led to, such as the end of the round, is said
+  then too (`Later` in `Toasts.tsx`), and the enemy's piles wait for the new round as the player's own do.
 - **The dice of an attack are thrown over the battlefield, large** (`DiceRoll.tsx`):
   they roll over the map from the attacker's side of the table and come to rest one
-  after the other under the message. A hit turns red, larger, with a light edge; a miss
+  after the other by the message: above it on a phone, under it on a computer. A hit turns red, larger, with a light edge; a miss
   is pale and small. Under them stands which numbers hit, and the attack lands with the
   last die (`lateBy`). The owner chose this on 30 December 2026 over a tray with a
   compartment for each die and a ruler with the numbers.
@@ -239,7 +270,8 @@ What the owner has decided. Do not go back on it without asking.
 - **What decides a battle is seen before it is said**: the banner goes up, then
   the score counts, and only then comes the end. A new round waits for the last
   attack to finish (`timeline` in `battleSound.ts`).
-- **On a computer nothing lies over the map that can stand beside it.** Messages
+- **On a computer nothing lies over the map that can stand beside it**, but for the
+  piles in its corners. Messages
   stand in the middle of the bar under the score (`.md-messages`), with only thrown
   dice under them on the table, for which the map makes room; the hand in
   the middle under the map, and the open card in the row of the hand, never over

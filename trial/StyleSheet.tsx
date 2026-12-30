@@ -14,7 +14,8 @@ import { MapView } from "../src/game/MapView";
 import { Forces } from "../src/game/ForcesTable";
 import { Modal } from "../src/game/Modal";
 import { OrderCard, OrderLine, OrderNote } from "../src/game/OrderCard";
-import { DeckPile, DiscardPile } from "../src/game/Piles";
+import { FoeCards } from "../src/game/FoeCards";
+import { DeckPile, DiscardPile, PlayedCards } from "../src/game/Piles";
 import { ReinforceOrder } from "../src/game/ReinforceOrder";
 import { OpenCard } from "../src/game/RisenCard";
 import { OnOff, Setting } from "../src/game/Settings";
@@ -176,17 +177,20 @@ export function StyleSheet() {
           <One name="small button"><button className="md-link-btn">Copy the link</button></One>
           <One name="icon button"><button className="md-icon" aria-label="Close"><Sign of="close" /></button></One>
         </div>
-        <Frame name="on the map: icon buttons, one of them on, one not now" height={288} table>
-          <div className="md-tools">
-            <button aria-label="Forces"><Sign of="helm" /><span>Forces</span></button>
-            <button aria-label="History" aria-pressed="true"><Sign of="history" /><span>History</span></button>
-            <button aria-label="Chat"><Sign of="chat" /><span>Chat</span></button>
+        <Frame name="on the map: one column of icon buttons, one of them on, one not now" height={288} table>
+          <div className="md-tools trial-tools">
+            <button aria-label="Forces"><Sign of="helm" /></button>
+            <button aria-label="History" aria-pressed="true"><Sign of="history" /></button>
+            <button aria-label="Chat"><Sign of="chat" /></button>
           </div>
-          <div className="md-zoom trial-zoom">
+          <div className="md-zoom">
             <button aria-label="Zoom in"><Sign of="plus" /></button>
             <button aria-label="Show whole map" disabled><Sign of="whole" /></button>
           </div>
         </Frame>
+        <div className="trial-row">
+          <One name="a button of the map in the words of the tutorial"><p><CoachText text="{sign:helm} is Forces, and {sign:history} is History." /></p></One>
+        </div>
       </Part>
 
       <Part title="A hex, tapped">
@@ -270,36 +274,46 @@ export function StyleSheet() {
       </Part>
 
       <Part title="Messages">
-        <Frame name="what just happened" height={250} table>
-          <BattleToasts
-            notes={[
-              { key: 1, weight: 1, side: 0, icon: "move", line: <>Rangers to the woods</> },
-              { key: 2, weight: 2, side: 1, icon: "rally", head: "+2 cards", line: <>Orc Warband draws</>, cards: [{ type: "riflesA", side: 1 }] },
-              { key: 4, weight: 2, side: 0, icon: "reinforce", head: "+3 cards", line: <>back on the board</>, cards: [{ type: "riflesB", side: 0, n: 2 }, { type: "pathA", side: 0 }] },
-              { key: 3, weight: 3, side: 0, icon: "capture", head: "Banner raised", line: <>Spearmen, worth 2 VP</> },
-            ]}
-          />
+        <Frame name="what just happened: at the foot of the map, beside the buttons" height={250} table>
+          <div className="md-at-foot">
+            <BattleToasts
+              notes={[
+                { key: 1, weight: 1, side: 0, icon: "move", line: <>Rangers to the woods</> },
+                { key: 2, weight: 2, side: 1, icon: "rally", head: "+2 cards", line: <>Orc Warband draws</>, cards: [{ type: "riflesA", side: 1 }] },
+                { key: 4, weight: 2, side: 0, icon: "reinforce", head: "+3 cards", line: <>back on the board</>, cards: [{ type: "riflesB", side: 0, n: 2 }, { type: "pathA", side: 0 }] },
+                { key: 3, weight: 3, side: 0, icon: "capture", head: "Banner raised", line: <>Spearmen, worth 2 VP</> },
+              ]}
+            />
+          </div>
         </Frame>
-        <Frame name="an attack: its dice are thrown over the battlefield" height={190} table>
-          <BattleToasts viewer={0} notes={[{ key: 1, weight: 2, side: 0, icon: "shoot", head: "Hit: card lost", line: <>Spearmen B at Orc Warband C</>, roll: ATTACK }]} />
+        <Frame name="an attack: its dice are thrown over the battlefield, and lie above the message" height={190} table>
+          <div className="md-at-foot">
+            <BattleToasts viewer={0} foot notes={[{ key: 1, weight: 2, side: 0, icon: "shoot", head: "Hit: card lost", line: <>Spearmen B at Orc Warband C</>, roll: ATTACK }]} />
+          </div>
         </Frame>
         <Frame name="a Blast: a die for each unit" height={140} table>
-          <BattleToasts
-            viewer={0}
-            notes={[
-              { key: 1, weight: 2, dull: true, side: 0, icon: "blast", head: "Miss", line: <>Trebuchet at Orc Warband C</>, roll: BLAST[0] },
-              { key: 2, weight: 3, side: 0, icon: "gone", head: "Off the board", line: <>Trebuchet at Warg Riders A</>, roll: BLAST[1] },
-            ]}
-          />
+          <div className="md-at-foot">
+            <BattleToasts
+              viewer={0}
+              notes={[
+                { key: 1, weight: 2, dull: true, side: 0, icon: "blast", head: "Miss", line: <>Trebuchet at Orc Warband C</>, roll: BLAST[0] },
+                { key: 2, weight: 3, side: 0, icon: "gone", head: "Off the board", line: <>Trebuchet at Warg Riders A</>, roll: BLAST[1] },
+              ]}
+            />
+          </div>
         </Frame>
         <Frame name="a new round" height={230} table>
           <RoundToast round={4} first={false} reshuffled={false} side={0} />
         </Frame>
         <Frame name="a chat message" height={76} table>
-          <ChatToast side={1} name="Thoran" text="Well played" onOpen={none} />
+          <div className="md-at-foot">
+            <ChatToast side={1} name="Thoran" text="Well played" onOpen={none} />
+          </div>
         </Frame>
         <Frame name="a remark of the game" height={76} table>
-          <NoHistoryToast />
+          <div className="md-at-foot">
+            <NoHistoryToast />
+          </div>
         </Frame>
       </Part>
 
@@ -328,7 +342,19 @@ export function StyleSheet() {
           <One name="the back"><span className="trial-back"><CardBack side={0} /></span></One>
           <One name="draw pile"><DeckPile count={7} side={0} whole /></One>
           <One name="discard pile"><DiscardPile cards={[card("riflesA", 1), card("pathA", 2), card("static", 3)]} side={0} open={false} whole onOpen={none} /></One>
+          <One name="played cards, beside the hand">
+            <div className="md-hand-area" style={{ width: 122, height: 100 }}>
+              <PlayedCards cards={[card("pathA", 1), card("riflesA", 2), card("adjutantA", 3)].map((c) => ({ card: c, there: true }))} side={0} open={false} onOpen={none} />
+            </div>
+          </One>
         </div>
+        <Frame name="the piles of both sides at the head of the map, with what the enemy plays" height={150} table>
+          <div className="md-map-piles" data-side="0">
+            <DeckPile count={7} side={0} whole />
+            <DiscardPile cards={[card("riflesA", 1), card("pathA", 2), card("static", 3)]} side={0} open={false} whole onOpen={none} />
+          </div>
+          <FoeCards table={{ deck: 5, discard: 4, played: [card("riflesA", 1), card("pathA", 2)], leaves: false }} side={1} open={false} onOpen={none} />
+        </Frame>
         <Frame name="the chosen card, with its actions" height={200} table>
           <div className="md-risen md-risen-up">
             <OpenCard type="adjutantA" side={0} onAbout={none} onClose={none}>

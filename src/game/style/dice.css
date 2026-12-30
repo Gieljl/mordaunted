@@ -112,10 +112,13 @@
 .md-throw .md-roller-miss > span {
   transform: scale(0.8);
 }
+/* at the foot of the map they come to rest above the message */
+.md-at-foot .md-throw {
+  order: -1;
+}
 /* on a computer the message is in the bar: its dice lie under it, on the table */
 .md-root .md-messages > .md-banner:has(> .md-throw) {
   position: relative;
-  inset: auto;
 }
 .md-messages .md-throw {
   flex-direction: row-reverse;

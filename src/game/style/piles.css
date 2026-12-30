@@ -68,39 +68,61 @@
   display: none;
 }
 
-/* on the map: whole cards. The draw pile closed, in the colour of its side; the discard pile open and laid down loosely */
+/* on the map: whole cards, small. The draw pile closed, in the colour of its side; the discard pile open and laid down loosely */
+.md-root {
+  --pile-w: 34px;
+  --pile-h: 47px;
+}
+@media (max-width: 359px) {
+  .md-root {
+    --pile-w: 30px;
+    --pile-h: 42px;
+  }
+}
+@media (min-width: 720px) and (min-height: 600px) {
+  .md-root {
+    --pile-w: 42px;
+    --pile-h: 59px;
+  }
+}
 .md-root .md-cardpile-whole {
   z-index: var(--layer-base);
-  width: 46px;
+  width: var(--pile-w);
   padding: 0;
   border: 0;
   overflow: visible;
   background: none;
   box-shadow: none;
 }
+/* small to see, but larger to touch */
+.md-cardpile-whole.md-cardpile-discard::after {
+  content: "";
+  position: absolute;
+  inset: -6px -6px -16px;
+}
 .md-cardpile-whole > i {
-  height: 64px;
+  height: var(--pile-h);
   overflow: visible;
-  border-radius: var(--corner-card);
+  border-radius: var(--corner-plate);
 }
 .md-cardpile-whole.md-cardpile-deck:not(.md-cardpile-none) > i {
   box-sizing: border-box;
-  border: 2.5px solid var(--card);
+  border: 2px solid var(--card);
   overflow: hidden;
 }
 .md-cardpile-whole.md-cardpile-deck:not(.md-cardpile-none) {
-  border-radius: var(--corner-card);
+  border-radius: var(--corner-plate);
 }
 .md-cardpile-whole.md-cardpile-deck:not(.md-cardpile-none)::before {
   content: "";
   position: absolute;
   inset: 0 0 auto;
-  height: 64px;
-  border-radius: var(--corner-card);
+  height: var(--pile-h);
+  border-radius: var(--corner-plate);
   box-shadow: 0 0 0 1px var(--edge), 2px 2px 0 -0.5px var(--card), 2px 2px 0 0.5px var(--edge), 4px 4px 0 -0.5px var(--card), 4px 4px 0 0.5px var(--edge), var(--lies);
 }
 .md-cardpile-whole .md-small {
-  --w: 46px;
+  --w: var(--pile-w);
   padding: var(--space-1);
   position: absolute;
   inset: 0 auto auto 0;
@@ -119,33 +141,31 @@
   display: contents;
 }
 /* how many: on a parchment tab that sticks out behind the pile, so nobody takes it for an initiative */
-.md-cardpile-whole > div > b {
+.md-cardpile-whole > div > b,
+.md-foe-pile > b {
   position: absolute;
   z-index: var(--layer-under);
-  top: -19px;
-  left: 8px;
+  bottom: -15px;
+  left: calc(50% - 13px);
   display: grid;
   place-items: center;
   box-sizing: border-box;
-  width: 30px;
-  height: 26px;
-  padding-bottom: var(--space-2);
+  width: 26px;
+  height: 24px;
+  padding-top: var(--space-3);
   border: 1px solid var(--print-bark);
-  border-radius: var(--corner-plate) var(--corner-plate) 0 0;
+  border-radius: 0 0 var(--corner-plate) var(--corner-plate);
   background: var(--print-sheet);
   color: var(--print-ink);
-  font-size: var(--text-s);
+  font: 700 var(--text-xs)/1 var(--book);
+  font-variant-numeric: lining-nums tabular-nums;
 }
-.md-cardpile-whole.md-cardpile-none > div > b {
-  height: 20px;
-  padding-bottom: 0;
-}
-/* its initiative counts for nothing here */
-.md-cardpile-whole .md-init {
+/* its initiative counts for nothing here, nor on a card that is played */
+:is(.md-cardpile-whole, .md-played) .md-init {
   display: none;
 }
 /* as a card that flies there has it when it lands (throwCard in cardMotion.ts) */
-.md-cardpile-whole .md-small .md-pic {
+:is(.md-cardpile-whole, .md-played) .md-small .md-pic {
   transform: translateY(-9%) scale(1.22);
 }
 
@@ -186,28 +206,59 @@
   min-width: 0;
 }
 
-/* on the map: its lower left corner */
-.md-map-piles {
+/* on the map, at its head: those of both sides, each under the name of its side. They hang from under the bar, the draw pile on the outside */
+.md-map-piles,
+.md-foe {
   position: absolute;
-  left: 8px;
-  bottom: 12px;
+  top: -10px;
   z-index: var(--layer-corner);
   display: flex;
-  gap: var(--space-5);
+  gap: var(--space-4);
 }
-.md-main:has(> .md-slide-bottom.md-slide-open) .md-map-piles {
-  visibility: hidden;
+:is(.md-map-piles, .md-foe)[data-side="0"] {
+  left: 10px;
 }
-/* On a phone the open card, a sheet or a note comes up over the foot of the map: what lies there goes, and is not cut in half. */
+:is(.md-map-piles, .md-foe)[data-side="1"] {
+  right: 10px;
+}
+.md-map-piles[data-side="1"] {
+  flex-direction: row-reverse;
+}
+/* --head: how far down they lie over the head of the map where it is no wider than they are, on a phone held upright. An attack and a
+   large hex keep clear of it (coveredTop in MapView.tsx) */
+.md-game {
+  --head: 0px;
+}
+@media (max-width: 719px) {
+  .md-game {
+    --head: 50px;
+  }
+}
+@media (max-width: 359px) {
+  .md-game {
+    --head: 45px;
+  }
+}
+/* in History and at the end no piles are shown */
+.md-game:is(.st-history, .md-ended) {
+  --head: 0px;
+}
+/* On a phone the open card or a sheet comes up over the foot of the map: what lies there goes, and is not cut in half. A sheet can come up to the piles too. */
 .md-map-piles,
+.md-foe,
+.md-tools,
 .md-zoom {
   transition: opacity var(--quick), visibility var(--quick);
 }
-.md-game:not(.md-game-wide):has(.md-risen[aria-hidden="false"]) :is(.md-map-piles, .md-zoom),
-.md-game:not(.md-game-wide) .md-main:has(> .md-slide-bottom.md-slide-open) .md-zoom,
-.md-game:not(.md-game-wide) .md-main:has(.md-inspect) .md-map-piles {
+.md-game:not(.md-game-wide):has(.md-risen[aria-hidden="false"]) :is(.md-tools, .md-zoom),
+.md-game:not(.md-game-wide) .md-main:has(> .md-slide-bottom.md-slide-open) :is(.md-tools, .md-zoom, .md-map-piles, .md-foe) {
   opacity: 0;
   visibility: hidden;
+}
+/* a message then has the whole width */
+.md-game:not(.md-game-wide):has(.md-risen[aria-hidden="false"]) .md-at-foot,
+.md-game .md-main:has(> .md-slide-bottom.md-slide-open) > .md-at-foot {
+  right: 8px;
 }
 
 /* in a bar above the hand */
@@ -316,12 +367,9 @@
 
 /* a pile in the button guide, as it lies on the map */
 .md-guide-pile {
+  --pile-w: 34px;
+  --pile-h: 47px;
   display: inline-block;
-  width: 34px;
-  height: 56px;
-  padding-top: var(--space-4);
-}
-.md-guide-pile > div {
-  transform: scale(0.65);
-  transform-origin: 0 0;
+  width: 38px;
+  height: 64px;
 }

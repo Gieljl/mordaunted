@@ -65,7 +65,7 @@ export interface PlayerState {
   deck: Card[];
   hand: Card[];
   discard: Card[];
-  /** Cards played this round, bids included. They reach the discard pile when the round ends. */
+  /** Cards played this turn: they lie before their player, and reach the discard pile when the turn ends (GameState.turnDiscard). Bids go there at once. */
   played: Card[];
   reserve: Record<CardType, number>;
   lost: Record<CardType, number>;
@@ -194,6 +194,12 @@ export interface GameState {
    * now. While one waits, nothing else can be played. Left out when none waits.
    */
   retreat?: Retreat[];
+  /**
+   * As in Undaunted: the cards a player played go to the discard pile when their turn ends, where a hit can take them.
+   * Left out in a battle begun before this was the rule: there they stay safe until the round ends, to its last round,
+   * or History and Undo, which play the battle again from its start, would part ways with it.
+   */
+  turnDiscard?: true;
 }
 
 export type Action =
@@ -565,6 +571,8 @@ export interface SetupOptions {
   control?: ControlRule;
   /** Play with the Reinforcements: each side gets its giants and their commander. */
   reinforcements?: boolean;
+  /** False: played cards reach the discard pile only when the round ends, as in a battle begun before GameState.turnDiscard. */
+  turnDiscard?: boolean;
 }
 
 /** Move cards of the given types to the top of the deck so they are drawn in that order. */
@@ -605,6 +613,7 @@ export function newGame(scenarioId: string, seed: number, options: SetupOptions 
     log: [],
     control: options.control && options.control in CONTROL_RULES ? options.control : DEFAULT_CONTROL,
     ...(giants ? { reinforcements: true } : {}),
+    ...(options.turnDiscard === false ? {} : { turnDiscard: true as const }),
     // A new battle is set up right: it needs none of the corrections.
     fixes: [...FIX_IDS],
     ...(options.restacks ? { restack: [[...options.restacks[0]], [...options.restacks[1]]] as [CardType[], CardType[]] } : {}),
@@ -1000,14 +1009,14 @@ export function cardOptions(state: GameState, side: Side, card: Card, names: Nam
         break;
       }
       case "push": {
-        // One option per squad card type played this round (bids do not count).
+        // One option per squad card type played this turn (bids do not count).
         const types = [
           ...new Set(
             p.played.filter((c) => CARDS[c.type].squad === def.squad && !state.bidIds.includes(c.id)).map((c) => c.type),
           ),
         ];
         if (!types.length) {
-          options.push(off(`Play a company ${def.squad} card this round first.`));
+          options.push(off(`Play a company ${def.squad} card this turn first.`));
           break;
         }
         for (const type of types) {
@@ -1442,7 +1451,8 @@ function resolve(state: GameState, action: Extract<Action, { t: "play" }>, card:
 
 /**
  * Remove one card of the unit from its owner, looking first in the hand, then
- * the discard pile, then the deck (cards played this round are safe): "hit".
+ * the discard pile, then the deck: "hit". Cards still lying before their player
+ * are safe: in their own turn, or all round in a battle without turnDiscard.
  * If none is found the unit leaves the board ("eliminated"), or under the
  * Stalingrad rule it is routed where it stands ("routed", also when it already was).
  */
@@ -1464,7 +1474,7 @@ function casualty(state: GameState, target: Unit): "hit" | "eliminated" | "route
     target.routed = true;
     return "routed";
   }
-  // No card to remove: the unit leaves the board. Its safe cards (played this round)
+  // No card to remove: the unit leaves the board. Its safe cards
   // stay its own: playing one of them later brings it back at the camp, as Reinforce does.
   target.hex = -1;
   return "eliminated";
@@ -1476,10 +1486,17 @@ function offerRetreat(state: GameState, target: Unit) {
   if (hexes.length) (state.retreat ??= []).push({ side: target.side, unit: target.id, hexes });
 }
 
+/** The cards a player played go from before them to their discard pile. */
+function clearTable(p: PlayerState) {
+  p.discard.push(...p.played);
+  p.played = [];
+}
+
 function advance(state: GameState) {
   while (state.phase === "play") {
     const p = state.players[state.active];
     if (p.hand.length > 0) return;
+    if (state.turnDiscard) clearTable(p);
     state.turnsDone += 1;
     if (state.turnsDone >= 2) {
       endRound(state);
@@ -1499,11 +1516,7 @@ function updateVp(state: GameState) {
 }
 
 function endRound(state: GameState) {
-  // Cards played this round reach the discard pile only now (bids went there at once).
-  for (const p of state.players) {
-    p.discard.push(...p.played);
-    p.played = [];
-  }
+  if (!state.turnDiscard) state.players.forEach(clearTable);
   // No points are scored here: victory points are the objectives a side
   // controls, and reaching the goal already ended the battle during play.
   const [a, b] = [state.players[0].vp, state.players[1].vp];

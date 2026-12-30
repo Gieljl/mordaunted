@@ -6,6 +6,7 @@ import { SIDES, cardDef } from "./world";
 import { FactionMark, Glyph } from "./Glyph";
 import { Sheet } from "./Sheet";
 import { Sign } from "./Sign";
+import { Laid } from "./ToPile";
 
 /** The same cards, counted per type, in the order of the forces table. */
 const grouped = (cards: Card[]) =>
@@ -41,6 +42,35 @@ export function DiscardPile({ cards, side, open, whole = false, onOpen }: { card
         <b>{cards.length}</b>
         <span>Discard</span>
       </div>
+    </button>
+  );
+}
+
+/** How far each next card beside the hand lies from the one before it, and how far askew they lie. */
+const stepFor = (n: number) => Math.min(30, 60 / Math.max(1, n - 1));
+const ASKEW = [-2, 1.5, -1, 2.5];
+
+/** The cards played this turn, over each other beside the hand until the turn ends; a tap shows them all. */
+export function PlayedCards({ cards, side, open, onOpen }: { cards: Laid[]; side: Side; open: boolean; onOpen: () => void }) {
+  if (!cards.length) return null;
+  const n = cards.length;
+  return (
+    <button
+      className="md-played"
+      aria-expanded={open}
+      aria-label={`Played: ${n} card${n === 1 ? "" : "s"}. ${open ? "Close" : "Look at them"}`}
+      title="The cards you played: tap to look at them"
+      onClick={onOpen}
+      style={{ "--step": `${stepFor(n)}px` } as React.CSSProperties}
+    >
+      <span>Played</span>
+      <i>
+        {cards.map(({ card, there }, i) => (
+          <span key={card.id} className={there ? undefined : "md-played-comes"} data-id={card.id} data-askew={ASKEW[i % 4]} style={{ rotate: `${ASKEW[i % 4]}deg` }}>
+            <SmallCard type={card.type} side={side} />
+          </span>
+        ))}
+      </i>
     </button>
   );
 }
@@ -81,19 +111,12 @@ function PileCards({ cards, side, onInfo }: { cards: Card[]; side: Side; onInfo:
   );
 }
 
-/** What lies on the discard pile: the cards that are in it, and those played this round, which join it when the round ends. */
-export function PileView({ discard, played, side, onInfo, onClose }: { discard: Card[]; played: Card[]; side: Side; onInfo: (t: CardType) => void; onClose: () => void }) {
+/** What lies on the discard pile, or beside the hand (`until`: the turn, or in an older battle the round, after which that goes to the discard pile). */
+export function PileView({ cards, side, until, whose, onInfo, onClose }: { cards: Card[]; side: Side; until?: "turn" | "round"; /** The enemy's name, for its cards. */ whose?: string; onInfo: (t: CardType) => void; onClose: () => void }) {
   return (
-    <Sheet className="md-cardpile-view" title={`Discard pile · ${discard.length + played.length}`} onClose={onClose}>
-      {discard.length > 0 && <PileCards cards={discard} side={side} onInfo={onInfo} />}
-      {!discard.length && !played.length && <p className="md-muted">Nothing here yet.</p>}
-      {played.length > 0 && (
-        <>
-          <h4>Played this round · {played.length}</h4>
-          <p className="md-muted">A hit cannot take these until the round ends.</p>
-          <PileCards cards={played} side={side} onInfo={onInfo} />
-        </>
-      )}
+    <Sheet className="md-cardpile-view" title={`${whose ? `${whose} played` : until ? `Played this ${until}` : "Discard pile"} · ${cards.length}`} onClose={onClose}>
+      {until && <p className="md-muted">They go to {whose ? "their owner's" : "your"} discard pile when the {until} ends. Until then a hit cannot take them.</p>}
+      {cards.length > 0 ? <PileCards cards={cards} side={side} onInfo={onInfo} /> : !until && <p className="md-muted">Nothing here yet.</p>}
     </Sheet>
   );
 }

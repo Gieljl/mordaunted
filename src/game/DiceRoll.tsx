@@ -82,15 +82,23 @@ export const needed = (need: number) => (need > 9 ? "Only a 0 hits" : need === 9
 /** What a screen reader says of them. */
 const said = (dice: Thrown[], done: boolean) => (done ? `Rolled ${dice.map((d) => d.value).join(", ")}` : "Rolling");
 
-/** Thrown over the battlefield: from your own side of the table (`mine`), or from the enemy's. Under them what hits. */
-export function DiceOnTable({ dice, t, done, mine }: { dice: Thrown[]; t: number; done: boolean; mine: boolean }) {
+/**
+ * Thrown over the battlefield: from your own side of the table (`mine`), or from the enemy's. Under them what hits.
+ * They come to rest by the message: at the foot of the map (`foot`), where the enemy's have the longer way, or at its head.
+ */
+export function DiceOnTable({ dice, t, done, mine, foot }: { dice: Thrown[]; t: number; done: boolean; mine: boolean; foot?: boolean }) {
   const mid = (dice.length - 1) / 2;
   const need = dice.every((d) => d.need === dice[0].need) ? dice[0].need : undefined;
+  /** The side of the table across the map from the message has the long way. */
+  const far = foot ? !mine : mine;
+  /** From where a die rolls (px from its place): spread a little, each its own way. */
+  const from = (d: Thrown, i: number): [number, number] =>
+    mine ? [(i - mid) * -26 - 60 + noise(d.seed) * 50, (far ? 330 : 230) + noise(i + 3) * 60] : [(i - mid) * 30 + 40, (far ? -330 : -230) - noise(i + 3) * 50];
   return (
     <div className="md-throw">
       <span className="md-throw-row" role="img" aria-label={said(dice, done)}>
         {dice.map((d, i) => (
-          <RollingDie key={i} die={d} t={t} size={54} from={mine ? [(i - mid) * -26 - 60 + noise(d.seed) * 50, 330 + noise(i + 3) * 60] : [(i - mid) * 30 + 40, -230 - noise(i + 3) * 50]} />
+          <RollingDie key={i} die={d} t={t} size={54} from={from(d, i)} />
         ))}
       </span>
       {need !== undefined && <small>{needed(need)}</small>}

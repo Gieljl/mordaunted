@@ -5,7 +5,7 @@ import { Side, TERRAIN, UnitId } from "./engine/data";
 import { GameState, strength, unitOf } from "./engine/engine";
 import { AimMark, CampMark, NoGiantsMark, PathMark } from "./Glyph";
 import { COVER_Y, PENNANT_Y } from "./hexLayout";
-import { Board, MapScene, Pennant, TileShield, TokenArt, campMarks, coveredTop, hexCenter, hexPoints, isImmune, openHeight } from "./MapView";
+import { Board, MapScene, Pennant, TileShield, TokenArt, campMarks, coveredTop, hexCenter, hexPoints, isImmune, messageTop, openHeight } from "./MapView";
 
 /** The middle to a corner of a hex on the map, in its units, and of the tile that is drawn in it. */
 const [S, TILE] = [40, 38.8];
@@ -78,13 +78,20 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
       const sides = here.map((u) => u.side);
       const print = { pennant: value !== undefined || sc.noGiants.includes(hex), shield: cover > 0 || hill !== undefined, marks: camps.length + paths.length + aimed.length > 0 };
       const head = coveredTop(box) + EDGE;
-      const tools = Number.parseFloat(getComputedStyle(box).getPropertyValue("--beside-tools")) || EDGE;
-      // The parts of the map to choose from: clear of the buttons on the right or not, under a message or over it, above the note or beside it.
-      const parts = [width - tools, width - EDGE].flatMap((right) =>
-        [head, EDGE].flatMap((top) => [
-          { left: EDGE, right, top, bottom: note ? Math.min(foot, note.offsetTop - EDGE) : foot },
-          ...(note ? [{ left: note.offsetLeft + note.offsetWidth + EDGE, right, top, bottom: foot }] : []),
-        ]),
+      // The column of buttons on the right, while it is in sight.
+      const buttons = [...(box.closest(".md-main")?.querySelectorAll<HTMLElement>(".md-tools button, .md-zoom button") ?? [])].filter((b) => getComputedStyle(b).visibility !== "hidden").map((b) => b.getBoundingClientRect().left);
+      const beside = buttons.length ? Math.min(width - EDGE, Math.min(...buttons) - box.getBoundingClientRect().left - EDGE) : width - EDGE;
+      // Above the message at the foot, where there is one.
+      const over = Math.min(foot, messageTop(box) - EDGE);
+      // The parts of the map to choose from: beside the buttons or under them, above a message or over it, under the piles or over them,
+      // above the note or beside it.
+      const parts = [beside, width - EDGE].flatMap((right) =>
+        [over, foot].flatMap((bottom) =>
+          [head, EDGE].flatMap((top) => [
+            { left: EDGE, right, top, bottom: note ? Math.min(bottom, note.offsetTop - EDGE) : bottom },
+            ...(note ? [{ left: note.offsetLeft + note.offsetWidth + EDGE, right, top, bottom }] : []),
+          ]),
+        ),
       );
       const cell = chooses(crowd) ? CHOSEN_CELL : CELL;
       const tryAll = (w: number, small: boolean) =>

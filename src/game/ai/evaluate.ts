@@ -113,7 +113,7 @@ interface SideInfo {
   total: number;
   /** Cards per type the side owns (deck, hand, discard, played). */
   own: Record<CardType, number>;
-  /** Cards per type a hit can take (hand, discard, deck: played cards are safe this round). */
+  /** Cards per type a hit can take (hand, discard, deck, and what was played: that goes to the discard pile when the turn ends). */
   vul: Record<CardType, number>;
   units: Unit[];
   inf: Unit[];
@@ -130,7 +130,10 @@ function sideInfo(state: GameState, side: Side): SideInfo {
       own[c.type] += 1;
       vul[c.type] += 1;
     }
-  for (const c of p.played) own[c.type] += 1;
+  for (const c of p.played) {
+    own[c.type] += 1;
+    if (state.turnDiscard) vul[c.type] += 1;
+  }
   const bid = state.bids[side];
   if (bid) {
     own[bid.type] += 1;

@@ -47,12 +47,18 @@
   align-items: center;
   gap: var(--space-2);
 }
-/* The transform makes a popup fill this box instead of the screen. */
+/* The transform makes a popup fill this box instead of the screen. Nothing is open over its foot, and it has no buttons of the map. */
 .trial-frame {
+  --over-foot: 0px;
+  --over-zoom: 0px;
   position: relative;
   transform: translateZ(0);
   overflow: hidden;
   border: 1px solid var(--ink);
+}
+/* above the two buttons of the map under them */
+.trial-tools {
+  --over-zoom: calc(2 * (var(--map-btn) + var(--space-2)));
 }
 .trial-table {
   background-color: var(--umber);

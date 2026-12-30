@@ -38,6 +38,10 @@
     position: relative;
     gap: var(--space-2);
   }
+  /* the word Pinned is wider than the score under it: the seal of the initiative keeps clear of it */
+  .md-game .md-score-side:has(.md-pinned-tag) {
+    gap: var(--space-3);
+  }
   .md-game .md-score-name,
   .md-game .md-score-btn > svg {
     display: none;
@@ -114,6 +118,20 @@
   }
   .md-game .md-hand:has(> .md-card:nth-last-child(n + 7)) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  /* the played cards take the last place in it, larger than on a phone held upright */
+  .md-game .md-hand:has(+ .md-played) {
+    padding-right: var(--space-3);
+  }
+  .md-game .md-hand:has(+ .md-played):has(> .md-card:nth-last-child(n + 4)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .md-game .md-played {
+    top: 50%;
+    justify-content: center;
+  }
+  .md-game .md-played .md-small {
+    --w: 60px;
   }
   .md-game .md-piles-hand .md-hand {
     grid-template-columns: 60px repeat(2, minmax(0, 1fr));
@@ -211,7 +229,7 @@
     transform: translateY(240%);
   }
 
-  /* ---------- on the map: the buttons down its right side, the piles above each other on its left */
+  /* ---------- on the map: the piles in its upper corners, and down its right side the buttons */
   .md-game .md-map:not(.md-table) {
     width: auto;
     margin: 0 calc(var(--beside) + var(--right)) 0 var(--beside);
@@ -223,26 +241,39 @@
     position: absolute;
     inset: 0 calc(0px - var(--beside) - var(--right)) 0 calc(0px - var(--beside));
   }
-  .md-game .md-tools {
-    right: calc(8px + var(--right));
+  /* the column of buttons under the piles: as large as six of them fit there, eight with a mouse */
+  .md-game {
+    --map-btn: min(40px, calc((100dvh - 84px) / 6 - var(--space-2)));
   }
-  .md-game .md-zoom {
+  @media (pointer: fine) {
+    .md-game {
+      --map-btn: min(40px, calc((100dvh - 84px) / 8 - var(--space-2)));
+    }
+  }
+  /* (no bar over the map for the piles to hang from) */
+  .md-game :is(.md-map-piles, .md-foe) {
+    top: 2px;
+  }
+  .md-game :is(.md-map-piles, .md-foe)[data-side="1"] {
+    right: calc(10px + var(--right));
+  }
+  .md-game :is(.md-tools, .md-zoom) {
     right: calc(8px + var(--right));
   }
   .md-game .md-map:not(.md-table) .md-zoom {
     right: calc(8px - var(--beside));
   }
-  .md-game .md-map-piles {
-    flex-direction: column;
-    gap: var(--space-6);
+  /* what the enemy plays: between the piles, which lie as wide as the map here */
+  .md-game .md-foe {
+    --step: clamp(6px, (100vw - var(--column) - var(--left) - var(--right) - 5 * var(--w) - 84px) / max(1, var(--n) - 1), 22px);
   }
-  .md-game .md-banner {
-    left: calc(8px + var(--beside));
-    right: calc(var(--beside-tools) + var(--right));
+  /* a message beside that column, also with a card open: that lies beside the map here. Only a sheet takes the buttons away */
+  .md-game .md-at-foot,
+  .md-root.md-game:has(.md-risen[aria-hidden="false"]) .md-at-foot {
+    right: calc(var(--map-btn) + 16px + var(--right));
   }
-  .md-root.md-game .md-chat-toast {
-    left: calc(50% + 4px - (var(--beside-tools) + var(--right)) / 2);
-    max-width: calc(100% - 8px - var(--beside-tools) - var(--right));
+  .md-game .md-main:has(> .md-slide-bottom.md-slide-open) > .md-at-foot {
+    right: calc(8px + var(--right));
   }
   /* what slides over it: as high as it needs, with a strip of the map above it, and clear of the notch too */
   .md-game .md-sheet {
@@ -265,7 +296,7 @@
     padding-right: var(--right);
   }
   /* the open card lies over the hand here, beside the map: nothing on the map makes way for it */
-  .md-root.md-game:has(.md-risen[aria-hidden="false"]) :is(.md-map-piles, .md-zoom) {
+  .md-root.md-game:has(.md-risen[aria-hidden="false"]) :is(.md-tools, .md-zoom) {
     opacity: 1;
     visibility: visible;
   }

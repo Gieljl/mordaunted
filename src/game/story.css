@@ -9,9 +9,21 @@
   min-height: 0;
 }
 .st-half .md-bottom,
-.st-half .md-map-piles,
-.md-main:has(> .st, > .st-over) .md-map-piles {
+.st-half :is(.md-map-piles, .md-foe),
+.md-main:has(> .st, > .st-over) :is(.md-map-piles, .md-foe) {
   display: none;
+}
+/* the buttons stay on the foot of the map, which ends above the order: a column on its right, on a line of no height */
+.md-main:has(> .st, > .st-over) > .md-tools {
+  position: relative;
+  order: 1;
+  flex: none;
+  align-self: flex-end;
+  justify-content: flex-end;
+  height: 0;
+}
+.md-main:has(> .st, > .st-over) > :is(.st, .st-over) {
+  order: 2;
 }
 .st {
   position: relative;
@@ -428,15 +440,10 @@
     display: none;
   }
 }
-/* the smallest phones: the same, and room for one more button on the map */
+/* the smallest phones: the same */
 @media (max-width: 359px) {
   .st-looking:has(.st-to-battle) p > .md-sign,
   .st-looking:has(.st-to-battle):has(.sb-short) p > span {
     display: none;
-  }
-}
-@media (max-width: 359px) and (max-height: 600px) {
-  .st-history .md-tools {
-    gap: var(--space-2);
   }
 }

@@ -247,8 +247,8 @@ describe("an attack on the map", () => {
   });
 
   it("brings attacker and target out from under the message with the dice", async () => {
-    // A window of 390 by 500 pixels with a message over its upper 200, on a device without movement.
-    const sizes = { clientWidth: 390, clientHeight: 500, offsetTop: 8, offsetHeight: 192 };
+    // A window of 390 by 500 pixels with a message over its lower 280 (110 down its frame, which begins 110 down), on a device without movement.
+    const sizes = { clientWidth: 390, clientHeight: 500, offsetTop: 110, offsetHeight: 192 };
     const kept = Object.keys(sizes).map((key) => {
       const owner = key.startsWith("client") ? Element.prototype : HTMLElement.prototype;
       const old = Object.getOwnPropertyDescriptor(owner, key)!;
@@ -264,7 +264,9 @@ describe("an attack on the map", () => {
     const root = document.createElement("div");
     root.className = "md-main";
     const map = root.appendChild(document.createElement("div"));
-    root.appendChild(document.createElement("div")).className = "md-banner";
+    const foot = root.appendChild(document.createElement("div"));
+    foot.className = "md-at-foot";
+    foot.appendChild(document.createElement("div")).className = "md-banner";
     document.body.appendChild(root);
     const app = createRoot(map);
     const show = (state: GameState) =>
@@ -280,10 +282,11 @@ describe("an attack on the map", () => {
       const [before, after] = attack(true);
       await show(before);
       const [a, t] = [hexCenter(sc, from), hexCenter(sc, to)];
-      expect(down(t.y - CARD_ROOM)).toBeLessThan(200);
+      const low = Math.max(a.y, t.y) + 40;
+      expect(down(low)).toBeGreaterThan(220);
       await show(after);
-      await vi.waitFor(() => expect(down(t.y - CARD_ROOM)).toBeGreaterThanOrEqual(200));
-      expect(down(Math.max(a.y, t.y) + 40)).toBeLessThanOrEqual(500);
+      await vi.waitFor(() => expect(down(low)).toBeLessThanOrEqual(220));
+      expect(down(t.y - CARD_ROOM)).toBeGreaterThanOrEqual(0);
     } finally {
       await act(async () => app.unmount());
       root.remove();

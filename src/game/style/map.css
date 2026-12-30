@@ -144,65 +144,55 @@
   font-size: 9.5px; /* own size: drawn on the map, in its units */
 }
 
-/* map tools: Forces, History, Timeline, Log and Chat in one column on the right, zoom below */
-/* --beside-tools: the room they take with the space around them, which a message over the map keeps free */
-.md-game {
-  --beside-tools: 76px;
+/* the buttons on the map: one column at its bottom right, all as large and without words. Forces, History and Chat (.md-tools) stand above
+   the map's own (.md-zoom); how high those reach is measured (--over-zoom, footRoom.ts) */
+.md-root {
+  --map-btn: 40px;
 }
-.md-tools {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: var(--layer-tools);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-/* A sign with its name under it, in a battle as in History. The smallest phones have no room for the names beside the map. */
-.md-tools button {
-  position: relative;
-  width: 60px;
-  height: 44px;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-1);
-  font: 600 var(--text-xs)/1 var(--book);
+.md-game-wide {
+  --map-btn: 36px;
 }
 @media (max-width: 359px) {
-  .md-game {
-    --beside-tools: 52px;
+  .md-root {
+    --map-btn: 36px;
   }
-  .md-tools button {
-    width: 36px;
-    height: 36px;
-  }
-  .md-tools button span {
-    display: none;
-  }
+}
+.md-main {
+  --over-zoom: 0px;
+  --over-foot: 0px;
+}
+.md-tools,
+.md-zoom {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.md-tools {
+  bottom: calc(8px + var(--over-zoom));
+  z-index: var(--layer-tools);
+}
+.md-zoom {
+  z-index: var(--layer-corner);
+}
+.md-tools button,
+.md-zoom button {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--map-btn);
+  height: var(--map-btn);
+  padding: 0;
 }
 /* small to see, but 44px to touch */
 .md-tools button::after,
 .md-zoom button::after {
   content: "";
   position: absolute;
-  inset: -4px;
-}
-.md-zoom {
-  position: absolute;
-  z-index: var(--layer-corner);
-  right: 8px;
-  bottom: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-.md-zoom button {
-  position: relative;
-  width: 36px;
-  height: 36px;
+  inset: calc((var(--map-btn) - 44px) / 2);
 }
 .md-root .md-zoom .md-map-turn {
   display: grid;
@@ -310,7 +300,8 @@
   left: 8px;
   bottom: 8px;
   z-index: var(--layer-note);
-  max-width: min(340px, calc(100% - 70px));
+  /* beside the column of buttons */
+  max-width: min(340px, calc(100% - var(--map-btn) - 24px));
   padding: var(--space-3) var(--space-4);
   border-radius: var(--corner-card);
   background: var(--paper);

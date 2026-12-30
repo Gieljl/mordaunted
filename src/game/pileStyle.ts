@@ -2,8 +2,8 @@ import * as React from "react";
 
 /**
  * Where the draw and the discard pile lie on the battle screen: the player's
- * choice on this device, kept in localStorage. "map": on the lower left corner
- * of the map (the default); "hand": one above the other, left of the hand;
+ * choice on this device, kept in localStorage. "map": in the upper corner of
+ * the map on the player's own side (the default); "hand": one above the other, left of the hand;
  * "bar": in a bar above the hand, with signs of what was discarded.
  */
 export type PileStyle = "hand" | "map" | "bar";

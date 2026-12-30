@@ -1,4 +1,4 @@
-// How the cards of the hand move: pulled up out of the screen's edge when chosen, by a tap or a swipe, back, and to the discard pile when played.
+// How the cards of the hand move: pulled up out of the screen's edge when chosen, by a tap or a swipe, back, beside the hand when played, and from there to the discard pile.
 import * as React from "react";
 
 export const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -121,8 +121,13 @@ export function closeCard(el: HTMLElement, id: number): Flight {
   return m.flight();
 }
 
-/** How long the open card takes to slide away, the card itself to come up from behind it, and then to fly to the pile. */
-const [AWAY, RISE, SWOOP] = [220, 240, 440];
+/** How long the open card takes to slide away, the card itself to come up from behind it and drop beside the hand, and a card to fly to the pile. */
+const [AWAY, RISE, DROP, SWOOP] = [220, 240, 340, 440];
+/** How long the cards of a turn lie beside the hand once the last one is there, and then how long after each other they go. */
+export const REST = 320;
+const NEXT = 80;
+/** From the last order of a turn until its cards lie on the discard pile (s): a new hand waits for it. */
+export const CLEARED = (RISE + DROP + REST + SWOOP + 3 * NEXT) / 1000;
 /** The height of a card of size `own` that comes up from behind something with its edge at `edge`: hidden, and where it hangs, mostly clear of the desk. */
 function rise(edge: number, own: { h: number }, desk: Box): [number, number] {
   const hidden = edge + own.h / 2 + 6;
@@ -131,7 +136,7 @@ function rise(edge: number, own: { h: number }, desk: Box): [number, number] {
   return [hidden, Math.max(own.h / 2 + 8, Math.min(hidden - 76, top(desk) - own.h / 2 + 24))];
 }
 
-/** The open card has done its work and slides away under the edge. The card itself flies to the discard pile (ToPile.tsx), or goes up here to the reserve. */
+/** The open card has done its work and slides away under the edge. The card itself lands beside the hand (ToPile.tsx), or goes up here to the reserve. */
 export function leave(el: HTMLElement, to: "pile" | "reserve"): Flight {
   const m = new Moves();
   const from = boxOf(el);
@@ -151,27 +156,33 @@ export function leave(el: HTMLElement, to: "pile" | "reserve"): Flight {
 }
 
 
-/** Where a card for the discard pile comes from: the open card, your bid in the hand, the reserve on an order, or nowhere on the screen. */
-export type From = "order" | "bid" | "reserve" | "above";
+/** Where a card on its way comes from: the open card, beside the hand, your bid in the hand, the reserve on an order, or nowhere on the screen. */
+export type From = "order" | "table" | "bid" | "reserve" | "above";
 
 /**
- * A card on its way to the discard pile. It lands as the pile shows it, so that nothing jumps when it lies there: `el` holds
- * the small card, as large as it gets. The `turn`th from the same place goes a little later; `after`: the card of the order goes first.
+ * A card on its way to its place beside the hand, or to the discard pile. It lands as it lies there, so that nothing jumps:
+ * `el` holds the small card, as large as it gets. The `turn`th from the same place goes a little later; `after`: the card of
+ * the order goes first.
  */
-export function throwCard(el: HTMLElement, { from, turn, after }: { from: From; turn: number; after: boolean }): Flight {
+export function throwCard(el: HTMLElement, { from, to, turn, after }: { from: From; to: "table" | "pile"; turn: number; after: boolean }): Flight {
   const m = new Moves();
   const game = el.closest(".md-game")!;
-  const pile = game.querySelector<HTMLElement>('[data-pile="discard"]');
+  /** Its place beside the hand: where it goes, or comes from. */
+  const slot = game.querySelector<HTMLElement>(`.md-played [data-id="${el.dataset.id}"] .md-small`);
+  const pile = to === "table" ? slot : game.querySelector<HTMLElement>('[data-pile="discard"]');
   if (!pile) return m.flight();
   const own = boxOf(el);
-  const end = boxOf(pile);
+  /** The middle of a card that lies a little askew, and its size as if it lay straight. */
+  const lying = (card: HTMLElement): Box => ({ ...boxOf(card), w: card.offsetWidth, h: card.offsetHeight });
+  const end = to === "table" ? lying(pile) : boxOf(pile);
   const k = Math.min(end.w / own.w, end.h / own.h);
-  /** On the map the pile has whole cards, and it stays; a smaller pile only shows that there is one more. */
-  const stays = pile.matches(".md-cardpile-whole") ? 1 : 0;
+  /** Beside the hand and on the map lie whole cards, and it stays; a smaller pile only shows that there is one more. */
+  const stays = to === "table" || pile.matches(".md-cardpile-whole") ? 1 : 0;
+  const askew = slot ? parseFloat(slot.parentElement!.dataset.askew ?? "0") : 0;
   const at = (x: number, y: number, size: number, turned = 0) => `translate(${(x - own.x).toFixed(1)}px, ${(y - own.y).toFixed(1)}px) rotate(${turned.toFixed(1)}deg) scale(${size.toFixed(3)})`;
 
   if (from === "above") {
-    const delay = (after ? RISE + SWOOP + 60 : 0) + turn * 130;
+    const delay = (after ? RISE + DROP + 60 : 0) + turn * 130;
     m.run(el, [{ transform: at(end.x + 14, end.y - 84, k * 1.7, 14), opacity: 0 }, { opacity: 1, offset: 0.4 }, { transform: at(end.x, end.y, k), opacity: stays }], { duration: 300, delay, easing: "cubic-bezier(.4, 0, .5, 1)" }).onfinish = () => give(pile);
     m.run(el.querySelector(".md-init")!, [{ opacity: 0 }, { opacity: 0 }], { duration: 1 });
     return m.flight();
@@ -180,8 +191,11 @@ export function throwCard(el: HTMLElement, { from, turn, after }: { from: From; 
   const table = desk(el);
   const [area, panel] = [boxOf(table), table.querySelector<HTMLElement>(".md-risen")];
   const picked = from === "reserve" ? panel?.querySelector(`.md-reserve-card[data-type="${el.dataset.type}"] .md-small`) : null;
-  let [x, y, size, delay] = [panel ? boxOf(panel).x : area.x, 0, 1, turn * 80];
-  if (picked) {
+  let [x, y, size, delay] = [panel ? boxOf(panel).x : area.x, 0, 1, turn * NEXT];
+  if (from === "table" && slot) {
+    const b = lying(slot);
+    [x, y, size] = [b.x, b.y, b.w / own.w];
+  } else if (picked) {
     // Off the order, from where it was picked, over everything.
     const b = boxOf(picked);
     [x, y, size] = [b.x, b.y, b.w / own.w];
@@ -203,21 +217,26 @@ export function throwCard(el: HTMLElement, { from, turn, after }: { from: From; 
     delay += RISE;
   }
 
-  // Then to the pile in a bow, once round, so that it lands upright; from close by it only hops over.
+  // Then to the pile in a bow, once round, so that it lands upright; from close by, and to or from its place beside the hand, it only hops over.
   const [dx, dy] = [end.x - x, end.y - y];
   const side = Math.sign(dx);
-  const near = !!picked || Math.abs(dx) < 100;
+  const waits = !!picked || from === "table";
+  const near = waits || to === "table" || Math.abs(dx) < 100;
+  /** How far it is turned at the start and the end. */
+  const [lay, lies] = [from === "table" ? askew : 0, to === "table" ? askew : 0];
   const bow = (t: number) => {
     const across = 2 * (1 - t) * t * (dx * 0.25 - side * Math.min(60, Math.abs(dx) * 0.4)) + t * t * dx;
     const down = 2 * (1 - t) * t * Math.min(-70, dy - 70) + t * t * dy;
-    return at(x + across, y + down, size + (k - size) * t, side * (near ? 16 * Math.sin(Math.PI * t) : 360 * t));
+    return at(x + across, y + down, size + (k - size) * t, side * (near ? 16 * Math.sin(Math.PI * t) : 360 * t) + lay + (lies - lay) * t);
   };
-  const swoop: KeyframeAnimationOptions = { duration: SWOOP, delay, easing: "cubic-bezier(.45, 0, .6, .9)", fill: picked ? "both" : "forwards" };
+  const swoop: KeyframeAnimationOptions = { duration: to === "table" ? DROP : SWOOP, delay, easing: "cubic-bezier(.45, 0, .6, .9)", fill: waits ? "both" : "forwards" };
   m.run(el, Array.from({ length: 25 }, (_, n) => ({ transform: bow(n / 24), opacity: n === 24 ? stays : 1 })), swoop).onfinish = () => give(pile);
-  // On the pile it shows no initiative, and its picture is a little larger.
-  m.run(el.querySelector(".md-init")!, [{ opacity: 1 }, { opacity: 0, offset: 0.7 }, { opacity: 0 }], swoop);
-  m.run(el.querySelector(".md-pic")!, [{ transform: "none" }, { transform: "none", offset: 0.4 }, { transform: "translateY(-9%) scale(1.22)" }], swoop);
-  m.run(el.querySelector(".md-small")!, [{ borderRadius: "9px" }, { borderRadius: `${(9 / k).toFixed(1)}px` }], swoop);
+  // Played or discarded it shows no initiative, and its picture is a little larger.
+  const played = { opacity: 0, transform: "translateY(-9%) scale(1.22)" };
+  const as = (name: "opacity" | "transform", fresh: string | number) => (from === "table" ? played[name] : fresh);
+  m.run(el.querySelector(".md-init")!, [{ opacity: as("opacity", 1) }, { opacity: 0, offset: 0.7 }, { opacity: 0 }], swoop);
+  m.run(el.querySelector(".md-pic")!, [{ transform: as("transform", "none") }, { transform: as("transform", "none"), offset: 0.4 }, { transform: played.transform }], swoop);
+  m.run(el.querySelector(".md-small")!, [{ borderRadius: from === "table" ? `${(9 / size).toFixed(1)}px` : "9px" }, { borderRadius: `${(9 / k).toFixed(1)}px` }], swoop);
   return m.flight();
 }
 /** The pile gives a little under the card that lands on it. */

@@ -13,7 +13,7 @@ import { LostCard, LostCardBack, reduceMotion } from "./AttackFx";
 import { ATTACK_END, targetSide, unitKey } from "./attackAnim";
 import { TABLE_HIGHER } from "./lostCard";
 import { PENNANT_Y } from "./hexLayout";
-import { Board, Highlights, MapScene, Pennant, Route, TokenFace, Trail, CARD_ROOM, CLASH_MS, campMarks, coveredTop, isImmune, hexAt, hexCenter, mapSize, openHeight, useSettle } from "./MapView";
+import { Board, Highlights, MapScene, Pennant, Route, TokenFace, Trail, CARD_ROOM, CLASH_MS, campMarks, coveredTop, isImmune, hexAt, hexCenter, mapSize, messageTop, openHeight, useSettle } from "./MapView";
 import { Piece, Print, Table } from "./table3d";
 import { isDark, useThemeChoice } from "./theme";
 import { Sign } from "./Sign";
@@ -225,7 +225,7 @@ export function TableMap(props: MapScene & { onFail: () => void }) {
         const el = boxRef.current;
         if (!el || down.current.size) return;
         const [a, b] = [hexCenter(sc, clash.from), hexCenter(sc, clash.to)];
-        table.current?.reveal([...around(a), ...around(b), { x: b.x - clash.reach, y: b.y }, { x: b.x + clash.reach, y: b.y }, { ...b, h: CARD_ROOM * TABLE_HIGHER + 10 }], openHeight(el), { top: coveredTop(el), ms: reduceMotion() ? 0 : CLASH_MS, zoom: true, settles: props.settles });
+        table.current?.reveal([...around(a), ...around(b), { x: b.x - clash.reach, y: b.y }, { x: b.x + clash.reach, y: b.y }, { ...b, h: CARD_ROOM * TABLE_HIGHER + 10 }], Math.min(openHeight(el), messageTop(el)), { top: coveredTop(el), ms: reduceMotion() ? 0 : CLASH_MS, zoom: true, settles: props.settles });
       });
     });
     return () => {

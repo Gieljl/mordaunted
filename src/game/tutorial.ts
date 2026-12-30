@@ -72,6 +72,8 @@ export interface TutorialStep {
   when?: (game: GameState) => boolean;
   /** A picture under the text. */
   figure?: CoachFigure;
+  /** What it says instead in a battle begun before played cards went to the discard pile at the end of a turn (GameState.turnDiscard). */
+  before?: Pick<TutorialStep, "text" | "hexes">;
   /** The attack the "attack" picture adds up: the player's attacking unit and the hex of its target. */
   aim?: { unit: UnitId; at: (game: GameState) => number };
 }
@@ -213,6 +215,7 @@ const steps = (): TutorialStep[] => [
   {
     title: actName("riflesA", "move", 0),
     text: `Now your ${kind("rifles")} can follow. Tap ${n("riflesA")}, choose ${order("riflesA", "move")}, tap the village and press Confirm. They go one hex per order.`,
+    more: `The card of your last order lies beside your hand. When your turn ends, the cards you played go to your discard pile.`,
     card: "riflesA",
     acts: ["move"],
     to: () => [LANE],
@@ -221,7 +224,7 @@ const steps = (): TutorialStep[] => [
   {
     title: actName("adjutantA", "push", 0),
     text: `Your ${kind("adjutant")} can make company A act twice. Tap ${n("adjutantA")} and choose ${order("adjutantA", "push")} ${n("riflesA")}: their card comes back to your hand, to play again.`,
-    more: `A ${kind("adjutant")} takes back a card of its own company that you played this round, but not the card you bid.`,
+    more: `A ${kind("adjutant")} takes back a card of its own company that you played this turn, but not the card you bid.`,
     card: "adjutantA",
     acts: ["push"],
     option: "push-riflesA",
@@ -287,7 +290,7 @@ const steps = (): TutorialStep[] => [
   {
     title: "Casualties",
     text: `The ${foe("pathA")} lost their last card: no dots left. They still stand there, but the next hit takes them off the map.`,
-    more: `A hit takes a card from the hand first, then the discard pile, then the deck, and it is gone for good. A card already played for an order this round is safe. A unit without cards needs a new one from the reserve to act again.`,
+    more: `A hit takes a card from the hand first, then the discard pile, then the deck, and it is gone for good. The cards you play lie there too, once your turn is over. A unit without cards needs a new one from the reserve to act again.`,
     hexes: town,
     figure: "casualty",
   },
@@ -347,8 +350,12 @@ const steps = (): TutorialStep[] => [
   },
   {
     title: "Your losses",
-    text: `Your ${n("pathA")} were hit with no card left to lose, so they left the map. The card they played this round was safe: play it later for an order and they return here, at your camp {camp}.`,
-    hexes: camp,
+    text: `Your ${n("pathA")} were hit. The card they played lay on your discard pile by then, and it was their last: no dots left. The next hit takes them off the map, unless you bring them a new card from your reserve.`,
+    hexes: (g) => g.units.filter((u) => u.side === 0 && u.id === "pathA" && u.hex >= 0).map((u) => u.hex),
+    before: {
+      text: `Your ${n("pathA")} were hit with no card left to lose, so they left the map. The card they played this round was safe: play it later for an order and they return here, at your camp {camp}.`,
+      hexes: camp,
+    },
   },
   {
     title: "Dread",
@@ -369,21 +376,28 @@ const steps = (): TutorialStep[] => [
   },
   {
     title: "The buttons",
-    text: `Forces shows every unit's cards, and History looks back at every order of the battle. The book holds the rules; the menu has Settings and the way back to camp.`,
+    text: `The buttons at the bottom right of the map have no names. {sign:helm} is Forces: every unit's cards. {sign:history} is History: every order of the battle again. The book holds the rules; the menu has Settings and the way back to camp. At the top of the map lie the piles of both sides: tap your discard pile to see its cards.`,
     more: `History can show a timeline and the whole log: tap a place in them to see that moment on the map. The cross or a tap on your hand goes back to the battle. On a wide screen both are under Log, beside the map. After the battle a tap on the outcome in the bar at the top opens the end screen again. In your own battles Undo takes back an order, as long as no dice rolled and no card was drawn.`,
     spot: ["tools", "rulebook", "menu"],
   },
   {
     title: "You are ready",
     text: `You hold {vp:8}: {vp:2} more and you win. Now play on by yourself. Tap a card and then Details to read what it can do.`,
-    more: `When neither side has infantry left on the map, the most victory points win. The end screen then shows what decided the battle, and Last order in History goes back to it.`,
+    more: `The Button guide in Settings says what every button on the screen is for, such as {sign:whole} for the whole map. The cards the enemy plays lie by its piles at the top of the map until its turn ends: tap them to look at them. When neither side has infantry left on the map, the most victory points win. The end screen then shows what decided the battle, and Last order in History goes back to it.`,
     spot: ["vp"],
   },
 ];
 /** The steps, in the words of the world on screen. */
-const inWords = () => steps().map((s) => ({ ...s, title: say(s.title), text: say(s.text), ...(s.more && { more: say(s.more) }) }));
+const inWords = () =>
+  steps().map((s) => ({ ...s, title: say(s.title), text: say(s.text), ...(s.more && { more: say(s.more) }), ...(s.before && { before: { ...s.before, text: say(s.before.text) } }) }));
 export let TUTORIAL = inWords();
 onWorld(() => (TUTORIAL = inWords()));
+
+/** A step as this battle shows it. */
+export const stepIn = (game: GameState, step: number): TutorialStep | undefined => {
+  const s = TUTORIAL[step];
+  return s?.before && !game.turnDiscard ? { ...s, ...s.before } : s;
+};
 
 /** The step with this title, as it is written above: `say` may have put it in other words. */
 const titled = (title: string) => steps().findIndex((s) => s.title === title);

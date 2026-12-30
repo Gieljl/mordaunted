@@ -258,6 +258,12 @@ export function ButtonGuide() {
       <Row icon={<ActStamp act="orders" side={0} size={30} />} name="The status bar.">
         What each side does, and online its time; tap the outcome for the end screen.
       </Row>
+      <Row icon={<span className="md-guide-pile"><DeckPile count={7} side={0} whole /></span>} name="Draw and discard pile.">
+        Tap your discard pile to see its cards.
+      </Row>
+      <Row icon={<SmallCard type="pathA" side={0} width={36} />} name="Played.">
+        This turn's cards; tap yours or the enemy's.
+      </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="undo" /></span>} name="Undo.">
         Takes back your last order, until dice roll, a card is drawn or your turn ends.
       </Row>
@@ -274,13 +280,10 @@ export function ButtonGuide() {
         Every order in words: tap one to see it.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="chat" /></span>} name="Chat.">
-        Online, with your opponent: a dot means a new message.
-      </Row>
-      <Row icon={<span className="md-guide-pile"><DeckPile count={7} side={0} whole /></span>} name="Draw and discard pile.">
-        The cards in each: tap the discard pile to see them.
+        Online: a dot means a new message.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="plus" size={16} /> <Sign of="minus" size={16} /></span>} name="Zoom.">
-        In, out or the <Sign of="whole" size={16} /> whole map; on a touch screen you pinch.
+        In, out or the <Sign of="whole" size={16} /> whole map; you can pinch too.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="table" /></span>} name="3D table.">
         Turn it with one finger or the right mouse button.

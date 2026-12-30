@@ -8,9 +8,9 @@
 //          away (online: History, at what Thoran did while you were away),
 //          dice (against the computer: an attack is thrown as it opens; dice=<how many>, dice=blast for an engine's Blast,
 //          dice=foe for an attack of the computer, and result=<miss, hit, eliminated...> for what comes of it),
-//          rouse, banner, reserve, pinned (against the computer: the Ents in their camp with the Ent Elder in the hand, a banner to
-//          take from the enemy, and the King with the whole reserve to pick from, each with its card open; and an enemy
-//          without infantry),
+//          rouse, banner, reserve, pinned, played (against the computer: the Ents in their camp with the Ent Elder in the hand, a
+//          banner to take from the enemy, and the King with the whole reserve to pick from, each with its card open; an enemy
+//          without infantry; and your last order, with the cards you played this turn beside the hand),
 //          end, lost (the last order against the computer, won and lost) or rematch (an online battle that is over);
 //          style is no moment but the style sheet: everything the screen is made of (StyleSheet.tsx);
 //          stats is the statistics page, with the figures of battles nobody played
@@ -40,6 +40,7 @@ const MOMENTS = {
   banner: "Raise a banner",
   reserve: "Cards from the reserve",
   pinned: "A pinned enemy",
+  played: "Your last order",
   dice: "An attack",
   tutorial: "The tutorial",
   camp: "The camp",
@@ -58,7 +59,7 @@ const side: Side = q.get("side") === "1" ? 1 : 0;
 /** The moment `dice`: how many are thrown, or `blast`, or `foe` for an attack of the enemy. */
 const dice = q.get("dice") ?? "4";
 /** The battlefield; at the end of a battle one that both sides win now and then, and for an attack one that has it. */
-const mapAt = (at: Moment) => q.get("map") ?? (at === "dice" && dice === "3" ? "brandywine" : at === "dice" && dice === "blast" ? "entwash" : at === "rouse" ? "wold" : at === "pinned" ? "brandywine" : at === "end" || at === "lost" || at === "rematch" ? "crossroads" : "osgiliath");
+const mapAt = (at: Moment) => q.get("map") ?? (at === "dice" && dice === "3" ? "brandywine" : at === "dice" && dice === "blast" ? "entwash" : at === "rouse" ? "wold" : at === "pinned" ? "brandywine" : at === "banner" ? "walledtown" : at === "end" || at === "lost" || at === "rematch" ? "crossroads" : "osgiliath");
 const round = Number(q.get("round") ?? 3);
 
 /** A page without storage (an artifact, say) keeps the battle in memory. */
@@ -147,7 +148,7 @@ function againstComputer(at: Moment) {
     const actions: Action[] = [];
     let game = start;
     while (game.phase !== "over" && actions.length < 400) {
-      if (game.round >= round && game.phase === "play" && game.active === side && game.players[side].hand.length === 3 && !game.retreat?.length && there(game)) {
+      if (game.round >= round && game.phase === "play" && game.active === side && game.players[side].hand.length === (at === "played" ? 1 : 3) && !game.retreat?.length && there(game)) {
         opens = about?.(game)[0].type ?? null;
         const now = Date.now();
         return { mode: "ai", ai: "veteran", me: side, start, actions, game, startedAt: now - actions.length * 20_000, times: actions.map((_, i) => now - (actions.length - i) * 20_000) };
@@ -208,9 +209,9 @@ function prepare(at: Moment) {
   store.setItem("mordaunted:tutorial-done", "1");
   opens = null;
   throws = null;
-  if (at === "computer" || at === "rouse" || at === "banner" || at === "reserve" || at === "pinned" || at === "dice") store.setItem("mordaunted:v1", JSON.stringify(againstComputer(at)));
+  if (at === "computer" || at === "rouse" || at === "banner" || at === "reserve" || at === "pinned" || at === "played" || at === "dice") store.setItem("mordaunted:v1", JSON.stringify(againstComputer(at)));
   if (at === "end" || at === "lost") store.setItem("mordaunted:v1", JSON.stringify(beforeTheEnd(at === "end" ? side : other(side))));
-  if (at === "camp" || at === "style" || at === "computer" || at === "rouse" || at === "banner" || at === "reserve" || at === "pinned" || at === "dice" || at === "end" || at === "lost") return;
+  if (at === "camp" || at === "style" || at === "computer" || at === "rouse" || at === "banner" || at === "reserve" || at === "pinned" || at === "played" || at === "dice" || at === "end" || at === "lost") return;
   if (at === "battles") {
     const list = BATTLES.map(([stage, side, map, round, foe]) => {
       if (stage === "invite") server.invite(side, map);
@@ -242,7 +243,7 @@ function finish(tries: number): boolean {
 /** One step from the camp towards the battle: called until the battle is on screen. */
 function enter(at: Moment) {
   if (at === "tutorial") press("button", /tutorial/i);
-  else if (at === "computer" || at === "pinned" || at in ABOUT || at === "end" || at === "lost") press("[data-battle=skirmish]", /./);
+  else if (at === "computer" || at === "pinned" || at === "played" || at in ABOUT || at === "end" || at === "lost") press("[data-battle=skirmish]", /./);
   else press("[data-battle]", new RegExp(server.FOE)) || press(".md-tab", /^Battles/);
 }
 

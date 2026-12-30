@@ -229,7 +229,7 @@ const BRIEF: Partial<Record<CardType, Partial<Record<ActionId, string>>>> = {
   },
   adjutantA: {
     reinforce: "Of its company, from your reserve to your discard pile.",
-    push: "Take back 1 card of its company you played this round.",
+    push: "Take back 1 card of its company you played this turn.",
   },
 };
 
@@ -368,8 +368,8 @@ function ActionOverview() {
 }
 
 /** A card in a picture of the round, as in the hand: its initiative in the corner and its emblem; face down without a type. */
-const RoundCard = ({ x, y = 4, side, type, faded = false }: { x: number; y?: number; side: Side; type?: CardType; faded?: boolean }) => (
-  <g transform={`translate(${x} ${y})`} opacity={faded ? 0.35 : undefined}>
+const RoundCard = ({ x, y = 4, side, type }: { x: number; y?: number; side: Side; type?: CardType }) => (
+  <g transform={`translate(${x} ${y})`}>
     <g transform="translate(13 18) scale(1.08)">
       <PrintedCard type={type} side={side} />
     </g>
@@ -407,7 +407,7 @@ function RoundSteps() {
     },
     {
       name: "First side's orders",
-      text: "It plays its other 3 cards one by one, one action each.",
+      text: "It plays its other 3 cards one by one, one action each. Then they go to its discard pile.",
       art: <>{flag(0)}{row(0)}</>,
     },
     {
@@ -417,16 +417,16 @@ function RoundSteps() {
     },
     {
       name: "Next round",
-      text: "Played cards go to the discard pile. Draw 4 again.",
+      text: "Both sides draw 4 cards again.",
       art: (
         <>
-          {hands[0].slice(1).map((t, i) => (
-            <RoundCard key={t} x={i * 9} side={0} type={t} faded={i < 2} />
+          <RoundCard x={3} y={2} side={0} />
+          <RoundCard x={0} y={5} side={0} />
+          <path d="M36 22H54" className="md-cycle-arrow" />
+          <path d="M60 22l-8 -4.5v9z" className="md-cycle-head" />
+          {hands[0].map((t, i) => (
+            <RoundCard key={t} x={65 + i * 8} side={0} type={t} />
           ))}
-          <path d="M52 22H74" className="md-cycle-arrow" />
-          <path d="M80 22l-8 -4.5v9z" className="md-cycle-head" />
-          <RoundCard x={90} y={2} side={0} />
-          <RoundCard x={87} y={5} side={0} />
         </>
       ),
     },
@@ -618,7 +618,7 @@ function CompanyGuide() {
         </svg>
       </figure>
       <p>
-        <b>{capital(theLooks("adjutant"))} commands one company.</b> {leader} brings in cards of company A from your reserve, or gives you back one that you played this round. Companies B and C work the same.
+        <b>{capital(theLooks("adjutant"))} commands one company.</b> {leader} brings in cards of company A from your reserve, or gives you back one that you played this turn. Companies B and C work the same.
       </p>
       <ul className="md-who">
         <li>
@@ -1494,7 +1494,8 @@ export function Rules({ control, battle, chapter }: { control?: ControlRule; cha
         <ul>
           <li>On an equal bid, the holder of the initiative goes first and keeps it. Otherwise the higher bid takes it.</li>
           <li>The first side plays all its cards, one action each; then the other side does.</li>
-          <li>A bid card goes to the discard pile at once, without its actions. Cards you play lie on it too, but a hit cannot take them until the round ends.</li>
+          <li>A bid card goes to the discard pile at once, without its actions. Cards you play lie beside your hand until your turn ends, and then go there together.</li>
+          <li>The piles of both sides lie at the top of the map, with what the enemy plays this turn. You may look through your own discard pile, not through the enemy's.</li>
           <li>You may take back an order with Undo, as long as it showed you nothing new: no dice rolled and no card was drawn, and your turn is not over.</li>
           <li>A unit that falls back on its last card stays on the map with no cards: it cannot act, and the first hit removes it. Keep a card that reinforces, or nothing brings your reserve in.</li>
         </ul>
@@ -1524,7 +1525,7 @@ export function Rules({ control, battle, chapter }: { control?: ControlRule; cha
             Units with a card in your starting deck start on the map; the others join at your camp when you reinforce them. Each battlefield deals its own cards
             <SeeMaps />.
           </li>
-          <li>The dots count all a unit's cards, those played this round too.</li>
+          <li>The dots count all a unit's cards, those you played too.</li>
           <li>Any number of units can share a hex, enemies too. They never block a move or an attack.</li>
         </ul>
       </Fine>
@@ -1551,7 +1552,7 @@ export function Rules({ control, battle, chapter }: { control?: ControlRule; cha
       <HitOrder />
       <Fine>
         <ul>
-          <li>Cards you played this round, for an action or to Discard, are safe until the round ends. A bid card is not.</li>
+          <li>Cards you play, for an action or to Discard, are safe until your turn ends. Then they lie on your discard pile, where a hit can take them, as it can the card you bid.</li>
           <li>{bothAct("heavyA", "suppress")} cannot be aimed at a unit that is in cover already.</li>
           <li>A unit off the map that still has cards returns at its camp when you play one for an action (not Discard or Fall Back), and acts from there. With no cards left it needs a {bothAct("captain", "reinforce")} first.</li>
           <li>Under the Stalingrad rule a unit with no card to take is routed instead (see Control).</li>

@@ -1314,29 +1314,44 @@ export function openHeight(el: HTMLElement): number {
   return bottom;
 }
 
-/** How far down the message of what just happened, with its dice, reaches over the map's box (CSS px from its top); 0 without one. */
+/** How far down the head of the map's box is taken (CSS px from its top): by the card piles on a phone held upright, by the dice of an attack on a computer. */
 export function coveredTop(el: HTMLElement): number {
-  const banner = el.closest(".md-main")?.querySelector<HTMLElement>(".md-banner");
-  // Its place in the layout, without the drop it comes in with.
-  if (banner) return banner.offsetTop + banner.offsetHeight;
   // On a computer the message is in the bar, and only its dice lie on the map.
   const dice = el.closest(".md-root")?.querySelector(".md-messages .md-throw");
-  return dice ? Math.max(0, dice.getBoundingClientRect().bottom - el.getBoundingClientRect().top) : 0;
+  if (dice) return Math.max(0, dice.getBoundingClientRect().bottom - el.getBoundingClientRect().top);
+  // On a phone the piles lie there, as wide as the map (--head in piles.css).
+  return Math.max(0, Number.parseFloat(getComputedStyle(el).getPropertyValue("--head")) || 0);
 }
 
-/** The card piles that lie on the map, if they lie there. */
-const pilesOver = (el: HTMLElement) => el.closest(".md-main")?.querySelector(":scope > .md-map-piles");
+/**
+ * How far down the map's box is free of the message of what just happened, which lies at its foot on a phone with its dice
+ * (CSS px from its top): the whole box without one, or once it has faded.
+ */
+export function messageTop(el: HTMLElement): number {
+  const { top, height } = el.getBoundingClientRect();
+  const foot = el.closest(".md-main")?.querySelector<HTMLElement>(":scope > .md-at-foot");
+  const banner = foot?.querySelector<HTMLElement>(".md-banner");
+  // (It stays where it was once it has faded: md-fade in toasts.css.)
+  const faded = banner?.getAnimations?.().some((a) => (a as CSSAnimation).animationName === "md-fade" && a.playState === "finished");
+  if (!foot || !banner || faded) return height;
+  // Its place in the layout, without the rise it comes in with.
+  const frame = (foot.offsetParent ?? foot).getBoundingClientRect();
+  return Math.min(height, Math.max(0, frame.top + foot.offsetTop + banner.offsetTop - top));
+}
+
+/** The card piles at the head of the map: the enemy's are always there. */
+const pilesOver = (el: HTMLElement) => el.closest(".md-main")?.querySelector(":scope > .md-foe");
 /** The part of a hex, from its middle, where its units and markers lie. */
 const HEX_FACE = 0.75 * S;
-/** What stays free above a map that has moved up (CSS px). */
-const HEAD_ROOM = 4;
+/** What stays free beside the edge that a map has moved to (CSS px). */
+const EDGE_ROOM = 4;
 /**
- * How far above the middle of its box the whole map lies (CSS px). The card piles at its foot and the buttons
- * in its corners lie on it: it moves up into the room left free above it as far as that hides less of its hexes.
+ * How far above the middle of its box the whole map lies (CSS px), below it where that is less than 0. The card piles at
+ * its head and the buttons at its foot lie on it: it moves into the room left free on either side as far as that hides less of its hexes.
  */
 function clearOfCorners(el: HTMLElement, sc: Scenario): number {
   const box = el.getBoundingClientRect();
-  const over = [...(el.closest(".md-main")?.querySelectorAll(".md-map-piles i, .md-map-piles b, .md-tools button, .md-zoom button") ?? [])].map((e) => e.getBoundingClientRect());
+  const over = [...(el.closest(".md-main")?.querySelectorAll(".md-map-piles i, .md-map-piles b, .md-foe-pile > i, .md-foe-pile > b, .md-tools button, .md-zoom button") ?? [])].map((e) => e.getBoundingClientRect());
   const { W, H } = mapSize(sc);
   const fit = Math.min(box.width / W, box.height / H);
   const [left, top] = [box.left + (box.width - W * fit) / 2, box.top + (box.height - H * fit) / 2];
@@ -1344,12 +1359,16 @@ function clearOfCorners(el: HTMLElement, sc: Scenario): number {
   const r = HEX_FACE * fit;
   const shared = (from: number, to: number, at: number) => Math.max(0, Math.min(to, at + r) - Math.max(from, at - r));
   const hidden = (up: number) => hexes.reduce((all, c) => over.reduce((sum, o) => sum + shared(o.left, o.right, c.x) * shared(o.top, o.bottom, c.y - up), all), 0);
-  const room = Math.min(...hexes.map((c) => c.y)) - S * fit - HEAD_ROOM - box.top;
+  const above = Math.min(...hexes.map((c) => c.y)) - S * fit - EDGE_ROOM - box.top;
+  const below = box.bottom - Math.max(...hexes.map((c) => c.y)) - S * fit - EDGE_ROOM;
   let best = { up: 0, hides: hidden(0) };
-  for (let up = 1; up <= room && best.hides; up++) {
-    const hides = hidden(up);
-    if (hides < best.hides) best = { up, hides };
-  }
+  for (let by = 1; by <= Math.max(above, below) && best.hides; by++)
+    for (const up of [by, -by]) {
+      if (up > above || -up > below) continue;
+      const hides = hidden(up);
+      // (By more than the rounding of the sum: else it moves for nothing.)
+      if (hides < best.hides - 0.5) best = { up, hides };
+    }
   return best.up;
 }
 
@@ -2278,7 +2297,7 @@ function FlatMap(props: MapScene) {
     };
   };
 
-  // An attack: attacker and target slide out from under the message with the dice (and any panel), with room for
+  // An attack: attacker and target slide out from under the message with the dice (and any panel, and the piles), with room for
   // the card that flies off. Zoomed in too far for both, the map zooms out as far as it must.
   const { clash } = props;
   React.useEffect(() => {
@@ -2302,7 +2321,7 @@ function FlatMap(props: MapScene) {
         const top = oy + Math.min(a.y - S, b.y - CARD_ROOM) * fit;
         const bottom = oy + (Math.max(a.y, b.y) + S) * fit;
         const EDGE = 8;
-        const low = Math.min(h, free.current) - EDGE;
+        const low = Math.min(h, free.current, messageTop(el)) - EDGE;
         const high = Math.min(coveredTop(el) + EDGE, low - 60);
         // A map made smaller for an earlier attack grows back as far as this one allows.
         const k = Math.max(LEAST, Math.min(Math.max(1, v.k), (w - 2 * EDGE) / (right - left), (low - high) / (bottom - top)));
