@@ -57,6 +57,7 @@ export const RELEASES: Release[] = [
       { tag: "new", text: "You see the enemy's cards too: its draw pile, its discard pile (closed) and the cards it plays this turn. Tap those to look at them." },
       { tag: "changed", text: "The piles of both sides lie beside each other at the top of the map. Its buttons stand in one column at the bottom right, all as large and without words; the Button guide in Settings names them." },
       { tag: "changed", text: "On a phone messages and the dice of an attack come at the foot of the map, in the middle. They move up above an open card." },
+      { tag: "fixed", text: "The piles, your hand and Forces no longer give an attack away: a card that is hit stays where it lay until the dice lie still." },
     ],
   },
   {

@@ -159,6 +159,10 @@
 .tt-not-yet {
   visibility: hidden;
 }
+/* what an attack led to, such as the end of the round: it has its place, and is said once the dice lie still */
+.tt-wait {
+  visibility: hidden;
+}
 /* a Blast: a die for every unit, and what hits */
 .tt-top small {
   font: 700 var(--text-s) var(--book);

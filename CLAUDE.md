@@ -250,6 +250,10 @@ What the owner has decided. Do not go back on it without asking.
   together. What comes from the reserve, a bid and Dread go straight there. The
   piles wait with the new hand until the last card of a round has landed
   (`CLEARED` in `cardMotion.ts`).
+- **Nothing gives an attack away before its dice lie still** (`untilLanded.ts`): the map shows the position before
+  the attack until then, and so do the hand, the piles of both sides and Forces. A card that a hit takes lies where it
+  lay, and when the attack lands the pile it leaves dips. What the attack led to, such as the end of the round, is said
+  then too (`Later` in `Toasts.tsx`), and the enemy's piles wait for the new round as the player's own do.
 - **The dice of an attack are thrown over the battlefield, large** (`DiceRoll.tsx`):
   they roll over the map from the attacker's side of the table and come to rest one
   after the other by the message: above it on a phone, under it on a computer. A hit turns red, larger, with a light edge; a miss

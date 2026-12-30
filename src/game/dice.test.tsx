@@ -147,6 +147,19 @@ describe("the dice on screen", () => {
     expect(heads()).toEqual(["Miss", "Hit: card lost"]);
   });
 
+  it("come before what the attack led to: the end of the round has its place, and is said once they lie still", () => {
+    show([attack([3, 8]), { n: 2, kind: "score", held: [0, 2] } as never]);
+    expect(all(".tt")).toHaveLength(2);
+    expect(all(".tt-wait").map((e) => e.textContent)).toEqual([expect.stringContaining("End of round")]);
+    wait(DICE_ROLL + DICE_STEP / 2);
+    expect(all(".tt-wait")).toHaveLength(1);
+    wait(DICE_STEP);
+    expect(all(".tt-wait")).toEqual([]);
+    // Without an attack before it nothing waits.
+    show([{ n: 3, kind: "score", held: [0, 2] } as never]);
+    expect(all(".tt-wait")).toEqual([]);
+  });
+
   it("lie at once for a player who asked for less movement", () => {
     vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
     show([attack([3, 8])]);

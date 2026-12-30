@@ -114,6 +114,7 @@ import { setBackView, useBackView } from "./lookBack";
 import { useCardSwipe, useHandGlide } from "./cardMotion";
 import { ThrownCards, usePiles } from "./ToPile";
 import { FoeCards, foeTable, useFoeTable } from "./FoeCards";
+import { useUntilLanded, withLying } from "./untilLanded";
 import { OpenCard, RisenCard } from "./RisenCard";
 import { Sign } from "./Sign";
 import { Story } from "./Story";
@@ -1120,7 +1121,9 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   /** My piles and played cards as they lie on the table; on a phone what comes up over the foot of the map lies over them. */
   const onTable = usePiles(battleOn ? game : null, viewer, cueKey, { live: liveCues, covered: !!sheet || (!wide && (sel !== null || logOpen)), roundEnds: !!cues.ending });
   /** The enemy's cards on the table. */
-  const foeOnTable = useFoeTable(battleOn ? game : null, other(viewer), cueKey, { live: liveCues, online: !!net });
+  const foeOnTable = useFoeTable(battleOn ? game : null, other(viewer), cueKey, { live: liveCues, online: !!net, roundEnds: !!cues.ending });
+  /** While an attack has not landed, the cards it takes still lie where they lay: the piles and the hand do not give the throw away. */
+  const notLanded = useUntilLanded(battleOn ? game : null, viewer, cueKey, liveCues, handBox);
   // The attack or the banner that ends a battle plays out before the outcome covers the map.
   const settling = useSettling(game);
   useEndSound(game?.phase === "over" && !settling, !game || game.winner === null ? null : mode === "hotseat" ? true : game.winner === viewer, liveCues);
@@ -1449,7 +1452,13 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const hand = me.hand;
   const togglePile = () => toggleSheet("pile");
   /** What the piles show, and what lies beside the hand: in Analyse those of that position. */
-  const pilesNow = inReplay ? { deck: myTable.deck.length, cards: myTable.discard, table: myTable.played.map((card) => ({ card, there: true })) } : onTable;
+  /** What an attack that has not landed takes from me, and from the enemy. */
+  const [myLoss, foeLoss] = [inReplay ? undefined : notLanded?.losses?.[viewer], inReplay ? undefined : notLanded?.losses?.[foe]];
+  /** The cards of both sides as they lie until then: Forces and the hand show these. */
+  const cardsNow = !inReplay && notLanded ? notLanded.table : table;
+  const pilesNow = inReplay
+    ? { deck: myTable.deck.length, cards: myTable.discard, table: myTable.played.map((card) => ({ card, there: true })) }
+    : myLoss ? { ...onTable, deck: onTable.deck + myLoss.deck.length, cards: withLying(onTable.cards, myLoss.discard) } : onTable;
   const deckPile = <DeckPile count={pilesNow.deck} side={viewer} whole={piles === "map"} />;
   const discardPile = <DiscardPile cards={pilesNow.cards} side={viewer} open={pileOpen === "pile"} whole={piles === "map"} onOpen={togglePile} />;
   const selCard = hand.find((c) => c.id === sel) ?? null;
@@ -1746,12 +1755,12 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       return { icon: pending.act, text: !canConfirm ? say("Tap a next hex") : dashGoesOn ? "Confirm or go on" : "Confirm" };
     };
     const theirs = (): Pick<SideStatus, "icon" | "text"> => {
-      const left = game.players[foe].hand.length;
+      const left = (notLanded?.table ?? game).players[foe].hand.length;
       return bids ? { icon: "bid", text: "Choosing a bid" } : retreat ? { icon: "fallback", text: "Drives you back" } : { icon: "orders", text: `${left} card${left === 1 ? "" : "s"} to go` };
     };
     const half = (side: Side): SideStatus => {
       const active = over || roundEnds ? false : bids ? !game.bidReady[side] : game.active === side;
-      const idle: Pick<SideStatus, "icon" | "text"> = roundEnds ? { icon: "done", text: "Done" } : bids ? { icon: "done", text: "Bid is in" } : game.players[side].hand.length && !over ? { icon: "wait", text: "Up next" } : { icon: "done", text: "Done" };
+      const idle: Pick<SideStatus, "icon" | "text"> = roundEnds ? { icon: "done", text: "Done" } : bids ? { icon: "done", text: "Bid is in" } : (notLanded?.table ?? game).players[side].hand.length && !over ? { icon: "wait", text: "Up next" } : { icon: "done", text: "Done" };
       return {
         name: side === viewer ? "You" : foeName,
         online: side === foe && net ? foeOnline : null,
@@ -2021,7 +2030,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   }
 
   /** The hand on the desk: of the position in History, but what was missed plays out above the hand as it is now. */
-  const desk = catching ? game : table;
+  const desk = catching ? game : cardsNow;
   const deskHand = desk.players[viewer].hand;
   const bidCard = desk.phase === "bid" ? desk.bids[viewer] : null;
   const holder = shown.initiative;
@@ -2399,7 +2408,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           <PileView cards={table.players[foe].played} until={game.turnDiscard ? "turn" : "round"} side={foe} whose={foeName} onInfo={(type) => setInfo({ type, side: foe })} onClose={() => setPileOpen(null)} />
         </Slide>
         <FoeCards
-          table={(!inReplay && foeOnTable) || foeTable(table, foe, false)}
+          table={(!inReplay && foeOnTable && (foeLoss ? { ...foeOnTable, deck: foeOnTable.deck + foeLoss.deck.length, discard: foeOnTable.discard + foeLoss.discard.length } : foeOnTable)) || foeTable(table, foe, false)}
           side={foe}
           away={!!tutStep?.hexes}
           open={sheet === "foe"}
@@ -2419,7 +2428,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         {!wide && (
           <Slide show={sheet === "forces"} from="bottom" className="md-forces-sheet">
             <Sheet title="Forces" onClose={closeSheets}>
-              <Forces game={table} viewer={viewer} deck={pilesNow.deck} discard={pilesNow.cards.length} when={tableWhen} onInfo={(type, side) => setInfo({ type, side })} />
+              <Forces game={cardsNow} viewer={viewer} deck={pilesNow.deck} discard={pilesNow.cards.length} when={tableWhen} onInfo={(type, side) => setInfo({ type, side })} />
             </Sheet>
           </Slide>
         )}
@@ -2459,7 +2468,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
                     // The hand is the way back to the battle: with this card open, if it can still be played.
                     exitReplay();
                     if (saved?.tutorial || over || game.retreat?.length || !hand.some((c) => c.id === card.id)) return;
-                  } else if (!tutAllows(card) || driving || ended) return;
+                  } else if (!tutAllows(card) || driving || ended || !hand.some((c) => c.id === card.id)) return;
                   clearChoice();
                   setInspect(null);
                   setLogOpen(false);
@@ -2500,7 +2509,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             )}
           </div>
           <div className="md-dock-body">
-            {chatOpen && chatPanel ? chatPanel : logOpen ? storyPanel(false) : <Forces game={table} viewer={viewer} deck={pilesNow.deck} discard={pilesNow.cards.length} when={tableWhen} onInfo={(type, side) => setInfo({ type, side })} />}
+            {chatOpen && chatPanel ? chatPanel : logOpen ? storyPanel(false) : <Forces game={cardsNow} viewer={viewer} deck={pilesNow.deck} discard={pilesNow.cards.length} when={tableWhen} onInfo={(type, side) => setInfo({ type, side })} />}
           </div>
         </aside>
       )}
