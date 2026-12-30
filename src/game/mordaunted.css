@@ -29,6 +29,7 @@
 @import "./style/rulebookMaps.css"; /* the rulebook: each battlefield with its map */
 @import "./style/crash.css"; /* what shows when the screen could not be drawn */
 @import "./style/camp.css"; /* Camp: battles, a new skirmish, online play */
+@import "./style/battles.css"; /* Camp: the battles in progress */
 @import "./style/piles.css"; /* the draw and the discard pile */
 @import "./style/tutorialGuide.css"; /* the tutorial's guide and its list of steps */
 @import "./style/calm.css"; /* the calmer look: goes over what stands above */

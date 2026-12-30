@@ -9,7 +9,7 @@ import { type Side, other } from "../src/game/engine/data";
 import { mustAct } from "../src/game/engine/engine";
 import type { OnlineEntry, OpenBattle } from "../src/game/online";
 import { exampleStats } from "./stats";
-import { type CreateOptions, type Match, act, createMatch, joinMatch, replayOf, resign, say, setMuted, undo, viewOf } from "../server/src/match";
+import { type CreateOptions, type Match, act, createMatch, joinMatch, replayOf, resign, say, setMuted, summaryOf, undo, viewOf } from "../server/src/match";
 
 const HOST = (import.meta.env.VITE_ONLINE_SERVER as string).replace(/\/+$/, "");
 const HOUR = 3_600_000;
@@ -20,6 +20,8 @@ export type Stage = "bid" | "wait" | "orders" | "away" | "foe" | "over";
 
 let match: Match;
 let me: Side = 0;
+/** Every battle of this player here: the one asked for is the one that is played (`match`). */
+const all = new Map<string, { match: Match; me: Side }>();
 let foeOnline = false;
 let games: OpenBattle[] = [];
 let timer = 0;
@@ -41,20 +43,21 @@ function reached(m: Match, stage: Stage): boolean {
 }
 
 /** A battle against Thoran, played from its opening to `stage` in round `round` (or the first later round that gets there). */
-export function begin(stage: Stage, side: Side, scenarioId: string, round: number): void {
+export function begin(stage: Stage, side: Side, scenarioId: string, round: number, name = FOE): void {
   me = side;
   stop();
   const foe = other(me);
   for (let seed = 7; seed < 80; seed++) {
     let clock = Date.now() - 80 * HOUR;
-    const m = createMatch({ id: `trial-${stage}-${side}`, scenarioId, clock: "async", hostSide: me, hostToken: "me", invite: "invite", seed, now: clock - 10 * HOUR });
-    joinMatch(m, "invite", "foe", clock, FOE);
+    const m = createMatch({ id: `trial-${stage}-${side}-${name}`, scenarioId, clock: "async", hostSide: me, hostToken: "me", invite: "invite", seed, now: clock - 10 * HOUR });
+    joinMatch(m, "invite", "foe", clock, name);
     for (let n = 0; n < 400; n++) {
       const s = m.state;
       if ((s.round >= round || stage === "over") && reached(m, stage)) {
         // The clocks began in the past; what is left of them is shown.
         m.deadlines = m.deadlines.map((d) => (d === null ? null : Date.now() + 21.5 * HOUR)) as Match["deadlines"];
         match = m;
+        all.set(m.id, { match, me });
         return;
       }
       if (s.phase === "over") break;
@@ -68,8 +71,19 @@ export function begin(stage: Stage, side: Side, scenarioId: string, round: numbe
   throw new Error(`No battle on ${scenarioId} gets to "${stage}" in round ${round}.`);
 }
 
+/** An invite that nobody has taken yet. */
+export function invite(side: Side, scenarioId: string): void {
+  me = side;
+  match = createMatch({ id: `trial-invite-${side}`, scenarioId, clock: "async", hostSide: me, hostToken: "me", invite: "invite", seed: 7, now: Date.now() - 5 * HOUR });
+  all.set(match.id, { match, me });
+}
+/** I lost this battle: it ran to its end, or I gave up. */
+export function iResign(): void {
+  resign(match, me, Date.now());
+}
+
 /** The battle as the app keeps it in its list ("mordaunted:online"); `away`: this device has not shown Thoran's last orders. */
-export const entry = (away = false): OnlineEntry => ({ id: match.id, token: "me", side: me, scenarioId: match.scenarioId, clock: "async", createdAt: Date.now() - 90 * HOUR, status: match.result ? "over" : "playing", opponent: FOE, seen: away ? lastSeen(match) : match.actions.length });
+export const entry = (away = false): OnlineEntry => ({ id: match.id, token: "me", side: me, scenarioId: match.scenarioId, clock: "async", createdAt: Date.now() - 90 * HOUR, status: match.result ? "over" : match.startedAt ? "playing" : "waiting", opponent: match.startedAt ? (viewOf(match, me).names[other(me)] ?? FOE) : null, ...(match.startedAt ? {} : { invite: "invite" }), seen: away ? lastSeen(match) : match.actions.length });
 
 const view = () => JSON.parse(JSON.stringify(viewOf(match, me)));
 const push = () => sockets.forEach((s) => s.tell({ type: "view", view: view() }));
@@ -118,6 +132,13 @@ export const drop = (): void => [...sockets].forEach((s) => s.close(1006));
 function answer(path: string, body: { action?: never; text?: string; muted?: boolean } & Partial<Omit<CreateOptions, "side">> & { side?: Side | "random"; name?: string }): [status: number, data: unknown] {
   const now = Date.now();
   try {
+    if (path === "/games/status") return [200, { games: ((body as { games?: { id: string }[] }).games ?? []).flatMap(({ id }) => (all.has(id) ? [summaryOf(all.get(id)!.match, all.get(id)!.me)] : [])) }];
+    // Another battle than the last one: that one is played from here on.
+    const asked = all.get(path.split("/")[2]);
+    if (asked && asked.match !== match) {
+      stop();
+      ({ match, me } = asked);
+    }
     if (path.endsWith("/action")) {
       act(match, me, body.action!, now);
       setFoeOnline(true);
@@ -131,6 +152,7 @@ function answer(path: string, body: { action?: never; text?: string; muted?: boo
     else if (path === "/games") {
       me = body.side === 0 || body.side === 1 ? body.side : 0;
       match = createMatch({ ...body, id: `trial-new-${now}`, scenarioId: body.scenarioId!, clock: body.clock!, hostSide: me, hostToken: "me", hostName: body.name, invite: "invite", seed: 7, now });
+      all.set(match.id, { match, me });
       return [201, { id: match.id, token: "me", side: me, invite: "invite", view: view() }];
     } else if (path === "/vapid") return [200, { publicKey: null }];
     else if (!/^\/games\/[^/]+$/.test(path)) return [404, { error: "The trial version has no server for this." }];

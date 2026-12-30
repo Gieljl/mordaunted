@@ -1,5 +1,6 @@
 import * as React from "react";
 import { ActStamp } from "./ActIcon";
+import { BattleList, useBattleLook } from "./BattleList";
 import { BattlefieldPicker } from "./BattlefieldPicker";
 import { ControlRulePicker, storedControl } from "./ControlRulePicker";
 import { FeedbackForm, deviceDetails } from "./Feedback";
@@ -134,6 +135,7 @@ export function Setup({
   /** The tab the camp opens on; by default the battles in progress if there are any, else a new skirmish. */
   initialTab: CampTab | null;
 }) {
+  const look = useBattleLook();
   const [last] = React.useState(storedCampChoice);
   const [scenario, setScenario] = React.useState(last.scenario);
   const [opponent, setOpponent] = React.useState(last.opponent);
@@ -264,21 +266,27 @@ export function Setup({
           <div className="md-tab-panel" role="tabpanel" id="md-camp-panel" aria-labelledby={`md-camp-${tab}`}>
             {tab === "battles" && (
               <>
-                {skirmish && currentSc && (
-                  <ul className="md-online-list">
-                    <li>
-                      <button className="md-choice md-choice-on" onClick={onResume}>
-                        <b>{skirmish.mode === "hotseat" ? "Skirmish · pass and play" : `Skirmish vs computer · ${LEVEL_INFO[skirmish.level].name}`}</b>
-                        <span>
-                          {currentSc.name} · {skirmish.me !== null && `you lead the ${SIDES[skirmish.me].name} · `}round {skirmish.round} ·{" "}
-                          <span className="md-vp" style={{ color: sideInk(0) }}>{SIDES[0].name} {skirmish.vp[0]}</span> : <span className="md-vp" style={{ color: sideInk(1) }}>{skirmish.vp[1]} {SIDES[1].name}</span>
-                        </span>
-                        <span className="md-list-move">Continue</span>
-                      </button>
-                    </li>
-                  </ul>
+                {look !== "now" ? (
+                  <BattleList look={look} skirmish={skirmish} onResume={onResume} games={online} now={now} onOpen={onOpenOnline} onForget={onForgetOnline} />
+                ) : (
+                  <>
+                    {skirmish && currentSc && (
+                      <ul className="md-online-list">
+                        <li>
+                          <button className="md-choice md-choice-on" onClick={onResume}>
+                            <b>{skirmish.mode === "hotseat" ? "Skirmish · pass and play" : `Skirmish vs computer · ${LEVEL_INFO[skirmish.level].name}`}</b>
+                            <span>
+                              {currentSc.name} · {skirmish.me !== null && `you lead the ${SIDES[skirmish.me].name} · `}round {skirmish.round} ·{" "}
+                              <span className="md-vp" style={{ color: sideInk(0) }}>{SIDES[0].name} {skirmish.vp[0]}</span> : <span className="md-vp" style={{ color: sideInk(1) }}>{skirmish.vp[1]} {SIDES[1].name}</span>
+                            </span>
+                            <span className="md-list-move">Continue</span>
+                          </button>
+                        </li>
+                      </ul>
+                    )}
+                    <OnlineList games={online} now={now} title="" onOpen={onOpenOnline} onForget={onForgetOnline} />
+                  </>
                 )}
-                <OnlineList games={online} now={now} title="" onOpen={onOpenOnline} onForget={onForgetOnline} />
                 {inProgress ? (
                   onlineAvailable && (
                     <div className="md-camp-acts">
