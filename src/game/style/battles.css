@@ -22,7 +22,6 @@
   gap: var(--space-3);
 }
 .md-root .cb-row {
-  position: relative;
   display: flex;
   flex: 1;
   align-items: center;
@@ -37,15 +36,9 @@
   font: 400 var(--text-s)/1.3 var(--book);
   text-align: left;
 }
-/* it waits for the player: a brown dot before it, as on the tab */
-.cb-mine .cb-row::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  width: 8px;
-  height: 8px;
-  border-radius: var(--corner-round);
-  background: var(--bark);
+/* it waits for the player: a little lighter than the page, without the shadow of a plate */
+.md-root .cb-mine .cb-row {
+  background: var(--row-on);
 }
 .cb-row > .md-sign {
   flex: none;
@@ -54,6 +47,9 @@
 @media (hover: hover) {
   .md-root .cb-row:hover:not(:disabled) {
     background: var(--row-on);
+  }
+  .md-root .cb-mine .cb-row:hover:not(:disabled) {
+    background: var(--chosen);
   }
 }
 /* the player's own side: its mark, and that it is theirs */

@@ -5,7 +5,7 @@
    - choice (.md-seg, .md-dock-tabs, ...): no plate but a dashed line under it, as what can be chosen on the map; the chosen one is lighter, with a full brown line
      Tabs (.md-tabs) go to another page, so they look like the tabs of one: the open one is part of the page under it
    - row (.md-menu, .md-online-list, .md-more, .md-fine, .be-row): a line under it, and an arrow: right goes there, down folds open.
-     A battle in Camp (.cb-row, battles.css) is one too; the group has the line, and one that waits for the player has a brown dot
+     A battle in Camp (.cb-row, battles.css) is one too; the group has the line, and one that waits for the player is lighter
    - action of a card (.md-opt): a stamp in the colour of the side (cards.css), so it never looks like a button
    Only the main button and an action have the letters of a title; the rest is in those of the text, a step heavier.
    What you cannot use now is faded the same way everywhere. */
