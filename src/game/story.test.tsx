@@ -74,7 +74,7 @@ describe("the log on screen", () => {
     document.body.appendChild(root);
     app = createRoot(root);
     await act(async () => app.render(<MordauntedGame onExit={() => {}} />));
-    await click([...root.querySelectorAll("button")].find((b) => /Continue|Resume/.test(b.textContent ?? "")));
+    await click(root.querySelector("[data-battle=skirmish]"));
   });
   afterEach(async () => {
     await act(async () => app.unmount());

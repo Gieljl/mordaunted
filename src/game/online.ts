@@ -62,6 +62,8 @@ export interface MatchSummary {
   myMove: boolean;
   deadline: number | null;
   won: boolean | null;
+  /** The round (missing: a server from before the list showed it). */
+  round?: number;
   opponent: string | null;
   foeChat?: number;
   rematch?: boolean;
@@ -96,6 +98,8 @@ export interface OnlineEntry {
   status?: MatchView["status"];
   myMove?: boolean;
   won?: boolean;
+  /** The round, once known. */
+  round?: number;
   /** The opponent's name, once known. */
   opponent?: string | null;
   /** When my time for the current move runs out. */
@@ -204,6 +208,7 @@ export function noteView(view: MatchView): OnlineEntry | null {
     status: view.status,
     myMove: view.status === "playing" && mustMove(view),
     won: view.result ? view.result.winner === view.side : undefined,
+    round: view.game.round,
     opponent: view.names?.[view.side === 0 ? 1 : 0] ?? entry.opponent ?? null,
     deadline: view.deadlines[view.side],
     foeChat: lastFoeChat(view),
@@ -240,6 +245,7 @@ export async function refreshGames(): Promise<OnlineEntry[]> {
       myMove: g.myMove,
       deadline: g.deadline,
       won: g.won ?? undefined,
+      round: g.round ?? e.round,
       opponent: g.opponent ?? e.opponent ?? null,
       foeChat: g.foeChat ?? e.foeChat,
       rematch: !!g.rematch,

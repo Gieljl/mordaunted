@@ -1,12 +1,13 @@
 import * as React from "react";
 import { ActStamp } from "./ActIcon";
+import { BattleList, onlineRow, skirmishRow } from "./BattleList";
 import { BattlefieldPicker } from "./BattlefieldPicker";
 import { ControlRulePicker, storedControl } from "./ControlRulePicker";
 import { FeedbackForm, deviceDetails } from "./Feedback";
 import { MordauntedLogo } from "./Glyph";
 import { InstallHint } from "./InstallHint";
 import { Modal } from "./Modal";
-import { ArmyPicker, ClockPicker, NameField, OnlineList, WaitingRoom } from "./OnlineScreens";
+import { ArmyPicker, ClockPicker, NameField, WaitingRoom } from "./OnlineScreens";
 import { ReinforcementsPicker, storedReinforcements } from "./ReinforcementsPicker";
 import { Sign } from "./Sign";
 import { StartBar } from "./StartBar";
@@ -14,11 +15,10 @@ import { Level } from "./ai/index";
 import { storeCampChoice, storedCampChoice } from "./campChoice";
 import { isStandalone } from "./device";
 import { CONTROL_RULES, ControlRule, Side } from "./engine/data";
-import { SIDES, getScenario } from "./world";
+import { getScenario } from "./world";
 import { CLOCKS, Clock, OnlineEntry, OpenBattle, badgeCount, badgeGames, onlineAvailable } from "./online";
 import { LEVEL_INFO, LEVEL_ORDER, storedArmy, storedLevel } from "./opponent";
 import { Mode } from "./saved";
-import { sideInk } from "./theme";
 
 /** What starting a battle asks for; clock and side only matter online, the level only against the computer. */
 export interface StartChoice {
@@ -152,7 +152,6 @@ export function Setup({
   const tutorialOn = !!current?.tutorial;
   const skirmish = current && !current.tutorial ? current : null;
   const inProgress = !!skirmish || online.length > 0;
-  const currentSc = skirmish ? getScenario(skirmish.scenarioId) : null;
   const [tab, setTab] = React.useState<CampTab>(() => {
     const t = initialTab ?? "battles";
     // Nothing to go on with (the battle just played is over): straight to the next one.
@@ -264,21 +263,7 @@ export function Setup({
           <div className="md-tab-panel" role="tabpanel" id="md-camp-panel" aria-labelledby={`md-camp-${tab}`}>
             {tab === "battles" && (
               <>
-                {skirmish && currentSc && (
-                  <ul className="md-online-list">
-                    <li>
-                      <button className="md-choice md-choice-on" onClick={onResume}>
-                        <b>{skirmish.mode === "hotseat" ? "Skirmish · pass and play" : `Skirmish vs computer · ${LEVEL_INFO[skirmish.level].name}`}</b>
-                        <span>
-                          {currentSc.name} · {skirmish.me !== null && `you lead the ${SIDES[skirmish.me].name} · `}round {skirmish.round} ·{" "}
-                          <span className="md-vp" style={{ color: sideInk(0) }}>{SIDES[0].name} {skirmish.vp[0]}</span> : <span className="md-vp" style={{ color: sideInk(1) }}>{skirmish.vp[1]} {SIDES[1].name}</span>
-                        </span>
-                        <span className="md-list-move">Continue</span>
-                      </button>
-                    </li>
-                  </ul>
-                )}
-                <OnlineList games={online} now={now} title="" onOpen={onOpenOnline} onForget={onForgetOnline} />
+                <BattleList rows={[...(skirmish ? [skirmishRow(skirmish, onResume)] : []), ...online.map((g) => onlineRow(g, now, onOpenOnline, onForgetOnline))]} />
                 {inProgress ? (
                   onlineAvailable && (
                     <div className="md-camp-acts">

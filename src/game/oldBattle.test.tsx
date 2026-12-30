@@ -27,6 +27,9 @@ beforeAll(() => {
   Element.prototype.scrollIntoView ??= () => {};
 });
 
+/** The way on with the battle on this device: its place in the list, or the tutorial's own button. */
+const goesOn = (root: HTMLElement) => [...root.querySelectorAll("button")].find((b) => b.matches("[data-battle=skirmish]") || /^Continue the tutorial/.test(b.textContent ?? ""));
+
 // A source with only matches has nothing on the device: savedBattles.test.ts plays those.
 for (const source of SOURCES.filter((s) => s.battles.length))
   describe(`a battle saved by ${source.name === PREVIOUS_NAME ? PREVIOUS_NAME : `an older version, ${source.name}`} (${source.from})`, () => {
@@ -47,7 +50,7 @@ for (const source of SOURCES.filter((s) => s.battles.length))
         try {
           await act(async () => app.render(<MordauntedGame onExit={() => {}} />));
           // The start screen offers the battle in progress (not one that is over): continue it.
-          const resume = [...root.querySelectorAll("button")].find((b) => /Continue/.test(b.textContent ?? ""));
+          const resume = goesOn(root);
           if (over) {
             expect(resume).toBeUndefined();
             expect(errors.map(String)).toEqual([]);
@@ -94,7 +97,7 @@ describe("a tutorial begun before it could go back", () => {
     const actions = () => JSON.parse(localStorage.getItem("mordaunted:v1")!).actions.length;
     try {
       await act(async () => app.render(<MordauntedGame onExit={() => {}} />));
-      await click([...root.querySelectorAll("button")].find((b) => /Continue/.test(b.textContent ?? "")));
+      await click(goesOn(root));
       expect(title()).toBe("Round 2");
       expect(root.querySelector(".md-step-round")?.textContent).toContain("Round 2");
       // One step back: the last order of round 1 is still to be given.

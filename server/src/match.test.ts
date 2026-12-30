@@ -259,7 +259,7 @@ describe("online match", () => {
     const a = started("realtime");
     const b = createMatch({ id: "second", scenarioId: "riverline", clock: "async", hostSide: 0, hostToken: "host", invite: "inv2", seed: 7, now: T0 });
     // The same host token in another match means nothing there until it is that match's token.
-    expect(summaryOf(b, 0)).toMatchObject({ status: "waiting", myMove: false, deadline: null, opponent: null });
+    expect(summaryOf(b, 0)).toMatchObject({ status: "waiting", myMove: false, deadline: null, opponent: null, round: 1 });
     joinMatch(b, "inv2", "other-guest", T0);
     act(a, 0, aiAction(a.state, 0)!, T0 + 1);
     expect(summaryOf(a, 0)).toMatchObject({ status: "playing", myMove: false, deadline: null });

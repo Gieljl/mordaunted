@@ -83,7 +83,7 @@ async function playToTheEnd(mode: "ai" | "hotseat", winner: Side) {
   const start = Date.now() - 48 * 60_000;
   const times = battle.actions.map((_, i) => start + ((i + 1) * 48 * 60_000) / battle.actions.length);
   await open({ "mordaunted:v1": { mode, ai: "recruit", me: winner, ...battle, startedAt: start, times } });
-  await click(button(/Continue/));
+  await click(root.querySelector("[data-battle=skirmish]"));
   const handover = root.querySelector(".md-handover button");
   if (handover) await click(handover);
   await click(root.querySelector(`.md-hand [data-card="${card}"]`));

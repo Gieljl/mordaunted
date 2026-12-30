@@ -44,7 +44,7 @@ afterEach(async () => {
 });
 
 it("Undo gives back a card that fell back, on a battle saved before Undo came", async () => {
-  await click(button(/Continue|Resume/));
+  await click(root.querySelector("[data-battle=skirmish]"));
   expect(button(/^\s*Undo/)).toBeUndefined();
   const was = stored();
   await click(root.querySelector(".md-hand [data-card='riflesB']"));

@@ -47,7 +47,7 @@ async function open(type: CardType, change: (game: GameState) => void = () => {}
   document.body.appendChild(root);
   app = createRoot(root);
   await act(async () => app.render(<MordauntedGame onExit={() => {}} />));
-  await click(button(/Continue|Resume/));
+  await click(root.querySelector("[data-battle=skirmish]"));
   if (button(/ready/i)) await click(button(/ready/i));
   await click(root.querySelector(`[data-card="${type}"]`));
   await click(root.querySelector('[data-act="reinforce"]'));

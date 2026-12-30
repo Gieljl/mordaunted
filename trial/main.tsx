@@ -4,6 +4,7 @@
 //
 // The address says what to show (or, in a build, VITE_TRIAL; see README.md):
 //   at     bid, wait, orders, foe (online, against a computer called Thoran), computer, tutorial, camp,
+//          battles (the camp, with a battle that waits for you, one that waits for Kwok, an invite and one that is lost),
 //          away (online: History, at what Thoran did while you were away),
 //          rouse, banner, reserve, pinned (against the computer: the Ents in their camp with the Ent Elder in the hand, a banner to
 //          take from the enemy, and the King with the whole reserve to pick from, each with its card open; and an enemy
@@ -39,6 +40,7 @@ const MOMENTS = {
   pinned: "A pinned enemy",
   tutorial: "The tutorial",
   camp: "The camp",
+  battles: "Your battles",
   end: "The end: won",
   lost: "The end: lost",
   rematch: "The end, online",
@@ -147,6 +149,14 @@ function beforeTheEnd(winner: Side) {
   throw new Error(`No battle on ${map} is won with a banner by side ${winner}.`);
 }
 
+/** The battles of the moment `battles`. */
+const BATTLES: [stage: server.Stage | "invite" | "lost", side: Side, map: string, round: number, foe?: string][] = [
+  ["orders", 1, "osgiliath", 4, "Kwok"],
+  ["foe", 0, "osgiliath", 2, "Thoran"],
+  ["invite", 1, "walledtown", 1],
+  ["lost", 0, "brandywine", 6, "Kwok"],
+];
+
 /** Puts in storage what the game finds there at this moment. */
 function prepare(at: Moment) {
   server.stop();
@@ -158,6 +168,15 @@ function prepare(at: Moment) {
   if (at === "computer" || at === "rouse" || at === "banner" || at === "reserve" || at === "pinned") store.setItem("mordaunted:v1", JSON.stringify(againstComputer(at)));
   if (at === "end" || at === "lost") store.setItem("mordaunted:v1", JSON.stringify(beforeTheEnd(at === "end" ? side : other(side))));
   if (at === "camp" || at === "style" || at === "computer" || at === "rouse" || at === "banner" || at === "reserve" || at === "pinned" || at === "end" || at === "lost") return;
+  if (at === "battles") {
+    const list = BATTLES.map(([stage, side, map, round, foe]) => {
+      if (stage === "invite") server.invite(side, map);
+      else server.begin(stage === "lost" ? "orders" : stage, side, map, round, foe);
+      if (stage === "lost") server.iResign();
+      return server.entry();
+    });
+    return store.setItem("mordaunted:online", JSON.stringify(list));
+  }
   server.begin(at === "rematch" ? "over" : at, side, mapAt(at), round);
   store.setItem("mordaunted:online", JSON.stringify([server.entry(at === "away")]));
 }
@@ -180,8 +199,8 @@ function finish(tries: number): boolean {
 /** One step from the camp towards the battle: called until the battle is on screen. */
 function enter(at: Moment) {
   if (at === "tutorial") press("button", /tutorial/i);
-  else if (at === "computer" || at === "pinned" || at in ABOUT || at === "end" || at === "lost") press(".md-choice", /Continue/);
-  else press(".md-choice", new RegExp(`vs ${server.FOE}`)) || press(".md-tab", /^Battles/);
+  else if (at === "computer" || at === "pinned" || at in ABOUT || at === "end" || at === "lost") press("[data-battle=skirmish]", /./);
+  else press("[data-battle]", new RegExp(server.FOE)) || press(".md-tab", /^Battles/);
 }
 
 /** Taps these one after the other, each as soon as it is there. Returns how to stop. */
@@ -219,7 +238,7 @@ async function start() {
 
   function Game({ at, taps, onExit }: { at: Moment; taps: string[]; onExit: () => void }) {
     React.useEffect(() => {
-      if (at === "camp") return tapAll(taps);
+      if (at === "camp" || at === "battles") return tapAll(taps);
       let tries = 0;
       let stop: (() => void) | undefined;
       const t = window.setInterval(() => {

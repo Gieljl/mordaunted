@@ -56,7 +56,7 @@ beforeEach(async () => {
   document.body.appendChild(root);
   app = createRoot(root);
   await act(async () => app.render(<MordauntedGame onExit={() => {}} />));
-  await click(button(/Continue|Resume/));
+  await click(root.querySelector("[data-battle=skirmish]"));
   await click(root.querySelector('[data-card="pathA"]'));
   await click(button(/Range Ahead/));
 });

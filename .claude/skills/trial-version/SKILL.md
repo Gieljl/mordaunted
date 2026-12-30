@@ -22,7 +22,7 @@ yarn shots --tap '[data-card]' --tap '[data-act=move]'   # with a card chosen an
   `orders`, `foe`, `away` (History, at what was missed), `computer`, `rouse`
   (the Ent Elder with three Ents), `banner` (one to take from the enemy), `reserve`
   (the King, with the whole reserve to pick from), `pinned` (an enemy without infantry),
-  `tutorial`, `camp`, and the end of a battle: `end`, `lost`, `rematch`. The online ones play against a computer called
+  `tutorial`, `camp`, `battles` (Camp, with a battle in every group), and the end of a battle: `end`, `lost`, `rematch`. The online ones play against a computer called
   Thoran, on a server inside the page (`trial/server.ts`).
   `style` is the style sheet: every colour, letter size, button, message and
   card on one page (`trial/StyleSheet.tsx`).

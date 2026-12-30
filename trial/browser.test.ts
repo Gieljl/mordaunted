@@ -764,7 +764,7 @@ describe.concurrent("a battle of an older version is played on", () => {
       it(`${source.name}: ${name}`, () =>
         onPage({ storage: { "mordaunted:v1": JSON.stringify(battle) } }, async (page) => {
           await page.goto(`${site.url}play/`);
-          await page.getByRole("button", { name: /Continue/ }).click();
+          await page.locator("[data-battle=skirmish]").click();
           await page.waitForSelector(".md-game .md-hex");
           await playOn(page, 2);
           // What was there is still the start of it.
