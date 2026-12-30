@@ -100,6 +100,9 @@ What the owner has decided. Do not go back on it without asking.
   a mark or a name alone was not clear. The owner chose this on 30 December
   2026 over a small score for every battle. That name has the letters of the
   battlefields' names under Skirmish, no larger: larger was too heavy.
+  - **No filled brown in the list or on its tab**: the time left is a clock and
+    letters, and the number of battles that wait is in a ring. Filled, both drew
+    the eye before the battles did.
 - **One main button (`.md-primary`) per screen.** Where the tutorial is offered,
   that is the one.
 - **A moment without anything to show has a print**: a stamp in `PRINTS`

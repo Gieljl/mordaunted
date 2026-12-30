@@ -105,16 +105,11 @@
   flex: none;
   align-items: center;
   gap: var(--space-2);
+  color: var(--bark);
   font-weight: 700;
 }
-.cb-chat {
-  color: var(--bark);
-}
+/* the time left: no plate of its own, for the battle lies on one already */
 .cb-time {
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--corner-plate);
-  background: var(--bark);
-  color: var(--cream);
   font-variant-numeric: lining-nums tabular-nums;
 }
 .cb-over .cb-row {
