@@ -38,6 +38,10 @@
     position: relative;
     gap: var(--space-2);
   }
+  /* the word Pinned is wider than the score under it: the seal of the initiative keeps clear of it */
+  .md-game .md-score-side:has(.md-pinned-tag) {
+    gap: var(--space-3);
+  }
   .md-game .md-score-name,
   .md-game .md-score-btn > svg {
     display: none;

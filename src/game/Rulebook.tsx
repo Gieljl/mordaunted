@@ -366,8 +366,8 @@ function ActionOverview() {
 }
 
 /** A card in a picture of the round, as in the hand: its initiative in the corner and its emblem; face down without a type. */
-const RoundCard = ({ x, y = 4, side, type, faded = false }: { x: number; y?: number; side: Side; type?: CardType; faded?: boolean }) => (
-  <g transform={`translate(${x} ${y})`} opacity={faded ? 0.35 : undefined}>
+const RoundCard = ({ x, y = 4, side, type }: { x: number; y?: number; side: Side; type?: CardType }) => (
+  <g transform={`translate(${x} ${y})`}>
     <g transform="translate(13 18) scale(1.08)">
       <PrintedCard type={type} side={side} />
     </g>
@@ -405,12 +405,12 @@ function RoundSteps() {
     },
     {
       name: "First side's orders",
-      text: "It plays its other 3 cards one by one, one action each.",
+      text: "It plays its other 3 cards one by one, one action each. Then they go to its discard pile.",
       art: <>{flag(0)}{row(0)}</>,
     },
     {
       name: "Other side's orders",
-      text: "Then the other side plays its 3. Played cards go to the discard pile when the turn ends.",
+      text: "Then the other side plays its 3.",
       art: <>{flag(1)}{row(1)}</>,
     },
     {
@@ -418,13 +418,13 @@ function RoundSteps() {
       text: "Both sides draw 4 cards again.",
       art: (
         <>
-          {hands[0].slice(1).map((t, i) => (
-            <RoundCard key={t} x={i * 9} side={0} type={t} faded={i < 2} />
+          <RoundCard x={3} y={2} side={0} />
+          <RoundCard x={0} y={5} side={0} />
+          <path d="M36 22H54" className="md-cycle-arrow" />
+          <path d="M60 22l-8 -4.5v9z" className="md-cycle-head" />
+          {hands[0].map((t, i) => (
+            <RoundCard key={t} x={65 + i * 8} side={0} type={t} />
           ))}
-          <path d="M52 22H74" className="md-cycle-arrow" />
-          <path d="M80 22l-8 -4.5v9z" className="md-cycle-head" />
-          <RoundCard x={90} y={2} side={0} />
-          <RoundCard x={87} y={5} side={0} />
         </>
       ),
     },
