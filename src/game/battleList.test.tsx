@@ -7,7 +7,7 @@ import type { OnlineEntry } from "./online";
 
 const NOW = 1_800_000_000_000;
 const HOUR = 3_600_000;
-const entry = (id: string, more: Partial<OnlineEntry>): OnlineEntry => ({ id, token: "t", side: 0, scenarioId: "osgiliath", clock: "async", createdAt: NOW, status: "playing", opponent: "Kwok", round: 4, vp: [2, 0], ...more });
+const entry = (id: string, more: Partial<OnlineEntry>): OnlineEntry => ({ id, token: "t", side: 0, scenarioId: "osgiliath", clock: "async", createdAt: NOW, status: "playing", opponent: "Kwok", round: 4, ...more });
 const seen: string[] = [];
 const online = (id: string, more: Partial<OnlineEntry>) => onlineRow(entry(id, more), NOW, (g) => seen.push(`open ${g.id}`), (g) => seen.push(`forget ${g.id}`));
 
@@ -37,7 +37,7 @@ it("puts what waits for me first, then the opponent's moves, invites and what is
 });
 
 it("shows only the groups there are, and a battle that no server tells the round of", async () => {
-  const { groups } = await draw([online("a", { round: undefined, vp: undefined, opponent: null })]);
+  const { groups } = await draw([online("a", { round: undefined, opponent: null })]);
   expect(groups()).toEqual([["Their move", "Youvs unnamed opponentOsgiliath"]]);
 });
 

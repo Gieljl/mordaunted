@@ -142,9 +142,8 @@ export interface MatchSummary {
   /** When this player's time for the move runs out. */
   deadline: number | null;
   won: boolean | null;
-  /** How far the battle is: its round, and the points of each side. */
+  /** How far the battle is. */
   round: number;
-  vp: [number, number];
   opponent: string | null;
   /** Id of the opponent's latest chat line (0: none), to show unread messages. */
   foeChat: number;
@@ -497,7 +496,6 @@ export function summaryOf(m: Match, side: Side): MatchSummary {
     deadline: m.deadlines[side],
     won: m.result ? m.result.winner === side : null,
     round: m.state.round,
-    vp: [m.state.players[0].vp, m.state.players[1].vp],
     opponent: namesOf(m)[other(side)],
     foeChat: [...(m.chat ?? [])].reverse().find((c) => c.side !== side)?.id ?? 0,
     rematch: !!m.rematch && !m.rematch.taken && m.rematch.by !== side,
