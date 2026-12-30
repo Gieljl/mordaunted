@@ -227,11 +227,21 @@ What the owner has decided. Do not go back on it without asking.
   together. What comes from the reserve, a bid and Dread go straight there. The
   piles wait with the new hand until the last card of a round has landed
   (`CLEARED` in `cardMotion.ts`).
+- **The dice of an attack are thrown over the battlefield, large** (`DiceRoll.tsx`):
+  they roll over the map from the attacker's side of the table and come to rest one
+  after the other under the message. A hit turns red, larger, with a light edge; a miss
+  is pale and small. Under them stands which numbers hit, and the attack lands with the
+  last die (`lateBy`). The owner chose this on 30 December 2026 over a tray with a
+  compartment for each die and a ruler with the numbers.
+  - A Blast has a die in the message of each unit. History throws them again: over the
+    battlefield on a phone, in the log on a computer.
+  - There is one die, `Die.tsx`, also in the rulebook and the tutorial.
 - **What decides a battle is seen before it is said**: the banner goes up, then
   the score counts, and only then comes the end. A new round waits for the last
   attack to finish (`timeline` in `battleSound.ts`).
 - **On a computer nothing lies over the map that can stand beside it.** Messages
-  stand in the middle of the bar under the score (`.md-messages`), the hand in
+  stand in the middle of the bar under the score (`.md-messages`), with only thrown
+  dice under them on the table, for which the map makes room; the hand in
   the middle under the map, and the open card in the row of the hand, never over
   the column with Forces. What moves the map aside puts it back (`settles` in
   `MapView.tsx`).

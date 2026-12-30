@@ -8,6 +8,8 @@ import { ACT_ICONS, ActStamp } from "../src/game/ActIcon";
 import { BattleList, onlineRow } from "../src/game/BattleList";
 import { CardFace } from "../src/game/CardFace";
 import { CardBack, SmallCard, cardName } from "../src/game/CardPicture";
+import { CoachText } from "../src/game/Coach";
+import { Die } from "../src/game/Die";
 import { MapView } from "../src/game/MapView";
 import { Forces } from "../src/game/ForcesTable";
 import { Modal } from "../src/game/Modal";
@@ -16,6 +18,7 @@ import { DeckPile, DiscardPile, PlayedCards } from "../src/game/Piles";
 import { ReinforceOrder } from "../src/game/ReinforceOrder";
 import { OpenCard } from "../src/game/RisenCard";
 import { OnOff, Setting } from "../src/game/Settings";
+import { DiceLesson, RollLesson } from "../src/game/Rulebook";
 import { Sheet } from "../src/game/Sheet";
 import { Compass, LINES, PARTS, Sign, type SignName, type SignSize } from "../src/game/Sign";
 import { StartBar } from "../src/game/StartBar";
@@ -23,6 +26,8 @@ import { StatusBar } from "../src/game/StatusBar";
 import { BattleToasts, ChatToast, NoHistoryToast, RoundToast } from "../src/game/Toasts";
 import { type CardType, type UnitId } from "../src/game/engine/data";
 import { newGame, unitsAt } from "../src/game/engine/engine";
+import { turned } from "../src/game/d10";
+import type { AttackEvent } from "../src/game/attackAnim";
 import { cardDef, getScenario } from "../src/game/world";
 import type { OnlineEntry } from "../src/game/online";
 import { type ThemeChoice, setThemeChoice, useThemeChoice } from "../src/game/theme";
@@ -39,6 +44,9 @@ const RESERVE = newGame("walledtown", 1);
 const battle = (id: string, more: Partial<OnlineEntry>) => onlineRow({ id, token: "", side: 0, scenarioId: "osgiliath", clock: "async", createdAt: 0, status: "playing", opponent: "Thoran", round: 4, ...more }, 0, none, none);
 const BATTLES = [battle("mine", { side: 1, myMove: true, deadline: 21.5 * 3_600_000, foeChat: 1 }), battle("theirs", {}), battle("invite", { status: "waiting" }), battle("over", { status: "over", won: true })];
 const card = (type: CardType, id: number) => ({ type, id });
+const attack = (more: Partial<AttackEvent>): AttackEvent => ({ n: 1, kind: "attack", side: 0, unit: "riflesB", target: "riflesC", from: 1, to: 2, rolls: [3, 7, 0], need: 6, suppress: false, result: "hit", ...more });
+const ATTACK = attack({});
+const BLAST = [attack({ n: 2, unit: "mortar", rolls: [2], blast: true, result: "miss" }), attack({ n: 3, unit: "mortar", target: "pathA", rolls: [8], blast: true, result: "eliminated" })];
 
 const Part = ({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) => (
   <section>
@@ -270,6 +278,18 @@ export function StyleSheet() {
             ]}
           />
         </Frame>
+        <Frame name="an attack: its dice are thrown over the battlefield" height={190} table>
+          <BattleToasts viewer={0} notes={[{ key: 1, weight: 2, side: 0, icon: "shoot", head: "Hit: card lost", line: <>Spearmen B at Orc Warband C</>, roll: ATTACK }]} />
+        </Frame>
+        <Frame name="a Blast: a die for each unit" height={140} table>
+          <BattleToasts
+            viewer={0}
+            notes={[
+              { key: 1, weight: 2, dull: true, side: 0, icon: "blast", head: "Miss", line: <>Trebuchet at Orc Warband C</>, roll: BLAST[0] },
+              { key: 2, weight: 3, side: 0, icon: "gone", head: "Off the board", line: <>Trebuchet at Warg Riders A</>, roll: BLAST[1] },
+            ]}
+          />
+        </Frame>
         <Frame name="a new round" height={230} table>
           <RoundToast round={4} first={false} reshuffled={false} side={0} />
         </Frame>
@@ -279,6 +299,17 @@ export function StyleSheet() {
         <Frame name="a remark of the game" height={76} table>
           <NoHistoryToast />
         </Frame>
+      </Part>
+
+      <Part title="Dice">
+        <div className="trial-row">
+          <One name="it rolls"><Die value={4} turn={turned([1, 0.4, 0.2], 1)} state="rolls" /></One>
+          <One name="it hits"><Die value={7} state="hit" /></One>
+          <One name="it misses"><Die value={3} /></One>
+          <One name="in the words of the tutorial"><p><CoachText text="Any other die, such as {die:4}. A {hit:0} always hits." /></p></One>
+        </div>
+        <DiceLesson />
+        <RollLesson rolls={[3, 7, 0]} need={6} result="hit" />
       </Part>
 
       <Part title="Cards">

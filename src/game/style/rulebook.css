@@ -226,21 +226,20 @@
   height: 27px;
   font-size: var(--text-xs);
 }
-/* all ten faces on one line, a little smaller on a narrow phone */
+/* all ten faces on one line; on a narrow phone in two, or their numbers are too small */
 .md-faces {
-  display: flex;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 32px));
   gap: var(--space-2);
   margin: var(--space-3) 0 0;
 }
 .md-faces .md-die {
-  flex: 0 1 26px;
-  min-width: 0;
-  width: auto;
-  height: auto;
-  aspect-ratio: 26 / 30;
-  font-size: var(--text-xs);
-  animation: none;
+  width: 100%;
+}
+@media (max-width: 359px) {
+  .md-faces {
+    grid-template-columns: repeat(5, minmax(0, 32px));
+  }
 }
 .md-roll {
   display: flex;

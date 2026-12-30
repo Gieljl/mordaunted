@@ -5,7 +5,7 @@ import * as React from "react";
 import { HAND_SIZE, Side } from "./engine/data";
 import { GameEvent, GameState } from "./engine/engine";
 import { Sfx, musicOutput, onAudioUnlocked, playSfx, unlockAudio, useSoundSettings } from "./audio";
-import { ATTACK_END, DICE_ROLL } from "./attackAnim";
+import { ATTACK_END, DICE_ROLL, DICE_STEP, lateBy } from "./attackAnim";
 import { CLEARED, still } from "./cardMotion";
 import { RAISE_END } from "./bannerAnim";
 import { BattleMusic, THEME, prepareHall } from "./music";
@@ -162,9 +162,12 @@ export function timeline(events: GameEvent[]): { sounds: [Sfx, number][]; done: 
     if (ev.kind === "attack") {
       sounds.push(["dice", at]);
       const result: Sfx = ev.result === "miss" ? "miss" : ev.result === "eliminated" || ev.result === "routed" ? "eliminated" : ev.result === "cover" ? "cover" : "hit";
-      sounds.push([result, at + DICE_ROLL]);
-      done = Math.max(done, at + ATTACK_END);
-      at += 1.4;
+      const late = lateBy([ev]);
+      // Every further die knocks as it comes to rest.
+      if (late) ev.rolls.forEach((_, i) => sounds.push(["tap", at + DICE_ROLL + i * DICE_STEP]));
+      sounds.push([result, at + late + DICE_ROLL]);
+      done = Math.max(done, at + late + ATTACK_END);
+      at += late + 1.4;
       continue;
     }
     const sfx: Sfx | undefined =

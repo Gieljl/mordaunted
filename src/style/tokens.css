@@ -93,7 +93,7 @@
   /* bark: filled buttons, chips and the line under or around what is chosen */
   --bark: var(--print-bark);
   /* Red is the Shadow (--shadow, --side-ink-1), an attack (--mark-attack) and these: what cannot be undone, as a
-     button's plate is (below) and as letters; a hit, as a die and as letters. Nothing else: style.test.ts knows where */
+     button's plate is (below) and as letters; a hit, as a die (--print-red) and as letters. Nothing else: style.test.ts knows where */
   --danger-ink: var(--print-red);
   --hit: var(--print-red);
   --hit-ink: var(--print-red);
@@ -125,9 +125,7 @@
   /* the table: under the map and behind the homepage */
   --umber: #7a6244;
   --table: var(--umber);
-  /* small plates: a die at rest, one that rolls, a hex */
-  --plate: var(--print-plate);
-  --die-rolling: var(--lift);
+  /* the plate of a hex */
   --plate-hex: #d9c48f;
   /* the plate of a button that cannot be undone */
   --danger: #8a1f14;
@@ -163,8 +161,6 @@
   --slip: #372c21;
   --umber: var(--desk);
   --table: #40331f;
-  --plate: #5e4c36;
-  --die-rolling: #8a7350;
   --plate-hex: #6a563b;
   --plate-cover: #655236;
   --danger: #b5402e;

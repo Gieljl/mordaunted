@@ -48,12 +48,22 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
-    id: "2026-12-30b",
+    id: "2026-12-30c",
     title: "A place for the cards you play",
     date: "30 December 2026",
     items: [
       { tag: "new", text: "The cards you play lie beside your hand during your turn. Tap them to look at them." },
       { tag: "changed", text: "When your turn ends they go to your discard pile together, as in Undaunted. From then on a hit can take them. Before, they were safe until the end of the round. Battles that are under way keep the old rule." },
+    ],
+  },
+  {
+    id: "2026-12-30b",
+    title: "The dice roll",
+    date: "30 December 2026",
+    items: [
+      { tag: "new", text: "The dice of an attack roll over the battlefield, large, and come to rest one after the other: a hit turns red, a miss stays pale. Under them stands which numbers hit." },
+      { tag: "improved", text: "What came of an attack is told when its last die lies, and the attack lands on the map at that moment." },
+      { tag: "improved", text: "In History the dice of an attack roll again, on a phone too. The rulebook and the tutorial show the same dice." },
     ],
   },
   {
