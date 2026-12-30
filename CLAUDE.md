@@ -98,7 +98,8 @@ What the owner has decided. Do not go back on it without asking.
   player lies on a plate, with the time left. A battle has the mark of the
   player's own side with "You" under it, and beside it "vs" and the opponent:
   a mark or a name alone was not clear. The owner chose this on 30 December
-  2026 over a small score for every battle.
+  2026 over a small score for every battle. That name has the letters of the
+  battlefields' names under Skirmish, no larger: larger was too heavy.
 - **One main button (`.md-primary`) per screen.** Where the tutorial is offered,
   that is the one.
 - **A moment without anything to show has a print**: a stamp in `PRINTS`
