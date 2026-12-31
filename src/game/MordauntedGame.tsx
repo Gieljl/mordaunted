@@ -190,7 +190,6 @@ const startId = (start: object) => {
   }
   return id;
 };
-const NO_EVENTS: GameState["events"] = [];
 
 /** How long the coach waits, once the enemy's turn is over, before it goes on: its last order stays in view that long. */
 const TUTORIAL_LINGER = 2500;
@@ -1114,8 +1113,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const battleKey = !session ? "none" : net ? `net:${net.entry.id}` : `local:${startId(session.start)}`;
   // Two players at one device each see the move come to them on the screen that hands the device over: there it is not said.
   useBattleSounds(game, liveCues, battleKey, mode === "hotseat" ? null : viewer);
-  // The orders that were missed are heard as they are shown, while they play by themselves.
-  useStepSounds(replaying ? replaySteps[step].events : NO_EVENTS, step, replaying && catching && playing);
+  // In History every order is heard as it plays out again on screen, by itself ("While you were away") or by hand.
+  useStepSounds(replaying ? replaySteps[step] : null, replaying ? (replaySteps[step - 1] ?? null) : null, step, replaying);
   const cueKey = `${battleKey}:${viewer}`;
   // Another battle, another player at this device or the tutorial's next step: the discard pile closes.
   React.useEffect(() => setPileOpen(null), [cueKey, battleOn, handover, saved?.tutorial?.step]);

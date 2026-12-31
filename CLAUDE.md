@@ -388,8 +388,15 @@ a proposal in six steps. Do not go back on it without asking.
   does:** a card picked up, an order given, and two notes when the move comes to
   them. No sound on menus, tabs and other buttons.
 - **A battle that opens is silent**, and so is an order that is taken back
-  (`useBattleSounds`): each battle counts its own orders. "While you were away"
-  is heard as it plays; History by hand is silent.
+  (`useBattleSounds`): each battle counts its own orders.
+- **History is heard as it is seen** (`useStepSounds`): every order that comes
+  on screen there plays out again and sounds as it does, by itself ("While you
+  were away") or by hand, also after a step back. The owner asked for this on
+  31 December 2026: it was silent by hand.
+  - An order that leaves the screen is cut off, with what was still to come of
+    it (`sounding` in `playSfx.ts`): no sound of what is no longer shown.
+  - Steps that are run along (the frame dragged over the timeline) are silent.
+    The one the run rests on is heard from where it is by then.
 - **To listen:** the sound sheet, `yarn trial`, `?at=sounds`: every sound under
   a button, an attack as in a battle, in each world, also as a phone makes it. A
   new sound shows there by itself. Claude cannot hear: measure, and let the
