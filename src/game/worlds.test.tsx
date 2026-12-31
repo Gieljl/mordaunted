@@ -5,7 +5,7 @@
 import { act } from "react";
 import { type Root, createRoot } from "react-dom/client";
 import { aiAction } from "./engine/ai";
-import { CARD_TYPES, MIDDLE_EARTH, SCENARIOS, type Side, namesFrom } from "./engine/data";
+import { CARD_TYPES, MIDDLE_EARTH, SCENARIOS, type Side, UNIT_IDS, kindOf, namesFrom } from "./engine/data";
 import { type Card, type GameState, applyAction, cardOptions as plainOptions, newGame } from "./engine/engine";
 import { battleLog } from "./logRows";
 import { lastMove } from "./lastMove";
@@ -13,8 +13,10 @@ import { MordauntedGame } from "./MordauntedGame";
 import { RELEASES } from "./news";
 import { Rules } from "./Rulebook";
 import { ButtonGuide } from "./Settings";
+import { SFX, type Sfx } from "./sounds";
 import { toastNotes } from "./Toasts";
 import { CHAPTERS, TUTORIAL } from "./tutorial";
+import { attackCues, moveSound } from "./voices";
 import * as world from "./world";
 import { ROMAN, ROMAN_FIELDS } from "./worlds/roman";
 import { WW2, WW2_FIELDS } from "./worlds/ww2";
@@ -254,4 +256,57 @@ describe("on screen", () => {
     expect(read(root)).not.toMatch(other.mine);
     expect(saved().game).toEqual(before);
   }, 60_000);
+});
+
+describe("the sound of a world", () => {
+  /** What belongs to an age of bows and stone throwers, and what to one of rifles and tanks. */
+  const OLD: Sfx[] = ["throw", "bow", "crossbow", "sling", "heave", "flame", "spell", "shriek", "omen", "growl", "charge", "trumpet", "hit", "bite", "splinter", "thunder", "miss", "thud", "crash", "cover", "stomp", "wheels"];
+  const NEW: Sfx[] = ["shot", "rattle", "tube", "incoming", "gun", "struck", "clang", "blast", "whizz", "spatter", "tracks"];
+  /** Wargs and the Wraith are Middle-earth's own; the elephant, the augur and the trackers of the legion the Roman world's. */
+  const ONLY: Record<world.World, Sfx[]> = { middleEarth: ["growl", "bite", "shriek"], roman: ["trumpet", "omen", "charge"], ww2: NEW };
+  const DICE: Sfx[] = ["dieBounce", "dieRest", "dieHit"];
+  const AFTER: Sfx[] = ["fall", "tip", "fling", "drop"];
+
+  /** Every attack a unit can make: at one unit, to drive it into cover, or (an engine) at a whole hex; with all that can come of it. */
+  const attacks = () =>
+    ([0, 1] as Side[]).flatMap((side) =>
+      UNIT_IDS.flatMap((unit) =>
+        (kindOf(unit) === "mortar" ? [{ blast: true }] : [{}, { suppress: true }]).flatMap((how) =>
+          (["miss", "cover", "hit", "eliminated"] as const).flatMap((result) =>
+            // At a company on foot, and at an engine or a giant.
+            (["riflesA", "giantHeavy1"] as const).map((target) => ({ n: 1, kind: "attack" as const, side, unit, target, from: 1, to: 2, rolls: [result === "miss" ? 2 : 9], need: 7, suppress: false, blast: false, result, ...how })),
+          ),
+        ),
+      ),
+    );
+
+  it.each(world.WORLDS)("%s: every attack is heard as it sets off and as it lands, in sounds of its own age", (name) => {
+    world.setWorld(name);
+    const all = new Set<string>(SFX);
+    const foreign = [...(name === "ww2" ? OLD : NEW), ...world.WORLDS.filter((w) => w !== name && w !== "ww2").flatMap((w) => ONLY[w])];
+    const heard = new Set<Sfx>();
+    for (const ev of attacks()) {
+      const cues = attackCues([ev]);
+      const own = cues.map(([sfx]) => sfx).filter((sfx) => !DICE.includes(sfx) && !AFTER.includes(sfx));
+      const what = `${name}: ${ev.side} ${ev.unit}${ev.suppress ? " suppress" : ""} at ${ev.target}, ${ev.result}`;
+      for (const [sfx] of cues) expect(all.has(sfx), `${what}: ${sfx}`).toBe(true);
+      expect(own.filter((sfx) => foreign.includes(sfx)), what).toEqual([]);
+      // Something leaves the attacker before the dice lie still, and something is heard of every outcome but a miss of what
+      // lands without a trace: a shriek, an omen.
+      const before = cues.filter(([sfx, at]) => !DICE.includes(sfx) && at < 0.9);
+      expect(before.length, what).toBeGreaterThan(0);
+      if (ev.result !== "miss") expect(cues.filter(([sfx, at]) => !DICE.includes(sfx) && at >= 0.9).length, what).toBeGreaterThan(0);
+      own.forEach((sfx) => heard.add(sfx));
+    }
+    // And what is this world's own is heard in it.
+    for (const sfx of ONLY[name]) if (sfx !== "tracks") expect([...heard], name).toContain(sfx);
+  });
+
+  it.each(world.WORLDS)("%s: every unit is heard on the move, in a sound of its own age", (name) => {
+    world.setWorld(name);
+    const moves = new Set(([0, 1] as Side[]).flatMap((side) => UNIT_IDS.map((unit) => moveSound(side, unit))));
+    expect([...moves].filter((sfx) => (name === "ww2" ? OLD : NEW).includes(sfx))).toEqual([]);
+    expect(moves.has("march")).toBe(true);
+    expect(moves.has("tracks")).toBe(name === "ww2");
+  });
 });

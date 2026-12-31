@@ -120,3 +120,11 @@
   border: 1px solid var(--line);
   border-radius: var(--corner-plate);
 }
+/* The sound sheet (SoundSheet.tsx): the buttons of one unit beside each other, the units under each other. */
+.trial-sounds {
+  display: grid;
+  gap: var(--space-3);
+}
+.trial-sheet .trial-row:has(> .md-btn) {
+  gap: var(--space-3);
+}

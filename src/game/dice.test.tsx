@@ -86,18 +86,17 @@ describe("the attack waits for the die that decides it", () => {
     expect(fight.start).toBeCloseTo(1000 + DICE_STEP * 1000);
   });
 
-  it("is heard as it lands, and each of the dice knocks", () => {
+  it("is heard as it lands, and each of the dice as it lies still (sound.test.tsx has the rest)", () => {
     const heard = (ev: AttackEvent) => {
       const { sounds } = timeline([ev]);
-      return { knocks: sounds.filter(([sfx]) => sfx === "tap").map(([, at]) => at), lands: sounds.find(([sfx]) => sfx === ev.result)![1] };
+      return { rests: sounds.filter(([sfx]) => sfx === "dieRest" || sfx === "dieHit").map(([, at]) => at), lands: sounds.find(([sfx]) => sfx === (ev.result === "miss" ? "miss" : "hit"))![1] };
     };
     const hit = heard(attack([5, 8, 2]));
-    expect(hit.knocks).toHaveLength(3);
-    expect(hit.lands).toBeCloseTo(hit.knocks[1]);
+    expect(hit.rests).toHaveLength(3);
+    expect(hit.lands).toBeCloseTo(hit.rests[1]);
     const miss = heard(attack([5, 4, 2], MISS));
-    expect(miss.lands).toBeCloseTo(miss.knocks[2]);
-    // One die is heard as it lands: no knock before that.
-    expect(heard(attack([8])).knocks).toEqual([]);
+    expect(miss.lands).toBeCloseTo(miss.rests[2]);
+    expect(heard(attack([8])).rests).toEqual([DICE_ROLL]);
   });
 });
 

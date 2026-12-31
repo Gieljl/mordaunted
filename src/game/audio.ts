@@ -1,10 +1,13 @@
-// Mordaunted sound: settings, the audio graph and the sound effects.
+// Mordaunted sound: settings, the audio graph, and what every sound is built from.
 //
 // Everything is synthesised with the Web Audio API: no sound files to load,
 // nothing to license. Browsers only allow sound after a tap or a key press,
 // so the audio context is created by unlockAudio(), called from a gesture.
-// Every effect is written against a BaseAudioContext, so it can also be
-// rendered offline (to check levels, or to make a preview file).
+// Every building block is written against a BaseAudioContext, so a sound can
+// also be rendered offline (to measure it, or to make a preview file).
+//
+// What each thing in the game sounds like is in sounds.ts, and when it sounds
+// in battleSound.ts.
 
 import * as React from "react";
 
@@ -86,15 +89,15 @@ function applyVolumes() {
   graph.sfx.gain.setTargetAtTime(settings.sfx ? settings.sfxVolume : 0, t, 0.05);
 }
 
-/** Build the output chain once: music and effects into a gentle limiter. */
-export function mixer(ctx: BaseAudioContext): { music: GainNode; sfx: GainNode } {
+/** Build the output chain once: music and effects into a gentle limiter, and from there `to` the loudspeaker. */
+export function mixer(ctx: BaseAudioContext, to: AudioNode = ctx.destination): { music: GainNode; sfx: GainNode } {
   const limiter = ctx.createDynamicsCompressor();
   limiter.threshold.value = -10;
   limiter.knee.value = 8;
   limiter.ratio.value = 6;
   limiter.attack.value = 0.004;
   limiter.release.value = 0.2;
-  limiter.connect(ctx.destination);
+  limiter.connect(to);
   const music = ctx.createGain();
   const sfx = ctx.createGain();
   music.connect(limiter);
@@ -144,6 +147,15 @@ export function musicOutput(): { ctx: AudioContext; out: GainNode } | null {
   return graph ? { ctx: graph.ctx, out: graph.music } : null;
 }
 
+/** The live audio context and the bus of the effects, once unlocked and while effects are on and the game is in sight. */
+export function sfxOutput(): { ctx: AudioContext; out: GainNode } | null {
+  // Out of sight nothing is queued: it would all sound at once on return.
+  if (!graph || !settings.sfx || graph.ctx.state === "closed" || document.visibilityState === "hidden") return null;
+  // A context made during this very tap may still be waking up: the sound waits for it.
+  if (graph.ctx.state === "suspended") void graph.ctx.resume();
+  return { ctx: graph.ctx, out: graph.sfx };
+}
+
 // ------------------------------------------------------------------ building blocks
 
 const noiseBuffers = new WeakMap<BaseAudioContext, AudioBuffer>();
@@ -166,7 +178,7 @@ export function noise(ctx: BaseAudioContext): AudioBuffer {
 }
 
 /** A burst of filtered noise: the body of clicks, flicks, thumps and whooshes. */
-function burst(
+export function burst(
   ctx: BaseAudioContext,
   out: AudioNode,
   t: number,
@@ -190,11 +202,11 @@ function burst(
 }
 
 /** A tone with a pitch glide and a quick decay: drum bodies and dice knocks. */
-function tone(
+export function tone(
   ctx: BaseAudioContext,
   out: AudioNode,
   t: number,
-  o: { type?: OscillatorType; from: number; to?: number; glide?: number; gain: number; attack?: number; decay: number },
+  o: { type?: OscillatorType; from: number; to?: number; glide?: number; gain: number; attack?: number; decay: number; through?: { type: BiquadFilterType; freq: number; q?: number } },
 ) {
   const osc = ctx.createOscillator();
   osc.type = o.type ?? "sine";
@@ -205,9 +217,28 @@ function tone(
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(o.gain, t + a);
   g.gain.exponentialRampToValueAtTime(0.0001, t + a + o.decay);
-  osc.connect(g).connect(out);
+  let last: AudioNode = osc;
+  if (o.through) {
+    const f = ctx.createBiquadFilter();
+    f.type = o.through.type;
+    f.frequency.value = o.through.freq;
+    f.Q.value = o.through.q ?? 0.8;
+    last = last.connect(f);
+  }
+  last.connect(g).connect(out);
   osc.start(t);
   osc.stop(t + a + o.decay + 0.02);
+}
+
+/**
+ * A low body: a drum, a heavy foot, a rock on the ground. The tone itself is for a large loudspeaker. Over it sounds
+ * a tone between 300 and 500 Hz that dies away sooner: the skin of the drum, the ground that gives. That is what the
+ * small loudspeaker of a phone makes of it, which leaves the low tone out. `over` is how much of that there is.
+ */
+export function low(ctx: BaseAudioContext, out: AudioNode, t: number, o: { from: number; to?: number; glide?: number; gain: number; attack?: number; decay: number }, over = 0.6) {
+  tone(ctx, out, t, o);
+  const top = Math.min(520, Math.max(400, o.from * 4.5));
+  tone(ctx, out, t, { type: "triangle", from: top, to: top * 0.74, glide: o.glide ?? o.decay, gain: o.gain * over, attack: o.attack, decay: o.decay * 0.6 });
 }
 
 /**
@@ -247,148 +278,105 @@ export function brass(ctx: BaseAudioContext, out: AudioNode, t: number, freq: nu
   f.connect(g).connect(out);
 }
 
-/** A deep war drum: a falling sine body and a short skin slap. */
+/** A deep war drum: a falling body and a short skin slap, with the stick on the skin in the middle. */
 export function warDrum(ctx: BaseAudioContext, out: AudioNode, t: number, gain: number, pitch = 1) {
-  tone(ctx, out, t, { from: 92 * pitch, to: 46 * pitch, glide: 0.32, gain: gain, decay: 0.55 });
+  low(ctx, out, t, { from: 92 * pitch, to: 46 * pitch, glide: 0.32, gain: gain * 0.8, decay: 0.55 }, 0.9);
   tone(ctx, out, t, { from: 160 * pitch, to: 80 * pitch, glide: 0.08, gain: gain * 0.35, decay: 0.12 });
   burst(ctx, out, t, { type: "lowpass", freq: 900, gain: gain * 0.35, decay: 0.08 });
+  burst(ctx, out, t, { type: "bandpass", freq: 620 * pitch, q: 0.9, gain: gain * 0.5, decay: 0.07 });
 }
 
-// ------------------------------------------------------------------ the effects
+/** A knock of wood on wood: a die on the table, a counter set down. `pitch` 1 is a die. */
+export function knock(ctx: BaseAudioContext, out: AudioNode, t: number, gain: number, pitch = 1) {
+  tone(ctx, out, t, { type: "triangle", from: 1900 * pitch, to: 1500 * pitch, gain: gain * 0.55, decay: 0.03 });
+  tone(ctx, out, t, { type: "triangle", from: 760 * pitch, to: 610 * pitch, gain: gain * 0.5, decay: 0.045 });
+  burst(ctx, out, t, { type: "bandpass", freq: 2600 * pitch, q: 1.2, gain: gain * 0.45, decay: 0.018 });
+}
 
-export type Sfx =
-  | "deal"
-  | "flip"
-  | "shuffle"
-  | "dice"
-  | "hit"
-  | "eliminated"
-  | "miss"
-  | "cover"
-  | "march"
-  | "capture"
-  | "round"
-  | "reinforce"
-  | "victory"
-  | "defeat"
-  | "tap";
+/** Struck metal: a ring of tones that do not fit each other. `pitch` 1 is a sword on a shield; `long` lets it ring on. */
+export function ring(ctx: BaseAudioContext, out: AudioNode, t: number, gain: number, pitch = 1, long = 1) {
+  const parts = [[1, 1, 0.2], [1.47, 0.7, 0.15], [2.09, 0.5, 0.11], [2.56, 0.35, 0.08]];
+  for (const [ratio, level, decay] of parts) tone(ctx, out, t, { from: 640 * pitch * ratio, gain: gain * level, attack: 0.002, decay: decay * long });
+}
 
-/** Draw one effect into `out`, starting at time t (seconds on the context's clock). */
-export function renderSfx(ctx: BaseAudioContext, out: AudioNode, name: Sfx, t: number, variant = 0) {
-  const v = (k: number) => {
-    const x = Math.sin((variant + 1) * 12.9898 + k * 78.233) * 43758.5453;
-    return x - Math.floor(x);
-  };
-  switch (name) {
-    case "deal":
-      // A card slid off the deck onto the table.
-      burst(ctx, out, t, { type: "bandpass", freq: 2600 + v(1) * 1400, q: 0.9, gain: 0.5, attack: 0.004, decay: 0.07, sweepTo: 1500 });
-      burst(ctx, out, t + 0.05, { type: "lowpass", freq: 700, gain: 0.18, decay: 0.04 });
-      break;
-    case "flip":
-      // A card turned face up: two quick snaps.
-      burst(ctx, out, t, { type: "bandpass", freq: 3200, q: 1.2, gain: 0.45, decay: 0.035 });
-      burst(ctx, out, t + 0.045, { type: "bandpass", freq: 1900, q: 1, gain: 0.35, decay: 0.05 });
-      break;
-    case "shuffle": {
-      // A riffle: a run of tiny flicks, then the deck squared on the table.
-      const n = 16;
-      for (let i = 0; i < n; i++) {
-        const at = t + 0.42 * Math.pow(i / n, 0.8) + v(i) * 0.008;
-        burst(ctx, out, at, { type: "bandpass", freq: 3600 + v(i + 20) * 1800, q: 1.4, gain: 0.16 + 0.12 * (i / n), decay: 0.018 });
-      }
-      burst(ctx, out, t + 0.5, { type: "lowpass", freq: 600, gain: 0.35, decay: 0.06 });
-      burst(ctx, out, t + 0.5, { type: "bandpass", freq: 2200, q: 1, gain: 0.15, decay: 0.03 });
-      break;
-    }
-    case "dice": {
-      // Bone dice clattering in a cup and onto the table.
-      const n = 7;
-      let at = t;
-      for (let i = 0; i < n; i++) {
-        const loud = 0.5 * Math.pow(0.82, i);
-        tone(ctx, out, at, { type: "triangle", from: 1500 + v(i) * 1300, gain: loud * 0.5, decay: 0.025 });
-        burst(ctx, out, at, { type: "highpass", freq: 2500, gain: loud * 0.4, decay: 0.015 });
-        at += 0.035 + v(i + 9) * 0.06;
-      }
-      break;
-    }
-    case "hit":
-      // Steel on a shield, and the thump of the blow.
-      tone(ctx, out, t, { from: 170, to: 52, glide: 0.18, gain: 0.8, decay: 0.26 });
-      burst(ctx, out, t, { type: "lowpass", freq: 1400, gain: 0.45, decay: 0.12 });
-      tone(ctx, out, t, { type: "square", from: 690, gain: 0.07, decay: 0.09 });
-      tone(ctx, out, t, { type: "square", from: 1130, gain: 0.05, decay: 0.12 });
-      break;
-    case "eliminated":
-      renderSfx(ctx, out, "hit", t, variant);
-      warDrum(ctx, out, t + 0.16, 0.6, 0.8);
-      tone(ctx, out, t + 0.2, { type: "triangle", from: 220, to: 110, glide: 0.7, gain: 0.12, attack: 0.05, decay: 0.8 });
-      break;
-    case "miss":
-      // An arrow or blade cutting only air.
-      burst(ctx, out, t, { type: "bandpass", freq: 500, q: 2, gain: 0.32, attack: 0.08, decay: 0.2, sweepTo: 2600 });
-      break;
-    case "cover":
-      // Arrows thudding into the ground around the target: it ducks into cover.
-      burst(ctx, out, t, { type: "bandpass", freq: 700, q: 1.5, gain: 0.25, attack: 0.05, decay: 0.16, sweepTo: 2000 });
-      for (let i = 0; i < 3; i++) tone(ctx, out, t + 0.12 + i * 0.07, { from: 240 - i * 30, to: 120, gain: 0.25, decay: 0.07 });
-      break;
-    case "march":
-      // Two heavy steps.
-      for (let i = 0; i < 2; i++) {
-        const at = t + i * 0.2;
-        burst(ctx, out, at, { type: "lowpass", freq: 380, gain: 0.5, decay: 0.08 });
-        tone(ctx, out, at, { from: 110, to: 70, gain: 0.25, decay: 0.07 });
-      }
-      break;
-    case "capture":
-      // A horn call: the banner goes up.
-      brass(ctx, out, t, 293.66, 0.22, 0.2);
-      brass(ctx, out, t + 0.24, 440, 0.55, 0.22);
-      warDrum(ctx, out, t + 0.24, 0.35);
-      break;
-    case "round":
-      // A new round: two strokes of the war drum and a low horn.
-      warDrum(ctx, out, t, 0.75);
-      warDrum(ctx, out, t + 0.34, 0.5, 1.06);
-      brass(ctx, out, t + 0.34, 146.83, 0.8, 0.16, 0.8);
-      break;
-    case "reinforce":
-      // Fresh troops: a short rising call.
-      brass(ctx, out, t, 220, 0.16, 0.14);
-      brass(ctx, out, t + 0.17, 293.66, 0.16, 0.15);
-      brass(ctx, out, t + 0.34, 369.99, 0.4, 0.16);
-      break;
-    case "victory":
-      warDrum(ctx, out, t, 0.7);
-      brass(ctx, out, t, 293.66, 0.2, 0.18);
-      brass(ctx, out, t + 0.22, 369.99, 0.2, 0.18);
-      brass(ctx, out, t + 0.44, 440, 0.2, 0.19);
-      warDrum(ctx, out, t + 0.66, 0.7);
-      brass(ctx, out, t + 0.66, 587.33, 1.1, 0.22);
-      brass(ctx, out, t + 0.66, 440, 1.1, 0.12);
-      break;
-    case "defeat":
-      warDrum(ctx, out, t, 0.6, 0.85);
-      brass(ctx, out, t, 220, 0.5, 0.16, 0.7);
-      brass(ctx, out, t + 0.55, 207.65, 0.5, 0.15, 0.7);
-      warDrum(ctx, out, t + 1.1, 0.5, 0.8);
-      brass(ctx, out, t + 1.1, 146.83, 1.3, 0.17, 0.6);
-      break;
-    case "tap":
-      burst(ctx, out, t, { type: "bandpass", freq: 1800, q: 1, gain: 0.12, decay: 0.02 });
-      break;
+/** A plucked string: a harp, a lyre, a low string under a march. `bright` gives it more of the nail. */
+export function pluck(ctx: BaseAudioContext, out: AudioNode, t: number, freq: number, gain: number, bright = 1) {
+  tone(ctx, out, t, { type: "triangle", from: freq, gain, attack: 0.004, decay: 0.55 });
+  tone(ctx, out, t, { from: freq * 2, gain: gain * 0.33 * bright, attack: 0.003, decay: 0.25 });
+  tone(ctx, out, t, { from: freq * 3, gain: gain * 0.12 * bright, attack: 0.003, decay: 0.12 });
+  burst(ctx, out, t, { type: "bandpass", freq: freq * 3, q: 3, gain: gain * 0.27 * bright, decay: 0.012 });
+}
+
+/** A stroke on a snare drum: the skin, and the wires under it. */
+export function snare(ctx: BaseAudioContext, out: AudioNode, t: number, gain: number) {
+  tone(ctx, out, t, { type: "triangle", from: 240, to: 170, glide: 0.04, gain: gain * 0.5, decay: 0.06 });
+  burst(ctx, out, t, { type: "bandpass", freq: 1900, q: 0.6, gain: gain * 0.8, attack: 0.001, decay: 0.07 });
+  burst(ctx, out, t, { type: "highpass", freq: 4200, gain: gain * 0.3, attack: 0.001, decay: 0.05 });
+}
+
+/**
+ * A voice that is held: a tone that follows a path of pitches (each `[seconds after the start, Hz]`), with a tremble
+ * in its pitch (`vibrato`: `[Hz, depth in Hz]`) or its loudness (`rasp`: `[Hz, depth 0 to 1]`), through a filter.
+ * A cry, a whistle, the creak of an axle.
+ */
+export function voice(
+  ctx: BaseAudioContext,
+  out: AudioNode,
+  t: number,
+  o: {
+    type?: OscillatorType;
+    path: [number, number][];
+    gain: number;
+    /** Seconds from silence to full, how long it lasts in all, and the seconds it takes to die away at the end. */
+    attack?: number;
+    dur: number;
+    release?: number;
+    vibrato?: [number, number];
+    rasp?: [number, number];
+    filter?: { type: BiquadFilterType; freq: number; q?: number };
+  },
+) {
+  const end = t + o.dur;
+  const osc = ctx.createOscillator();
+  osc.type = o.type ?? "sine";
+  osc.frequency.setValueAtTime(o.path[0][1], t);
+  for (const [at, hz] of o.path.slice(1)) osc.frequency.exponentialRampToValueAtTime(hz, t + at);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(o.gain, t + (o.attack ?? 0.03));
+  g.gain.setValueAtTime(o.gain, end - (o.release ?? 0.06));
+  g.gain.exponentialRampToValueAtTime(0.0001, end);
+  const stops: OscillatorNode[] = [osc];
+  if (o.vibrato) {
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = o.vibrato[0];
+    const depth = ctx.createGain();
+    depth.gain.value = o.vibrato[1];
+    lfo.connect(depth).connect(osc.frequency);
+    stops.push(lfo);
   }
-}
-
-let variant = 0;
-
-/** Play an effect now (or after `delay` seconds), if effects are on and sound is allowed. */
-export function playSfx(name: Sfx, delay = 0) {
-  // Out of sight nothing is queued: it would all sound at once on return.
-  if (!graph || !settings.sfx || graph.ctx.state === "closed" || document.visibilityState === "hidden") return;
-  // A context made during this very tap may still be waking up: the sound waits for it.
-  if (graph.ctx.state === "suspended") void graph.ctx.resume();
-  renderSfx(graph.ctx, graph.sfx, name, graph.ctx.currentTime + 0.01 + delay, variant++);
+  let last: AudioNode = osc;
+  if (o.filter) {
+    const f = ctx.createBiquadFilter();
+    f.type = o.filter.type;
+    f.frequency.value = o.filter.freq;
+    f.Q.value = o.filter.q ?? 0.8;
+    last = last.connect(f);
+  }
+  if (o.rasp) {
+    const am = ctx.createGain();
+    am.gain.value = 1 - o.rasp[1] / 2;
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = o.rasp[0];
+    const depth = ctx.createGain();
+    depth.gain.value = o.rasp[1] / 2;
+    lfo.connect(depth).connect(am.gain);
+    last = last.connect(am);
+    stops.push(lfo);
+  }
+  last.connect(g).connect(out);
+  for (const s of stops) {
+    s.start(t);
+    s.stop(end + 0.02);
+  }
 }

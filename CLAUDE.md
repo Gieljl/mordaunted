@@ -353,6 +353,48 @@ owner asked for the switch and for both other worlds on 30 December 2026.
   --with world=ww2`, which lays it beside Middle-earth. The style sheet shows
   every card of a world under Emblems.
 
+## How the game sounds
+
+The owner asked for this on 30 December 2026, from an analysis of the sound and
+a proposal in six steps. Do not go back on it without asking.
+
+- **Every sound is made in the browser**, from noise and tones (`audio.ts`): no
+  sound files. What each thing sounds like is in `sounds.ts`, which sound a unit
+  has in `voices.ts`, and when it sounds in `battleSound.ts`.
+- **A sound belongs to what is seen, at the moment it is seen.** One sound is one
+  thing that happens: a die touching the table, an arrow leaving its bow, a
+  counter landing beside the board. `timeline` takes every moment from the
+  animation itself (`touches`, `DICE_ROLL`, `salvoOf`, `TIP`, `FLUNG`, `LAND`,
+  `RAISE_UP`): change an animation and its sound moves along. Never give a sound
+  a moment of its own. `sound.test.tsx` checks them.
+  - What the device does not show is not waited for (`seenNow`): with the
+    animations off nothing flies, and where the device asks for no movement the
+    result sounds at once.
+  - A Blast is one throw: its dice roll together and it lands once.
+- **Every sound is heard on a phone.** Its small loudspeaker makes next to
+  nothing below 300 Hz, so a blow or a drum has a part between 300 and 2500 Hz
+  (`low` in `audio.ts`). `trial/sound.test.ts` (in `yarn test:browser`) draws
+  every sound in Chrome and measures it, as `style.test.ts` works out contrast:
+  a phone takes at most 8 dB of it, none is softer than -39 or louder than
+  -13 LUFS, a blow is louder than a card and a fanfare than a blow.
+  `node trial/loudness.mjs` prints the figures.
+- **Every world has every sound, and none of another age** (`voices.ts`): what a
+  unit sounds like follows from what the screen shows of it there. Horn and war
+  drum are Middle-earth's, the cornu and a hand drum the Roman world's, whistle
+  and snare those of 1944 (`CALLS` in `sounds.ts`). `worlds.test.tsx` fails on a
+  bow in 1944 or a rifle in Middle-earth. A new unit, weapon or attack gets its
+  sound in every world.
+- **Only what happens in the battle has a sound, and three things the player
+  does:** a card picked up, an order given, and two notes when the move comes to
+  them. No sound on menus, tabs and other buttons.
+- **A battle that opens is silent**, and so is an order that is taken back
+  (`useBattleSounds`): each battle counts its own orders. "While you were away"
+  is heard as it plays; History by hand is silent.
+- **To listen:** the sound sheet, `yarn trial`, `?at=sounds`: every sound under
+  a button, an attack as in a battle, in each world, also as a phone makes it. A
+  new sound shows there by itself. Claude cannot hear: measure, and let the
+  owner listen before it ships.
+
 ## Trying out a change
 
 - `yarn trial` serves the trial version: the real game, opened at any moment of

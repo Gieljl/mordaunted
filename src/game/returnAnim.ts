@@ -34,7 +34,7 @@ export const returnTime = (r: Return, now = performance.now()) => ((now - r.star
 export const returnEnds = (r: Return) => r.start + (RETURN_LENGTH * 1000) / r.rate;
 
 /** When it lands, comes down from its bounce, and lies still (seconds). */
-const [LAND, SECOND, STILL] = [0.36, 0.6, 0.74];
+export const [LAND, SECOND, STILL] = [0.36, 0.6, 0.74];
 /** From this high it falls. */
 const HIGH = 125;
 
@@ -52,7 +52,7 @@ export function returnFrame(t: number): { h: number; tilt: number; dust: number 
 }
 
 /** Units on the board now that were off it before. */
-function fresh(before: GameState, now: GameState, fight: Fight | null): Return[] {
+export function returnsBetween(before: GameState, now: GameState, fight: Pick<Fight, "events"> | null): Return[] {
   if (before.scenarioId !== now.scenarioId || now.eventCount < before.eventCount) return [];
   const off = new Set(before.units.filter((u) => u.hex < 0).map((u) => unitKey(u.side, u.id)));
   const time = performance.now();
@@ -76,8 +76,8 @@ export function useReturns(state: GameState, shown: GameState, fight: Fight | nu
   const was = seen.current;
   if (!was || was.shown !== shown || was.state !== state || was.analyse !== analyse) {
     let returns: Return[] = [];
-    if (on && was && analyse) returns = was.analyse && was.state === state ? was.returns : previous ? fresh(previous, shown, fight) : [];
-    else if (on && was && !was.analyse) returns = [...was.returns.filter((r) => returnEnds(r) > performance.now() && shown.units.some((u) => u.side === r.side && u.id === r.id && u.hex >= 0)), ...fresh(was.shown, shown, fight)];
+    if (on && was && analyse) returns = was.analyse && was.state === state ? was.returns : previous ? returnsBetween(previous, shown, fight) : [];
+    else if (on && was && !was.analyse) returns = [...was.returns.filter((r) => returnEnds(r) > performance.now() && shown.units.some((u) => u.side === r.side && u.id === r.id && u.hex >= 0)), ...returnsBetween(was.shown, shown, fight)];
     seen.current = { state, shown, analyse, returns };
   }
   const { returns } = seen.current!;

@@ -18,6 +18,7 @@
 //          turn beside the hand),
 //          end, lost (the last order against the computer, won and lost) or rematch (an online battle that is over);
 //          style is no moment but the style sheet: everything the screen is made of (StyleSheet.tsx);
+//          sounds is the sound sheet: every sound of the game under a button (SoundSheet.tsx);
 //          stats is the statistics page, with the figures of battles nobody played
 //   map    the battlefield's id          side   0 the Alliance, 1 the Shadow
 //   world  roman: in the Roman world, ww2: in 1944 (Settings changes it too); without: Middle-earth
@@ -58,6 +59,7 @@ const MOMENTS = {
   lost: "The end: lost",
   rematch: "The end, online",
   style: "The style sheet",
+  sounds: "The sound sheet",
 };
 export type Moment = keyof typeof MOMENTS;
 
@@ -256,7 +258,7 @@ function prepare(at: Moment) {
   holds = false;
   if (at === "computer" || at === "rouse" || at === "banner" || at === "reserve" || at === "joins" || at === "pinned" || at === "played" || at === "dice" || at === "supply" || at === "round" || at === "reshuffle") store.setItem("mordaunted:v1", JSON.stringify(againstComputer(at)));
   if (at === "end" || at === "lost") store.setItem("mordaunted:v1", JSON.stringify(beforeTheEnd(at === "end" ? side : other(side))));
-  if (at === "camp" || at === "style" || at === "computer" || at === "rouse" || at === "banner" || at === "reserve" || at === "joins" || at === "pinned" || at === "played" || at === "dice" || at === "supply" || at === "round" || at === "reshuffle" || at === "end" || at === "lost") return;
+  if (at === "camp" || at === "style" || at === "sounds" || at === "computer" || at === "rouse" || at === "banner" || at === "reserve" || at === "joins" || at === "pinned" || at === "played" || at === "dice" || at === "supply" || at === "round" || at === "reshuffle" || at === "end" || at === "lost") return;
   if (at === "battles") {
     const list = BATTLES.map(([stage, side, map, round, foe]) => {
       if (stage === "invite") server.invite(side, map);
@@ -327,7 +329,7 @@ async function start() {
   // Only now: the game reads its storage and the server's address as it loads.
   const [{ MordauntedGame }, { ErrorBoundary }] = await Promise.all([import("../src/game/MordauntedGame"), import("../src/game/ErrorBoundary")]);
   // After the game, whose styles it shows.
-  const { StyleSheet } = await import("./StyleSheet");
+  const [{ StyleSheet }, { SoundSheet }] = await Promise.all([import("./StyleSheet"), import("./SoundSheet")]);
 
   function Game({ at, taps, onExit }: { at: Moment; taps: string[]; onExit: () => void }) {
     React.useEffect(() => {
@@ -363,7 +365,7 @@ async function start() {
       // First the waiting itself; then Thoran gets going.
       if (to === "wait" || to === "foe") server.letFoeMove(12_000);
     };
-    const game = at === "style" ? <StyleSheet /> : <Game key={n} at={at} taps={taps} onExit={() => go(at)} />;
+    const game = at === "style" ? <StyleSheet /> : at === "sounds" ? <SoundSheet /> : <Game key={n} at={at} taps={taps} onExit={() => go(at)} />;
     if (!q.has("bar")) return game;
     return (
       <>

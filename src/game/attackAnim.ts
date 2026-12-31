@@ -15,6 +15,15 @@ export type AttackEvent = Extract<GameEvent, { kind: "attack" }> & { n: number }
 export const DICE_ROLL = 0.9;
 /** Every further die lies still this much later, so that they are read one after the other. */
 export const DICE_STEP = 0.28;
+/** A die comes down on the table this many times as it rolls, counting where it comes to rest. */
+export const HOPS = 4;
+/**
+ * How high a die is on its way (0 on the table, 1 as high as it comes), `p` from 0 where it is thrown to 1 where it lies.
+ * It is on the table at each of `touches`: there it is heard (voices.ts).
+ */
+export const hop = (p: number) => Math.abs(Math.cos(p * Math.PI * (HOPS - 0.5))) * (1 - p) ** 1.4;
+/** When a die that lies still after `rest` seconds touches the table before that (seconds after it is thrown). */
+export const touches = (rest: number) => Array.from({ length: HOPS - 1 }, (_, k) => ((k + 0.5) / (HOPS - 0.5)) * rest);
 type Rolled = { rolls: number[]; need: number };
 /** Which die decides an attack: the first that hits, or without one the last. */
 export const decider = (e: Rolled) => {
@@ -70,16 +79,16 @@ const sticks = (w: Weapon) => !isBig(w) && w !== "bullet";
 type Style = "strike" | "ambush" | "volley" | "storm" | "magic" | "hurl" | "boulder";
 
 const STYLE: Record<UnitKind, Style> = { rifles: "strike", pathfinder: "ambush", heavy: "volley", marksman: "magic", mortar: "hurl", giantLight: "boulder", giantHeavy: "boulder" };
-const in1944 = () => theWorld() === "ww2";
+export const in1944 = () => theWorld() === "ww2";
 export const styleOf = (e: AttackEvent): Style =>
   in1944() ? (e.blast ? "hurl" : isGiant(e.unit) && !e.suppress ? "boulder" : e.suppress ? "storm" : "volley") : isElephant(e.side, e.unit) ? (e.suppress ? "magic" : "ambush") : e.blast ? "hurl" : e.suppress ? "storm" : STYLE[kindOf(e.unit)] ?? "strike";
 /** The one giant of the Roman world that is alive: it runs up and tramples, and its trumpeting goes over the map in rings. */
-const isElephant = (side: Side, id: UnitId) => side === 1 && id === "giantLight" && theWorld() === "roman";
+export const isElephant = (side: Side, id: UnitId) => side === 1 && id === "giantLight" && theWorld() === "roman";
 
 /** What an attack throws or shoots; null for teeth and magic. */
 export const weaponOf = (e: AttackEvent): Weapon | null => salvoOf(e)?.weapon ?? null;
 
-interface Salvo {
+export interface Salvo {
   n: number;
   weapon: Weapon;
   /** When the first one leaves, and over how long the rest follow (seconds). */
@@ -128,8 +137,8 @@ const FIRE: Record<UnitKind, Salvo> = {
 /** Suppress: a long burst. */
 const BURST: Salvo = { n: 14, weapon: "bullet", from: 0.14, spread: 0.42, height: 3 };
 
-/** The legionaries throw no axe but a spear. */
-function salvoOf(e: AttackEvent): Salvo | null {
+/** What an attack throws or shoots, how many and when: null for teeth and magic. The legionaries throw no axe but a spear. */
+export function salvoOf(e: AttackEvent): Salvo | null {
   if (in1944()) return e.suppress ? BURST : FIRE[kindOf(e.unit)];
   const salvo = SALVO[styleOf(e)][e.side];
   return salvo?.weapon === "axe" && theWorld() === "roman" ? { ...salvo, weapon: "spear" } : salvo;

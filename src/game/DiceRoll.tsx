@@ -3,7 +3,7 @@
 // a hit turns red, a miss pale. The owner chose this on 30 December 2026. The first that hits decides the attack: those after
 // it roll out small and pale, whatever they show.
 import * as React from "react";
-import { DICE_ROLL, DICE_STEP, clamp, decidedAt, decider, noise } from "./attackAnim";
+import { DICE_ROLL, DICE_STEP, clamp, decidedAt, decider, hop, noise } from "./attackAnim";
 import { Die } from "./Die";
 import { type Turn, after, lying, turned } from "./d10";
 import { isHit } from "./engine/engine";
@@ -60,7 +60,7 @@ export function rolling(die: Thrown, t: number, from: [number, number], size: nu
   const far = Math.hypot(...from) || 1;
   // It turns as far as it goes, over its own edge in the way it rolls.
   const turn = after(turned([from[1] / far, from[0] / far, 0], (-left * far) / (size * 0.42)), lying(die.value, (noise(die.seed) - 0.5) * 0.36));
-  return { x: from[0] * left, y: from[1] * left, lift: Math.abs(Math.cos(p * Math.PI * 3.5)) * (1 - p) ** 1.4 * size * 0.6, turn };
+  return { x: from[0] * left, y: from[1] * left, lift: hop(p) * size * 0.6, turn };
 }
 
 /** A die that rolls to its place, with its shadow on the table. `size` is how wide it is drawn (--die-size). */
