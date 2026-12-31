@@ -27,10 +27,22 @@ describe("the map turned round", () => {
         "brandywine": [
           0,
         ],
+        "brokencitadel": [
+          1,
+        ],
         "crossroads": [
           1,
         ],
         "entwash": [
+          1,
+        ],
+        "eyotford": [
+          1,
+        ],
+        "forestroad": [
+          1,
+        ],
+        "fourmeres": [
           1,
         ],
         "helmsdeep": [
@@ -52,6 +64,12 @@ describe("the map turned round", () => {
           1,
         ],
         "riverline": [
+          1,
+        ],
+        "shipisland": [
+          1,
+        ],
+        "stonering": [
           1,
         ],
         "walledtown": [

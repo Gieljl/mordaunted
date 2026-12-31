@@ -201,5 +201,28 @@ export const ROMAN_FIELDS: Record<string, Pick<Scenario, "name" | "blurb"> & Par
   numenor: {
     name: "The Island – Land of the Batavi",
     blurb: "Contest the chief town, the landing places and the inland watchposts. The great rivers lie beyond the playable island; the two hosts muster on opposite shores.",
+  },  shipisland: {
+    name: "Grinnes – The Narrow Bank",
+    blurb: "A long spit of land between the Waal and the Maas, narrow as a ship, with an old fort amidships. Both hosts have landed, one at each end, and neither came without its shooters: the Frisians and the Scorpions are ashore from the first turn, with a hill before them to shoot from.",
+  },
+  forestroad: {
+    name: "The Ketelwald – The Road to Vetera",
+    blurb: "A road through the dark of the Ketelwald, with a ruined hall in a glade beside it. Where the road comes in from the west, Veleda and the Augur already lie in wait under the trees, one on each side of it: whoever steps onto the road there is seen by both.",
+  },
+  fourmeres: {
+    name: "Mook – The Open Heath",
+    blurb: "A bare heath with four dark meres, a few mounds and the broken stone of older wars. Almost nothing here gives cover, and both sides have dragged an engine along: the Stone Thrower and the Catapult stand on their mounds from the first turn, and reach most of the heath.",
+  },
+  brokencitadel: {
+    name: "Gelduba – The Burnt Fort",
+    blurb: "The ruins of a fort on the high bank of the Rhine, its burnt headquarters on the hill in the middle of the old rampart. Both sides come with all they have: three companies take the field from the first turn, Brinno and the Legate at their head.",
+  },
+  stonering: {
+    name: "Elst – The Temple on the Mound",
+    blurb: "Flat fields with a marsh, a sacred wood and river dunes too steep for any colossus. Each side keeps two altars of its own and wants the temple on the mound between them. An Oak Tower and a Siege Tower have rolled up with the hosts, and more may follow.",
+  },
+  eyotford: {
+    name: "Ceuclum – The Ford on the Maas",
+    blurb: "The Maas is too deep for colossi, and it has one ford: by the island in the middle of it, with its ruined toll house. The Revolt holds the dikes on the near bank, its two colossi in the fort behind them. The Empire holds the far bank, and its two colossi already stand at the water's edge. Whoever holds the island holds the crossing.",
   },
 };

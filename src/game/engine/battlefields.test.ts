@@ -1,7 +1,7 @@
 import { EXTRA_BATTLEFIELDS } from "./battlefields";
-import { campSites, coverOf, getScenario, goalsText, mirrored, mirrorHex, missionText, neighbors, SCENARIOS, TERRAIN, totalVp, UNIT_IDS } from "./data";
+import { campSites, canEnter, CARD_TYPES, coverOf, distance, getScenario, goalsText, mirrored, mirrorHex, missionText, neighbors, SCENARIOS, setupOf, TERRAIN, totalVp, UNIT_IDS } from "./data";
 import { aiAction } from "./ai";
-import { applyAction, campHex, cardOptions, newGame, spawnHex, unitOf, upgradeState } from "./engine";
+import { aimHexes, applyAction, campHex, cardOptions, newGame, spawnHex, unitOf, upgradeState } from "./engine";
 
 describe("extra battlefields", () => {
   it("uses unique IDs without replacing existing scenarios", () => {
@@ -390,6 +390,232 @@ describe("extra battlefields", () => {
       expect(s.phase).toBe("over");
       expect(s.log[s.log.length - 1].text).toContain("Both sides are pinned");
     });
+  });
+
+  describe("six battlefields of the game's own, each with something on the map from the first turn", () => {
+    const OWN = ["shipisland", "forestroad", "fourmeres", "brokencitadel", "stonering", "eyotford"];
+    const shape = (id: string) => {
+      const sc = getScenario(id);
+      return Array.from({ length: sc.rows }, (_, r) => sc.terrain.slice(r * sc.cols, (r + 1) * sc.cols).filter((t) => t).length);
+    };
+    const onMap = (id: string, side: 0 | 1) => {
+      const s = newGame(id, 3);
+      return Object.fromEntries(s.units.filter((u) => u.side === side && u.hex >= 0).map((u) => [u.id, u.hex]));
+    };
+    const dealt = (id: string, side: 0 | 1) => {
+      const s = newGame(id, 3);
+      const n: Record<string, number> = {};
+      for (const c of s.players[side].deck.concat(s.players[side].hand)) n[c.type] = (n[c.type] ?? 0) + 1;
+      return n;
+    };
+
+    it("are new, so they stand with the battlefields in beta", () => {
+      for (const id of OWN) {
+        expect(getScenario(id).id).toBe(id);
+        expect(getScenario(id).status).toBe("beta");
+      }
+    });
+
+    it("each have a shape of their own", () => {
+      expect(OWN.map(shape)).toEqual([
+        [2, 3, 4, 3, 4, 3, 2],
+        [4, 5, 6, 5, 4],
+        [6, 7, 6, 7, 6],
+        [4, 5, 6, 5, 6, 5, 4],
+        [3, 4, 5, 4, 3],
+        [5, 4, 5, 4, 5],
+      ]);
+    });
+
+    it("can be walked from end to end, and every unit that starts on the map stands on its side's paths", () => {
+      for (const id of OWN) {
+        const sc = getScenario(id);
+        const hexes = sc.terrain.flatMap((t, hex) => (t ? [hex] : []));
+        const seen = new Set([hexes[0]]);
+        const queue = [hexes[0]];
+        for (let i = 0; i < queue.length; i++) for (const n of neighbors(sc, queue[i])) if (TERRAIN[sc.terrain[n]!].passable && !seen.has(n)) (seen.add(n), queue.push(n));
+        expect(seen.size).toBe(hexes.length);
+        const s = newGame(id, 3);
+        for (const u of s.units) if (u.hex >= 0) expect(s.paths[u.side]).toContain(u.hex);
+        for (const side of [0, 1] as const) {
+          expect(sc.terrain[spawnHex(s, side)]).toBeTruthy();
+          // A camp is never an objective, and no giant is kept out of the one it returns to.
+          expect(sc.objectives[spawnHex(s, side)]).toBeUndefined();
+          expect(sc.noGiants).not.toContain(campHex(s, side, "giantHeavy1"));
+          // Every card in the deck that is a unit has that unit on the map, and the other way round.
+          const deck = side === 1 && sc.side1 ? sc.side1.deck : sc.deck;
+          for (const unit of UNIT_IDS) expect(unitOf(s, side, unit).hex >= 0).toBe((deck[unit] ?? 0) > 0);
+        }
+        // No giant is kept off an objective.
+        for (const hex of sc.noGiants) expect(sc.objectives[hex]).toBeUndefined();
+      }
+    });
+
+    it("ask for more than half of the victory points, the same of both sides", () => {
+      for (const id of OWN) {
+        const sc = getScenario(id);
+        expect(sc.targets).toBeUndefined();
+        expect(sc.roundCap).toBeUndefined();
+        expect(sc.pinWins).toBeUndefined();
+        expect(sc.target).toBeGreaterThan(totalVp(sc) / 2);
+        expect(sc.target).toBeLessThan(totalVp(sc));
+      }
+      expect(OWN.map((id) => [totalVp(getScenario(id)), getScenario(id).target])).toEqual([[7, 4], [7, 4], [6, 4], [9, 5], [8, 5], [8, 5]]);
+    });
+
+    it("have the same ground for both sides, mirrored top to bottom; only the ford gives the sides giants of their own", () => {
+      for (const id of OWN) {
+        const sc = getScenario(id);
+        expect(sc.rows % 2).toBe(1);
+        sc.terrain.forEach((t, hex) => {
+          if (!t) return;
+          expect(sc.terrain[mirrorHex(sc, hex)]).toBe(t);
+          expect(sc.objectives[mirrorHex(sc, hex)]).toBe(sc.objectives[hex]);
+          expect(sc.noGiants.includes(mirrorHex(sc, hex))).toBe(sc.noGiants.includes(hex));
+        });
+        expect(mirrored(sc)).toBe(id !== "eyotford");
+      }
+      // The ford: companies, camps and banners mirror each other too.
+      const ford = getScenario("eyotford");
+      const [south, north] = [onMap("eyotford", 0), onMap("eyotford", 1)];
+      for (const id of ["riflesA", "pathA", "riflesB", "pathB"]) expect(north[id]).toBe(mirrorHex(ford, south[id]));
+      const s = newGame("eyotford", 3);
+      expect(spawnHex(s, 1)).toBe(mirrorHex(ford, spawnHex(s, 0)));
+      const flags = (side: 0 | 1) => Object.keys(s.flags).map(Number).filter((hex) => s.flags[hex] === side);
+      expect(flags(1).sort((a, b) => a - b)).toEqual(flags(0).map((hex) => mirrorHex(ford, hex)).sort((a, b) => a - b));
+      expect([s.players[0].vp, s.players[1].vp]).toEqual([2, 2]);
+    });
+
+    it("The Ship Island: the archers of both companies are ashore, a hill before them that sees the fort", () => {
+      const sc = getScenario("shipisland");
+      const cell = (c: number, r: number) => r * sc.cols + c;
+      expect(onMap("shipisland", 0)).toEqual({ riflesA: cell(0, 5), pathA: cell(0, 5), heavyA: cell(0, 5), riflesB: cell(2, 5), pathB: cell(2, 5), heavyB: cell(2, 5) });
+      expect(onMap("shipisland", 1)).toEqual({ riflesA: cell(0, 1), pathA: cell(0, 1), heavyA: cell(0, 1), riflesB: cell(2, 1), pathB: cell(2, 1), heavyB: cell(2, 1) });
+      expect(dealt("shipisland", 0)).toEqual({ major: 1, adjutantA: 1, adjutantB: 1, riflesA: 1, riflesB: 1, pathA: 1, pathB: 1, heavyA: 1, heavyB: 1, static: 2 });
+      // The cards in the deck come out of the reserve: three of each archers in all, as everywhere.
+      expect([sc.reserve.heavyA, sc.reserve.heavyB, sc.reserve.heavyC]).toEqual([2, 2, 3]);
+      // The fort in the middle is worth 3; from the hill before either end it has the cover of a hill seen from a hill.
+      const [fort, hill, far] = [cell(1, 3), cell(1, 5), cell(1, 1)];
+      expect(sc.objectives[fort]).toBe(3);
+      expect([sc.terrain[fort], sc.terrain[hill], sc.terrain[far]]).toEqual(["fort", "ridge", "ridge"]);
+      expect([distance(sc, hill, fort), distance(sc, far, fort)]).toEqual([2, 2]);
+      expect([coverOf(sc, fort, hill), coverOf(sc, fort, cell(1, 4))]).toEqual([1, 3]);
+    });
+
+    it("The Forest Road: both heroes lie in wait by the west end of the road, each on its own side of it", () => {
+      const sc = getScenario("forestroad");
+      const cell = (c: number, r: number) => r * sc.cols + c;
+      expect(onMap("forestroad", 0)).toEqual({ riflesA: cell(2, 4), pathA: cell(2, 4), riflesB: cell(3, 4), pathB: cell(3, 4), marksman: cell(0, 3) });
+      expect(onMap("forestroad", 1)).toEqual({ riflesA: cell(2, 0), pathA: cell(2, 0), riflesB: cell(3, 0), pathB: cell(3, 0), marksman: cell(0, 1) });
+      expect(dealt("forestroad", 1)).toEqual({ major: 1, adjutantA: 1, adjutantB: 1, riflesA: 1, riflesB: 1, pathA: 1, pathB: 1, marksman: 2, static: 2 });
+      expect(sc.reserve.marksman).toBe(1);
+      const road = cell(1, 2);
+      expect(sc.objectives[road]).toBe(1);
+      expect(sc.terrain[road]).toBe("plains");
+      for (const hero of [cell(0, 3), cell(0, 1)]) {
+        expect(sc.terrain[hero]).toBe("woods");
+        expect(distance(sc, hero, road)).toBe(1);
+      }
+      // The hero comes back at the camp, with the companies, not where it lay in wait.
+      const s = newGame("forestroad", 3);
+      expect(campHex(s, 0, "marksman")).toBe(cell(2, 4));
+      // The paths the map marks: round the companies, and the hero's hiding place.
+      expect([...s.paths[0]].sort((a, b) => a - b)).toEqual([cell(0, 3), cell(1, 3), cell(2, 3), cell(3, 3), cell(1, 4), cell(2, 4), cell(3, 4), cell(4, 4)].sort((a, b) => a - b));
+    });
+
+    it("The Four Meres: both siege engines stand on a mound, and reach the far half of the plain from there", () => {
+      const sc = getScenario("fourmeres");
+      const cell = (c: number, r: number) => r * sc.cols + c;
+      expect(onMap("fourmeres", 0)).toEqual({ riflesA: cell(3, 4), pathA: cell(3, 4), riflesB: cell(4, 4), pathB: cell(4, 4), mortar: cell(2, 4) });
+      expect(onMap("fourmeres", 1)).toEqual({ riflesA: cell(3, 0), pathA: cell(3, 0), riflesB: cell(4, 0), pathB: cell(4, 0), mortar: cell(2, 0) });
+      expect(dealt("fourmeres", 0)).toEqual({ major: 1, adjutantA: 1, adjutantB: 1, riflesA: 1, riflesB: 1, pathA: 1, pathB: 1, mortar: 2, static: 2 });
+      expect(sc.reserve.mortar).toBe(1);
+      expect(sc.terrain[cell(2, 4)]).toBe("ridge");
+      expect(sc.terrain.filter((t) => t === "water")).toHaveLength(4);
+      // Six banners, 1 each, four of them in the open.
+      expect(Object.values(sc.objectives)).toEqual([1, 1, 1, 1, 1, 1]);
+      expect(Object.keys(sc.objectives).filter((hex) => sc.terrain[Number(hex)] === "plains")).toHaveLength(2);
+      const s = newGame("fourmeres", 3);
+      const reach = aimHexes(s, cell(2, 4));
+      // The enemy's lines and the eastern half of the middle row; not the banners right before it.
+      for (const hex of [cell(3, 0), cell(4, 0), cell(3, 1), cell(4, 2), cell(6, 2)]) expect(reach).toContain(hex);
+      for (const hex of [cell(3, 3), cell(3, 2), cell(1, 2)]) expect(reach).not.toContain(hex);
+    });
+
+    it("The Broken Citadel: three companies and both senior commanders from the first turn", () => {
+      const sc = getScenario("brokencitadel");
+      const cell = (c: number, r: number) => r * sc.cols + c;
+      expect(onMap("brokencitadel", 0)).toEqual({ riflesA: cell(0, 5), pathA: cell(0, 5), riflesB: cell(2, 5), pathB: cell(2, 5), riflesC: cell(4, 5), pathC: cell(4, 5) });
+      expect(onMap("brokencitadel", 1)).toEqual({ riflesA: cell(0, 1), pathA: cell(0, 1), riflesB: cell(2, 1), pathB: cell(2, 1), riflesC: cell(4, 1), pathC: cell(4, 1) });
+      expect(dealt("brokencitadel", 0)).toEqual({ major: 1, captain: 1, adjutantA: 1, adjutantB: 1, adjutantC: 1, riflesA: 1, riflesB: 1, riflesC: 1, pathA: 1, pathB: 1, pathC: 1, static: 2 });
+      // Deck and reserve together are the cards of every battlefield: nothing more, nothing less.
+      const bree = getScenario("walledtown");
+      for (const type of CARD_TYPES) expect((sc.deck[type] ?? 0) + (sc.reserve[type] ?? 0)).toBe((bree.deck[type] ?? 0) + (bree.reserve[type] ?? 0));
+      expect(sc.objectives[cell(2, 3)]).toBe(3);
+      expect(sc.terrain[cell(2, 3)]).toBe("summit");
+    });
+
+    it("The Stone Ring: a giant with each host, two cairns under each side's banners, and fells no giant can climb", () => {
+      const sc = getScenario("stonering");
+      const cell = (c: number, r: number) => r * sc.cols + c;
+      expect(sc.giants).toBe(true);
+      expect(onMap("stonering", 0)).toEqual({ riflesA: cell(1, 4), pathA: cell(1, 4), giantHeavy1: cell(1, 4), riflesB: cell(3, 4), pathB: cell(3, 4) });
+      expect(onMap("stonering", 1)).toEqual({ riflesA: cell(1, 0), pathA: cell(1, 0), giantHeavy1: cell(1, 0), riflesB: cell(3, 0), pathB: cell(3, 0) });
+      expect(dealt("stonering", 1)).toEqual({ major: 1, giantCommander: 1, adjutantA: 1, adjutantB: 1, riflesA: 1, riflesB: 1, pathA: 1, pathB: 1, giantHeavy1: 1, static: 2 });
+      const s = newGame("stonering", 3);
+      expect(s.reinforcements).toBe(true);
+      expect(s.flags).toEqual({ [cell(1, 3)]: 0, [cell(3, 3)]: 0, [cell(1, 1)]: 1, [cell(3, 1)]: 1 });
+      expect([s.players[0].vp, s.players[1].vp]).toEqual([2, 2]);
+      expect([...sc.noGiants].sort((a, b) => a - b)).toEqual([cell(0, 1), cell(4, 2), cell(0, 3)]);
+      expect(sc.noGiants.map((hex) => sc.terrain[hex]).sort()).toEqual(["forest", "ridge", "ridge"]);
+      expect(canEnter(sc, "giantHeavy1", cell(0, 3))).toBe(false);
+      expect(canEnter(sc, "riflesA", cell(0, 3))).toBe(true);
+      expect(canEnter(sc, "giantHeavy1", cell(2, 2))).toBe(true);
+    });
+
+    it("The Ford at the Eyot: two giants on each bank, and a river they can cross by the eyot only", () => {
+      const sc = getScenario("eyotford");
+      const cell = (c: number, r: number) => r * sc.cols + c;
+      expect(sc.giants).toBe(true);
+      expect(onMap("eyotford", 0)).toEqual({ riflesA: cell(0, 3), pathA: cell(0, 3), riflesB: cell(3, 3), pathB: cell(3, 3), giantLight: cell(2, 4), giantHeavy1: cell(2, 4) });
+      expect(onMap("eyotford", 1)).toEqual({ riflesA: cell(0, 1), pathA: cell(0, 1), riflesB: cell(3, 1), pathB: cell(3, 1), giantHeavy1: cell(2, 1), giantHeavy2: cell(2, 1) });
+      // The Shadow's giants are slower than the Alliance's light one: they start on the way down to the ford, one step from the eyot.
+      const eyot = cell(2, 2);
+      expect(distance(sc, cell(2, 1), eyot)).toBe(1);
+      expect(distance(sc, cell(2, 4), eyot)).toBe(2);
+      expect(dealt("eyotford", 0)).toEqual({ major: 1, giantCommander: 1, adjutantA: 1, adjutantB: 1, riflesA: 1, riflesB: 1, pathA: 1, pathB: 1, giantLight: 1, giantHeavy1: 1, static: 2 });
+      expect(dealt("eyotford", 1)).toEqual({ major: 1, giantCommander: 1, adjutantA: 1, adjutantB: 1, riflesA: 1, riflesB: 1, pathA: 1, pathB: 1, giantHeavy1: 1, giantHeavy2: 1, static: 2 });
+      // Every giant card is somewhere: three of each giant per side, deck and reserve together.
+      for (const side of [0, 1] as const) {
+        const setup = setupOf(sc, side);
+        for (const giant of ["giantLight", "giantHeavy1", "giantHeavy2"] as const) expect((setup.deck[giant] ?? 0) + (setup.reserve[giant] ?? 0)).toBe(3);
+      }
+      // The river: all the water, in the middle row, and no way across for a giant but the eyot.
+      const river = sc.terrain.flatMap((t, hex) => (t === "water" ? [hex] : []));
+      expect(river).toEqual([cell(0, 2), cell(1, 2), cell(3, 2), cell(4, 2)]);
+      expect([...sc.noGiants].sort((a, b) => a - b)).toEqual(river);
+      expect([sc.terrain[eyot], sc.objectives[eyot]]).toEqual(["ruins", 2]);
+      const seen = new Set([cell(2, 0)]);
+      const queue = [cell(2, 0)];
+      for (let i = 0; i < queue.length; i++) for (const n of neighbors(sc, queue[i])) if (n !== eyot && canEnter(sc, "giantHeavy1", n) && !seen.has(n)) (seen.add(n), queue.push(n));
+      expect(seen.has(cell(2, 4))).toBe(false);
+      expect(seen.size).toBe(9);
+      // Infantry wades through anywhere.
+      expect(canEnter(sc, "riflesA", cell(0, 2))).toBe(true);
+      // Paths at the start: where a side stands and camps, and both hexes between its fort and the eyot.
+      const s = newGame("eyotford", 3);
+      expect([...s.paths[0]].sort((a, b) => a - b)).toEqual([cell(0, 3), cell(1, 3), cell(2, 3), cell(3, 3), cell(2, 4)]);
+      expect([...s.paths[1]].sort((a, b) => a - b)).toEqual([cell(2, 0), cell(0, 1), cell(1, 1), cell(2, 1), cell(3, 1)]);
+    });
+
+    it("play to the end with the computer on both sides", () => {
+      for (const id of OWN)
+        for (let seed = 1; seed <= 3; seed++) {
+          let s = newGame(id, seed * 71);
+          for (let n = 0; s.phase !== "over" && n < 20000; n++) s = applyAction(s, aiAction(s, s.phase === "bid" ? (s.bidReady[0] ? 1 : 0) : s.active)!);
+          expect(s.phase).toBe("over");
+        }
+    }, 120_000);
   });
 
   for (const id of ["minastirith", "moria"]) {

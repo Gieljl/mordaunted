@@ -292,6 +292,29 @@ export const WW2_FIELDS: Record<string, Pick<Scenario, "name" | "blurb"> & Parti
   numenor: {
     name: "The Channel Island",
     blurb: "Contest the chief town, the harbours and the inland lookouts. The sea lies beyond the playable island; the two platoons land on opposite shores.",
+  },  shipisland: {
+    name: "Chef-du-Pont – The Causeway",
+    blurb: "A long causeway through the flooded marshes, narrow as a ship, with an old fort halfway along it. Both platoons have reached it, one at each end, and neither left its machine guns behind: the Machine Gunners of both squads are there from the first turn, with a rise before them to fire from.",
+  },
+  forestroad: {
+    name: "Hürtgen – The Forest Track",
+    blurb: "A track through the dark of the Hürtgen Forest, with a ruined lodge in a clearing beside it. Where the track comes in from the west, the Snipers of both sides already lie in wait under the trees, one on each side of it: whoever steps onto the track there is seen by both.",
+  },
+  fourmeres: {
+    name: "Son – The Landing Fields",
+    blurb: "Bare landing fields with four dark ponds, a few mounds and the rubble of old farms. Almost nothing here gives cover, and both sides have brought a Mortar along: it stands on its mound from the first turn, and reaches most of the fields.",
+  },
+  brokencitadel: {
+    name: "Brest – The Old City Wall",
+    blurb: "The ruins of a town on the heights, its broken citadel on the hill in the middle of the old city wall. Both sides come with all they have: three squads are on the map from the first turn, with the Platoon Guide to lead them.",
+  },
+  stonering: {
+    name: "Baraque de Fraiture – The High Moor",
+    blurb: "A high moor with a bog, a wood of old pines and steep banks that no tank can climb. Each side keeps two farms of its own and wants the crossroads on the rise between them. A Sherman and a Panzer IV have come up with the platoons, and more may follow.",
+  },
+  eyotford: {
+    name: "Hotton – The Island in the Ourthe",
+    blurb: "The Ourthe is too deep for tanks, and it has one crossing: by the island in the middle of it, with its ruined mill. The US holds the dikes on one bank, its two tanks in the old fort behind them. The Axis holds the other bank, and its two tanks already stand at the water's edge. Whoever holds the island holds the crossing.",
   },
 };
 
