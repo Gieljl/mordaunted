@@ -11,6 +11,7 @@ import { CardBack, SmallCard, cardName } from "../src/game/CardPicture";
 import { CoachText } from "../src/game/Coach";
 import { Die } from "../src/game/Die";
 import { MapView } from "../src/game/MapView";
+import { FieldTags } from "../src/game/FieldTags";
 import { Forces } from "../src/game/ForcesTable";
 import { Modal } from "../src/game/Modal";
 import { OrderCard, OrderLine, OrderNote } from "../src/game/OrderCard";
@@ -203,6 +204,13 @@ export function StyleSheet() {
         <Frame name="who goes along: any number of them, each with the light edge" height={330} table>
           <LargeHex kind="group" />
         </Frame>
+      </Part>
+
+      <Part title="Labels" note="What kind of battlefield it is: new, after a scenario of the board game, or one where giants always take part.">
+        <div className="trial-row">
+          <FieldTags sc={getScenario("crossroads")} />
+          <FieldTags sc={getScenario("wold")} />
+        </div>
       </Part>
 
       <Part title="Rows">

@@ -252,14 +252,18 @@
 .md-field-tile {
   position: relative;
 }
-/* Beta sits on the map's corner, so a beta battlefield's tile is no taller than the rest */
-.md-field-tile .md-beta {
+/* its labels sit on the map's corner, so a tile with labels is no taller than the rest */
+.md-field-tags {
   position: absolute;
-  top: 6px;
-  left: 6px;
+  top: 6px; /* own size: as far from the edge of the small map as its letters are high */
+  left: 6px; /* own size: as above */
+  right: 6px; /* own size: as above */
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.md-field-tags > * {
   margin: 0;
-  font-size: var(--text-xs);
-  background: var(--paper);
 }
 /* to choose from: dashed, as on the map */
 @media (hover: hover) {
@@ -274,12 +278,17 @@
 .md-field-tile:focus-visible .md-field-map {
   outline-color: var(--ink);
 }
-.md-field-big {
+/* what the chosen battlefield is like stands close under the row of maps, then its goal; its map large only on a wide screen */
+.md-field-big .md-map-preview {
   display: none;
 }
-/* the goal close under the row of maps */
-.md-field-note.md-field-goal {
+.md-field-note.md-field-about {
   margin-top: 0 !important;
+}
+/* the forces of both sides on it: as wide as its words, also in the column of a wide screen */
+.md-root .md-field-forces {
+  justify-self: start;
+  margin-top: var(--space-3);
 }
 /* More options: the control rule, folded away */
 .md-more summary .md-muted {
@@ -313,7 +322,6 @@
     display: contents;
   }
   .md-camp-opts .md-field-big {
-    display: block;
     grid-column: 2;
     grid-row: 1 / span 40;
     position: sticky;
@@ -321,7 +329,15 @@
     padding-top: var(--space-6);
   }
   .md-field-big .md-map-preview {
+    display: block;
     height: 340px;
+  }
+  /* beside the large map: its goal close under the row of maps, and what it is like under the large map */
+  .md-field-note.md-field-goal {
+    margin-top: 0 !important;
+  }
+  .md-field-note.md-field-about {
+    margin-top: var(--space-3) !important;
   }
 }
 

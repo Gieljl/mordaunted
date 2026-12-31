@@ -41,6 +41,12 @@
   background: var(--bark);
   color: var(--cream);
 }
+/* what a battlefield is known by: quieter than Beta, a line round it */
+:root .md-tag {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+}
 :root .md-settings section + section {
   border-top: 0;
 }

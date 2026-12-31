@@ -48,6 +48,18 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-31b",
+    title: "Six new battlefields",
+    date: "31 December 2026",
+    items: [
+      { tag: "new", text: "Six battlefields more. On each of them something is on the map from the first turn that you have to call in elsewhere." },
+      { tag: "new", text: "The Ship Island: a narrow island with a fort, and the archers of both companies ashore. The Forest Road: both heroes lie in wait by the same stretch of road. The Four Meres: a bare plain within reach of both siege engines." },
+      { tag: "new", text: "The Broken Citadel: all three companies and both senior commanders from the start. The Stone Ring and The Ford at the Eyot: giants always take part, one with each host on the moors, two on each bank of the river." },
+      { tag: "new", text: "Choosing a battlefield: what it is like stands under it, and Forces shows what both sides start with and what they have in reserve." },
+      { tag: "new", text: "Labels on the battlefields: Original for the six after a scenario of the board game, Giants where giants always take part." },
+    ],
+  },
+  {
     id: "2026-12-31a",
     title: "History is heard",
     date: "31 December 2026",

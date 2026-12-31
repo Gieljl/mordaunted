@@ -759,12 +759,20 @@ export const routs = (rule: ControlRule): boolean => rule === "stalingrad";
 /** How far a battlefield is along: played and balanced, or new and still being tested. */
 export type MapStatus = "tested" | "beta";
 
+/**
+ * What a battlefield is known by where one is chosen: "original", after a scenario of the board game (Undaunted:
+ * Normandy and Reinforcements); "giants", always played with the giants.
+ */
+export type MapTag = "original" | "giants";
+
 export interface Scenario {
   id: string;
   name: string;
   blurb: string;
   /** "tested": balanced through play; "beta": new or not yet balanced. */
   status: MapStatus;
+  /** Its labels in the pickers and the rulebook, in the order they are shown. */
+  tags: MapTag[];
   cols: number;
   rows: number;
   /** One entry per grid cell; null where the map has no hex. */
@@ -937,6 +945,8 @@ function makeScenario(def: {
   blurb: string;
   /** Balanced and tested; battlefields are in beta until they are. */
   status?: MapStatus;
+  /** After a scenario of the board game, not one of this game's own. */
+  original?: boolean;
   map: string[];
   objectives: Array<[col: number, row: number, value: number]>;
   held?: Cell[];
@@ -991,6 +1001,7 @@ function makeScenario(def: {
   return {
     id: def.id,
     status: def.status ?? "beta",
+    tags: [...(def.original ? (["original"] as MapTag[]) : []), ...(def.giants ? (["giants"] as MapTag[]) : [])],
     name: def.name,
     blurb: def.blurb,
     cols,
@@ -1083,6 +1094,7 @@ export const SCENARIOS: Scenario[] = [
   makeScenario({
     id: "walledtown",
     status: "tested",
+    original: true,
     name: "The Battle for Bree",
     blurb: "Two hosts dug in at the forest edges, the town of Bree between them behind its wooden palisade. Each side has its own banners to keep and a town to take.",
     map: [
@@ -1139,6 +1151,7 @@ export const SCENARIOS: Scenario[] = [
   makeScenario({
     id: "amonsul",
     status: "tested",
+    original: true,
     name: "Amon Sûl – Weathertop",
     blurb: "The Shadow comes out of the west against Weathertop. On the hilltop the Alliance holds the ruined fort of Amon Sûl, walled on its western side with a single gate below the summit and its broken watchtower. Each company has a camp of its own.",
     // The sides do not mirror each other: the Shadow musters in the woods to
@@ -1210,6 +1223,7 @@ export const SCENARIOS: Scenario[] = [
   makeScenario({
     id: "brandywine",
     status: "tested",
+    original: true,
     name: "Brandywine Bridge – The Bridge of Stonebows",
     blurb: "The Shadow has crossed into the farmlands and stands on both banks of the Brandywine, by the old stone bridge, but has raised no banner there yet. The Alliance comes down from the estate and the farmstead in the north, its Wizard already behind the enemy lines by Brandy Hall in the south.",
     // The sides do not mirror each other: the Alliance holds the estate and
@@ -1273,6 +1287,7 @@ export const SCENARIOS: Scenario[] = [
   makeScenario({
     id: "osgiliath",
     status: "tested",
+    original: true,
     name: "Osgiliath",
     blurb: "A city on both banks of a great river. The Shadow holds the quarters at the top, the Alliance three forts on the heights at the bottom. Seven banners stand unclaimed in the streets between them. Each company has a camp of its own.",
     // The sides do not mirror each other, and each starts with forces of its
@@ -1326,6 +1341,7 @@ export const SCENARIOS: Scenario[] = [
   makeScenario({
     id: "entwash",
     status: "tested",
+    original: true,
     name: "The Entwash – The Two Bridges",
     blurb: "The Shadow has crossed the Entwash with two great trolls and burns its way through the villages on the northern bank. The Alliance comes up from the south to win back the bridges, the villages and the old hall. It does not come alone: out of Fangorn an Oak Ent and a Young Ent have come down the river, slow to anger, and angry now.",
     // Undaunted: Reinforcements, Normandy scenario 101. The sides do not mirror
@@ -1395,6 +1411,7 @@ export const SCENARIOS: Scenario[] = [
   makeScenario({
     id: "wold",
     status: "tested",
+    original: true,
     name: "The Wold – The March of the Ents",
     blurb: "While the great war is fought in the south, a second host of the Shadow has come down into the Wold of Rohan, a troll in its ranks. Riders are cut off on the high downs. To reach them the Alliance drives in from the west, a Young Ent striding ahead, but among the farms around the old hall the Shadow comes to meet it. The front never stands still here, and neither do the camps.",
     // Undaunted: Reinforcements, Normandy scenario 102, turned a quarter: its
@@ -1454,6 +1471,246 @@ export const SCENARIOS: Scenario[] = [
       [[1, 0, -10, 14], [2, 0, -6, 16], [2, 1, -6, 14], [3, 1, 0, 14], [3, 1, 30, 6]],
       [[2, 1, 4, 16], [2, 2, 14, 18], [2, 3, -8, 8], [1, 3, 4, 14]],
     ],
+  }),
+  // Six battlefields of the game's own, each for a kind of battle the others did not have yet: a unit that is on
+  // the map from the first turn (archers, the hero, the siege engine), a whole host, and two more with giants.
+  makeScenario({
+    id: "shipisland",
+    status: "tested",
+    name: "The Ship Island",
+    blurb: "A long island in a wide river, narrow as a ship, with an old fort amidships. Both hosts have landed, one at each end, and neither left its bows behind: the archers of both companies are ashore from the first turn, with a hill before them to shoot from.",
+    // Rows of 2, 3, 4, 3, 4, 3 and 2 hexes: the bows at the top and the bottom, the fort in the middle.
+    map: [
+      " .. ",
+      "wrw ",
+      "w.uo",
+      "hkh ",
+      "w.uo",
+      "wrw ",
+      " .. ",
+    ],
+    // The fort (3) and the hedged fields beside it (1 each); a ruined watch house on each half of the island (1 each): 7 in all.
+    objectives: [
+      [1, 3, 3],
+      [0, 3, 1],
+      [2, 3, 1],
+      [2, 2, 1],
+      [2, 4, 1],
+    ],
+    // Each company in a wood beside the hill, its archers with it.
+    starts: { riflesA: [0, 5], pathA: [0, 5], heavyA: [0, 5], riflesB: [2, 5], pathB: [2, 5], heavyB: [2, 5] },
+    spawn: [1, 6],
+    target: 4,
+    // The standard deck with a card for the archers of both companies, taken from the reserve.
+    deck: { ...START_DECK, heavyA: 1, heavyB: 1 },
+    reserve: { ...START_RESERVE, heavyA: 2, heavyB: 2 },
+  }),
+  makeScenario({
+    id: "forestroad",
+    status: "tested",
+    name: "The Forest Road",
+    blurb: "A road through the dark of an old forest, with a ruined hall in a glade beside it. Where the road comes in from the west, the heroes of both sides already lie in wait under the trees, one on each side of it: whoever steps onto the road there is seen by both.",
+    // Rows of 4, 5, 6, 5 and 4 hexes. The road runs through the middle row; dense forest closes the map in on both ends of it.
+    map: [
+      " fwwf ",
+      "ww.wf ",
+      "f.wu.f",
+      "ww.wf ",
+      " fwwf ",
+    ],
+    // The ruined hall (3), the west and the east end of the road (1 each), and a glade on each side of it (1 each): 7 in all.
+    objectives: [
+      [3, 2, 3],
+      [1, 2, 1],
+      [4, 2, 1],
+      [2, 3, 1],
+      [2, 1, 1],
+    ],
+    // The companies at the forest's edge; the hero ahead of them in the wood by the west end of the road.
+    starts: { riflesA: [2, 4], pathA: [2, 4], riflesB: [3, 4], pathB: [3, 4], marksman: [0, 3] },
+    spawn: [2, 4],
+    paths: [
+      [1, 4],
+      [4, 4],
+      [1, 3],
+      [2, 3],
+      [3, 3],
+    ],
+    pathsNote: "the hexes the map marks with your path",
+    target: 4,
+    // The standard deck with two of the hero's three cards.
+    deck: { ...START_DECK, marksman: 2 },
+    reserve: { ...START_RESERVE, marksman: 1 },
+  }),
+  makeScenario({
+    id: "fourmeres",
+    status: "tested",
+    name: "The Four Meres",
+    blurb: "A bare plain with four dark meres, a few mounds and the broken stone of older wars. Almost nothing here gives cover, and both sides have dragged a siege engine along: it stands on its mound from the first turn, and reaches most of the plain.",
+    // Rows of 6, 7, 6, 7 and 6 hexes.
+    map: [
+      " .r..r.",
+      ".~.u.~.",
+      " u....u",
+      ".~.u.~.",
+      " .r..r.",
+    ],
+    // Two banners in the open middle, the broken stone on both flanks and the one before each side's lines: 1 each, 6 in all.
+    objectives: [
+      [3, 2, 1],
+      [4, 2, 1],
+      [1, 2, 1],
+      [6, 2, 1],
+      [3, 3, 1],
+      [3, 1, 1],
+    ],
+    // Both companies in the open, the siege engine on the western mound.
+    starts: { riflesA: [3, 4], pathA: [3, 4], riflesB: [4, 4], pathB: [4, 4], mortar: [2, 4] },
+    spawn: [3, 4],
+    target: 4,
+    // The standard deck with two of the siege engine's three cards.
+    deck: { ...START_DECK, mortar: 2 },
+    reserve: { ...START_RESERVE, mortar: 1 },
+  }),
+  makeScenario({
+    id: "brokencitadel",
+    status: "tested",
+    name: "The Broken Citadel",
+    blurb: "The ruins of a city on the downs, its broken citadel on the hill in the middle of the old dike. Both sides come with all they have: three companies take the field from the first turn, with both senior commanders at their head.",
+    // Rows of 4, 5, 6, 5, 6, 5 and 4 hexes. The dike runs through the middle row, from down to down.
+    map: [
+      " w..w ",
+      "r.w.r ",
+      "wu..uw",
+      "rusur ",
+      "wu..uw",
+      "r.w.r ",
+      " w..w ",
+    ],
+    // The citadel (3) and the gates on both sides of it (1 each); two ruined quarters before each side's lines (1 each): 9 in all.
+    objectives: [
+      [2, 3, 3],
+      [1, 3, 1],
+      [3, 3, 1],
+      [1, 4, 1],
+      [4, 4, 1],
+      [1, 2, 1],
+      [4, 2, 1],
+    ],
+    // Company A on the western down, B in the wood between, C on the eastern down.
+    starts: { riflesA: [0, 5], pathA: [0, 5], riflesB: [2, 5], pathB: [2, 5], riflesC: [4, 5], pathC: [4, 5] },
+    spawn: [2, 6],
+    target: 5,
+    // All three companies and both senior commanders in the deck from the start.
+    deck: { major: 1, captain: 1, adjutantA: 1, adjutantB: 1, adjutantC: 1, riflesA: 1, riflesB: 1, riflesC: 1, pathA: 1, pathB: 1, pathC: 1, static: 2 },
+    reserve: { riflesA: 4, riflesB: 4, riflesC: 4, pathA: 2, pathB: 2, pathC: 2, heavyA: 3, heavyB: 3, heavyC: 3, marksman: 3, mortar: 3, static: 8 },
+  }),
+  makeScenario({
+    id: "stonering",
+    status: "tested",
+    name: "The Stone Ring",
+    blurb: "High moors with a bog, a wood of old pines and bare fells that no giant can climb. Each side keeps two cairns of its own and wants the ring of standing stones on the hill between them. A giant has come up with each host, and more may follow.",
+    // Rows of 3, 4, 5, 4 and 3 hexes.
+    map: [
+      " w.w ",
+      "ru.u ",
+      "~.s.f",
+      "ru.u ",
+      " w.w ",
+    ],
+    // The stone ring (2) and the moor on both sides of it (1 each); two cairns before each side's lines (1 each), under its banners from the start: 8 in all.
+    objectives: [
+      [2, 2, 2],
+      [1, 2, 1],
+      [3, 2, 1],
+      [1, 3, 1],
+      [3, 3, 1],
+      [1, 1, 1],
+      [3, 1, 1],
+    ],
+    held: [
+      [1, 3],
+      [3, 3],
+    ],
+    giants: true,
+    // The fells in the west and the pine wood in the east.
+    noGiants: [
+      [0, 1],
+      [0, 3],
+      [4, 2],
+    ],
+    // Company A with the giant in the western wood, company B in the eastern one.
+    starts: { riflesA: [1, 4], pathA: [1, 4], giantHeavy1: [1, 4], riflesB: [3, 4], pathB: [3, 4] },
+    spawn: [2, 4],
+    target: 5,
+    deck: { ...START_DECK, giantCommander: 1, giantHeavy1: 1 },
+    reserve: { ...START_RESERVE, giantLight: 3, giantHeavy1: 2, giantHeavy2: 3 },
+  }),
+  makeScenario({
+    id: "eyotford",
+    status: "tested",
+    name: "The Ford at the Eyot",
+    blurb: "A river too deep for giants, and one ford: by the eyot in the middle of it, with its ruined toll house. The Alliance holds the dikes on the southern bank, its two giants in the fort behind them. The Shadow holds the northern bank, and its two giants already stand at the water's edge. Whoever holds the eyot holds the crossing.",
+    // Rows of 5, 4, 5, 4 and 5 hexes, the river through the middle row with the
+    // eyot in it. The ground is the same on both banks; the sides are not, for
+    // their giants differ (side1).
+    map: [
+      "w.k.w",
+      "h..h ",
+      "~~u~~",
+      "h..h ",
+      "w.k.w",
+    ],
+    // The eyot (2), the way down to the ford on each bank (1 each) and the two dikes on each bank (1 each), under the banners of the side that starts there: 8 in all.
+    objectives: [
+      [2, 2, 2],
+      [2, 1, 1],
+      [2, 3, 1],
+      [0, 1, 1],
+      [3, 1, 1],
+      [0, 3, 1],
+      [3, 3, 1],
+    ],
+    giants: true,
+    // The river but for the eyot.
+    noGiants: [
+      [0, 2],
+      [1, 2],
+      [3, 2],
+      [4, 2],
+    ],
+    // The Alliance (side 0): company A on the western dike, company B on the eastern one, both giants in the fort behind them.
+    starts: { riflesA: [0, 3], pathA: [0, 3], riflesB: [3, 3], pathB: [3, 3], giantLight: [2, 4], giantHeavy1: [2, 4] },
+    spawn: [2, 4],
+    held: [
+      [0, 3],
+      [3, 3],
+    ],
+    // Both hexes between the fort and the eyot.
+    paths: [
+      [1, 3],
+      [2, 3],
+    ],
+    pathsNote: "the hexes the map marks with your path",
+    deck: { ...START_DECK, giantCommander: 1, giantLight: 1, giantHeavy1: 1 },
+    reserve: { ...START_RESERVE, giantLight: 2, giantHeavy1: 2, giantHeavy2: 3 },
+    side1: {
+      // The Shadow the same on the northern bank, but its two heavy giants already stand on the way down to the ford:
+      // they are slower than the Alliance's light one, which would reach the eyot first from the fort.
+      starts: { riflesA: [0, 1], pathA: [0, 1], riflesB: [3, 1], pathB: [3, 1], giantHeavy1: [2, 1], giantHeavy2: [2, 1] },
+      spawn: [2, 0],
+      held: [
+        [0, 1],
+        [3, 1],
+      ],
+      paths: [
+        [1, 1],
+        [2, 1],
+      ],
+      deck: { ...START_DECK, giantCommander: 1, giantHeavy1: 1, giantHeavy2: 1 },
+      reserve: { ...START_RESERVE, giantLight: 3, giantHeavy1: 2, giantHeavy2: 2 },
+    },
+    target: 5,
   }),
 ];
 

@@ -43,6 +43,7 @@ import {
 import { isHit, newGame } from "./engine/engine";
 import { SCENARIOS, SIDES, goalsText, actName, cardDef, lookName, startBannersText, inWorld, ownWords, say, theLook, giants } from "./world";
 import { DefenceSum, Dice, DieFaces } from "./Dice";
+import { FieldTags } from "./FieldTags";
 import { ActChip, AimMark, CampMark, CardIcon, DieIcon, FactionMark, FactionShape, GiantMark, GlyphShape, HexIcon, HillIcon, MapMark, NoGiantsMark, PathMark, PennantIcon } from "./Glyph";
 import { ActIcon, ActIconKind, ActStamp } from "./ActIcon";
 import { LetterBadge, PrintedCard, SmallCard } from "./CardPicture";
@@ -1194,7 +1195,7 @@ function Battlefield({ sc }: { sc: Scenario }) {
       <summary>
         <span className="md-battlefield-name">
           {sc.name}
-          {sc.status === "beta" && <span className="md-beta">Beta</span>}
+          <FieldTags sc={sc} />
         </span>
         <span className="md-battlefield-goal md-ico" aria-hidden="true">
           {sc.targets ? (

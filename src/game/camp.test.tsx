@@ -78,6 +78,49 @@ describe("the camp", () => {
     expect(at).toContain("rb-giants");
   });
 
+  const tile = (name: RegExp) => [...root.querySelectorAll<HTMLElement>(".md-field-tile")].find((t) => name.test(t.querySelector("b")!.textContent!));
+  const labels = (name: RegExp) => [...tile(name)!.querySelectorAll(".md-beta, .md-tag")].map((t) => t.textContent);
+
+  it("tells of the chosen battlefield what it is like, and labels the ones after the board game and those with giants", async () => {
+    await click(tile(/Entwash/));
+    expect(root.querySelector(".md-field-about")?.textContent).toMatch(/^The Entwash – The Two Bridges\. The Shadow has crossed the Entwash/);
+    expect(root.querySelector(".md-field-goal")?.textContent).toContain("Original After a scenario of the board game that inspired Mordaunted.");
+    expect(labels(/Entwash/)).toEqual(["Original", "Giants"]);
+    expect(labels(/Bree/)).toEqual(["Original"]);
+    expect(labels(/Stone Ring/)).toEqual(["Giants"]);
+    expect(labels(/Crossroads/)).toEqual(["Beta"]);
+    // One of the game's own, out of beta: no label, and nothing of the board game under it.
+    await click(tile(/Ship Island/));
+    expect(labels(/Ship Island/)).toEqual([]);
+    expect(root.querySelector(".md-field-about")?.textContent).toMatch(/^The Ship Island\. A long island/);
+    expect(root.querySelector(".md-field-goal")?.textContent).toBe("Control 4 victory points to win.");
+  });
+
+  it("shows the forces of both sides on the chosen battlefield before the battle, and a unit's card from there", async () => {
+    const popup = (title: string) => root.querySelector(`[role=dialog][aria-label="${title}"]`);
+    const row = (name: string) => popup("Forces")!.querySelector<HTMLElement>(`button[aria-label^="${name}:"]`);
+    await click(tile(/Ship Island/));
+    await click(button("Forces"));
+    expect(popup("Forces")!.querySelector(".md-forces-when")!.textContent).toBe("The Ship Island. Both armies as the battle starts.");
+    // The archers of both companies are ashore from the first turn; the hero comes from the reserve.
+    expect(row("Elf Archers A")!.getAttribute("aria-label")).toBe("Elf Archers A: 1 in play, 2 in reserve");
+    expect(row("Great Orcs B")!.getAttribute("aria-label")).toBe("Great Orcs B: 1 in play, 2 in reserve");
+    expect(row("Wizard")!.getAttribute("aria-label")).toBe("Wizard: 0 in play, 3 in reserve, off the board");
+    expect(popup("Forces")!.querySelectorAll(".md-one-lost")).toHaveLength(0);
+    expect([...popup("Forces")!.querySelectorAll("section > p")].map((p) => p.textContent)).toEqual(["11 cards in play, 43 in reserve.", "11 cards in play, 43 in reserve."]);
+    // No giants here unless the battle is to have them.
+    expect(row("Oak Ent X")).toBeNull();
+    await click(row("Great Orcs A") ?? undefined);
+    expect(popup("Shadow Great Orcs A")!.textContent).toContain("armour");
+    await click(popup("Shadow Great Orcs A")!.querySelector<HTMLElement>('[aria-label="Close"]') ?? undefined);
+    expect(popup("Forces")).not.toBeNull();
+    await click(popup("Forces")!.querySelector<HTMLElement>('[aria-label="Close"]') ?? undefined);
+    expect(popup("Forces")).toBeNull();
+    await click(root.querySelector<HTMLElement>('[aria-label="Reinforcements"] button:last-child') ?? undefined);
+    await click(button("Forces"));
+    expect(row("Oak Ent X")!.getAttribute("aria-label")).toBe("Oak Ent X: 0 in play, 3 in reserve, off the board");
+  });
+
   it("says beside the start button which battle starts", async () => {
     expect(startLine()).toBe("The Battle for Bree · Alliance · Veteran");
     await click([...root.querySelectorAll<HTMLElement>(".md-field-tile")].find((t) => /Weathertop/.test(t.textContent!)));
