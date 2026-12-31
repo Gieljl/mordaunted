@@ -17,7 +17,15 @@ import { SFX } from "./sounds";
 import { type Cue } from "./voices";
 
 const played = vi.hoisted(() => [] as [string, number, number?][]);
-vi.mock("./playSfx", () => ({ playSfx: (name: string, delay = 0, level?: number) => void played.push([name, delay, level]) }));
+/** What was cut off: the sounds of each order that left the screen. */
+const cut = vi.hoisted(() => [] as string[][]);
+vi.mock("./playSfx", () => ({
+  playSfx: (name: string, delay = 0, level?: number) => void played.push([name, delay, level]),
+  sounding: () => {
+    const mine: string[] = [];
+    return { play: (name: string, delay = 0, level?: number) => void (mine.push(name), played.push([name, delay, level])), stop: () => void cut.push(mine) };
+  },
+}));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -31,6 +39,7 @@ const names = (cues: Cue[]) => cues.map(([sfx]) => sfx);
 let still = false;
 beforeEach(() => {
   played.length = 0;
+  cut.length = 0;
   still = false;
   window.matchMedia = ((query: string) => ({ matches: still && query.includes("reduce"), media: query, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
   setMapLook({ attacks: true });
@@ -89,7 +98,7 @@ describe("every battle counts its own orders", () => {
     expect(names(played as Cue[])).toEqual(["march"]);
   });
 
-  it("and nothing is heard of a battle that is not on screen, such as one looked back at in History", () => {
+  it("and nothing is heard of the battle itself while it is not on screen, such as under History", () => {
     show({ game: battleAt(10, [move(10)]), battle: "one" });
     show({ game: battleAt(11, [move(11)]), battle: "one", live: false });
     show({ game: battleAt(11, [move(11)]), battle: "one" });
@@ -218,25 +227,24 @@ describe("a banner", () => {
   });
 });
 
-describe("a unit that comes back to the board", () => {
-  const sc = "brandywine";
+/** The Spearmen off the board, and back by a card of their own that moves. */
+function comesBack(): { before: GameState; after: GameState } {
   const side: Side = 0;
-  /** The Spearmen off the board, and back by a card of their own that moves. */
-  function back(): { before: GameState; after: GameState } {
-    const s = newGame(sc, 1);
-    Object.assign(s, { phase: "play", active: side, eventCount: 7, events: [] });
-    s.units.find((u) => u.side === side && u.id === "riflesA")!.hex = -1;
-    const card = { id: 900, type: "riflesA" as UnitId };
-    s.players[side].hand = [card, { id: 901, type: "riflesA" as UnitId }];
-    const option = cardOptions(s, side, card).find((o) => o.act === "move")!;
-    return { before: s, after: applyAction(s, { t: "play", side, cardId: 900, act: "move", hex: option.targets![0] }) };
-  }
+  const s = newGame("brandywine", 1);
+  Object.assign(s, { phase: "play", active: side, eventCount: 7, events: [] });
+  s.units.find((u) => u.side === side && u.id === "riflesA")!.hex = -1;
+  const card = { id: 900, type: "riflesA" as UnitId };
+  s.players[side].hand = [card, { id: 901, type: "riflesA" as UnitId }];
+  const option = cardOptions(s, side, card).find((o) => o.act === "move")!;
+  return { before: s, after: applyAction(s, { t: "play", side, cardId: 900, act: "move", hex: option.targets![0] }) };
+}
 
+describe("a unit that comes back to the board", () => {
   it("is heard as it lands, and marches on only then", () => {
     vi.useFakeTimers({ toFake: ["performance"] });
     try {
-      const { before, after } = back();
-      expect(after.units.find((u) => u.side === side && u.id === "riflesA")!.hex).not.toBe(campHex(after, side, "riflesA"));
+      const { before, after } = comesBack();
+      expect(after.units.find((u) => u.side === 0 && u.id === "riflesA")!.hex).not.toBe(campHex(after, 0, "riflesA"));
       show({ game: before, battle: "one" });
       show({ game: after, battle: "one" });
       expect(played.find(([sfx]) => sfx === "land")![1]).toBeCloseTo(LAND);
@@ -276,25 +284,84 @@ describe("your move", () => {
   });
 });
 
-describe("While you were away", () => {
-  function Away({ events, step, on }: { events: GameEvent[]; step: number; on: boolean }) {
-    useStepSounds(events, step, on);
+describe("History", () => {
+  /** History as MordauntedGame.tsx has it: the position on screen, and the one before it. */
+  function Back({ steps, step, on = true }: { steps: GameState[]; step: number; on?: boolean }) {
+    useStepSounds(on ? steps[step] : null, on ? (steps[step - 1] ?? null) : null, step, on);
     return null;
   }
-  it("is heard: every missed order as it comes on screen, once", () => {
-    const root = createRoot(document.createElement("div"));
-    const at = (step: number, on = true) => act(() => root.render(<Away events={[move(step)]} step={step} on={on} />));
-    at(4);
+  const STEPS = [battleAt(3, [move(3)]), battleAt(4, [move(4)]), battleAt(6, [move(5), attack([8], { n: 6 })])];
+  let root: ReturnType<typeof createRoot>;
+  /** That step on screen, a second after the last one (or `after` ms). */
+  const at = (step: number, { on = true, steps = STEPS, after = 1000 } = {}) => {
+    act(() => void vi.advanceTimersByTime(after));
+    act(() => root.render(<Back steps={steps} step={step} on={on} />));
+  };
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["performance", "setTimeout", "clearTimeout"] });
+    root = createRoot(document.createElement("div"));
+  });
+  afterEach(() => {
+    act(() => root.unmount());
+    vi.useRealTimers();
+  });
+
+  it("is heard: every order that comes on screen there, by hand as when it plays by itself, and once", () => {
+    at(1);
     expect(names(played as Cue[])).toEqual(["march"]);
     // The same step drawn again.
-    at(4);
+    at(1);
     expect(played).toHaveLength(1);
-    at(5);
-    expect(played).toHaveLength(2);
-    // Paused, and stepping through History by hand, is silent.
-    at(6, false);
-    expect(played).toHaveLength(2);
-    act(() => root.unmount());
+    played.length = 0;
+    at(2);
+    // The dice of an order that also moves roll after its steps, as on screen.
+    expect(played.find(([sfx]) => sfx === "dieHit")![1]).toBeCloseTo(timeline(STEPS[2].events).sounds.find(([sfx]) => sfx === "dieHit")![1]);
+  });
+
+  it("also after a step back, and when it opens, since the order plays out again then", () => {
+    at(2);
+    played.length = 0;
+    at(1);
+    expect(names(played as Cue[])).toEqual(["march"]);
+    // Out of History and in again at the same order.
+    at(1, { on: false });
+    at(1);
+    expect(names(played as Cue[])).toEqual(["march", "march"]);
+  });
+
+  it("an order that leaves the screen is cut off, with what was still to come of it", () => {
+    at(2);
+    expect(cut).toEqual([]);
+    at(1);
+    expect(cut).toHaveLength(1);
+    expect(cut[0]).toContain("dieHit");
+    // And so is the one on screen when History closes.
+    at(1, { on: false });
+    expect(cut).toEqual([expect.arrayContaining(["dieHit"]), ["march"]]);
+  });
+
+  it("steps that are run along are silent: the one the run rests on is heard from where it is by then", () => {
+    at(0);
+    expect(names(played as Cue[])).toEqual(["march"]);
+    played.length = 0;
+    // The frame dragged over the timeline: each step is there for a moment only.
+    at(1, { after: 50 });
+    at(2, { after: 50 });
+    expect(played).toEqual([]);
+    act(() => void vi.advanceTimersByTime(130));
+    // Its march has been by then; its dice are still to come, at their own moment.
+    expect(names(played as Cue[])).not.toContain("march");
+    const whole = timeline(STEPS[2].events).sounds.find(([sfx]) => sfx === "dieHit")![1];
+    expect(played.find(([sfx]) => sfx === "dieHit")![1]).toBeCloseTo(whole - 0.12, 2);
+    // Of the steps that were passed nothing is heard any more.
+    expect(cut).toEqual([["march"], []]);
+  });
+
+  it("a unit that is put back on the board is heard as it lands, as in the battle", () => {
+    const { before, after } = comesBack();
+    at(1, { steps: [before, after] });
+    expect(played.find(([sfx]) => sfx === "land")![1]).toBeCloseTo(LAND);
+    expect(played.find(([sfx]) => sfx === "march")![1]).toBeCloseTo(RETURN_LENGTH);
   });
 });
 

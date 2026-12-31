@@ -17,7 +17,7 @@ import { lossesBetween } from "./untilLanded";
 import { RAISE_DOWN, RAISE_END, RAISE_UP } from "./bannerAnim";
 import { mapLook } from "./mapLook";
 import { BattleMusic, THEME, prepareHall } from "./music";
-import { playSfx } from "./playSfx";
+import { type Sounding, playSfx, sounding } from "./playSfx";
 import { LAND, returnEnds, returnsBetween } from "./returnAnim";
 import type { Sfx } from "./sounds";
 import { ALL, type Cue, type Seen, attackCues, moveSound } from "./voices";
@@ -149,7 +149,22 @@ const noMotion = () => typeof window !== "undefined" && !!window.matchMedia?.("(
 /** What of an attack or a banner this device shows now. */
 export const seenNow = (): Seen => ({ rolls: !noMotion(), plays: mapLook().attacks && !noMotion() });
 
-const play = (cues: Cue[], later = 0) => cues.forEach(([sfx, at, level]) => playSfx(sfx, at + later, level));
+const play = (cues: Cue[]) => cues.forEach(([sfx, at, level]) => playSfx(sfx, at, level));
+
+/**
+ * The sounds of what the screen plays out between two positions that follow on each other, from now on: the `events`
+ * that led from `before` to `game`, and the units that are put back on the board with them.
+ */
+function soundsBetween(before: GameState | null, game: GameState, events: GameEvent[], seen: Seen): { sounds: Cue[]; done: number } {
+  // Units that come back are put down first; one that attacks at once is there before its weapon flies.
+  const attacks = events.filter((e): e is AttackEvent => e.kind === "attack");
+  const back = before ? returnsBetween(before, game, attacks.length ? { events: attacks } : null) : [];
+  const now = performance.now();
+  const lands = back.map((r): Cue => ["land", seen.plays ? (r.start - now) / 1000 + LAND / r.rate : 0]);
+  const there = seen.plays ? Math.max(0, ...back.filter((r) => r.rate === 1).map((r) => (returnEnds(r) - now) / 1000)) : 0;
+  const { sounds, done } = timeline(events, seen, there);
+  return { sounds: [...lands, ...sounds], done };
+}
 
 /**
  * The sound of what happens in the battle on screen: each new event (cards turned over, marching feet, dice, blows and
@@ -165,15 +180,7 @@ export function useBattleSounds(game: GameState | null, live: boolean, battle: s
     heard.current = { battle, game, viewer };
     if (!game || !live || !was.game || was.battle !== battle || was.game === game || game.eventCount <= was.game.eventCount) return;
     const before = was.game.eventCount;
-    const fresh = game.events.filter((e) => e.n > before);
-    const seen = seenNow();
-    // Units that come back are put down first; one that attacks at once is there before its weapon flies.
-    const attacks = fresh.filter((e): e is AttackEvent => e.kind === "attack");
-    const back = returnsBetween(was.game, game, attacks.length ? { events: attacks } : null);
-    const now = performance.now();
-    for (const r of back) playSfx("land", seen.plays ? (r.start - now) / 1000 + LAND / r.rate : 0);
-    const there = seen.plays ? Math.max(0, ...back.filter((r) => r.rate === 1).map((r) => (returnEnds(r) - now) / 1000)) : 0;
-    const { sounds, done } = timeline(fresh, seen, there);
+    const { sounds, done } = soundsBetween(was.game, game, game.events.filter((e) => e.n > before), seenNow());
     play(sounds);
     // The move comes to the player at this screen: said when the order that led to it has played out.
     const mine = (g: GameState) => viewer !== null && g.phase === "play" && g.active === viewer;
@@ -181,22 +188,50 @@ export function useBattleSounds(game: GameState | null, live: boolean, battle: s
   }, [game, live, battle, viewer]);
 }
 
+/** Steps of History that follow each other faster than this (seconds) are run along, as with the frame dragged over the timeline. */
+const RUN = 0.12;
+
 /**
- * The sound of the orders that History plays by itself ("While you were away"): each as it comes on screen.
- * `step` is the position shown, `on` while it plays.
+ * The sound of History: every order that comes on screen there plays out again (AttackFx.tsx), also after a step back or
+ * a jump, and is heard as it does. `shown` is the position on screen, `previous` the one before it, `step` which one it
+ * is, `on` while History is open.
+ *
+ * An order that leaves the screen is cut off, with what was still to come of it. Steps that are run along are silent:
+ * the one the run rests on is heard from where it is by then, since no sound comes later than what it belongs to.
  */
-export function useStepSounds(events: GameEvent[], step: number, on: boolean) {
-  const heard = React.useRef(-1);
+export function useStepSounds(shown: GameState | null, previous: GameState | null, step: number, on: boolean) {
+  const heard = React.useRef<{ step: number; at: number; of: Sounding | null; wait: number }>({ step: -1, at: -Infinity, of: null, wait: 0 });
+  const hush = () => {
+    window.clearTimeout(heard.current.wait);
+    heard.current.of?.stop();
+    heard.current.of = null;
+  };
   React.useEffect(() => {
-    if (!on || heard.current === step) return;
-    heard.current = step;
-    play(timeline(events, seenNow()).sounds);
-    // Only a new step sounds, not another look at the same one.
+    const was = heard.current;
+    if (!on || !shown) {
+      hush();
+      was.step = -1;
+      return;
+    }
+    if (was.step === step) return;
+    hush();
+    const now = performance.now();
+    const run = (now - was.at) / 1000 < RUN;
+    was.step = step;
+    was.at = now;
+    const events = previous ? shown.events.filter((e) => e.n > previous.eventCount) : shown.events;
+    const { sounds } = soundsBetween(previous, shown, events, seenNow());
+    const of = (was.of = sounding());
+    if (!run) return sounds.forEach(([sfx, at, level]) => of.play(sfx, at, level));
+    // Still there after a moment: the run rests here. What has been by then is not made up for.
+    was.wait = window.setTimeout(() => {
+      const late = (performance.now() - now) / 1000;
+      for (const [sfx, at, level] of sounds) if (at >= late) of.play(sfx, at - late, level);
+    }, RUN * 1000);
+    // Only another step sounds, not another look at the same one.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, on]);
-  React.useEffect(() => {
-    if (!on) heard.current = -1;
-  }, [on]);
+  React.useEffect(() => hush, []);
 }
 
 /** Time to read the end of a round on the banner before the next round opens. */

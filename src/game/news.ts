@@ -48,6 +48,14 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-31a",
+    title: "History is heard",
+    date: "31 December 2026",
+    items: [
+      { tag: "improved", text: "History has sound: every order you look back at is heard as it plays out again, also when you step back. An order you leave stops at once." },
+    ],
+  },
+  {
     id: "2026-12-30h",
     title: "A sound for everything you see",
     date: "30 December 2026",
