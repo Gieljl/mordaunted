@@ -40,6 +40,20 @@ async function onPage(options: Parameters<typeof openPage>[1], play: (page: Page
   }
 }
 
+/**
+ * Stops the clock of the page. Playwright stops a clock at a time, and not at one that has passed, so this asks for a
+ * moment from now. A busy browser may answer later than that: the clock then stands still where it was, and the time it
+ * shows there can be asked for. Should it not stand still, a moment further ahead each time.
+ */
+async function stopClock(page: Page) {
+  for (const ahead of [250, 0, 500, 1000, 2000])
+    try {
+      return await page.clock.pauseAt((await page.evaluate(() => Date.now())) + ahead);
+    } catch (e) {
+      if (ahead === 2000 || !String(e).includes("to the past")) throw e;
+    }
+}
+
 /** The battle on this device, as the game keeps it. */
 const saved = (page: Page): Promise<Saved> => page.evaluate(() => JSON.parse(localStorage.getItem("mordaunted:v1")!));
 const orders = async (page: Page) => (await saved(page)).actions.length;
@@ -213,7 +227,7 @@ describe.concurrent("a card comes from where it lay", () => {
         // frame than the card is on its way, and would never show it.
         await page.clock.install();
         await openTrial(page, site.url, "at=dice&dice=hand");
-        await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 250);
+        await stopClock(page);
         const look = () =>
           page.evaluate(async () => {
             // Once the game has drawn what the last step led to.
