@@ -101,6 +101,22 @@ What the owner has decided. Do not go back on it without asking.
 - **What starts a battle is always in sight in Camp** (`StartBar.tsx`), with one
   line on what it starts. Skirmish and Online ask the same things in the same
   order: battlefield, army, opponent, Reinforcements, Control rule.
+- **Where a battlefield is chosen it tells what it is like, and Forces shows both
+  armies** (`BattlefieldPicker.tsx`): its description stands under the row of
+  small maps on a phone, under its large map on a wide screen, then its goal, and
+  the button Forces. That opens the table of Forces of a battle before there is
+  one (`FieldForces.tsx`, `ForceRow`): what each side starts with in its colour,
+  the reserve blank, "off the board" under a unit that is not on the map yet,
+  and a tap on a unit for its card. On a phone that popup is as wide as the
+  sheet of a battle, so that no name is cut off. The owner asked for this on
+  31 December 2026.
+- **A battlefield has labels** (`FieldTags.tsx`; `tags` in `engine/data.ts`), on
+  the corner of its small map and behind its name in the rulebook: Beta while it
+  is new, Original after a scenario of the board game (`original: true`) and
+  Giants where they always take part. The owner asked for them on 31 December
+  2026, when the six battlefields of the game's own came out of beta: until then
+  what was not in beta was after the board game. Original does not name that
+  game, as the site is public: that word is Claude's choice.
 - **The battles in Camp stand in groups by whose move it is** (`BattleList.tsx`):
   Your move, Their move, Waiting for an opponent, Finished. What waits for the
   player is on a lighter row, with the time left. A battle has the mark of the

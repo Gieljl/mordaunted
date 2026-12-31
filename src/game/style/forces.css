@@ -137,3 +137,12 @@
     display: none;
   }
 }
+/* before a battle, in a popup of Camp (FieldForces.tsx): on a phone as wide as the sheet of a battle, so that no name is cut off */
+@media (max-width: 719px) {
+  .md-backdrop:has(.md-forces-start) {
+    padding-inline: var(--space-2);
+  }
+  .md-modal-body:has(> .md-forces-start) {
+    padding-inline: var(--space-4);
+  }
+}

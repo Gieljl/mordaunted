@@ -409,11 +409,20 @@ describe("extra battlefields", () => {
       return n;
     };
 
-    it("are new, so they stand with the battlefields in beta", () => {
+    it("stand with the tested battlefields, not in beta, and are none of the board game's scenarios", () => {
       for (const id of OWN) {
         expect(getScenario(id).id).toBe(id);
-        expect(getScenario(id).status).toBe("beta");
+        expect(getScenario(id).status).toBe("tested");
+        expect(getScenario(id).tags).toEqual(getScenario(id).giants ? ["giants"] : []);
       }
+    });
+
+    it("leave the label Original to the six after a scenario of the board game, and share Giants with its two", () => {
+      const with_ = (tag: "original" | "giants") => SCENARIOS.filter((sc) => sc.tags.includes(tag)).map((sc) => sc.id);
+      expect(with_("original")).toEqual(["walledtown", "amonsul", "brandywine", "osgiliath", "entwash", "wold"]);
+      expect(with_("giants")).toEqual(["entwash", "wold", "stonering", "eyotford"]);
+      // What was tested before these six came is after the board game; nothing in beta is.
+      for (const sc of SCENARIOS) if (sc.tags.includes("original")) expect(sc.status).toBe("tested");
     });
 
     it("each have a shape of their own", () => {

@@ -237,6 +237,12 @@ describe("on screen", () => {
       await click(choice);
       expect(here()).toEqual([]);
     }
+    // The labels of a battlefield, and the forces of both sides on it before the battle.
+    expect([...root.querySelectorAll('[data-field="wold"] .md-tag')].map((t) => t.textContent)).toEqual(["Original", other.of === "roman" ? "Colossi" : "Tanks"]);
+    await click(button("Forces"));
+    expect(root.querySelector(".md-forces-start")!.textContent).toMatch(other.forces);
+    expect(here()).toEqual([]);
+    await click(root.querySelector<HTMLElement>('.md-modal [aria-label="Close"]'));
 
     // In a battle: its screen, Forces and a card, and the battle as it is saved.
     await click(button("Start skirmish"));

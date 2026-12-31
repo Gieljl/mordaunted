@@ -2,7 +2,9 @@ import * as React from "react";
 import { ActStamp } from "./ActIcon";
 import { BattleList, onlineRow, skirmishRow } from "./BattleList";
 import { BattlefieldPicker } from "./BattlefieldPicker";
+import { CardInfo } from "./CardInfo";
 import { ControlRulePicker, storedControl } from "./ControlRulePicker";
+import { FieldForces } from "./FieldForces";
 import { FeedbackForm, deviceDetails } from "./Feedback";
 import { MordauntedLogo } from "./Glyph";
 import { InstallHint } from "./InstallHint";
@@ -14,8 +16,8 @@ import { StartBar } from "./StartBar";
 import { Level } from "./ai/index";
 import { storeCampChoice, storedCampChoice } from "./campChoice";
 import { isStandalone } from "./device";
-import { CONTROL_RULES, ControlRule, Side } from "./engine/data";
-import { getScenario } from "./world";
+import { CONTROL_RULES, CardType, ControlRule, Side } from "./engine/data";
+import { SIDES, cardDef, getScenario } from "./world";
 import { CLOCKS, Clock, OnlineEntry, OpenBattle, badgeCount, badgeGames, onlineAvailable } from "./online";
 import { LEVEL_INFO, LEVEL_ORDER, storedArmy, storedLevel } from "./opponent";
 import { Mode } from "./saved";
@@ -147,6 +149,9 @@ export function Setup({
   const [reinforcements, setReinforcements] = React.useState(storedReinforcements);
   const [feedback, setFeedback] = React.useState(false);
   const [menu, setMenu] = React.useState(false);
+  /** The forces of both sides on the chosen battlefield, and the card of one of them opened from there. */
+  const [forces, setForces] = React.useState(false);
+  const [card, setCard] = React.useState<{ type: CardType; side: Side } | null>(null);
   const waiting = badgeCount(badgeGames(online));
   // An unfinished tutorial has its own place at the top; the list holds the other battles.
   const tutorialOn = !!current?.tutorial;
@@ -298,7 +303,7 @@ export function Setup({
             )}
             {tab === "skirmish" && (
               <div className="md-camp-opts">
-                <BattlefieldPicker scenario={scenario} setScenario={setScenario} />
+                <BattlefieldPicker scenario={scenario} setScenario={setScenario} onForces={() => setForces(true)} />
                 <h3>Your army</h3>
                 {opponent === "ai" ? <ArmyPicker side={army} setSide={setArmy} /> : <p className="md-muted md-camp-both">You each lead an army, and pass the device to each other.</p>}
                 <h3>Opponent</h3>
@@ -330,7 +335,7 @@ export function Setup({
               <>
                 <WaitingRoom own={online} busy={busy} onTake={onTake} onFind={onFind} onOpenLink={onOpenLink} />
                 <div className="md-camp-opts">
-                  <BattlefieldPicker scenario={scenario} setScenario={setScenario} />
+                  <BattlefieldPicker scenario={scenario} setScenario={setScenario} onForces={() => setForces(true)} />
                   <h3>Your army</h3>
                   <ArmyPicker side={side} setSide={setSide} />
                   <h3>Opponent</h3>
@@ -391,6 +396,16 @@ export function Setup({
       {feedback && (
         <Modal title="Send feedback" onClose={() => setFeedback(false)}>
           <FeedbackForm details={{ Screen: "Camp", ...deviceDetails() }} onClose={() => setFeedback(false)} />
+        </Modal>
+      )}
+      {forces && (
+        <Modal title="Forces" onClose={() => setForces(false)}>
+          <FieldForces scenario={scenario} reinforcements={reinforcements} onInfo={(type, side) => setCard({ type, side })} />
+        </Modal>
+      )}
+      {card && (
+        <Modal title={`${SIDES[card.side].name} ${cardDef(card.type, card.side).name}`} onClose={() => setCard(null)}>
+          <CardInfo type={card.type} side={card.side} />
         </Modal>
       )}
     </div>

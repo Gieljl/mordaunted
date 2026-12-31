@@ -759,12 +759,20 @@ export const routs = (rule: ControlRule): boolean => rule === "stalingrad";
 /** How far a battlefield is along: played and balanced, or new and still being tested. */
 export type MapStatus = "tested" | "beta";
 
+/**
+ * What a battlefield is known by where one is chosen: "original", after a scenario of the board game (Undaunted:
+ * Normandy and Reinforcements); "giants", always played with the giants.
+ */
+export type MapTag = "original" | "giants";
+
 export interface Scenario {
   id: string;
   name: string;
   blurb: string;
   /** "tested": balanced through play; "beta": new or not yet balanced. */
   status: MapStatus;
+  /** Its labels in the pickers and the rulebook, in the order they are shown. */
+  tags: MapTag[];
   cols: number;
   rows: number;
   /** One entry per grid cell; null where the map has no hex. */
@@ -937,6 +945,8 @@ function makeScenario(def: {
   blurb: string;
   /** Balanced and tested; battlefields are in beta until they are. */
   status?: MapStatus;
+  /** After a scenario of the board game, not one of this game's own. */
+  original?: boolean;
   map: string[];
   objectives: Array<[col: number, row: number, value: number]>;
   held?: Cell[];
@@ -991,6 +1001,7 @@ function makeScenario(def: {
   return {
     id: def.id,
     status: def.status ?? "beta",
+    tags: [...(def.original ? (["original"] as MapTag[]) : []), ...(def.giants ? (["giants"] as MapTag[]) : [])],
     name: def.name,
     blurb: def.blurb,
     cols,
@@ -1083,6 +1094,7 @@ export const SCENARIOS: Scenario[] = [
   makeScenario({
     id: "walledtown",
     status: "tested",
+    original: true,
     name: "The Battle for Bree",
     blurb: "Two hosts dug in at the forest edges, the town of Bree between them behind its wooden palisade. Each side has its own banners to keep and a town to take.",
     map: [
@@ -1139,6 +1151,7 @@ export const SCENARIOS: Scenario[] = [
   makeScenario({
     id: "amonsul",
     status: "tested",
+    original: true,
     name: "Amon Sûl – Weathertop",
     blurb: "The Shadow comes out of the west against Weathertop. On the hilltop the Alliance holds the ruined fort of Amon Sûl, walled on its western side with a single gate below the summit and its broken watchtower. Each company has a camp of its own.",
     // The sides do not mirror each other: the Shadow musters in the woods to
@@ -1210,6 +1223,7 @@ export const SCENARIOS: Scenario[] = [
   makeScenario({
     id: "brandywine",
     status: "tested",
+    original: true,
     name: "Brandywine Bridge – The Bridge of Stonebows",
     blurb: "The Shadow has crossed into the farmlands and stands on both banks of the Brandywine, by the old stone bridge, but has raised no banner there yet. The Alliance comes down from the estate and the farmstead in the north, its Wizard already behind the enemy lines by Brandy Hall in the south.",
     // The sides do not mirror each other: the Alliance holds the estate and
@@ -1273,6 +1287,7 @@ export const SCENARIOS: Scenario[] = [
   makeScenario({
     id: "osgiliath",
     status: "tested",
+    original: true,
     name: "Osgiliath",
     blurb: "A city on both banks of a great river. The Shadow holds the quarters at the top, the Alliance three forts on the heights at the bottom. Seven banners stand unclaimed in the streets between them. Each company has a camp of its own.",
     // The sides do not mirror each other, and each starts with forces of its
@@ -1326,6 +1341,7 @@ export const SCENARIOS: Scenario[] = [
   makeScenario({
     id: "entwash",
     status: "tested",
+    original: true,
     name: "The Entwash – The Two Bridges",
     blurb: "The Shadow has crossed the Entwash with two great trolls and burns its way through the villages on the northern bank. The Alliance comes up from the south to win back the bridges, the villages and the old hall. It does not come alone: out of Fangorn an Oak Ent and a Young Ent have come down the river, slow to anger, and angry now.",
     // Undaunted: Reinforcements, Normandy scenario 101. The sides do not mirror
@@ -1395,6 +1411,7 @@ export const SCENARIOS: Scenario[] = [
   makeScenario({
     id: "wold",
     status: "tested",
+    original: true,
     name: "The Wold – The March of the Ents",
     blurb: "While the great war is fought in the south, a second host of the Shadow has come down into the Wold of Rohan, a troll in its ranks. Riders are cut off on the high downs. To reach them the Alliance drives in from the west, a Young Ent striding ahead, but among the farms around the old hall the Shadow comes to meet it. The front never stands still here, and neither do the camps.",
     // Undaunted: Reinforcements, Normandy scenario 102, turned a quarter: its
@@ -1459,6 +1476,7 @@ export const SCENARIOS: Scenario[] = [
   // the map from the first turn (archers, the hero, the siege engine), a whole host, and two more with giants.
   makeScenario({
     id: "shipisland",
+    status: "tested",
     name: "The Ship Island",
     blurb: "A long island in a wide river, narrow as a ship, with an old fort amidships. Both hosts have landed, one at each end, and neither left its bows behind: the archers of both companies are ashore from the first turn, with a hill before them to shoot from.",
     // Rows of 2, 3, 4, 3, 4, 3 and 2 hexes: the bows at the top and the bottom, the fort in the middle.
@@ -1489,6 +1507,7 @@ export const SCENARIOS: Scenario[] = [
   }),
   makeScenario({
     id: "forestroad",
+    status: "tested",
     name: "The Forest Road",
     blurb: "A road through the dark of an old forest, with a ruined hall in a glade beside it. Where the road comes in from the west, the heroes of both sides already lie in wait under the trees, one on each side of it: whoever steps onto the road there is seen by both.",
     // Rows of 4, 5, 6, 5 and 4 hexes. The road runs through the middle row; dense forest closes the map in on both ends of it.
@@ -1525,6 +1544,7 @@ export const SCENARIOS: Scenario[] = [
   }),
   makeScenario({
     id: "fourmeres",
+    status: "tested",
     name: "The Four Meres",
     blurb: "A bare plain with four dark meres, a few mounds and the broken stone of older wars. Almost nothing here gives cover, and both sides have dragged a siege engine along: it stands on its mound from the first turn, and reaches most of the plain.",
     // Rows of 6, 7, 6, 7 and 6 hexes.
@@ -1554,6 +1574,7 @@ export const SCENARIOS: Scenario[] = [
   }),
   makeScenario({
     id: "brokencitadel",
+    status: "tested",
     name: "The Broken Citadel",
     blurb: "The ruins of a city on the downs, its broken citadel on the hill in the middle of the old dike. Both sides come with all they have: three companies take the field from the first turn, with both senior commanders at their head.",
     // Rows of 4, 5, 6, 5, 6, 5 and 4 hexes. The dike runs through the middle row, from down to down.
@@ -1586,6 +1607,7 @@ export const SCENARIOS: Scenario[] = [
   }),
   makeScenario({
     id: "stonering",
+    status: "tested",
     name: "The Stone Ring",
     blurb: "High moors with a bog, a wood of old pines and bare fells that no giant can climb. Each side keeps two cairns of its own and wants the ring of standing stones on the hill between them. A giant has come up with each host, and more may follow.",
     // Rows of 3, 4, 5, 4 and 3 hexes.
@@ -1626,6 +1648,7 @@ export const SCENARIOS: Scenario[] = [
   }),
   makeScenario({
     id: "eyotford",
+    status: "tested",
     name: "The Ford at the Eyot",
     blurb: "A river too deep for giants, and one ford: by the eyot in the middle of it, with its ruined toll house. The Alliance holds the dikes on the southern bank, its two giants in the fort behind them. The Shadow holds the northern bank, and its two giants already stand at the water's edge. Whoever holds the eyot holds the crossing.",
     // Rows of 5, 4, 5, 4 and 5 hexes, the river through the middle row with the

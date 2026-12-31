@@ -103,7 +103,8 @@ it("explains every choice in the camp in one short sentence", async () => {
       expect(tooLong()).toEqual([]);
     }
   }
-});
+  // Every choice of both tabs, with every battlefield drawn for each tab: more than the usual time.
+}, 20_000);
 
 it("says what each button does in one sentence, and the whole guide in at most 250 words", async () => {
   await act(async () => app.render(<ButtonGuide />));

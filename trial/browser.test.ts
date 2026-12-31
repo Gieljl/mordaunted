@@ -839,6 +839,39 @@ describe.concurrent("the camp", () => {
         for (const heads of asked) expect(heads.filter((h) => both.includes(h))).toEqual(both);
       }));
 
+  // What the chosen battlefield is like stands under the row of maps, and Forces shows both armies before the battle.
+  for (const screen of screens)
+    for (const world of ["", "roman", "ww2"])
+      it(`tells what a battlefield is like and shows its forces with every name whole, ${screen}${world && `, ${world}`}`, ({ expect }) =>
+        onPage({ screen }, async (page) => {
+          await openTrial(page, site.url, `at=camp${world && `&world=${world}`}`);
+          // All three companies, so every row there is.
+          await page.locator('[data-field="brokencitadel"]').click();
+          const about = page.locator(".md-field-about");
+          await about.scrollIntoViewIfNeeded();
+          expect((await about.innerText()).split(/\s+/).length).toBeGreaterThan(15);
+          expect(await page.locator(".md-field-about, .md-field-goal").evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth).length)).toBe(0);
+          await page.locator(".md-field-forces").click();
+          const popup = page.getByRole("dialog", { name: "Forces" });
+          await popup.waitFor();
+          const rows = popup.locator(".md-force");
+          expect(await rows.count()).toBeGreaterThan(30);
+          // Both armies beside each other, within the popup, and no name cut off.
+          const { width } = page.viewportSize()!;
+          const box = (await popup.boundingBox())!;
+          expect(box.x).toBeGreaterThanOrEqual(0);
+          expect(box.x + box.width).toBeLessThanOrEqual(width);
+          const [left, right] = await popup.locator("section").evaluateAll((all) => all.map((e) => e.getBoundingClientRect().left));
+          expect(right).toBeGreaterThan(left);
+          expect(await popup.locator(".md-force-name").evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent))).toEqual([]);
+          // A unit's card opens from there, and closes back to the forces.
+          await rows.first().click();
+          await page.locator(".md-info").waitFor();
+          await page.keyboard.press("Escape");
+          await expect.poll(() => page.locator(".md-info").count()).toBe(0);
+          expect(await popup.count()).toBe(1);
+        }));
+
   for (const screen of screens)
     it(`finds players, ${screen}`, ({ expect }) =>
       onPage({ screen }, async (page) => {
