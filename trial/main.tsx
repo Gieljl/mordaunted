@@ -24,6 +24,9 @@
 //   world  roman: in the Roman world, ww2: in 1944 (Settings changes it too); without: Middle-earth
 //   round  how far the battle is         bar    a bar on top to go to another moment
 //   tap    what to tap once it is open: a CSS selector, more than once for one after the other
+//   notify on: this device has notifications on, so that Settings can send a test notification (no push service is
+//          behind it: the server in the page takes it); lapsed: the same, and the test fails as for a subscription
+//          that its push service no longer knows
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 import { aiAction } from "../src/game/engine/ai";
@@ -324,6 +327,8 @@ async function startStats() {
 
 async function start() {
   server.install();
+  const notify = q.get("notify");
+  if (notify === "on" || notify === "lapsed") server.deviceNotifies(notify);
   if (asked === "stats") return startStats();
   prepare(first);
   // Only now: the game reads its storage and the server's address as it loads.

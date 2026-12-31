@@ -2,14 +2,17 @@
 // "Thoran", whom the simple computer plays. It answers the calls the battle
 // screen makes to the server, so an online battle can be shown and played
 // without one. A new battle can be made in the camp (Thoran joins it with
-// trial.foeJoins()), and trial.fillBoard() puts two in the waiting room. What
-// it does not know gets an error, as a server that is out of reach would give.
+// trial.foeJoins()), and trial.fillBoard() puts two in the waiting room. With
+// `notify` in the address the device has notifications on, and the test
+// notification of Settings goes to this server. What it does not know gets an
+// error, as a server that is out of reach would give.
 import { aiAction } from "../src/game/engine/ai";
 import { type Side, other } from "../src/game/engine/data";
 import { mustAct } from "../src/game/engine/engine";
 import type { OnlineEntry, OpenBattle } from "../src/game/online";
 import { exampleStats } from "./stats";
-import { type CreateOptions, type Match, act, createMatch, joinMatch, replayOf, resign, say, setMuted, summaryOf, undo, viewOf } from "../server/src/match";
+import { type CreateOptions, type Match, act, createMatch, joinMatch, pushSubOf, replayOf, resign, say, setMuted, summaryOf, undo, viewOf } from "../server/src/match";
+import { TEST_GONE } from "../server/src/webpush";
 
 const HOST = (import.meta.env.VITE_ONLINE_SERVER as string).replace(/\/+$/, "");
 const HOUR = 3_600_000;
@@ -126,10 +129,34 @@ export function fillBoard(): void {
   const waits = (host: string, scenarioId: string, clock: "realtime" | "async", side: Side, min: number): OpenBattle => ({ id: `open-${host}`, invite: "invite", host, scenarioId, clock, side, control: "normandy", reinforcements: false, createdAt: Date.now() - min * 60_000 });
   games = [waits(FOE, "walledtown", "realtime", 1, 3), waits("Idril", "osgiliath", "async", 0, 190)];
 }
+/** Notifications on this device: off (as in a browser that was never asked), on, or on but `lapsed` (its push service no longer knows the device). */
+let notifies: "on" | "lapsed" | null = null;
+
+/**
+ * This device has notifications on, as far as the game can tell: it is allowed to show them and has a subscription,
+ * which the switch in Settings ends and makes again. No push service is behind it: the test notification of Settings
+ * comes to this server, which takes it (`on`) or answers as for a subscription that has lapsed (`lapsed`).
+ */
+export function deviceNotifies(how: "on" | "lapsed"): void {
+  notifies = how;
+  let subscribed = true;
+  const json = { endpoint: "https://push.invalid/trial", keys: { p256dh: "trial", auth: "trial" } };
+  const sub = { ...json, toJSON: () => json, unsubscribe: async () => !(subscribed = false) };
+  const registration = { pushManager: { getSubscription: async () => (subscribed ? sub : null), subscribe: async () => ((subscribed = true), sub) } };
+  const set = (on: object, name: string, value: unknown) => Object.defineProperty(on, name, { configurable: true, value });
+  set(window, "Notification", { permission: "granted", requestPermission: async () => "granted" });
+  set(window, "PushManager", class {});
+  // A page that may keep nothing (an artifact) has no service worker at all.
+  if (!("serviceWorker" in navigator)) set(navigator, "serviceWorker", { controller: null, addEventListener() {} });
+  set(navigator.serviceWorker, "getRegistration", async () => registration);
+  set(navigator.serviceWorker, "register", async () => registration);
+  set(navigator.serviceWorker, "ready", Promise.resolve(registration));
+}
+
 /** The connection drops. */
 export const drop = (): void => [...sockets].forEach((s) => s.close(1006));
 
-function answer(path: string, body: { action?: never; text?: string; muted?: boolean } & Partial<Omit<CreateOptions, "side">> & { side?: Side | "random"; name?: string }): [status: number, data: unknown] {
+function answer(path: string, body: { action?: never; text?: string; muted?: boolean; subscription?: unknown } & Partial<Omit<CreateOptions, "side">> & { side?: Side | "random"; name?: string }): [status: number, data: unknown] {
   const now = Date.now();
   try {
     if (path === "/games/status") return [200, { games: ((body as { games?: { id: string }[] }).games ?? []).flatMap(({ id }) => (all.has(id) ? [summaryOf(all.get(id)!.match, all.get(id)!.me)] : [])) }];
@@ -154,7 +181,11 @@ function answer(path: string, body: { action?: never; text?: string; muted?: boo
       match = createMatch({ ...body, id: `trial-new-${now}`, scenarioId: body.scenarioId!, clock: body.clock!, hostSide: me, hostToken: "me", hostName: body.name, invite: "invite", seed: 7, now });
       all.set(match.id, { match, me });
       return [201, { id: match.id, token: "me", side: me, invite: "invite", view: view() }];
-    } else if (path === "/vapid") return [200, { publicKey: null }];
+    } else if (path === "/vapid") return [200, { publicKey: notifies ? "dHJpYWw" : null }];
+    else if (path === "/push/test" && notifies) {
+      pushSubOf(body.subscription);
+      return notifies === "lapsed" ? [TEST_GONE.status, { error: TEST_GONE.error }] : [200, { sent: true }];
+    }
     else if (!/^\/games\/[^/]+$/.test(path)) return [404, { error: "The trial version has no server for this." }];
     return [200, view()];
   } catch (e) {

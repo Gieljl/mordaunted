@@ -31,6 +31,8 @@
 //   POST /games/:id/unpush           { endpoint } → view: no more notifications for this battle on that device
 //   POST /games/:id/chat             { text } → view (both players get the new view)
 //   POST /games/:id/mute             { muted } → view: no chat notifications from the opponent
+//   POST /push/test                  { subscription } → { sent: true }: one notification to that device, which
+//                                    asks for it in Settings to see that they arrive
 //   GET  /games/:id/ws?token=…       WebSocket: { type: "view", view } on every change;
 //                                    send { type: "visible", visible, hidden } when the app is shown or hidden
 //                                    (hidden: this player has turned the online status off);
@@ -76,6 +78,7 @@ import {
   notice,
   resign,
   presenceFor,
+  pushSubOf,
   setHidden,
   sideOf,
   summaryOf,
@@ -84,7 +87,7 @@ import {
   viewOf,
 } from "./match";
 import { OpenBattle, Posting, board, outdated, postingOf, roomFor } from "./waitingRoom";
-import { PushMessage, Vapid, sendPush } from "./webpush";
+import { PushMessage, TESTS_PER_HOUR, Vapid, sendPush, sendTest } from "./webpush";
 import { ACTIVE_SQL, ADD_PLAYER_SQL, Active, ActiveRow, DROP_PLAYER_SQL, PLAYERS_SCHEMA_SQL, RUNNING_INDEX_SQL, STARTED_INDEX_SQL, activeOf, activeSince, countedOn, moveOf } from "./active";
 import { DROP_ERRORS_SQL, ERRORS_SCHEMA_SQL, ERRORS_SQL, ERROR_SQL, ErrorRecord, errorValues, reportedError, serverError } from "./errors";
 import { FEEDBACK_PER_HOUR, FeedbackInput, feedbackIssue } from "./feedback";
@@ -170,6 +173,13 @@ const waitingOf = (env: Env) => env.WAITING.get(env.WAITING.idFromName("all"));
 /** The one Durable Object that keeps the statistics. */
 const statsOf = (env: Env) => env.STATS.get(env.STATS.idFromName("all"));
 
+/** The keys that tell a push service who sends a notification: none while the server has not been given them. */
+function vapidOf(env: Env): Vapid | null {
+  const { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT } = env;
+  if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) return null;
+  return { publicKey: VAPID_PUBLIC_KEY, privateKey: VAPID_PRIVATE_KEY, subject: VAPID_SUBJECT || "mailto:mordaunted@example.com" };
+}
+
 const bearer = (req: Request) => req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ?? null;
 
 async function body<T>(req: Request): Promise<T> {
@@ -212,6 +222,20 @@ async function feedback(req: Request, env: Env): Promise<Response> {
   }
   const created = (await res.json()) as { number: number; html_url: string };
   return json({ number: created.number, url: created.html_url });
+}
+
+/**
+ * Settings → Online → Test notification: one notification to the device that asks for it, by the same road as one for
+ * a move, and what came of it. It needs no battle. A few per sender per hour: the address is only hashed.
+ */
+async function testPush(req: Request, env: Env): Promise<Response> {
+  const vapid = vapidOf(env);
+  if (!vapid) return json({ error: "The server has no notification keys set up." }, 503);
+  const sub = pushSubOf((await body<{ subscription?: unknown }>(req)).subscription);
+  const limit = await env.LIMITS.get(env.LIMITS.idFromName(await senderKey(req, "push-test"))).fetch(`https://limit/?max=${TESTS_PER_HOUR}`);
+  if (limit.status === 429) return json({ error: "You have sent a lot of test notifications this hour: please try again later." }, 429);
+  const failed = await sendTest(vapid, sub, env.PLAY_URL || "/");
+  return failed ? json({ error: failed.error }, failed.status) : json({ sent: true });
 }
 
 /** The app reports an offline battle: when it begins, and when it is over. */
@@ -296,6 +320,7 @@ export default {
         return cors(req, env, json({ publicKey: env.VAPID_PUBLIC_KEY || null }));
       }
       if (parts.length === 1 && parts[0] === "feedback" && req.method === "POST") return cors(req, env, await feedback(req, env));
+      if (parts.length === 2 && parts[0] === "push" && parts[1] === "test" && req.method === "POST") return cors(req, env, await testPush(req, env));
       if (parts.length === 1 && parts[0] === "stats" && req.method === "GET") return cors(req, env, await stats(req, env));
       if (parts.length === 2 && parts[0] === "stats" && parts[1] === "game" && req.method === "POST") return cors(req, env, await reportGame(req, env));
       if (parts.length === 2 && parts[0] === "stats" && parts[1] === "error" && req.method === "POST") return cors(req, env, await reportError(req, env));
@@ -350,9 +375,7 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   private get vapid(): Vapid | null {
-    const { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT } = this.env;
-    if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) return null;
-    return { publicKey: VAPID_PUBLIC_KEY, privateKey: VAPID_PRIVATE_KEY, subject: VAPID_SUBJECT || "mailto:mordaunted@example.com" };
+    return vapidOf(this.env);
   }
 
   /**
@@ -769,13 +792,17 @@ export class WaitingRoom extends DurableObject<Env> {
 
 // ------------------------------------------------------------------ feedback limit
 
-/** Counts one sender's feedback messages: at most FEEDBACK_PER_HOUR in an hour. */
+/**
+ * Counts what one sender asks for in an hour: feedback messages (at most FEEDBACK_PER_HOUR), or what else gives its
+ * own most in the address (?max=, as a test notification does). Each kind has an object of its own (see senderKey).
+ */
 export class FeedbackLimiter extends DurableObject<Env> {
-  async fetch(): Promise<Response> {
+  async fetch(req: Request): Promise<Response> {
     const now = Date.now();
     const hour = 60 * 60 * 1000;
+    const max = Number(new URL(req.url).searchParams.get("max")) || FEEDBACK_PER_HOUR;
     const times = ((await this.ctx.storage.get<number[]>("times")) ?? []).filter((t) => t > now - hour);
-    if (times.length >= FEEDBACK_PER_HOUR) return new Response(null, { status: 429 });
+    if (times.length >= max) return new Response(null, { status: 429 });
     times.push(now);
     await this.ctx.storage.put("times", times);
     await this.ctx.storage.setAlarm(now + hour);

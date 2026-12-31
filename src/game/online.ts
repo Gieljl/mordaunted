@@ -448,6 +448,8 @@ export const api = {
   chat: (e: OnlineEntry, text: string) => call<MatchView>(`/games/${e.id}/chat`, { token: e.token, body: { text } }),
   mute: (e: OnlineEntry, muted: boolean) => call<MatchView>(`/games/${e.id}/mute`, { token: e.token, body: { muted } }),
   vapid: () => call<{ publicKey: string | null }>("/vapid"),
+  /** One notification to this device, by the same road as one for a move: to see that they arrive. */
+  testPush: (subscription: PushSubscriptionJSON) => call<{ sent: true }>("/push/test", { body: { subscription } }),
   /** Player feedback: the server turns it into a GitHub issue. */
   feedback: (input: { kind: string; message: string; context?: Record<string, string | number>; website?: string }) =>
     call<{ number: number; url: string }>("/feedback", { body: input }),
@@ -673,6 +675,16 @@ export async function disableDevicePush(): Promise<void> {
 export async function devicePushOn(): Promise<boolean> {
   if (pushSupport() !== "ok" || Notification.permission !== "granted") return false;
   return !!(await currentSubscription());
+}
+
+/**
+ * Settings → Test notification: the server sends one to this device, as it does when it is the player's move. It
+ * needs no battle. The error says what stood in the way: the server, the push service or the device's subscription.
+ */
+export async function testDevicePush(): Promise<void> {
+  const sub = pushSupport() === "ok" && Notification.permission === "granted" ? await currentSubscription() : null;
+  if (!sub) throw new OnlineError("Notifications are off on this device: turn them on first.");
+  await api.testPush(sub.toJSON());
 }
 
 async function currentSubscription(): Promise<PushSubscription | null> {
