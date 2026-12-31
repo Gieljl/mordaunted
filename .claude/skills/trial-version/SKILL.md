@@ -39,7 +39,9 @@ yarn shots --tap '[data-card]' --tap '[data-act=move]'   # with a card chosen an
   or `ww2`: the Roman world or 1944; `yarn shots --with world=ww2` shows it beside
   Middle-earth), `round`, `tap`
   (what to tap once it is open) and `bar` for a bar on top to go from one
-  moment to another.
+  moment to another. `notify=on` gives the device notifications, which a
+  browser without a push service cannot have: Settings then has the row that
+  sends a test notification (`notify=lapsed`: and that test fails).
 - A proposal with a switch in the address: `yarn shots --with <switch>=<on>`
   makes one picture for each moment, with and without it on every screen.
 - Pictures go to `shots/` (not in git), with `--before` side by side. **Look at

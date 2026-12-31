@@ -28,6 +28,7 @@ import {
   devicePushOn,
   disableDevicePush,
   enableDevicePush,
+  testDevicePush,
   listGames,
   Seat,
   isIos,
@@ -814,6 +815,38 @@ function DevicePush() {
         }
       >
         {support === "ok" && on !== null && <OnOff label="Notifications" on={on} set={(v) => void toggle(v)} />}
+      </Setting>
+      {error && <p className="md-error">{error}</p>}
+      {support === "ok" && on && <TestPush />}
+    </>
+  );
+}
+
+/**
+ * Settings → Online → Test notification, while notifications are on: the server sends one to this device, by the
+ * same road as one for a move. What stood in its way is said under the row; that it went out, in the row's note.
+ */
+function TestPush() {
+  const [state, setState] = React.useState<"idle" | "busy" | "sent">("idle");
+  const [error, setError] = React.useState<string | null>(null);
+  const send = async () => {
+    setState("busy");
+    setError(null);
+    try {
+      await testDevicePush();
+      setState("sent");
+    } catch (e) {
+      setError(message(e));
+      setState("idle");
+    }
+  };
+  return (
+    <>
+      <Setting name="Test notification" note={state === "sent" ? "Sent: if you see none within a few seconds, check the notification settings of your device." : undefined}>
+        <button className="md-btn" disabled={state === "busy"} onClick={() => void send()}>
+          <Sign of="bell" />
+          {state === "busy" ? "Sending…" : "Send"}
+        </button>
       </Setting>
       {error && <p className="md-error">{error}</p>}
     </>

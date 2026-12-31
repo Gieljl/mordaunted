@@ -540,13 +540,20 @@ export const rematchNotice = (m: Match, by: Side) => ({
   body: `This time you lead the ${SIDES[by].name}. Open the battle to accept.`,
 });
 
-/** Remember a browser's push subscription for one side (at most 5 devices). */
-export function addPush(m: Match, side: Side, sub: PushSub): void {
-  if (!sub || typeof sub.endpoint !== "string" || !/^https:\/\//.test(sub.endpoint) || !sub.keys?.p256dh || !sub.keys?.auth) {
+/** What a browser sends as its push subscription, with only what a notification needs: the address and the two keys. */
+export function pushSubOf(given: unknown): PushSub {
+  const sub = given as Partial<PushSub> | null | undefined;
+  if (!sub || typeof sub.endpoint !== "string" || !/^https:\/\//.test(sub.endpoint) || typeof sub.keys?.p256dh !== "string" || !sub.keys.p256dh || typeof sub.keys.auth !== "string" || !sub.keys.auth) {
     throw new MatchError("Not a valid push subscription.");
   }
+  return { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } };
+}
+
+/** Remember a browser's push subscription for one side (at most 5 devices). */
+export function addPush(m: Match, side: Side, given: PushSub): void {
+  const sub = pushSubOf(given);
   const list = m.push[side].filter((p) => p.endpoint !== sub.endpoint);
-  list.push({ endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } });
+  list.push(sub);
   m.push[side] = list.slice(-5);
 }
 

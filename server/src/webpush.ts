@@ -108,6 +108,23 @@ export interface PushMessage {
   chat?: boolean;
 }
 
+/** How many test notifications one sender may ask for in an hour. */
+export const TESTS_PER_HOUR = 12;
+
+/** How long a test notification waits for a device that is out of reach (seconds): it is about now. */
+export const TEST_TTL = 60;
+
+/**
+ * The notification a player asks for in Settings, to see that they arrive on this device. It is about no battle, so
+ * the number on the app icon stays as it is.
+ */
+export const testMessage = (playUrl: string): PushMessage => ({
+  title: "Mordaunted",
+  body: "This is a test: notifications reach this device.",
+  url: playUrl,
+  tag: "mordaunted-test",
+});
+
 /**
  * Send one notification. Returns "gone" when the subscription no longer
  * exists (the browser unsubscribed), so the caller can forget it.
@@ -130,4 +147,25 @@ export async function sendPush(vapid: Vapid, sub: PushSub, msg: PushMessage, ttl
   });
   if (res.status === 404 || res.status === 410) return "gone";
   return res.ok ? "ok" : "failed";
+}
+
+/** The push service no longer knows the device: only a new subscription helps. */
+export const TEST_GONE = { error: "Notifications have lapsed on this device: turn them off and on again.", status: 410 };
+/** The push service did not take it, or could not be reached. */
+export const TEST_FAILED = { error: "The notification could not be sent: try again later, or turn notifications off and on again.", status: 502 };
+
+/**
+ * Send the test notification to one device. Null when its push service took it; otherwise what the app tells the
+ * player, with the status of the answer.
+ */
+export async function sendTest(vapid: Vapid, sub: PushSub, playUrl: string): Promise<{ error: string; status: number } | null> {
+  let sent: Awaited<ReturnType<typeof sendPush>>;
+  try {
+    sent = await sendPush(vapid, sub, testMessage(playUrl), TEST_TTL);
+  } catch (e) {
+    // Keys that are no keys, or a push service that does not answer: no error of the server's own.
+    console.error("test push failed", e);
+    sent = "failed";
+  }
+  return sent === "gone" ? TEST_GONE : sent === "failed" ? TEST_FAILED : null;
 }
