@@ -1023,20 +1023,30 @@ describe.concurrent("units on one hex can be tapped", () => {
     it(`a tap beside the large hex puts it back, ${screen}`, ({ expect }) =>
       onPage({ screen }, async (page) => {
         await openTrial(page, site.url, "at=computer&map=entwash&round=2");
-        /** A place on the map that shows, beside every hex or on another one. */
-        const spot = (what: "beside" | "hex") =>
+        /** A place on the map that shows, beside every hex or on another one without units. */
+        const spot = (what: "beside" | "empty") =>
           page.evaluate((what) => {
             const box = document.querySelector(".md-map")!.getBoundingClientRect();
+            const middle = (e: Element) => {
+              const r = e.getBoundingClientRect();
+              return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width };
+            };
+            const units = [...document.querySelectorAll(".md-token")].map(middle);
+            const empty = (hex: Element) => {
+              const m = middle(hex.querySelector("polygon") ?? hex);
+              return !units.some((u) => Math.hypot(u.x - m.x, u.y - m.y) < m.w / 2);
+            };
             for (let y = box.bottom - 6; y > box.top; y -= 7)
               for (let x = box.left + 6; x < box.right; x += 7) {
                 const at = document.elementFromPoint(x, y);
                 if (!at?.closest(".md-map") || at.closest("button, .md-lift-layer")) continue;
-                if (what === "hex" ? at.closest(".md-hex") : !at.closest(".md-hex")) return { x, y };
+                const hex = at.closest(".md-hex");
+                if (what === "empty" ? hex && empty(hex) : !hex) return { x, y };
               }
             throw new Error(`Nothing on the map to tap: ${what}`);
           }, what);
         const large = page.locator(".md-lift");
-        for (const what of ["beside", "hex", "ground"] as const) {
+        for (const what of ["beside", "empty", "ground"] as const) {
           await page.locator('.md-hex[data-hex="1"]').dispatchEvent("click");
           await expect.poll(() => large.count()).toBe(1);
           if (what === "ground") await page.locator(".md-lift-ground").dispatchEvent("click");
@@ -1047,6 +1057,15 @@ describe.concurrent("units on one hex can be tapped", () => {
           await expect.poll(() => large.count(), { message: what }).toBe(0);
           expect(await page.locator(".md-inspect").count()).toBe(0);
         }
+        // A tap on another hex with units goes straight on to that hex: no tap in between to put the first one back.
+        await page.locator('.md-hex[data-hex="1"]').dispatchEvent("click");
+        await expect.poll(() => large.count()).toBe(1);
+        const first = await large.textContent();
+        await page.locator('.md-hex[data-hex="0"]').dispatchEvent("click");
+        await expect.poll(() => large.textContent().catch(() => first), { message: "on to another hex" }).not.toBe(first);
+        expect(await large.count()).toBe(1);
+        await page.locator(".md-lift-ground").dispatchEvent("click");
+        await expect.poll(() => large.count()).toBe(0);
         // In an attack too: then no hex is chosen, and a tap on another target chooses that at once.
         await page.locator('.md-hand [data-card="pathB"]').click();
         await page.locator('.md-opt[data-act="shoot"]').click();
