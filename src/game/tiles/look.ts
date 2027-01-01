@@ -1,29 +1,46 @@
 import * as React from "react";
 
 /**
- * A proposal, not a setting of the game: the hand the tiles of the map are drawn in. "now" is the game as it is; the
- * other two are the proposals of 1 January 2027, which the trial version shows with `?tiles=print` or `?tiles=above`
- * (and `yarn shots --with tiles=print`). What is chosen stays; the others and this switch then go.
+ * The hand the tiles of the map are drawn in: the player's choice on this device (Settings, Look, Tiles), kept in
+ * localStorage. "above": everything seen from above, as a model on the table, which everyone starts with; "print": a
+ * woodcut, with the ground seen from above and what stands on it upright. The owner chose both on 1 January 2027. It
+ * is only a drawing: the engine, saved battles and the server know nothing of it.
  */
-export const TILE_LOOKS = { now: "As it is", print: "Woodcut", above: "From above" } as const;
+export const TILE_LOOKS = { above: "From above", print: "Woodcut" } as const;
 export type TileLook = keyof typeof TILE_LOOKS;
 
-export const isTileLook = (v: unknown): v is TileLook => typeof v === "string" && v in TILE_LOOKS;
+export const isTileLook = (v: unknown): v is TileLook => v === "above" || v === "print";
 
-let look: TileLook = "now";
+const KEY = "mordaunted:tiles";
+
+function load(): TileLook {
+  try {
+    const kept = localStorage.getItem(KEY);
+    return isTileLook(kept) ? kept : "above";
+  } catch {
+    return "above";
+  }
+}
+
+let look: TileLook = typeof localStorage === "undefined" ? "above" : load();
 const listeners = new Set<() => void>();
 
 export const tileLook = () => look;
 
 export function setTileLook(next: TileLook) {
   look = next;
+  try {
+    localStorage.setItem(KEY, next);
+  } catch {
+    /* no storage: the choice lasts this visit */
+  }
   for (const l of listeners) l();
 }
 
-/** A part of the page that is drawn in another hand than the rest: the sheet that lays them beside each other. */
+/** A part of the page that is drawn in another hand than the rest: a choice that shows what it chooses, the sheet that lays both beside each other. */
 export const TileLookContext = React.createContext<TileLook | null>(null);
 
-/** The hand to draw tiles in here. */
+/** The hand to draw tiles in here, kept up to date in a component. */
 export function useTileLook(): TileLook {
   const here = React.useContext(TileLookContext);
   const all = React.useSyncExternalStore(

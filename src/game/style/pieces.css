@@ -42,6 +42,10 @@
 .md-t-hedges {
   fill: var(--land-hedges);
 }
+/* under a cover shield: the dense forest seen from above is too dark to read a number on */
+.md-shield-ground.md-t-forest {
+  fill: var(--land-forest-shield);
+}
 .md-art {
   /* stroke-opacity, not opacity: a group opacity costs an extra drawing pass per tile */
   stroke-opacity: 0.8;

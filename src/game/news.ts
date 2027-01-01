@@ -2,6 +2,8 @@ import banner from "./newsPictures/banner.webp";
 import hand from "./newsPictures/hand.webp";
 import open from "./newsPictures/open.webp";
 import status from "./newsPictures/status.webp";
+import tilesAbove from "./newsPictures/tilesAbove.webp";
+import tilesWoodcut from "./newsPictures/tilesWoodcut.webp";
 
 /**
  * What's new: the important news of each release, newest first. A player who
@@ -47,6 +49,32 @@ export interface NewsItem {
 }
 
 export const RELEASES: Release[] = [
+  {
+    id: "2027-01-01",
+    title: "New tiles on the map",
+    date: "1 January 2027",
+    major: {
+      intro: "The tiles of the map are drawn anew, for the first time since the game began. The rules stay the same, and battles in progress go on.",
+      pictures: [
+        {
+          src: tilesAbove,
+          alt: "A walled town with orchards, farms and grain fields round it, all seen from straight above",
+          title: "Seen from above",
+          text: "Woods, villages, farmland and hills fill their whole tile, and no two tiles are the same. This is what everyone starts with.",
+        },
+        {
+          src: tilesWoodcut,
+          alt: "The same part of the map as a woodcut: the houses, the trees and the tower of the town stand upright",
+          title: "Or as a woodcut",
+          text: "Rather see trees and houses standing upright? Choose Woodcut in Settings, under Look, Tiles.",
+        },
+      ],
+    },
+    items: [
+      { tag: "improved", text: "The rulebook, the tutorial and the small maps in Camp show the new tiles too, in the way you chose." },
+      { tag: "improved", text: "Roads stay clear: trees and houses stand beside them. A dense forest is darker than open woods, so you can tell them apart at a glance." },
+    ],
+  },
   {
     id: "2026-12-31b",
     title: "Six new battlefields",

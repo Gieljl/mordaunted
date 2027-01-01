@@ -1,6 +1,6 @@
 // The tile sheet: every kind of tile of the map, three of each beside each other with a counter on one, in each hand
-// the tiles can be drawn in (src/game/tiles/look.ts). For the proposals of a new hand: `yarn trial`, ?at=tiles, with
-// `tiles=print` or `tiles=above` for one hand alone.
+// the tiles are drawn in (src/game/tiles/look.ts): `yarn trial`, ?at=tiles, with `tiles=print` or `tiles=above` for
+// one hand alone. A new kind of tile shows here by itself: compare it with the ones beside it.
 import { Board, TokenArt, hexCenter, mapSize } from "../src/game/MapView";
 import { TERRAIN, type Scenario, type Terrain } from "../src/game/engine/data";
 import { TILE_LOOKS, TileLookContext, type TileLook } from "../src/game/tiles/look";

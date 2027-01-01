@@ -33,11 +33,13 @@ yarn shots --tap '[data-card]' --tap '[data-act=move]'   # with a card chosen an
   `sounds` is the sound sheet: every sound under a button, and an attack as it
   sounds in a battle, in each world (`trial/SoundSheet.tsx`). A change to the
   sound is tried there, by ear: screenshots show nothing of it.
+  `tiles` is the tile sheet: every kind of tile of the map, seen from above and
+  as a woodcut (`trial/TileSheet.tsx`).
   `yarn shots --at home` takes the homepage, from top to bottom, and
   `--at stats` the statistics page, with made-up figures (`trial/stats.ts`).
 - Others in the address: `map`, `side` (1 leads the Shadow), `world` (`roman`
   or `ww2`: the Roman world or 1944; `yarn shots --with world=ww2` shows it beside
-  Middle-earth), `round`, `tap`
+  Middle-earth), `tiles` (`print`: the tiles of the map as a woodcut), `round`, `tap`
   (what to tap once it is open) and `bar` for a bar on top to go from one
   moment to another. `notify=on` gives the device notifications, which a
   browser without a push service cannot have: Settings then has the row that

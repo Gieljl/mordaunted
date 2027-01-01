@@ -24,26 +24,6 @@
   color: var(--ink);
   font: 700 var(--text-m) var(--book);
 }
-/* The choices of a proposal beside each other in the bar: the chosen one is light. */
-.trial-choice {
-  display: flex;
-  gap: var(--space-2);
-}
-.trial-choice button {
-  height: 40px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--faded);
-  border-radius: var(--corner-plate);
-  background: none;
-  color: var(--paper);
-  font: 600 var(--text-s) var(--book);
-  white-space: nowrap;
-}
-.trial-choice button[aria-pressed="true"] {
-  border-color: var(--paper);
-  background: var(--paper);
-  color: var(--ink);
-}
 /* The transform makes the game's fixed layer fill this box instead of the screen. */
 .trial-game {
   position: fixed;
