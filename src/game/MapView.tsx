@@ -16,7 +16,7 @@ import { AimMark, CampMark, GiantSign, NoGiantsMark, GlyphShape, PathMark, VELLU
 import { COVER_Y, HILL_SHIELDS, HexLayout, PENNANT_Y, WALL_RADIUS, layoutHex } from "./hexLayout";
 import { setMapLook, useMapLook } from "./mapLook";
 import { Compass, Sign } from "./Sign";
-import { Crowd, crowdKey } from "./crowd";
+import { Crowd, crowdKey, zoom } from "./crowd";
 import { BigHex } from "./BigHex";
 import { type TileLook, TileLookContext, useTileLook } from "./tiles/look";
 import { AboveTown, aboveArt } from "./tiles/above";
@@ -1004,6 +1004,8 @@ const GLIDE_MAX = 4;
 
 /** Quick at first, and then to rest. */
 const settleDown = (p: number) => 1 - Math.pow(1 - p, 3);
+/** How long the map takes to bring a hex near, and to go back (ms). */
+const NEAR_MS = 380;
 
 const NO_TARGETS: number[] = [];
 
@@ -1215,7 +1217,7 @@ function campTitle(side: Side, key: CampKey | undefined): string {
   return `${SIDES[side].name} camp of company ${key}: its units return here`;
 }
 
-const Markers = React.memo(function Markers({ sc, giants, moved, layouts, paths, aims }: { sc: Scenario; giants: boolean; moved: GameState["camps"]; layouts: Map<number, HexLayout>; paths: GameState["paths"]; aims: [number, number] }) {
+const Markers = React.memo(function Markers({ sc, giants, moved, layouts, paths, aims, lifted }: { sc: Scenario; giants: boolean; moved: GameState["camps"]; layouts: Map<number, HexLayout>; paths: GameState["paths"]; aims: [number, number]; lifted: number | null }) {
   const camps = campMarks(sc, giants, moved);
   return (
     <g pointerEvents="none">
@@ -1224,7 +1226,8 @@ const Markers = React.memo(function Markers({ sc, giants, moved, layouts, paths,
         const here = ([0, 1] as Side[]).filter((side) => paths[side].includes(hex));
         const marks = camps.get(hex) ?? [];
         const aimed = ([0, 1] as Side[]).filter((side) => aims[side] === hex);
-        if (!marks.length && !here.length && !aimed.length) return null;
+        // What lies on a hex that is lifted out of the map has gone with it (BigHex.tsx).
+        if (hex === lifted || (!marks.length && !here.length && !aimed.length)) return null;
         return (
           <g key={`mk-${hex}`}>
             {aimed.map((side, i) =>
@@ -1289,7 +1292,7 @@ export const Trail = React.memo(function Trail({ sc, line: { events, ends } }: {
 export const isImmune = (u: Unit, immune: MapProps["immune"]) => isGiant(u.id) && (immune === "both" || immune === u.side);
 
 /** The unit tokens: parchment counters, each in its spot on its hex. */
-const Tokens = React.memo(function Tokens({ state, sc, layouts, byHex, scene, arrivals, immune }: { arrivals: Arrival[]; state: GameState; sc: Scenario; immune: MapProps["immune"]; layouts: Map<number, HexLayout>; byHex: Map<number, Unit[]>; scene: Scene | null }) {
+const Tokens = React.memo(function Tokens({ state, sc, layouts, byHex, scene, arrivals, immune, lifted }: { arrivals: Arrival[]; state: GameState; sc: Scenario; immune: MapProps["immune"]; layouts: Map<number, HexLayout>; byHex: Map<number, Unit[]>; scene: Scene | null; lifted: number | null }) {
   const art = (u: Unit): TokenProps => ({ side: u.side, id: u.id, cards: strength(state, u.side, u.id), takingCover: u.takingCover, routed: !!u.routed, immune: isImmune(u, immune) });
   const token = (u: Unit) => {
     const c = hexCenter(sc, u.hex);
@@ -1310,7 +1313,8 @@ const Tokens = React.memo(function Tokens({ state, sc, layouts, byHex, scene, ar
       {units.map((u) => (
         <UnitMotion key={`${u.side}-${u.id}`} scene={scene} side={u.side} id={u.id}>
           {/* A unit that is still coming down is drawn over the others, below; its place here waits for it. */}
-          <g visibility={landing(u) ? "hidden" : undefined}>
+          {/* So is one on a hex that is lifted out of the map: it stands on the large hex. */}
+          <g visibility={landing(u) || u.hex === lifted ? "hidden" : undefined}>
             {off(u) ? (
               <OffMotion scene={scene!} side={u.side} id={u.id} turned={(lean, way) => <TokenTurned {...art(u)} lean={lean} way={way} />}>
                 {token(u)}
@@ -1547,6 +1551,9 @@ function FlatMap(props: MapScene) {
   const free = React.useRef(Infinity);
   /** Where the map lay before it made room for a card or an attack, to go back to (props.settles); null once the player moves it. */
   const rest = React.useRef<View | null>(null);
+  /** Where the map lay before it brought a hex near (bringNear), and that view while the map glides back to it. */
+  const away = React.useRef<View | null>(null);
+  const goingBack = React.useRef<View | null>(null);
 
   /** Measure the free part of the box: panels that slide up from below cover the rest (measured without their slide). */
   const measureFree = React.useCallback(() => {
@@ -1633,6 +1640,7 @@ function FlatMap(props: MapScene) {
 
   /** Stop the map gliding; says whether it was. */
   const stopGlide = React.useCallback(() => {
+    goingBack.current = null;
     if (!glide.current) return false;
     cancelAnimationFrame(glide.current);
     glide.current = 0;
@@ -1668,6 +1676,32 @@ function FlatMap(props: MapScene) {
     },
     [place, setView, stopGlide],
   );
+
+  /**
+   * Bring the hex that comes large near: the map itself glides until that hex is `r` px from its middle to a corner, with
+   * its middle at `to` in the box. The view it leaves is kept, to go back to once the hex is let go of.
+   */
+  const bringNear = React.useCallback(
+    (to: { x: number; y: number }, r: number) => {
+      const c = liftAt.current;
+      if (!c) return;
+      const { w, h } = box.current;
+      const fit = Math.min(w / W, h / H);
+      away.current ??= goingBack.current ?? { ...view.current };
+      const k = Math.min(4, r / (S * fit));
+      glideTo({ k, x: to.x - k * ((w - W * fit) / 2 + c.x * fit), y: to.y - k * ((h - H * fit) / 2 + c.y * fit) }, reduceMotion() ? 0 : NEAR_MS, settleDown);
+    },
+    [W, H, glideTo],
+  );
+  // Let go of: the map goes back to where it lay.
+  const near = crowd ? crowd.hex : null;
+  React.useEffect(() => {
+    const home = away.current;
+    if (near !== null || !home) return;
+    away.current = null;
+    glideTo(home, reduceMotion() ? 0 : NEAR_MS, settleDown, () => (goingBack.current = null));
+    goingBack.current = home;
+  }, [near, glideTo]);
 
   /** Let the map glide on after a quick swipe (speed in px per ms), slowing down, until it stops or meets its limits. */
   const glideOn = React.useCallback(
@@ -1901,7 +1935,8 @@ function FlatMap(props: MapScene) {
       frame2 = requestAnimationFrame(() => {
         measureFree();
         const { w, h } = box.current;
-        const v = view.current;
+        // A map on its way back from a hex brought near is taken to be there already.
+        const v = goingBack.current ?? view.current;
         const fit = Math.min(w / W, h / H);
         const [ox, oy] = [(w - W * fit) / 2, (h - H * fit) / 2];
         const at = (x: number, y: number) => ({ x: v.x + v.k * (ox + x * fit), y: v.y + v.k * (oy + y * fit) });
@@ -1949,7 +1984,9 @@ function FlatMap(props: MapScene) {
         if (!el || pointers.current.size) return;
         measureFree();
         const { w, h } = box.current;
-        const v = view.current;
+        // A map on its way back from a hex brought near is taken to be there already.
+        const back = goingBack.current;
+        const v = back ?? view.current;
         const fit = Math.min(w / W, h / H);
         const [a, b] = [hexCenter(sc, clash.from), hexCenter(sc, clash.to)];
         // What must be in sight, in pixels of the layer at zoom 1.
@@ -1970,7 +2007,7 @@ function FlatMap(props: MapScene) {
           return at + (q - p > to - from ? (from + to) / 2 - (p + q) / 2 : p < from ? from - p : q > to ? to - q : 0);
         };
         const goal = clamp({ k, x: along(v.x, left, right, EDGE, w - EDGE), y: along(v.y, top, bottom, high, low) }, LEAST);
-        stopGlide();
+        if (!back) stopGlide();
         if (Math.abs(goal.x - v.x) < 1 && Math.abs(goal.y - v.y) < 1 && goal.k === v.k) return;
         if (props.settles) rest.current ??= { ...v };
         glideTo(goal, reduceMotion() ? 0 : CLASH_MS, gentle);
@@ -2063,17 +2100,17 @@ function FlatMap(props: MapScene) {
         <Highlights sc={sc} targets={crowd ? targets.filter((h) => h !== crowd.hex) : targets} picks={props.picks} targetKind={targetKind} focusHex={focusHex} inspectHex={crowd ? null : inspectHex} chosenHex={crowd ? null : chosenHex} route={route} />
         {route && route.length > 1 && <Route sc={sc} route={route} part="line" />}
         {arrivals.length > 0 && <ReturnFx arrivals={arrivals} />}
-        <Markers sc={sc} giants={!!state.reinforcements} moved={state.camps} layouts={layouts} paths={state.paths} aims={aims} />
+        <Markers sc={sc} giants={!!state.reinforcements} moved={state.camps} layouts={layouts} paths={state.paths} aims={aims} lifted={crowd ? crowd.hex : null} />
         {props.trail && <Trail sc={sc} line={props.trail} />}
         {scene && <AttackFx scene={scene} part="under" />}
-        <Tokens state={state} sc={sc} layouts={layouts} byHex={byHex} scene={scene} arrivals={arrivals} immune={props.immune} />
+        <Tokens state={state} sc={sc} layouts={layouts} byHex={byHex} scene={scene} arrivals={arrivals} immune={props.immune} lifted={crowd ? crowd.hex : null} />
         {scene && <AttackFx scene={scene} part="over" />}
         {raises.length > 0 && <BannerFx banners={raises.map((r) => ({ ...r, ...hexCenter(sc, r.hex), value: sc.objectives[r.hex] }))} />}
         {route && route.length > 1 && <Route sc={sc} route={route} part="marks" />}
         </g>
       </svg>
       {scene && <HitFx scene={scene} box={boxRef} where={(i) => onMap(pointOf(cardArrives(scene, i)))} />}
-      {crowd && <BigHex ref={liftRef} crowd={crowd} map={props} where={() => liftAt.current && pointOf(liftAt.current)} dragged={() => dragged.current || caught.current} />}
+      {crowd && <BigHex ref={liftRef} crowd={crowd} map={props} where={() => liftAt.current && pointOf(liftAt.current)} dragged={() => dragged.current || caught.current} bring={zoom.near ? bringNear : undefined} />}
       {!props.still && <div className="md-zoom" data-tut="zoom">
         {props.toggle}
         <button className="md-zoom-step" onClick={() => (takeOver(), zoomAt(centre().x, centre().y, 1.4))} aria-label="Zoom in" title="Zoom in"><Sign of="plus" /></button>

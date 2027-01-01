@@ -37,6 +37,7 @@ import { type Action, type GameState, applyAction, cardOptions, isHit, isPinned,
 import { RELEASES } from "../src/game/news";
 import { useThemeChoice } from "../src/game/theme";
 import { isTileLook, setTileLook } from "../src/game/tiles/look";
+import { zoom } from "../src/game/crowd";
 import { isWorld, setWorld } from "../src/game/world";
 import * as server from "./server";
 import "./trial.css";
@@ -103,6 +104,8 @@ function storage(): Storage {
 }
 const store = storage();
 // The hand the tiles of the map are drawn in.
+// A proposal: the map itself comes near where a hex comes large (?zoom=map).
+zoom.near = q.get("zoom") === "map";
 const tiles = q.get("tiles");
 if (isTileLook(tiles)) setTileLook(tiles);
 if (isWorld(q.get("world"))) setWorld(q.get("world") as Parameters<typeof setWorld>[0]);

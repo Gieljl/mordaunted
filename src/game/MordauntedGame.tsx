@@ -1736,12 +1736,17 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     };
   })();
 
-  /** A tap on the map. One beside the large hex puts that back; on a hex that can be chosen it chooses that one too. */
+  /**
+   * A tap on the map. One beside the large hex puts that back; on a hex that can be chosen it chooses that one too, and
+   * from a hex you look at, one on another hex with units goes on to that hex.
+   */
   const onMapTap = (hex: number | null) => {
     if (crowd) {
-      const choice = hex !== null && hex !== crowd.hex && (driving ? retreat!.hexes : [...pendingTargets, ...leadPicks]).includes(hex);
+      const other = hex !== null && hex !== crowd.hex;
+      const choice = other && (driving ? retreat!.hexes : [...pendingTargets, ...leadPicks]).includes(hex);
+      const next = other && crowd.kind === "look" && unitsAt(shown, hex).length > 0;
       if (!choice || crowd.kind === "look") crowd.onClose();
-      if (!choice) return closeSheets();
+      if (!choice && !next) return closeSheets();
     }
     onHexTap(hex);
   };
