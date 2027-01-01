@@ -74,7 +74,7 @@ async function take(site, suffix, more = "") {
         await openTrial(page, site.url, more ? `${query}&${more}` : String(query));
         await page.evaluate(() => document.fonts.ready);
         // The style sheet scrolls: a screen as high as all of it.
-        if (at === "style" || at === "sounds") await page.setViewportSize({ ...page.viewportSize(), height: await page.evaluate(() => document.querySelector(".trial-sheet").scrollHeight) });
+        if (at === "style" || at === "sounds" || at === "tiles") await page.setViewportSize({ ...page.viewportSize(), height: await page.evaluate(() => document.querySelector(".trial-sheet").scrollHeight) });
         // The messages of the last order come and go; the pictures are of the battle under them.
         if (at !== "stats") await page.waitForTimeout(6000);
       }

@@ -89,6 +89,25 @@ it("has a tab for each kind of setting, and one for the control rule during a ba
   }
 });
 
+it("draws the tiles of the map from above, or as a woodcut where the player chooses that", async () => {
+  await click(button("Start skirmish"));
+  /** The hand the battlefield on screen is drawn in. */
+  const drawn = () => root.querySelector(".md-hex")!.parentElement!.getAttribute("data-tiles");
+  expect(drawn()).toBe("above");
+  await click(root.querySelector<HTMLElement>(".md-menu-btn"));
+  await click(button("Settings", ".md-menu"));
+  /** A choice has a tile in its own hand before its name. */
+  const choice = (name: string) => [...root.querySelectorAll<HTMLElement>('.md-settings [aria-label="Tiles"] button')].find((b) => b.textContent!.endsWith(name))!;
+  expect(choice("From above").getAttribute("aria-pressed")).toBe("true");
+  expect([...root.querySelectorAll(".md-settings .md-tile-sample [data-tiles]")].map((tile) => tile.getAttribute("data-tiles"))).toEqual(["above", "print"]);
+  await click(choice("Woodcut"));
+  expect(choice("Woodcut").getAttribute("aria-pressed")).toBe("true");
+  expect(localStorage.getItem("mordaunted:tiles")).toBe("print");
+  expect(drawn()).toBe("print");
+  await click(choice("From above"));
+  expect(drawn()).toBe("above");
+});
+
 it("explains every choice in the camp in one short sentence", async () => {
   for (const tab of ["skirmish", "online"]) {
     await click(root.querySelector<HTMLElement>(`#md-camp-${tab}`));

@@ -110,6 +110,10 @@ What the owner has decided. Do not go back on it without asking.
   and a tap on a unit for its card. On a phone that popup is as wide as the
   sheet of a battle, so that no name is cut off. The owner asked for this on
   31 December 2026.
+  - **A map there is drawn once it comes into view** (`useSeen`): the small
+    ones as the row slides to them, the large one only on a wide screen. Every
+    battlefield at once made Camp slow to open, more so with the tiles of
+    1 January 2027. A test without a screen draws none: the browser test does.
 - **A battlefield has labels** (`FieldTags.tsx`; `tags` in `engine/data.ts`), on
   the corner of its small map and behind its name in the rulebook: Beta while it
   is new, Original after a scenario of the board game (`original: true`) and
@@ -194,6 +198,26 @@ What the owner has decided. Do not go back on it without asking.
     has its `font:`, which would put it back.
   - On a phone Forces comes from below, as the chat does. On its side, a phone
     has no height for that: there it comes from the left.
+- **The tiles of the map are drawn in two hands** (`src/game/tiles/`): seen from
+  above (`above.tsx`), which everyone starts with, and as a woodcut
+  (`print.tsx`), chosen in Settings, Look, Tiles, on this device. The owner
+  chose this on 1 January 2027 from two proposals for the tiles, which had not
+  changed since the first version; the drawings of before are out of the game.
+  - **A tile is filled to its edge, and no two are the same**: what is on it
+    follows from where it lies (`dice`), the same every time. What lies flat
+    (`land`) is under the roads; what stands (`out`) is beside them (`free`).
+  - **A new kind of tile gets a drawing in both hands**: `tiles.test.tsx`
+    fails on one without. A town is drawn over all its hexes (`AboveTown`,
+    `PrintTown`).
+  - **Each hand has its own grounds** (`--land-*` in `tokens.css`; the
+    woodcut's under `[data-tiles="print"]`). The dense forest seen from above
+    is dark: its cover shield lies on a lighter green, and a hex that can be
+    chosen there is told by its tint more than by its edge.
+  - Like a world, a hand is only drawings: the engine, saved battles and the
+    server know nothing of it. The picture on the homepage and the one for a
+    shared link show the tiles from above.
+  - To see them: the tile sheet, `?at=tiles`, with every kind in both hands,
+    and `?tiles=print` for a battle as a woodcut.
 - **On the map a dashed edge can be chosen, a solid one is chosen**
   (`.md-hl-*`). In the dark theme the solid one is light: the table there is as
   dark as the ink of the others.

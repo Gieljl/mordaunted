@@ -7,6 +7,8 @@ import { ThemeChoice, setThemeChoice, useThemeChoice } from "./theme";
 import { PileStyle, setPileStyle, usePileStyle } from "./pileStyle";
 import { CampStyle, setCampStyle, useCampStyle } from "./campStyle";
 import { setMapLook, useMapLook } from "./mapLook";
+import { TileSample } from "./MapView";
+import { TILE_LOOKS, type TileLook, setTileLook, useTileLook } from "./tiles/look";
 import { SIDES, type World, say, setWorld, useWorld } from "./world";
 import { ActStamp } from "./ActIcon";
 import { CampMark, FactionMark, MapMark } from "./Glyph";
@@ -89,6 +91,17 @@ const CAMPS = (
       </span>,
     ] as const,
 );
+/** Each hand the tiles are drawn in, with a tile of woods in it: trees seen from above, or standing. */
+const TILES = (Object.keys(TILE_LOOKS) as TileLook[]).map(
+  (look) =>
+    [
+      look,
+      <span className="md-camp-choice">
+        <TileSample look={look} terrain="woods" />
+        {TILE_LOOKS[look]}
+      </span>,
+    ] as const,
+);
 const PILES: [PileStyle, string][] = [
   ["map", "Map"],
   ["hand", "Hand"],
@@ -100,6 +113,7 @@ function LookSettings() {
   const world = useWorld();
   const theme = useThemeChoice();
   const map = useMapLook();
+  const tiles = useTileLook();
   const camps = useCampStyle();
   const piles = usePileStyle();
   return (
@@ -109,6 +123,9 @@ function LookSettings() {
       </Setting>
       <Setting name="Appearance" wide>
         <Choice label="Appearance" options={THEMES} value={theme} set={setThemeChoice} />
+      </Setting>
+      <Setting name="Tiles" wide>
+        <Choice uneven label="Tiles" options={TILES} value={tiles} set={setTileLook} />
       </Setting>
       <Setting name="Unit counters">
         <Choice small label="Unit counters" options={COUNTERS} value={map.raised} set={(raised) => setMapLook({ raised })} />

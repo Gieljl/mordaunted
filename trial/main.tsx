@@ -19,10 +19,12 @@
 //          end, lost (the last order against the computer, won and lost) or rematch (an online battle that is over);
 //          style is no moment but the style sheet: everything the screen is made of (StyleSheet.tsx);
 //          sounds is the sound sheet: every sound of the game under a button (SoundSheet.tsx);
+//          tiles is the tile sheet: every kind of tile of the map, in each hand it can be drawn in (TileSheet.tsx);
 //          stats is the statistics page, with the figures of battles nobody played
 //   map    the battlefield's id          side   0 the Alliance, 1 the Shadow
 //   world  roman: in the Roman world, ww2: in 1944 (Settings changes it too); without: Middle-earth
 //   round  how far the battle is         bar    a bar on top to go to another moment
+//   tiles  print: the tiles of the map as a woodcut (Settings changes it too); without: seen from above
 //   tap    what to tap once it is open: a CSS selector, more than once for one after the other
 //   notify on: this device has notifications on, so that Settings can send a test notification (no push service is
 //          behind it: the server in the page takes it); lapsed: the same, and the test fails as for a subscription
@@ -34,6 +36,7 @@ import { type Side, other } from "../src/game/engine/data";
 import { type Action, type GameState, applyAction, cardOptions, isHit, isPinned, newGame, unitOf, viewFor } from "../src/game/engine/engine";
 import { RELEASES } from "../src/game/news";
 import { useThemeChoice } from "../src/game/theme";
+import { isTileLook, setTileLook } from "../src/game/tiles/look";
 import { isWorld, setWorld } from "../src/game/world";
 import * as server from "./server";
 import "./trial.css";
@@ -63,6 +66,7 @@ const MOMENTS = {
   rematch: "The end, online",
   style: "The style sheet",
   sounds: "The sound sheet",
+  tiles: "The tile sheet",
 };
 export type Moment = keyof typeof MOMENTS;
 
@@ -98,6 +102,9 @@ function storage(): Storage {
   }
 }
 const store = storage();
+// The hand the tiles of the map are drawn in.
+const tiles = q.get("tiles");
+if (isTileLook(tiles)) setTileLook(tiles);
 if (isWorld(q.get("world"))) setWorld(q.get("world") as Parameters<typeof setWorld>[0]);
 
 /** The last order of the battle that is on screen: the moments at the end begin just before it. */
@@ -261,7 +268,7 @@ function prepare(at: Moment) {
   holds = false;
   if (at === "computer" || at === "rouse" || at === "banner" || at === "reserve" || at === "joins" || at === "pinned" || at === "played" || at === "dice" || at === "supply" || at === "round" || at === "reshuffle") store.setItem("mordaunted:v1", JSON.stringify(againstComputer(at)));
   if (at === "end" || at === "lost") store.setItem("mordaunted:v1", JSON.stringify(beforeTheEnd(at === "end" ? side : other(side))));
-  if (at === "camp" || at === "style" || at === "sounds" || at === "computer" || at === "rouse" || at === "banner" || at === "reserve" || at === "joins" || at === "pinned" || at === "played" || at === "dice" || at === "supply" || at === "round" || at === "reshuffle" || at === "end" || at === "lost") return;
+  if (at === "camp" || at === "style" || at === "tiles" || at === "sounds" || at === "computer" || at === "rouse" || at === "banner" || at === "reserve" || at === "joins" || at === "pinned" || at === "played" || at === "dice" || at === "supply" || at === "round" || at === "reshuffle" || at === "end" || at === "lost") return;
   if (at === "battles") {
     const list = BATTLES.map(([stage, side, map, round, foe]) => {
       if (stage === "invite") server.invite(side, map);
@@ -334,7 +341,7 @@ async function start() {
   // Only now: the game reads its storage and the server's address as it loads.
   const [{ MordauntedGame }, { ErrorBoundary }] = await Promise.all([import("../src/game/MordauntedGame"), import("../src/game/ErrorBoundary")]);
   // After the game, whose styles it shows.
-  const [{ StyleSheet }, { SoundSheet }] = await Promise.all([import("./StyleSheet"), import("./SoundSheet")]);
+  const [{ StyleSheet }, { SoundSheet }, { TileSheet }] = await Promise.all([import("./StyleSheet"), import("./SoundSheet"), import("./TileSheet")]);
 
   function Game({ at, taps, onExit }: { at: Moment; taps: string[]; onExit: () => void }) {
     React.useEffect(() => {
@@ -370,7 +377,7 @@ async function start() {
       // First the waiting itself; then Thoran gets going.
       if (to === "wait" || to === "foe") server.letFoeMove(12_000);
     };
-    const game = at === "style" ? <StyleSheet /> : at === "sounds" ? <SoundSheet /> : <Game key={n} at={at} taps={taps} onExit={() => go(at)} />;
+    const game = at === "style" ? <StyleSheet /> : at === "tiles" ? <TileSheet only={isTileLook(tiles) ? tiles : null} /> : at === "sounds" ? <SoundSheet /> : <Game key={n} at={at} taps={taps} onExit={() => go(at)} />;
     if (!q.has("bar")) return game;
     return (
       <>

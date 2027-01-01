@@ -10,6 +10,7 @@
 // - a battle that an older version saved opens, and the player plays on in it.
 import type { Browser, Page } from "playwright-core";
 import type { Saved } from "../src/game/MordauntedGame";
+import { TERRAIN } from "../src/game/engine/data";
 import { FIXTURES } from "../src/game/fixtures/sources";
 import { SCREENS, launch, openHome, openPage, openTrial, serve } from "./browser.mjs";
 
@@ -904,6 +905,37 @@ describe.concurrent("the style sheet shows every colour and fits", () => {
       }));
 });
 
+describe.concurrent("the camp draws the small map of a battlefield once it comes into view", () => {
+  for (const screen of ["phone", "desktop"] as const)
+    it(screen, ({ expect }) =>
+      onPage({ screen }, async (page) => {
+        await openTrial(page, site.url, "at=camp");
+        const drawn = (where: string) => page.locator(`${where} .md-map`).count();
+        const all = await page.locator(".md-field-tile").count();
+        // The chosen one and those beside it: not every battlefield, which made the camp slow to open.
+        await expect.poll(() => drawn(".md-field-tile-on")).toBe(1);
+        expect(await drawn(".md-fields")).toBeLessThan(all);
+        // The last one of the row, once the row is slid to it.
+        expect(await drawn(".md-field-tile:last-child")).toBe(0);
+        await page.locator(".md-fields").evaluate((row) => (row.scrollLeft = row.scrollWidth));
+        await expect.poll(() => drawn(".md-field-tile:last-child")).toBe(1);
+        // The chosen one large: only where it is shown, on a wide screen.
+        await expect.poll(() => drawn(".md-field-big")).toBe(screen === "desktop" ? 1 : 0);
+      }));
+});
+
+describe.concurrent("the tile sheet shows every kind of tile in both hands and fits", () => {
+  for (const screen of ["small", "desktop"] as const)
+    it(screen, ({ expect }) =>
+      onPage({ screen }, async (page) => {
+        await openTrial(page, site.url, "at=tiles");
+        const kinds = Object.keys(TERRAIN).length;
+        expect(await page.locator(".trial-patch").count()).toBe(2 * kinds);
+        for (const look of ["above", "print"]) expect(await page.locator(`.trial-patch > [data-tiles="${look}"]`).count()).toBe(kinds);
+        expect(await page.evaluate(() => document.querySelector(".trial-sheet")!.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+      }));
+});
+
 describe.concurrent("the sound sheet plays every sound and fits", () => {
   for (const screen of ["small", "desktop"] as const)
     it(screen, ({ expect }) =>
@@ -934,6 +966,13 @@ describe.concurrent("a player gives orders", () => {
     onPage({}, async (page) => {
       await openTrial(page, site.url, "at=computer&side=1");
       await playOn(page, 2);
+    }));
+
+  it("on a map drawn as a woodcut", ({ expect }) =>
+    onPage({}, async (page) => {
+      await openTrial(page, site.url, "at=computer&tiles=print");
+      expect(await page.locator('.md-map [data-tiles="print"]').count()).toBeGreaterThan(0);
+      expect(await playOn(page, 2)).toContain("move");
     }));
 
   it("in a new battle, from the camp into round 2", () =>
