@@ -50,6 +50,17 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2027-01-01b",
+    title: "The map zooms in on a hex",
+    date: "1 January 2027",
+    items: [
+      { tag: "changed", text: "Tap a hex with units and the map itself zooms in on it, until each unit is large enough to read and to tap. Tap beside it and the map lies as it lay." },
+      { tag: "improved", text: "The large hex is the hex of the map: its units stand as they stand there, each mark lies by its own place, and the ground keeps its colours." },
+      { tag: "improved", text: "From one hex to the next takes one tap: tap another hex with units and the map goes on to that one." },
+      { tag: "new", text: "Rather have the hex alone come out of the map, as it did? Choose Hex only in Settings, under Look, Zoom on a hex." },
+    ],
+  },
+  {
     id: "2027-01-01",
     title: "New tiles on the map",
     date: "1 January 2027",

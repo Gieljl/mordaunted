@@ -222,20 +222,37 @@ What the owner has decided. Do not go back on it without asking.
   (`.md-hl-*`). In the dark theme the solid one is light: the table there is as
   dark as the ink of the others.
 - **The units on a hex are read and chosen on the hex itself, large**
-  (`BigHex.tsx`): a tapped hex comes out of the map with its ground and its
-  units, each a button of at least 44 px, also for the target of an attack and
-  the unit to lead. A tap anywhere beside it on the map puts it back. Where the
-  map is zoomed in that far already, the hex stays in its place and nothing
-  moves. The chance to hit a target is on a small parchment tab that sticks out
-  from behind its counter, as the number of cards does at a pile: no pennant.
-  The chosen one is a little nearer, with the light edge of the large hex round
-  it in the counter's own shape: no red round a red one.
+  (`BigHex.tsx`): a tapped hex with units is large, its units each a button of
+  at least 44 px, also for the target of an attack and the unit to lead. The
+  chance to hit a target is on a small parchment tab that sticks out from
+  behind its counter, as the number of cards does at a pile: no pennant. The
+  chosen one is a little nearer, with the light edge of the large hex round it
+  in the counter's own shape: no red round a red one.
+  - **The map itself zooms in on that hex, and goes back when it is let go of**
+    (`bringNear` in `MapView.tsx`). The owner chose this on 1 January 2027 over
+    the hex alone coming out of the map, which stays as a choice on this device:
+    Settings, Look, "Zoom on a hex", Whole map or Hex only (`near` in
+    `mapLook.ts`). On the 3D table the hex alone comes out, whatever is chosen.
+    A change to the large hex is tried with both: `?zoom=map` and `?zoom=hex`.
+  - **It is the hex of the map, larger** (`onTile` in `crowd.ts`): its units in
+    the rows they have there, each mark by its own place, its ground in its own
+    colours. Where the map zooms in, its pennant and its shield are as large as
+    those of the hexes round it, on a hex with one row of units; two rows leave
+    them no room, and have them small in its corners, as the hex alone has.
+  - **A tap beside it on the map puts it back; a tap on another hex with units
+    goes straight on to that one**, and the map with it. A tap counts while the
+    map still glides. A player who moves the map keeps it where they leave it.
+    Where the player has zoomed in that far already, the hex stays in its place
+    and nothing moves.
+  - On a large battlefield on a small phone the map comes nearer for a hex than
+    the player can zoom in (`NEAREST`): its units are to be as large there.
   - **Its name is lettered on the ground, as on an old map** (`BigHex.tsx`): in
     Almendra, in the black of the playing cards, straight under the counter. No
-    label, no plate, no arc and no light edge round the letters: the paper
-    shines through the colours of the tile (`.md-lift-paper`), so that black is
-    clear on every ground. Only a name that has no room on the hex has that
-    edge. Two names beside each other never read as one (`widthFor`).
+    label, no plate, no arc and no light edge round the letters: a thin paper
+    lies over the colours of the tile (`.md-lift-paper`, thicker on the dense
+    forest seen from above), so that black is clear on every ground. Only a name
+    that has no room on the hex has that edge. Two names beside each other never
+    read as one (`widthFor`).
 - **The two heavy giants of a side have one name, one drawing and a letter each**,
   X and Y (`twin` in `engine/data.ts`, colours in `LETTER_COLORS`), as a company
   has: "Oak Ent X". On a counter the letter stands left of the giants' sign. The

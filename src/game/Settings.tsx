@@ -130,6 +130,9 @@ function LookSettings() {
       <Setting name="Unit counters">
         <Choice small label="Unit counters" options={COUNTERS} value={map.raised} set={(raised) => setMapLook({ raised })} />
       </Setting>
+      <Setting name={say("Zoom on a hex")} wide note={say("A tap on a hex with units shows them large: the whole map zooms in, or the hex alone comes out of it.")}>
+        <Choice label={say("Zoom on a hex")} options={[[true, "Whole map"], [false, say("Hex only")]] as const} value={map.near} set={(near) => setMapLook({ near })} />
+      </Setting>
       <Setting name="Animations">
         <OnOff label="Animations" on={map.attacks} set={(attacks) => setMapLook({ attacks })} />
       </Setting>

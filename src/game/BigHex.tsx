@@ -54,6 +54,8 @@ interface Plan {
   zoomed: number;
   /** The map itself comes near (`bring`): this one is as large as its hex on the map all the way. */
   near?: boolean;
+  /** Its pennant and its shield are as the map has them, as large and in their places: not small, in its corners. */
+  whole: boolean;
 }
 
 /**
@@ -61,8 +63,11 @@ interface Plan {
  * button. It lies in a layer that the map moves along with the hex (`place`), over its own place as far as the open
  * part of the map allows: under a message, clear of a panel and the note. It is never smaller than the hex on the map
  * (`--r`): zoomed in that far already, nothing moves and only the names come. A tap on the ground puts it back.
+ *
+ * `bring`: the map itself comes near instead, until its hex is as large as this one, which then lies on it all the way.
+ * It says whether it does: not for a hex that is as large already where the player has the map (`stays`).
  */
-export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapScene; where: () => { x: number; y: number; r: number } | null; dragged: () => boolean; bring?: (to: { x: number; y: number }, r: number) => void }>(function BigHex(
+export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapScene; where: () => { x: number; y: number; r: number } | null; dragged: () => boolean; bring?: (to: { x: number; y: number }, r: number, stays: boolean) => boolean }>(function BigHex(
   { crowd, map, where, dragged, bring },
   ref,
 ) {
@@ -91,7 +96,8 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
       const note = box.closest(".md-main")?.querySelector<HTMLElement>(".md-inspect");
       const foot = Math.min(height, openHeight(box)) - EDGE;
       const sides = here.map((u) => u.side);
-      const print = { pennant: value !== undefined || sc.noGiants.includes(hex), shield: cover > 0 || hill !== undefined };
+      // Where the map itself comes near, the prints of the hex are those of the map, as large as on the hexes round it.
+      const print = { pennant: value !== undefined || sc.noGiants.includes(hex), shield: cover > 0 || hill !== undefined, asOnMap: !!bring };
       // The hex as it lies on the map: its units in their rows, each mark in its own place.
       const lies = layouts.get(hex);
       const under = (u: (typeof here)[number]) => {
@@ -137,9 +143,9 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
       const tried = names.fits ? wide : tryAll(cell.w, true);
       // The first where all of it fits, each mark in its own place, else the one where most of it does.
       const all = (t: (typeof wide)[number]) => !t.out && !t.tight;
-      const whole = (t: (typeof wide)[number]) => all(t) && !t.crowded;
-      const best = wide.find(whole) ?? tried.find(whole) ?? wide.find(all) ?? tried.find(all) ?? tried.reduce((a, b) => (b.out + b.tight < a.out + a.tight ? b : a));
-      const { p, r, w, h, spots, marks, small } = best;
+      const placed = (t: (typeof wide)[number]) => all(t) && !t.crowded;
+      const best = wide.find(placed) ?? tried.find(placed) ?? wide.find(all) ?? tried.find(all) ?? tried.reduce((a, b) => (b.out + b.tight < a.out + a.tight ? b : a));
+      const { p, r, w, h, spots, marks, small, whole } = best;
       const within = (v: number, a: number, b: number) => (a > b ? (a + b) / 2 : Math.min(b, Math.max(a, v)));
       const to = (w: number, h: number) => ({ dx: within(at.x, p.left + w / 2, p.right - w / 2) - at.x, dy: within(at.y, p.top + h / 2, p.bottom - h / 2) - at.y });
       const zoomed = at.r / r;
@@ -147,12 +153,11 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
       // Where units are chosen with room for the edge round a chosen one, which stands higher.
       const units = to(best.units.w * by, (best.units.h + (chooses(crowd) ? 16 : 0)) * by);
       // As large on the map already: there it stays, unless too little of it is in sight for its units.
-      if (zoomed > 0.95 && Math.hypot(units.dx, units.dy) < at.r * 0.45) setPlan({ key, r, spots, marks, small, zoomed: Math.max(1, zoomed), dx: 0, dy: 0, from: null, ux: units.dx, uy: units.dy });
-      else if (bring) {
-        // The map itself comes near, until the hex is this large in the middle of the part that is open.
-        bring({ x: (p.left + p.right) / 2, y: (p.top + p.bottom) / 2 }, r);
-        setPlan({ key, r, spots, marks, small, zoomed: 1, dx: 0, dy: 0, from: null, ux: 0, uy: 0, near: true });
-      } else setPlan({ key, r, spots, marks, small, zoomed: Math.max(1, zoomed), ...to(w * Math.max(1, zoomed), h * Math.max(1, zoomed)), from: zoomed, ux: 0, uy: 0 });
+      const stays = zoomed > 0.95 && Math.hypot(units.dx, units.dy) < at.r * 0.45;
+      // The map itself comes near, until the hex is this large in the middle of the part that is open.
+      if (bring?.({ x: (p.left + p.right) / 2, y: (p.top + p.bottom) / 2 }, r, stays)) setPlan({ key, r, spots, marks, small, whole, zoomed: 1, dx: 0, dy: 0, from: null, ux: 0, uy: 0, near: true });
+      else if (stays) setPlan({ key, r, spots, marks, small, whole, zoomed: Math.max(1, zoomed), dx: 0, dy: 0, from: null, ux: units.dx, uy: units.dy });
+      else setPlan({ key, r, spots, marks, small, whole, zoomed: Math.max(1, zoomed), ...to(w * Math.max(1, zoomed), h * Math.max(1, zoomed)), from: zoomed, ux: 0, uy: 0 });
     };
     // Two frames on, so that a panel or a note opening at the same moment is measured.
     const first = requestAnimationFrame(() => {
@@ -174,6 +179,8 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
     ...paths.map((side) => <PathMark key={`path-${side}`} x={0} y={0} side={side} title="" scale={1.3} />),
   ];
   const rim = p ? hexPoints(0, 0, (p.r * TILE) / S) : "";
+  /** The prints of the tile as the map has them: as large, and in their places. */
+  const asOnMap = p ? `scale(${(p.r / S).toFixed(3)})` : "";
   /** Does the name of this unit run over the edge? Measured in the size of the hex, in which the units grow less than it does. */
   const off = (spot: { x: number; y: number }, name: string) => {
     const by = Math.min(GROWS, p!.zoomed) / p!.zoomed;
@@ -204,16 +211,16 @@ export const BigHex = React.forwardRef<HTMLDivElement, { crowd: Crowd; map: MapS
             <polygon className="md-lift-rim-edge" points={rim} />
             <polygon className="md-lift-rim" points={rim} />
             {value !== undefined && (
-              <g transform={`translate(0 ${(24 - p.r).toFixed(1)}) scale(${PRINT}) translate(0 ${-PENNANT_Y})`}>
+              <g transform={p.whole ? asOnMap : `translate(0 ${(24 - p.r).toFixed(1)}) scale(${PRINT}) translate(0 ${-PENNANT_Y})`}>
                 <Pennant x={0} y={0} value={value} owner={state.flags[hex] as Side | undefined} />
               </g>
             )}
             {value === undefined && sc.noGiants.includes(hex) && (
-              <g transform={`translate(0 ${(24 - p.r).toFixed(1)}) scale(${PRINT})`}>
+              <g transform={p.whole ? `${asOnMap} translate(0 ${PENNANT_Y})` : `translate(0 ${(24 - p.r).toFixed(1)}) scale(${PRINT})`}>
                 <NoGiantsMark />
               </g>
             )}
-            <g transform={`translate(0 ${(p.r - 22).toFixed(1)}) scale(${PRINT}) translate(0 ${-COVER_Y})`}>
+            <g transform={p.whole ? asOnMap : `translate(0 ${(p.r - 22).toFixed(1)}) scale(${PRINT}) translate(0 ${-COVER_Y})`}>
               <TileShield terrain={terrain} x={0} y={0} />
             </g>
             {marks.map(

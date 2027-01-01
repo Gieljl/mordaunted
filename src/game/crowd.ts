@@ -15,11 +15,6 @@ export interface Crowd {
   /** Done with this hex: nothing chosen on it. */
   onClose: () => void;
 }
-/**
- * How a hex comes large. Lifted: the hex comes out of the map, over its neighbours. Near: the map itself glides towards
- * the hex until it is that large, and goes back when the hex is let go of. (A proposal: the trial version sets it, `?zoom=map`.)
- */
-export const zoom = { near: false };
 export const crowdKey = (c: Crowd | null | undefined) => (c ? [c.hex, c.kind, c.chosen, ...c.units.map((u) => `${u.side}${u.id}${u.note}`)].join() : "");
 /** How large a counter is drawn there (CSS px). */
 export const FICHE = 52;
@@ -82,6 +77,18 @@ const RIM = (r: number) => r * 0.97 - 5;
 const PENNANT: Box = [-13, -15, 13, 16];
 const SHIELD: Box = [-14, -15, 14, 15];
 const HILL: Box = [-21, -15, 21, 15];
+/** From the middle of a hex on the map to its corner, in the map's units. */
+const HEX = 40;
+/** The same prints as the map has them, from the middle of the hex in the map's units (hexLayout.ts), with a little room round them. */
+const MAP_PENNANT: Box = [-6.5, -30.5, 6.5, -14.5];
+const MAP_SHIELD: Box = [-7, 20.5, 7, 36];
+const MAP_HILL: Box = [-10.8, 20.5, 10.8, 35];
+/**
+ * A hex may grow to this (px) to have its prints as on the map, or by a little (`MORE`) where it is larger already: a
+ * pennant as on the map hangs clear over one row of units from 108 on. More would cost the map round it.
+ */
+const WHOLE = 110;
+const MORE = 1.08;
 /** How far a mark may lie from its place on the map, in parts of the hex. */
 const NEAR = 0.36;
 const overlap = (a: Box, b: Box, pad: number) => a[0] < b[2] + pad && b[0] < a[2] + pad && a[1] < b[3] + pad && b[1] < a[3] + pad;
@@ -98,17 +105,32 @@ export interface AsOnMap {
   hill: boolean;
 }
 
+/** What the units take of the large hex: their counters, and what is printed under them. */
+function unitsOn(spots: { x: number; y: number }[], cell: { w: number; h: number }, map: AsOnMap): { counters: Box[]; labels: Box[] } {
+  const counters = spots.map(({ x, y }): Box => [x - FICHE / 2 - 1, y - cell.h / 2 + 2, x + FICHE / 2 + 1, y - cell.h / 2 + FICHE + 6]);
+  const labels = spots.flatMap(({ x, y }, i): Box[] => (map.labels[i] ? [[x - map.labels[i], y + cell.h / 2 - 20, x + map.labels[i], y + cell.h / 2 - 3]] : []));
+  return { counters, labels };
+}
+
+/**
+ * What the prints of a large hex take of it: small, in its top and its lowest corner, or (`whole`) as the map has them,
+ * as large as there and in their places.
+ */
+function printsOn(r: number, print: { pennant: boolean; shield: boolean }, hill: boolean, whole: boolean): Box[] {
+  const move = (b: Box, x: number, y: number): Box => [b[0] + x, b[1] + y, b[2] + x, b[3] + y];
+  const grown = (b: Box): Box => b.map((v) => (v * r) / HEX) as Box;
+  if (whole) return [...(print.pennant ? [grown(MAP_PENNANT)] : []), ...(print.shield ? [grown(hill ? MAP_HILL : MAP_SHIELD)] : [])];
+  return [...(print.pennant ? [move(PENNANT, 0, 24 - r)] : []), ...(print.shield ? [move(hill ? HILL : SHIELD, 0, r - 22)] : [])];
+}
+
 /**
  * Where the marks of a hex go on the large one: each as near as it can be to its place on the map, clear of the units,
  * what is printed under them, the prints of the tile and each other. null: this hex has no room for that. `loose`: then
  * anywhere on the hex (1), over a name (2), or over anything but another mark (3).
  */
-function marksOn(r: number, spots: { x: number; y: number }[], cell: { w: number; h: number }, print: { pennant: boolean; shield: boolean }, map: AsOnMap, loose = 0): { x: number; y: number }[] | null {
+function marksOn(r: number, spots: { x: number; y: number }[], cell: { w: number; h: number }, prints: Box[], map: AsOnMap, loose = 0): { x: number; y: number }[] | null {
   const rim = RIM(r);
-  const move = (b: Box, x: number, y: number): Box => [b[0] + x, b[1] + y, b[2] + x, b[3] + y];
-  const counters = spots.map(({ x, y }): Box => [x - FICHE / 2 - 1, y - cell.h / 2 + 2, x + FICHE / 2 + 1, y - cell.h / 2 + FICHE + 6]);
-  const labels = spots.flatMap(({ x, y }, i): Box[] => (map.labels[i] ? [[x - map.labels[i], y + cell.h / 2 - 20, x + map.labels[i], y + cell.h / 2 - 3]] : []));
-  const prints = [...(print.pennant ? [move(PENNANT, 0, 24 - r)] : []), ...(print.shield ? [move(map.hill ? HILL : SHIELD, 0, r - 22)] : [])];
+  const { counters, labels } = unitsOn(spots, cell, map);
   const taken = loose > 2 ? [] : [...prints, ...counters, ...(loose > 1 ? [] : labels)];
   const grid: { x: number; y: number }[] = [];
   for (let y = -rim; y <= rim; y += 4) for (let x = -rim; x <= rim; x += 4) grid.push({ x, y });
@@ -140,15 +162,18 @@ function marksOn(r: number, spots: { x: number; y: number }[], cell: { w: number
  *
  * It is the hex of the map, larger (`map`): its units stand in the rows they have there, and each mark lies where it
  * lies there (`marks`). Only a map without room for those rows has others; `crowded`: nor has it room for the marks.
+ *
+ * Its pennant and its shield are small, in its corners. Where the map itself came near (`print.asOnMap`) they are as
+ * the map has them, as large as those of the hexes round it (`whole`): on a hex whose units leave them that room.
  */
 export function onTile(
   sides: Side[],
   turned: boolean,
   room: { w: number; h: number },
-  print: { pennant: boolean; shield: boolean },
+  print: { pennant: boolean; shield: boolean; asOnMap?: boolean },
   cell = CELL,
   map?: AsOnMap,
-): { r: number; w: number; h: number; tight: number; spots: { x: number; y: number }[]; marks: { x: number; y: number }[]; crowded: boolean } {
+): { r: number; w: number; h: number; tight: number; spots: { x: number; y: number }[]; marks: { x: number; y: number }[]; crowded: boolean; whole: boolean } {
   const largest = Math.min(room.h / 2, room.w / S3);
   type Rows = { score: number; r: number; over: number; rows: number[]; order: number[] };
   const sized = (rows: number[], order: number[], extra = 0): Rows => {
@@ -189,19 +214,34 @@ export function onTile(
   rows.forEach((size, i) => {
     for (let j = 0; j < size; j++) spots[order[n++]] = { x: (j - (size - 1) / 2) * cell.w, y: (i + 0.5 - rows.length / 2) * cell.h };
   });
-  // The marks: the hex grows until each has a place clear of the rest, as far as the map has room.
-  let r = Math.min(best!.r, largest);
-  let marks: { x: number; y: number }[] | null = [];
-  /** No room for a mark near its own place: it lies where it can (`marksOn`, loose). */
-  let crowded = false;
-  if (map?.marks.length) {
-    marks = marksOn(r, spots, cell, print, map);
-    while (!marks && r + 3 <= largest) marks = marksOn((r += 3), spots, cell, print, map);
-    crowded = !marks;
-    for (let loose = 1; !marks && loose <= 3; loose++) marks = marksOn(r, spots, cell, print, map, loose);
-    marks ??= map.marks.map(() => ({ x: 0, y: 0 }));
+  const least = Math.min(best!.r, largest);
+  const hill = !!map?.hill;
+  /** The marks from this size on: the hex grows until each has a place clear of the rest, as far as the map has room. */
+  const marked = (from: number, whole: boolean) => {
+    if (!map?.marks.length) return { r: from, marks: [] as { x: number; y: number }[] };
+    let r = from;
+    let marks = marksOn(r, spots, cell, printsOn(r, print, hill, whole), map);
+    while (!marks && r + 3 <= largest) marks = marksOn((r += 3), spots, cell, printsOn(r, print, hill, whole), map);
+    return marks && { r, marks };
+  };
+  const small = marked(least, false);
+  // The prints as on the map: on a hex that need not grow for them past what it takes anyway, or a little.
+  const most = Math.min(largest, Math.max((small?.r ?? least) * MORE, WHOLE));
+  if (print.asOnMap && map && (print.pennant || print.shield)) {
+    const { counters, labels } = unitsOn(spots, cell, map);
+    const clear = (r: number) => printsOn(r, print, hill, true).every((p) => [...counters, ...labels].every((u) => !overlap(p, u, 3)));
+    let r = least;
+    while (!clear(r) && r + 2 <= most) r += 2;
+    const whole = clear(r) ? marked(r, true) : null;
+    if (whole && whole.r <= most) return { ...whole, tight: Math.max(0, best!.r - largest), w: Math.max(...rows) * cell.w, h: rows.length * cell.h, spots, crowded: false, whole: true };
   }
-  return { r, tight: Math.max(0, best!.r - largest), w: Math.max(...rows) * cell.w, h: rows.length * cell.h, spots, marks, crowded };
+  /** No room for a mark near its own place: it lies where it can (`marksOn`, loose). */
+  const crowded = !small;
+  let marks = small?.marks ?? null;
+  const r = small?.r ?? Math.max(least, Math.floor((largest - least) / 3) * 3 + least);
+  for (let loose = 1; map && !marks && loose <= 3; loose++) marks = marksOn(r, spots, cell, printsOn(r, print, hill, false), map, loose);
+  marks ??= (map?.marks ?? []).map(() => ({ x: 0, y: 0 }));
+  return { r, tight: Math.max(0, best!.r - largest), w: Math.max(...rows) * cell.w, h: rows.length * cell.h, spots, marks, crowded, whole: false };
 }
 
 /**

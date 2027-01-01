@@ -998,140 +998,230 @@ const hardToTap = (page: Page) =>
     }),
   );
 
-describe.concurrent("units on one hex can be tapped", () => {
-  // The Wold in round 8 has seven units on one hex.
-  for (const battle of ["map=entwash&round=2", "map=wold&round=8"])
-    for (const screen of ["small", "landscape"] as const)
-      it(`${battle}, ${screen}`, ({ expect }) =>
+/** Where a thing on the map lies: its middle and its height. */
+const placeOf = (page: Page, selector: string) =>
+  page.locator(selector).first().evaluate((el) => {
+    const { left, top, width, height } = el.getBoundingClientRect();
+    return { x: left + width / 2, y: top + height / 2, height };
+  });
+
+/** Waits until the map lies still: it glides to a hex that comes large, and back from it. */
+async function still(page: Page) {
+  const lies = async () => JSON.stringify(await placeOf(page, ".md-hex"));
+  let last = await lies();
+  for (let i = 0; i < 50; i++) {
+    await page.waitForTimeout(90);
+    const now = await lies();
+    if (now === last) return;
+    last = now;
+  }
+  throw new Error("The map keeps moving");
+}
+
+// The map itself zooms in on the hex; with "Hex only" in Settings, Look, the hex alone comes out of the map.
+for (const zoom of ["map", "hex"] as const)
+  describe.concurrent(`units on one hex can be tapped, ${zoom === "map" ? "the map zooms in on it" : "the hex comes out of the map"}`, () => {
+    const at = (battle: string) => `at=computer&${battle}&zoom=${zoom}`;
+    // The Wold in round 8 has seven units on one hex.
+    for (const battle of ["map=entwash&round=2", "map=wold&round=8"])
+      for (const screen of ["small", "landscape"] as const)
+        it(`${battle}, ${screen}`, ({ expect }) =>
+          onPage({ screen }, async (page) => {
+            await openTrial(page, site.url, at(battle));
+            const { game } = await saved(page);
+            const units = game.units.filter((u) => u.hex >= 0);
+            const crowds = [...new Set(units.map((u) => u.hex))].map((hex) => ({ hex, n: units.filter((u) => u.hex === hex).length })).filter(({ n }) => n > 1);
+            expect(crowds.length).toBeGreaterThan(1);
+            for (const { hex, n } of crowds) {
+              // Not by a tap on its place: a hex may lie under the buttons on the map until the map is slid.
+              await page.locator(`.md-hex[data-hex="${hex}"]`).dispatchEvent("click");
+              await expect.poll(() => page.locator(".md-lift-unit").count()).toBe(n);
+              await expect.poll(() => hardToTap(page)).toEqual([]);
+              await page.locator(`.md-hex[data-hex="${hex}"]`).dispatchEvent("click");
+              await expect.poll(() => page.locator(".md-lift-unit").count()).toBe(0);
+            }
+          }));
+
+    for (const screen of ["small", "phone", "landscape", "desktop"] as const)
+      it(`a tap beside the large hex puts it back, ${screen}`, ({ expect }) =>
         onPage({ screen }, async (page) => {
-          await openTrial(page, site.url, `at=computer&${battle}`);
-          const { game } = await saved(page);
-          const units = game.units.filter((u) => u.hex >= 0);
-          const crowds = [...new Set(units.map((u) => u.hex))].map((hex) => ({ hex, n: units.filter((u) => u.hex === hex).length })).filter(({ n }) => n > 1);
-          expect(crowds.length).toBeGreaterThan(1);
-          for (const { hex, n } of crowds) {
-            // Not by a tap on its place: a hex may lie under the buttons on the map until the map is slid.
-            await page.locator(`.md-hex[data-hex="${hex}"]`).dispatchEvent("click");
-            await expect.poll(() => page.locator(".md-lift-unit").count()).toBe(n);
-            await expect.poll(() => hardToTap(page)).toEqual([]);
-            await page.locator(`.md-hex[data-hex="${hex}"]`).dispatchEvent("click");
-            await expect.poll(() => page.locator(".md-lift-unit").count()).toBe(0);
+          await openTrial(page, site.url, at("map=entwash&round=2"));
+          /** A place on the map that shows, beside every hex or on another one without units. */
+          const spot = (what: "beside" | "empty") =>
+            page.evaluate((what) => {
+              const box = document.querySelector(".md-map")!.getBoundingClientRect();
+              const middle = (e: Element) => {
+                const r = e.getBoundingClientRect();
+                return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width };
+              };
+              const units = [...document.querySelectorAll(".md-token")].map(middle);
+              const empty = (hex: Element) => {
+                const m = middle(hex.querySelector("polygon") ?? hex);
+                return !units.some((u) => Math.hypot(u.x - m.x, u.y - m.y) < m.w / 2);
+              };
+              for (let y = box.bottom - 6; y > box.top; y -= 7)
+                for (let x = box.left + 6; x < box.right; x += 7) {
+                  const at = document.elementFromPoint(x, y);
+                  if (!at?.closest(".md-map") || at.closest("button, .md-lift-layer")) continue;
+                  const hex = at.closest(".md-hex");
+                  if (what === "empty" ? hex && empty(hex) : !hex) return { x, y };
+                }
+              throw new Error(`Nothing on the map to tap: ${what}`);
+            }, what);
+          const large = page.locator(".md-lift");
+          const hex = '.md-hex[data-hex="1"]';
+          const lay = await placeOf(page, hex);
+          for (const what of ["beside", "empty", "ground"] as const) {
+            await page.locator(hex).dispatchEvent("click");
+            await expect.poll(() => large.count()).toBe(1);
+            await still(page);
+            if (what === "ground") await page.locator(".md-lift-ground").dispatchEvent("click");
+            else {
+              const { x, y } = await spot(what);
+              await page.mouse.click(x, y);
+            }
+            await expect.poll(() => large.count(), { message: what }).toBe(0);
+            expect(await page.locator(".md-inspect").count()).toBe(0);
+            // The map lies as it lay: where it came near, it has gone back.
+            await still(page);
+            const now = await placeOf(page, hex);
+            for (const k of ["x", "y", "height"] as const) expect(Math.abs(now[k] - lay[k]), `${what}, ${k}`).toBeLessThan(1.5);
           }
+          // A tap on another hex with units goes straight on to that hex: no tap in between to put the first one back.
+          await page.locator(hex).dispatchEvent("click");
+          await expect.poll(() => large.count()).toBe(1);
+          const first = await large.textContent();
+          await page.locator('.md-hex[data-hex="0"]').dispatchEvent("click");
+          await expect.poll(() => large.textContent().catch(() => first), { message: "on to another hex" }).not.toBe(first);
+          expect(await large.count()).toBe(1);
+          await page.locator(".md-lift-ground").dispatchEvent("click");
+          await expect.poll(() => large.count()).toBe(0);
+          // In an attack too: then no hex is chosen, and a tap on another target chooses that at once.
+          await page.locator('.md-hand [data-card="pathB"]').click();
+          await page.locator('.md-opt[data-act="shoot"]').click();
+          await page.locator('.md-hex[data-hex="0"]').dispatchEvent("click");
+          await expect.poll(() => large.count()).toBe(1);
+          await still(page);
+          const { x, y } = await spot("beside");
+          await page.mouse.click(x, y);
+          await expect.poll(() => large.count()).toBe(0);
+          expect(await page.locator('[data-tut="confirm"]').isEnabled()).toBe(false);
+          await page.locator('.md-hex[data-hex="0"]').dispatchEvent("click");
+          await expect.poll(() => large.count()).toBe(1);
+          await page.locator(hex).dispatchEvent("click");
+          await expect.poll(() => page.locator(".md-order").textContent()).toContain("Warg Riders C");
+          expect(await page.locator('[data-tut="confirm"]').isEnabled()).toBe(true);
         }));
 
-  for (const screen of ["small", "phone", "landscape", "desktop"] as const)
-    it(`a tap beside the large hex puts it back, ${screen}`, ({ expect }) =>
-      onPage({ screen }, async (page) => {
-        await openTrial(page, site.url, "at=computer&map=entwash&round=2");
-        /** A place on the map that shows, beside every hex or on another one without units. */
-        const spot = (what: "beside" | "empty") =>
-          page.evaluate((what) => {
-            const box = document.querySelector(".md-map")!.getBoundingClientRect();
-            const middle = (e: Element) => {
-              const r = e.getBoundingClientRect();
-              return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width };
-            };
-            const units = [...document.querySelectorAll(".md-token")].map(middle);
-            const empty = (hex: Element) => {
-              const m = middle(hex.querySelector("polygon") ?? hex);
-              return !units.some((u) => Math.hypot(u.x - m.x, u.y - m.y) < m.w / 2);
-            };
-            for (let y = box.bottom - 6; y > box.top; y -= 7)
-              for (let x = box.left + 6; x < box.right; x += 7) {
-                const at = document.elementFromPoint(x, y);
-                if (!at?.closest(".md-map") || at.closest("button, .md-lift-layer")) continue;
-                const hex = at.closest(".md-hex");
-                if (what === "empty" ? hex && empty(hex) : !hex) return { x, y };
-              }
-            throw new Error(`Nothing on the map to tap: ${what}`);
-          }, what);
-        const large = page.locator(".md-lift");
-        for (const what of ["beside", "empty", "ground"] as const) {
-          await page.locator('.md-hex[data-hex="1"]').dispatchEvent("click");
-          await expect.poll(() => large.count()).toBe(1);
-          if (what === "ground") await page.locator(".md-lift-ground").dispatchEvent("click");
-          else {
-            const { x, y } = await spot(what);
-            await page.mouse.click(x, y);
+    for (const screen of ["phone", "landscape", "desktop"] as const)
+      it(`a hex that is large already stays in its place, ${screen}`, ({ expect }) =>
+        onPage({ screen }, async (page) => {
+          await openTrial(page, site.url, at("map=entwash&round=2"));
+          const hex = '.md-hex[data-hex="1"]';
+          const moves = () => page.locator(".md-lift").evaluate((el) => el.getAnimations().length > 0 || !el.classList.contains("md-lift-stays"));
+          const lay = await placeOf(page, hex);
+          await page.locator(hex).dispatchEvent("click");
+          await expect.poll(() => page.locator(".md-lift").count()).toBe(1);
+          if (zoom === "hex") {
+            // The hex alone comes out of the map, which lies as it lay.
+            expect(await moves()).toBe(true);
+            await still(page);
+            expect((await placeOf(page, hex)).height).toBeCloseTo(lay.height, 0);
+          } else {
+            // The map itself comes near: the hex on it is the large one.
+            await still(page);
+            const [tile, large] = [await placeOf(page, hex), await placeOf(page, ".md-lift-rim")];
+            expect(tile.height).toBeGreaterThan(lay.height * 1.2);
+            for (const k of ["x", "y", "height"] as const) expect(Math.abs(tile[k] - large[k]), k).toBeLessThan(k === "height" ? 14 : 3);
           }
-          await expect.poll(() => large.count(), { message: what }).toBe(0);
-          expect(await page.locator(".md-inspect").count()).toBe(0);
-        }
-        // A tap on another hex with units goes straight on to that hex: no tap in between to put the first one back.
-        await page.locator('.md-hex[data-hex="1"]').dispatchEvent("click");
-        await expect.poll(() => large.count()).toBe(1);
-        const first = await large.textContent();
-        await page.locator('.md-hex[data-hex="0"]').dispatchEvent("click");
-        await expect.poll(() => large.textContent().catch(() => first), { message: "on to another hex" }).not.toBe(first);
-        expect(await large.count()).toBe(1);
-        await page.locator(".md-lift-ground").dispatchEvent("click");
-        await expect.poll(() => large.count()).toBe(0);
-        // In an attack too: then no hex is chosen, and a tap on another target chooses that at once.
+          await page.locator(".md-lift-ground").dispatchEvent("click");
+          await still(page);
+          // The wheel zooms in on the hex; tapped now, it is there at once, where it was and as large.
+          const from = await placeOf(page, hex);
+          await page.mouse.move(from.x, from.y);
+          for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -120);
+          await expect.poll(async () => (await placeOf(page, hex)).height).toBeGreaterThan(240);
+          await still(page);
+          const zoomed = await placeOf(page, hex);
+          await page.locator(hex).dispatchEvent("click");
+          await expect.poll(() => page.locator(".md-lift").count()).toBe(1);
+          expect(await moves()).toBe(false);
+          await still(page);
+          const [tile, large] = [await placeOf(page, hex), await placeOf(page, ".md-lift-rim")];
+          for (const k of ["x", "y", "height"] as const) {
+            expect(Math.abs(tile[k] - large[k]), k).toBeLessThan(k === "height" ? 14 : 3);
+            expect(Math.abs(tile[k] - zoomed[k]), `the map, ${k}`).toBeLessThan(1.5);
+          }
+          await expect.poll(() => hardToTap(page)).toEqual([]);
+          // Let go of, the map stays where the player left it.
+          await page.locator(".md-lift-ground").dispatchEvent("click");
+          await still(page);
+          expect((await placeOf(page, hex)).height).toBeCloseTo(zoomed.height, 0);
+        }));
+
+    it("the target of an attack, small", ({ expect }) =>
+      onPage({ screen: "small" }, async (page) => {
+        await openTrial(page, site.url, at("map=entwash&round=2"));
+        const before = await orders(page);
         await page.locator('.md-hand [data-card="pathB"]').click();
         await page.locator('.md-opt[data-act="shoot"]').click();
         await page.locator('.md-hex[data-hex="0"]').dispatchEvent("click");
-        await expect.poll(() => large.count()).toBe(1);
-        const { x, y } = await spot("beside");
-        await page.mouse.click(x, y);
-        await expect.poll(() => large.count()).toBe(0);
-        expect(await page.locator('[data-tut="confirm"]').isEnabled()).toBe(false);
-        await page.locator('.md-hex[data-hex="0"]').dispatchEvent("click");
-        await expect.poll(() => large.count()).toBe(1);
-        await page.locator('.md-hex[data-hex="1"]').dispatchEvent("click");
-        await expect.poll(() => page.locator(".md-order").textContent()).toContain("Warg Riders C");
-        expect(await page.locator('[data-tut="confirm"]').isEnabled()).toBe(true);
-      }));
-
-  for (const screen of ["phone", "landscape", "desktop"] as const)
-    it(`a hex that is large already stays in its place, ${screen}`, ({ expect }) =>
-      onPage({ screen }, async (page) => {
-        await openTrial(page, site.url, "at=computer&map=entwash&round=2");
-        /** The middle and the height of a thing on the map. */
-        const place = (selector: string) =>
-          page.locator(selector).evaluate((el) => {
-            const { left, top, width, height } = el.getBoundingClientRect();
-            return { x: left + width / 2, y: top + height / 2, height };
-          });
-        const hex = '.md-hex[data-hex="1"]';
-        const moves = () => page.locator(".md-lift").evaluate((el) => el.getAnimations().length > 0 || !el.classList.contains("md-lift-stays"));
-        await page.locator(hex).dispatchEvent("click");
-        await expect.poll(() => page.locator(".md-lift").count()).toBe(1);
-        expect(await moves()).toBe(true);
-        await page.locator(".md-lift-ground").dispatchEvent("click");
-        // The wheel zooms in on the hex; tapped now, it is there at once, where it was and as large.
-        const from = await place(hex);
-        await page.mouse.move(from.x, from.y);
-        for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -120);
-        await expect.poll(async () => (await place(hex)).height).toBeGreaterThan(240);
-        await page.locator(hex).dispatchEvent("click");
-        await expect.poll(() => page.locator(".md-lift").count()).toBe(1);
-        expect(await moves()).toBe(false);
-        const [tile, large] = [await place(hex), await place(".md-lift-rim")];
-        for (const k of ["x", "y", "height"] as const) expect(Math.abs(tile[k] - large[k]), k).toBeLessThan(k === "height" ? 14 : 3);
+        const units = page.locator(".md-lift-unit");
+        await expect.poll(() => units.count()).toBe(4);
         await expect.poll(() => hardToTap(page)).toEqual([]);
+        const target = units.nth(2);
+        expect(await target.getAttribute("aria-pressed")).toBe("false");
+        await target.click();
+        expect(await target.getAttribute("aria-pressed")).toBe("true");
+        const { game } = await saved(page);
+        const third = game.units.filter((u) => u.side === 1 && u.hex === 0)[2];
+        await page.locator('[data-tut="confirm"]').click();
+        await expect.poll(() => orders(page)).toBeGreaterThan(before);
+        expect((await saved(page)).actions[before]).toMatchObject({ act: "shoot", target: third.id });
       }));
 
-  it("the target of an attack, small", ({ expect }) =>
-    onPage({ screen: "small" }, async (page) => {
-      await openTrial(page, site.url, "at=computer&map=entwash&round=2");
-      const before = await orders(page);
-      await page.locator('.md-hand [data-card="pathB"]').click();
-      await page.locator('.md-opt[data-act="shoot"]').click();
-      await page.locator('.md-hex[data-hex="0"]').dispatchEvent("click");
-      const units = page.locator(".md-lift-unit");
-      await expect.poll(() => units.count()).toBe(4);
-      await expect.poll(() => hardToTap(page)).toEqual([]);
-      const target = units.nth(2);
-      expect(await target.getAttribute("aria-pressed")).toBe("false");
-      await target.click();
-      expect(await target.getAttribute("aria-pressed")).toBe("true");
-      const { game } = await saved(page);
-      const third = game.units.filter((u) => u.side === 1 && u.hex === 0)[2];
-      await page.locator('[data-tut="confirm"]').click();
-      await expect.poll(() => orders(page)).toBeGreaterThan(before);
-      expect((await saved(page)).actions[before]).toMatchObject({ act: "shoot", target: third.id });
-    }));
-});
+    if (zoom === "map")
+      it("a tap on the map counts while it still glides to a hex, phone", ({ expect }) =>
+        onPage({ screen: "phone" }, async (page) => {
+          await openTrial(page, site.url, at("map=entwash&round=2"));
+          const large = page.locator(".md-lift");
+          const lay = await placeOf(page, '.md-hex[data-hex="0"]');
+          await page.locator('.md-hex[data-hex="1"]').dispatchEvent("click");
+          await expect.poll(() => large.count(), { interval: 10 }).toBe(1);
+          const first = await large.textContent();
+          // At once, by where the other hex is now: the map is on its way.
+          const { x, y } = await placeOf(page, '.md-hex[data-hex="0"] polygon');
+          await page.mouse.click(x, y);
+          await expect.poll(() => large.textContent().catch(() => first), { message: "on to another hex" }).not.toBe(first);
+          // And the map goes all the way to that hex.
+          await still(page);
+          expect((await placeOf(page, '.md-hex[data-hex="0"]')).height).toBeGreaterThan(lay.height * 1.2);
+        }));
+
+    if (zoom === "map")
+      for (const screen of ["small", "phone", "landscape"] as const)
+        it(`the map goes on to the hex beside the one it came near for, ${screen}`, ({ expect }) =>
+          onPage({ screen }, async (page) => {
+            // Two hexes beside each other with two units each: the second is as large already when it is tapped.
+            await openTrial(page, site.url, at("map=wold&round=8"));
+            const large = page.locator(".md-lift");
+            // Once the message of the round is out of sight: while it lies at the foot of the map, less of the map is open.
+            await expect.poll(() => page.evaluate(() => [...document.querySelectorAll(".md-at-foot > *")].every((m) => getComputedStyle(m).opacity === "0")), { timeout: 20000 }).toBe(true);
+            await page.locator('.md-hex[data-hex="2"]').dispatchEvent("click");
+            await expect.poll(() => large.count()).toBe(1);
+            await still(page);
+            const first = await large.textContent();
+            const came = await placeOf(page, ".md-lift-rim");
+            await page.locator('.md-hex[data-hex="7"]').dispatchEvent("click");
+            await expect.poll(() => large.textContent().catch(() => first), { message: "on to another hex" }).not.toBe(first);
+            // It comes to where the first one lay, in the open part of the map: it does not stay under the buttons.
+            await expect.poll(async () => Math.abs((await placeOf(page, ".md-lift-rim")).x - came.x)).toBeLessThan(3);
+            await still(page);
+            const [tile, next] = [await placeOf(page, '.md-hex[data-hex="7"] polygon'), await placeOf(page, ".md-lift-rim")];
+            for (const k of ["x", "y"] as const) expect(Math.abs(next[k] - tile[k]), `the hex under it, ${k}`).toBeLessThan(3);
+            await expect.poll(() => hardToTap(page)).toEqual([]);
+          }));
+  });
 
 describe.concurrent("a battle of an older version is played on", () => {
   for (const source of FIXTURES)

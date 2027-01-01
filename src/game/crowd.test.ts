@@ -121,4 +121,47 @@ describe("a hex drawn large is the hex of the map", () => {
       });
     }
   });
+  describe("where the map itself comes near", () => {
+    const asOnMap = { ...print, asOnMap: true };
+    /** The pennant and the shield as the map has them on a hex this large (hexLayout.ts): from, to (px from its middle). */
+    const prints = (r: number) => ({ pennant: [(-30 * r) / 40, (-15 * r) / 40], shield: [(21 * r) / 40, (35.6 * r) / 40] });
+    it("has its pennant and its shield as large as the hexes round it, clear of one row of units and their names", () => {
+      for (const [shadow, alliance, marks] of [
+        [1, 0, {}],
+        [2, 0, {}],
+        [0, 2, { paths: [0] }],
+        [2, 0, { camps: 1, paths: [0, 1] }],
+      ] as [number, number, Parameters<typeof hexOf>[2]][]) {
+        const { sides, map } = hexOf(shadow, alliance, marks);
+        const { r, spots, whole, crowded, marks: at } = onTile(sides, false, room, asOnMap, CELL, map);
+        expect([whole, crowded]).toEqual([true, false]);
+        const { pennant, shield } = prints(r);
+        for (const unit of spots) {
+          // The pennant hangs over the counters, the shield stands under the names.
+          expect(pennant[1]).toBeLessThan(unit.y - CELL.h / 2 + 2);
+          expect(shield[0]).toBeGreaterThan(unit.y + CELL.h / 2 - 3);
+        }
+        // No mark on a print: the pennant is 12 wide on the map, the shield 13.2.
+        for (const mark of at) {
+          expect(Math.abs(mark.x) < 14 + (6 * r) / 40 && mark.y - 14 < pennant[1] && mark.y + 14 > pennant[0]).toBe(false);
+          expect(Math.abs(mark.x) < 14 + (6.6 * r) / 40 && mark.y - 14 < shield[1] && mark.y + 14 > shield[0]).toBe(false);
+        }
+        // It grows for that no further than a hex with two units is anyway.
+        expect(r).toBeLessThanOrEqual(120);
+      }
+    });
+    it("keeps them small, in its corners, where two rows of units leave them no room", () => {
+      for (const [shadow, alliance] of [[1, 1], [3, 0], [2, 2], [7, 0]]) {
+        const { sides, map } = hexOf(shadow, alliance);
+        const near = onTile(sides, false, room, asOnMap, CELL, map);
+        expect(near.whole).toBe(false);
+        // Then it is the hex that comes out of the map, print for print.
+        expect(near).toEqual(onTile(sides, false, room, print, CELL, map));
+      }
+    });
+    it("keeps them small where the hex alone comes out of the map", () => {
+      const { sides, map } = hexOf(2, 0);
+      expect(onTile(sides, false, room, print, CELL, map).whole).toBe(false);
+    });
+  });
 });

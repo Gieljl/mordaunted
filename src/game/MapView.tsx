@@ -16,7 +16,7 @@ import { AimMark, CampMark, GiantSign, NoGiantsMark, GlyphShape, PathMark, VELLU
 import { COVER_Y, HILL_SHIELDS, HexLayout, PENNANT_Y, WALL_RADIUS, layoutHex } from "./hexLayout";
 import { setMapLook, useMapLook } from "./mapLook";
 import { Compass, Sign } from "./Sign";
-import { Crowd, crowdKey, zoom } from "./crowd";
+import { Crowd, crowdKey } from "./crowd";
 import { BigHex } from "./BigHex";
 import { type TileLook, TileLookContext, useTileLook } from "./tiles/look";
 import { AboveTown, aboveArt } from "./tiles/above";
@@ -1006,6 +1006,8 @@ const GLIDE_MAX = 4;
 const settleDown = (p: number) => 1 - Math.pow(1 - p, 3);
 /** How long the map takes to bring a hex near, and to go back (ms). */
 const NEAR_MS = 380;
+/** How near it comes for that at most, in times its size in its box: the player's own zoom stops at 4. */
+const NEAREST = 6;
 
 const NO_TARGETS: number[] = [];
 
@@ -1515,6 +1517,8 @@ function FlatMap(props: MapScene) {
   const tapRef = React.useRef(props.onHexTap);
   tapRef.current = props.onHexTap;
   const { crowd = null } = props;
+  /** A hex whose units come large: the map itself zooms in on it (Settings, Look), or the hex alone comes out of the map. */
+  const zoomsIn = useMapLook().near;
   /** The layer with the hex that is lifted out of the map, and where that hex lies. */
   const liftRef = React.useRef<HTMLDivElement>(null);
   const liftAt = React.useRef<{ x: number; y: number } | null>(null);
@@ -1554,6 +1558,8 @@ function FlatMap(props: MapScene) {
   /** Where the map lay before it brought a hex near (bringNear), and that view while the map glides back to it. */
   const away = React.useRef<View | null>(null);
   const goingBack = React.useRef<View | null>(null);
+  /** The map glides to a hex that comes large, or back from it: a tap in that time is a tap, and does not stop it. */
+  const toHex = React.useRef(false);
 
   /** Measure the free part of the box: panels that slide up from below cover the rest (measured without their slide). */
   const measureFree = React.useCallback(() => {
@@ -1570,7 +1576,8 @@ function FlatMap(props: MapScene) {
     (v: View, least = 1): View => {
       const { w, h } = box.current;
       // Only an attack makes the map smaller than its box (see below); then it may stay so, but not shrink further.
-      const k = Math.min(4, Math.max(Math.min(1, view.current.k, least), v.k));
+      // And only a hex that comes large brings it nearer than 4 times (bringNear): then it may stay so, but not come nearer.
+      const k = Math.min(Math.max(4, view.current.k), Math.max(Math.min(1, view.current.k, least), v.k));
       const fit = Math.min(w / W, h / H);
       // Size of the drawing itself and its margin inside the layer at zoom 1 (the layer keeps the box's shape).
       const [mw, mh] = [W * fit, H * fit];
@@ -1641,15 +1648,17 @@ function FlatMap(props: MapScene) {
   /** Stop the map gliding; says whether it was. */
   const stopGlide = React.useCallback(() => {
     goingBack.current = null;
+    toHex.current = false;
     if (!glide.current) return false;
     cancelAnimationFrame(glide.current);
     glide.current = 0;
     return true;
   }, []);
 
-  /** The player moves the map: from here on it stays where they leave it. */
+  /** The player moves the map: from here on it stays where they leave it, also once a hex that came large is let go of. */
   const takeOver = React.useCallback(() => {
     rest.current = null;
+    away.current = null;
     stopGlide();
   }, [stopGlide]);
 
@@ -1682,14 +1691,19 @@ function FlatMap(props: MapScene) {
    * its middle at `to` in the box. The view it leaves is kept, to go back to once the hex is let go of.
    */
   const bringNear = React.useCallback(
-    (to: { x: number; y: number }, r: number) => {
+    (to: { x: number; y: number }, r: number, stays: boolean) => {
       const c = liftAt.current;
-      if (!c) return;
+      // A hex that is as large already stays where the player has it (`stays`): only the map that an earlier hex
+      // brought near goes on to this one.
+      if (!c || (stays && !away.current)) return false;
       const { w, h } = box.current;
       const fit = Math.min(w / W, h / H);
       away.current ??= goingBack.current ?? { ...view.current };
-      const k = Math.min(4, r / (S * fit));
-      glideTo({ k, x: to.x - k * ((w - W * fit) / 2 + c.x * fit), y: to.y - k * ((h - H * fit) / 2 + c.y * fit) }, reduceMotion() ? 0 : NEAR_MS, settleDown);
+      // On a large battlefield on a small phone that is nearer than the player can zoom in: its units are to be as large there.
+      const k = Math.min(NEAREST, r / (S * fit));
+      glideTo({ k, x: to.x - k * ((w - W * fit) / 2 + c.x * fit), y: to.y - k * ((h - H * fit) / 2 + c.y * fit) }, reduceMotion() ? 0 : NEAR_MS, settleDown, () => (toHex.current = false));
+      toHex.current = true;
+      return true;
     },
     [W, H, glideTo],
   );
@@ -1699,8 +1713,9 @@ function FlatMap(props: MapScene) {
     const home = away.current;
     if (near !== null || !home) return;
     away.current = null;
-    glideTo(home, reduceMotion() ? 0 : NEAR_MS, settleDown, () => (goingBack.current = null));
+    glideTo(home, reduceMotion() ? 0 : NEAR_MS, settleDown, () => ((goingBack.current = null), (toHex.current = false)));
     goingBack.current = home;
+    toHex.current = true;
   }, [near, glideTo]);
 
   /** Let the map glide on after a quick swipe (speed in px per ms), slowing down, until it stops or meets its limits. */
@@ -1787,7 +1802,8 @@ function FlatMap(props: MapScene) {
   // One set of gesture steps for every kind of input: a finger (touch events), a mouse or a pen (pointer events).
   /** A finger, mouse button or pen comes down at (x, y) at time t (ms). */
   const press = (id: number, x: number, y: number, t: number) => {
-    const stopped = stopGlide();
+    // Gliding to a hex that comes large, the map goes on: the tap may be for a unit on that hex.
+    const stopped = !toHex.current && stopGlide();
     measureFree();
     if (pointers.current.size === 0) {
       dragged.current = false;
@@ -1814,18 +1830,18 @@ function FlatMap(props: MapScene) {
           dx = x - down.current.x;
           dy = y - down.current.y;
           capture?.();
+          takeOver();
         }
       }
       if (dragged.current) {
-        rest.current = null;
         setView((v) => ({ ...v, x: v.x + dx, y: v.y + dy }));
         const tr = trail.current;
         tr.push({ t, x, y });
         while (tr.length > 2 && t - tr[0].t > 150) tr.shift();
       }
     } else if (all.size === 2) {
+      if (!dragged.current) takeOver();
       dragged.current = true;
-      rest.current = null;
       const [a, b] = [...all.entries()].map(([key, p]) => ({ key, ...p }));
       const o = a.key === id ? b : a;
       const before = Math.hypot(prev.x - o.x, prev.y - o.y);
@@ -2110,7 +2126,7 @@ function FlatMap(props: MapScene) {
         </g>
       </svg>
       {scene && <HitFx scene={scene} box={boxRef} where={(i) => onMap(pointOf(cardArrives(scene, i)))} />}
-      {crowd && <BigHex ref={liftRef} crowd={crowd} map={props} where={() => liftAt.current && pointOf(liftAt.current)} dragged={() => dragged.current || caught.current} bring={zoom.near ? bringNear : undefined} />}
+      {crowd && <BigHex ref={liftRef} crowd={crowd} map={props} where={() => liftAt.current && pointOf(liftAt.current)} dragged={() => dragged.current || caught.current} bring={zoomsIn ? bringNear : undefined} />}
       {!props.still && <div className="md-zoom" data-tut="zoom">
         {props.toggle}
         <button className="md-zoom-step" onClick={() => (takeOver(), zoomAt(centre().x, centre().y, 1.4))} aria-label="Zoom in" title="Zoom in"><Sign of="plus" /></button>
