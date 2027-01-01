@@ -1187,15 +1187,31 @@ for (const zoom of ["map", "hex"] as const)
           const large = page.locator(".md-lift");
           const lay = await placeOf(page, '.md-hex[data-hex="0"]');
           await page.locator('.md-hex[data-hex="1"]').dispatchEvent("click");
-          await expect.poll(() => large.count(), { interval: 10 }).toBe(1);
-          const first = await large.textContent();
-          // At once, by where the other hex is now: the map is on its way.
-          const { x, y } = await placeOf(page, '.md-hex[data-hex="0"] polygon');
-          await page.mouse.click(x, y);
-          await expect.poll(() => large.textContent().catch(() => first), { message: "on to another hex" }).not.toBe(first);
-          // And the map goes all the way to that hex.
+          // The tap, in the frame in which the hex comes large: the map is on its way then. It is given on the other
+          // hex itself, not by a place on the screen, which that hex has left by the time a slow machine taps there.
+          const tapped = await page.evaluate(
+            () =>
+              new Promise<{ first: string; height: number }>((done) => {
+                const frame = () => {
+                  const large = document.querySelector(".md-lift");
+                  if (!large) return void requestAnimationFrame(frame);
+                  const hex = document.querySelector('.md-hex[data-hex="0"] polygon')!;
+                  const { left, top, width, height } = hex.getBoundingClientRect();
+                  const at = { clientX: left + width / 2, clientY: top + height / 2, bubbles: true, cancelable: true, pointerId: 1, pointerType: "mouse", isPrimary: true, button: 0 };
+                  hex.dispatchEvent(new PointerEvent("pointerdown", { ...at, buttons: 1 }));
+                  hex.dispatchEvent(new PointerEvent("pointerup", at));
+                  hex.dispatchEvent(new MouseEvent("click", at));
+                  done({ first: large.textContent ?? "", height });
+                };
+                requestAnimationFrame(frame);
+              }),
+          );
+          await expect.poll(() => large.textContent().catch(() => tapped.first), { message: "on to another hex" }).not.toBe(tapped.first);
+          // And the map goes all the way to that hex, which it had not reached when it was tapped.
           await still(page);
-          expect((await placeOf(page, '.md-hex[data-hex="0"]')).height).toBeGreaterThan(lay.height * 1.2);
+          const now = await placeOf(page, '.md-hex[data-hex="0"] polygon');
+          expect(now.height).toBeGreaterThan(lay.height * 1.2);
+          expect(tapped.height, "tapped while the map was on its way").toBeLessThan(now.height * 0.9);
         }));
 
     if (zoom === "map")
