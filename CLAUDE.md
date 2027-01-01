@@ -110,6 +110,10 @@ What the owner has decided. Do not go back on it without asking.
   and a tap on a unit for its card. On a phone that popup is as wide as the
   sheet of a battle, so that no name is cut off. The owner asked for this on
   31 December 2026.
+  - **A map there is drawn once it comes into view** (`useSeen`): the small
+    ones as the row slides to them, the large one only on a wide screen. Every
+    battlefield at once made Camp slow to open, more so with the tiles of
+    1 January 2027. A test without a screen draws none: the browser test does.
 - **A battlefield has labels** (`FieldTags.tsx`; `tags` in `engine/data.ts`), on
   the corner of its small map and behind its name in the rulebook: Beta while it
   is new, Original after a scenario of the board game (`original: true`) and
