@@ -108,6 +108,19 @@ it("draws the tiles of the map from above, or as a woodcut where the player choo
   expect(drawn()).toBe("above");
 });
 
+it("keeps how a hex comes large: the whole map zooms in on it, or the hex alone comes out of the map", async () => {
+  await click(root.querySelector<HTMLElement>('[aria-label="Settings"]'));
+  const choice = (name: string) => button(name, '.md-settings [aria-label="Zoom on a hex"]')!;
+  expect(choice("Whole map").getAttribute("aria-pressed")).toBe("true");
+  expect(tooLong()).toEqual([]);
+  await click(choice("Hex only"));
+  expect(choice("Hex only").getAttribute("aria-pressed")).toBe("true");
+  expect(JSON.parse(localStorage.getItem("mordaunted:map")!).near).toBe(false);
+  await click(choice("Whole map"));
+  expect(choice("Whole map").getAttribute("aria-pressed")).toBe("true");
+  expect(JSON.parse(localStorage.getItem("mordaunted:map")!).near).toBe(true);
+});
+
 it("explains every choice in the camp in one short sentence", async () => {
   for (const tab of ["skirmish", "online"]) {
     await click(root.querySelector<HTMLElement>(`#md-camp-${tab}`));

@@ -39,7 +39,9 @@ yarn shots --tap '[data-card]' --tap '[data-act=move]'   # with a card chosen an
   `--at stats` the statistics page, with made-up figures (`trial/stats.ts`).
 - Others in the address: `map`, `side` (1 leads the Shadow), `world` (`roman`
   or `ww2`: the Roman world or 1944; `yarn shots --with world=ww2` shows it beside
-  Middle-earth), `tiles` (`print`: the tiles of the map as a woodcut), `round`, `tap`
+  Middle-earth), `tiles` (`print`: the tiles of the map as a woodcut), `zoom`
+  (`hex`: a hex whose units come large comes out of the map alone, as Settings,
+  Look can set it; without, the map zooms in on it), `round`, `tap`
   (what to tap once it is open) and `bar` for a bar on top to go from one
   moment to another. `notify=on` gives the device notifications, which a
   browser without a push service cannot have: Settings then has the row that

@@ -99,10 +99,14 @@
   pointer-events: none;
   will-change: auto;
 }
-/* The paper shines through the colours of the large hex, so that black letters are clear on every ground. */
+/* The large hex keeps the colours of its tile. A little paper shines through them, so that black letters are clear on
+   every ground: more on the dense forest seen from above, which is dark. */
 .md-lift-paper {
   fill: var(--print);
-  opacity: 0.6;
+  opacity: 0.2;
+}
+.md-lift-dark {
+  opacity: 0.45;
 }
 .md-lift-ground {
   fill: transparent;
@@ -133,6 +137,13 @@
 }
 .md-lift-stays {
   animation: none;
+}
+/* The map itself brought near: the large hex is as large as its hex on the map all the way, and lies in it. */
+.md-lift-near {
+  --zoomed: calc(var(--r) / var(--least));
+}
+.md-lift-near .md-lift-shadow {
+  display: none;
 }
 @keyframes md-lift-out {
   from {
