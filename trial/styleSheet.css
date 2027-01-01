@@ -128,3 +128,41 @@
 .trial-sheet .trial-row:has(> .md-btn) {
   gap: var(--space-3);
 }
+
+/* The tile sheet (TileSheet.tsx): a row for each kind of tile, a column for each hand. */
+.trial-sheet.trial-tiles > * {
+  max-width: 1160px;
+}
+.trial-sheet.trial-tiles-one > * {
+  max-width: 500px;
+}
+.trial-tiles-head,
+.trial-tiles-row {
+  display: grid;
+  grid-template-columns: 150px;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: center;
+}
+.trial-tiles-head b {
+  font: 600 var(--text-xl) var(--book);
+  text-align: center;
+}
+.trial-tiles-row {
+  margin-top: var(--space-3);
+}
+.trial-tiles-row > span {
+  font: 600 var(--text-m) var(--book);
+}
+.trial-tiles-row small {
+  display: block;
+  color: var(--faded);
+  font: var(--text-xs) var(--book);
+}
+.trial-patch {
+  display: block;
+  width: 100%;
+  background: var(--umber);
+  border-radius: var(--corner-plate);
+}

@@ -18,6 +18,10 @@ import { setMapLook, useMapLook } from "./mapLook";
 import { Compass, Sign } from "./Sign";
 import { Crowd, crowdKey } from "./crowd";
 import { BigHex } from "./BigHex";
+import { RING, RING_BACK, RING_FRONT, ringWall } from "./tiles/shapes";
+import { type TileLook, useTileLook } from "./tiles/look";
+import { AboveTown, aboveArt } from "./tiles/above";
+import { PrintTown, printArt } from "./tiles/print";
 
 const S = 40;
 const HEX_W = Math.sqrt(3) * S;
@@ -274,29 +278,6 @@ function HexWall({ x, y, edges, gate }: { x: number; y: number; edges: HexEdge[]
   );
 }
 
-/** The broken ring of Amon Sûl's watchtower, centred on its floor: wall stretches with breaches between them, and the stump of the tower. */
-const RING = { cx: 0, cy: -3, rx: 20, ry: 7.8 };
-/** One stretch of the ring wall from angle a0 to a1 (degrees, 0 at the right, 90 at the front), its top broken to heights h. */
-function ringWall(a0: number, a1: number, h: number[]): string {
-  const n = h.length - 1;
-  const pt = (i: number, up: number) => {
-    const a = ((a0 + ((a1 - a0) * i) / n) * Math.PI) / 180;
-    return `${(RING.cx + RING.rx * Math.cos(a)).toFixed(1)} ${(RING.cy + RING.ry * Math.sin(a) - up).toFixed(1)}`;
-  };
-  const base = h.map((_, i) => pt(i, 0));
-  const top = h.map((up, i) => pt(i, up)).reverse();
-  return `M${[...base, ...top].join("L")}Z`;
-}
-/** Behind the floor: the far side of the ring, its inner face in shadow. In front: the near side, lit. */
-const RING_BACK: [number, number, number[]][] = [
-  [196, 236, [4, 5.5, 5, 3.5]],
-  [250, 292, [4.5, 6, 5.5, 6.5, 4]],
-];
-const RING_FRONT: [number, number, number[]][] = [
-  [12, 60, [3, 4.5, 5, 4, 4.5]],
-  [76, 124, [3.5, 5.5, 5, 6, 3.5]],
-  [140, 172, [4.5, 4, 2.5]],
-];
 function RingRuin() {
   // The stump of the tower on the far side, at the right of the pennant.
   const tx = RING.cx + RING.rx * Math.cos((304 * Math.PI) / 180);
@@ -643,7 +624,7 @@ function StoneBridge() {
  * Decoration only. It runs through the middle of the tile and is cut off at
  * the tile's edge, where it meets the stream on the next tile.
  */
-function Stream({ sc, hex, bridge }: { sc: Scenario; hex: number; bridge: boolean }) {
+function Stream({ sc, hex, bridge, look = "now" }: { sc: Scenario; hex: number; bridge: boolean; look?: TileLook }) {
   const c = hexCenter(sc, hex);
   const ends = riverEnds(sc, hex);
   // Pair each end with the next one; a lone pair is the usual case.
@@ -738,11 +719,11 @@ function Shield({ x, y, s = 1, value, white, ground }: { x: number; y: number; s
  * second, white shield tucked behind it: its cover against an attacker on a
  * hill.
  */
-function CoverShield({ x, y, cover, hill, ground }: { x: number; y: number; cover: number; hill?: number; ground: Terrain }) {
+function CoverShield({ x, y, cover, hill, ground, solid }: { x: number; y: number; cover: number; hill?: number; ground: Terrain; solid?: boolean }) {
   if (hill === undefined) {
     return (
       <g pointerEvents="none">
-        <Shield x={x} y={y + COVER_Y} value={cover} />
+        <Shield x={x} y={y + COVER_Y} value={cover} ground={solid ? ground : undefined} />
       </g>
     );
   }
@@ -764,7 +745,13 @@ const Ground = ({ terrain, x, y }: { terrain: Terrain; x: number; y: number }) =
 /** The cover shields printed on a tile of this terrain, if any. */
 export function TileShield({ terrain, x, y }: { terrain: Terrain; x: number; y: number }) {
   const t = TERRAIN[terrain];
-  return t.cover > 0 || t.hill !== undefined ? <CoverShield x={x} y={y} cover={t.cover} hill={t.hill} ground={terrain} /> : null;
+  const look = useTileLook();
+  return t.cover > 0 || t.hill !== undefined ? <CoverShield x={x} y={y} cover={t.cover} hill={t.hill} ground={terrain} solid={look !== "now"} /> : null;
+}
+
+/** The drawing on a tile in one of the proposed hands (tiles/): what lies flat and what stands on it. */
+function proposedArt(look: TileLook, terrain: Terrain, x: number, y: number, free?: (x: number, y: number) => boolean) {
+  return (look === "above" ? aboveArt : printArt)(isRiver(terrain) ? "plains" : terrain, x, y, free);
 }
 
 /**
@@ -775,6 +762,28 @@ export function TileShield({ terrain, x, y }: { terrain: Terrain; x: number; y: 
 export function HexTile({ terrain, x, y, scale = 1 }: { terrain: Terrain; x: number; y: number; scale?: number }) {
   // Where a tile lies scatters its grass; at 0, 0 every tuft would land on the same spot.
   const [ax, ay] = [x + 137, y + 53];
+  const look = useTileLook();
+  const clip = React.useId().replace(/:/g, "");
+  if (look !== "now") {
+    const art = proposedArt(look, terrain, ax, ay);
+    return (
+      <g transform={`translate(${x} ${y}) scale(${scale})`} data-tiles={look}>
+        <clipPath id={clip}>
+          <polygon points={hexPoints(0, 0, TILE)} />
+        </clipPath>
+        <Ground terrain={terrain} x={0} y={0} />
+        <g clipPath={`url(#${clip})`}>
+          <g transform={`translate(${-ax} ${-ay})`}>
+            {art.land}
+            {art.out}
+            {terrain === "town" && <TownArt centres={[{ x: ax, y: ay }]} />}
+          </g>
+        </g>
+        <polygon points={hexPoints(0, 0, TILE)} className="md-tile-edge" />
+        <TileShield terrain={terrain} x={0} y={0} />
+      </g>
+    );
+  }
   return (
     <g transform={`translate(${x} ${y}) scale(${scale})`}>
       <Ground terrain={terrain} x={0} y={0} />
@@ -787,6 +796,21 @@ export function HexTile({ terrain, x, y, scale = 1 }: { terrain: Terrain; x: num
       </g>
     </g>
   );
+}
+
+/** Points along the roads of a battlefield, a few units apart: where nothing may stand. */
+function roadPoints(sc: Scenario): Pt[] {
+  const out: Pt[] = [];
+  for (const road of sc.roads) {
+    const pts = road.map(([x, y]) => ({ x, y }));
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [p0, p1, p2, p3] = [pts[Math.max(0, i - 1)], pts[i], pts[i + 1], pts[Math.min(pts.length - 1, i + 2)]];
+      const seg = [p1, { x: p1.x + (p2.x - p0.x) / 6, y: p1.y + (p2.y - p0.y) / 6 }, { x: p2.x - (p3.x - p1.x) / 6, y: p2.y - (p3.y - p1.y) / 6 }, p2];
+      const n = Math.max(2, Math.ceil(Math.hypot(p2.x - p1.x, p2.y - p1.y) / 3));
+      for (let k = 0; k <= n; k++) out.push(cubic(seg, k / n));
+    }
+  }
+  return out;
 }
 
 /** A road through points: a smooth curve (Catmull-Rom). */
@@ -808,6 +832,12 @@ function roadPath(points: Pt[]): string {
  * inside, and a dashed line where one hex ends and the next begins.
  */
 function TownArt({ centres }: { centres: Pt[] }) {
+  const look = useTileLook();
+  if (look === "print") return <PrintTown centres={centres} />;
+  if (look === "above") return <AboveTown centres={centres} />;
+  return <TownNow centres={centres} />;
+}
+function TownNow({ centres }: { centres: Pt[] }) {
   const xs = centres.map((c) => c.x);
   const ys = centres.map((c) => c.y);
   const m = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 };
@@ -1409,14 +1439,33 @@ export const Board = React.memo(function Board({ sc, ground }: { sc: Scenario; g
   const hexes = sc.terrain.flatMap((terrain, hex) => (terrain ? [{ terrain, hex, ...hexCenter(sc, hex) }] : []));
   // All roads in one path, so that where they meet they do not darken.
   const roads = sc.roads.map((road) => roadPath(road.map(([x, y]) => ({ x, y })))).join("");
+  const look = useTileLook();
+  // In a proposed hand the drawing fills its tile and is cut off at its edge; nothing stands on a road.
+  const arts = React.useMemo(() => {
+    if (look === "now") return null;
+    const way = roadPoints(sc);
+    const free = (x: number, y: number) => way.every((p) => Math.hypot(p.x - x, p.y - y) > 7.5);
+    return hexes.map(({ terrain, x, y }) => proposedArt(look, terrain, x, y, free));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [look, sc]);
+  const cut = (hex: number) => `md-cut-${sc.id}${sc.turned ? "t" : ""}-${hex}`;
   return (
-    <g>
+    <g data-tiles={look}>
       {hexes.map(({ terrain, hex, x, y }) => (
         <g key={hex} data-hex={ground ? undefined : hex} className="md-hex">
           <Ground terrain={terrain} x={x} y={y} />
         </g>
       ))}
       <g pointerEvents="none">
+        {arts &&
+          hexes.map(({ hex, x, y }, i) => (
+            <React.Fragment key={hex}>
+              <clipPath id={cut(hex)}>
+                <polygon points={hexPoints(x, y, TILE)} />
+              </clipPath>
+              <g clipPath={`url(#${cut(hex)})`}>{arts[i].land}</g>
+            </React.Fragment>
+          ))}
         {roads && (
           // A worn sandy track, soft at its edges. Like the streams, roads stop
           // at the edge of each tile: the seams between the tiles stay clear.
@@ -1432,10 +1481,11 @@ export const Board = React.memo(function Board({ sc, ground }: { sc: Scenario; g
             </g>
           </>
         )}
-        {hexes.map(({ terrain, hex, x, y }) => (
+        {hexes.map(({ terrain, hex, x, y }, i) => (
           <React.Fragment key={hex}>
-            <TerrainArt terrain={isRiver(terrain) ? "plains" : terrain} x={x} y={y} />
-            {isRiver(terrain) && <Stream sc={sc} hex={hex} bridge={terrain === "bridge"} />}
+            {!arts && <TerrainArt terrain={isRiver(terrain) ? "plains" : terrain} x={x} y={y} />}
+            {isRiver(terrain) && <Stream sc={sc} hex={hex} bridge={terrain === "bridge"} look={look} />}
+            {arts && <g clipPath={`url(#${cut(hex)})`}>{arts[i].out}</g>}
           </React.Fragment>
         ))}
         {townGroups(sc).map((group) => (

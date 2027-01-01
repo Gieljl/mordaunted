@@ -265,3 +265,31 @@
   /* the light on the table under the map: all else is printed on plain board, without grain or darker edges */
   --table-light: radial-gradient(ellipse at 50% 45%, #ffffff0d 0%, transparent 55%, #1a120a4d 100%);
 }
+
+/* A proposal (src/game/tiles/look.ts): the grounds of the map's tiles in another hand. What is chosen takes the place of --land-* above. */
+[data-tiles="print"],
+[data-tiles="above"] {
+  --land-grain: #dcc263;
+}
+[data-tiles="print"] {
+  --land-plains: #a9b871;
+  --land-woods: #9eb568;
+  --land-forest: #7f9c58;
+  --land-hedges: #a6b86e;
+  --land-orchard: #a4b86c;
+  --land-farm: #b0b973;
+  --land-village: #b7c084;
+  --land-ridge: #ba9a62;
+  --land-ruins: #bab59c;
+}
+[data-tiles="above"] {
+  --land-plains: #a4b76b;
+  --land-woods: #9bb265;
+  --land-forest: #4f7539;
+  --land-hedges: var(--land-plains);
+  --land-orchard: #a1b668;
+  --land-farm: #adb76f;
+  --land-village: #b3bd80;
+  --land-ridge: #b6975f;
+  --land-ruins: #b4af97;
+}

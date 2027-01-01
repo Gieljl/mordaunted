@@ -19,10 +19,12 @@
 //          end, lost (the last order against the computer, won and lost) or rematch (an online battle that is over);
 //          style is no moment but the style sheet: everything the screen is made of (StyleSheet.tsx);
 //          sounds is the sound sheet: every sound of the game under a button (SoundSheet.tsx);
+//          tiles is the tile sheet: every kind of tile of the map, in each hand it can be drawn in (TileSheet.tsx);
 //          stats is the statistics page, with the figures of battles nobody played
 //   map    the battlefield's id          side   0 the Alliance, 1 the Shadow
 //   world  roman: in the Roman world, ww2: in 1944 (Settings changes it too); without: Middle-earth
 //   round  how far the battle is         bar    a bar on top to go to another moment
+//   tiles  a proposal: print or above, the tiles of the map in another hand; bar=tiles chooses it, and the battlefield
 //   tap    what to tap once it is open: a CSS selector, more than once for one after the other
 //   notify on: this device has notifications on, so that Settings can send a test notification (no push service is
 //          behind it: the server in the page takes it); lapsed: the same, and the test fails as for a subscription
@@ -34,7 +36,8 @@ import { type Side, other } from "../src/game/engine/data";
 import { type Action, type GameState, applyAction, cardOptions, isHit, isPinned, newGame, unitOf, viewFor } from "../src/game/engine/engine";
 import { RELEASES } from "../src/game/news";
 import { useThemeChoice } from "../src/game/theme";
-import { isWorld, setWorld } from "../src/game/world";
+import { TILE_LOOKS, type TileLook, isTileLook, setTileLook, useTileLook } from "../src/game/tiles/look";
+import { SCENARIOS, isWorld, setWorld } from "../src/game/world";
 import * as server from "./server";
 import "./trial.css";
 
@@ -63,6 +66,7 @@ const MOMENTS = {
   rematch: "The end, online",
   style: "The style sheet",
   sounds: "The sound sheet",
+  tiles: "The tile sheet",
 };
 export type Moment = keyof typeof MOMENTS;
 
@@ -73,7 +77,8 @@ const side: Side = q.get("side") === "1" ? 1 : 0;
 /** The moment `dice`: how many are thrown, or `blast`, or `foe` for an attack of the enemy. */
 const dice = q.get("dice") ?? "4";
 /** The battlefield; at the end of a battle one that both sides win now and then, and for an attack one that has it. */
-const mapAt = (at: Moment) => q.get("map") ?? (at === "dice" && dice === "3" ? "brandywine" : at === "dice" && dice === "blast" ? "entwash" : at === "rouse" ? "wold" : at === "pinned" ? "brandywine" : at === "banner" ? "walledtown" : at === "end" || at === "lost" || at === "rematch" ? "crossroads" : "osgiliath");
+let field = q.get("map");
+const mapAt = (at: Moment) => field ?? (at === "dice" && dice === "3" ? "brandywine" : at === "dice" && dice === "blast" ? "entwash" : at === "rouse" ? "wold" : at === "pinned" ? "brandywine" : at === "banner" ? "walledtown" : at === "end" || at === "lost" || at === "rematch" ? "crossroads" : "osgiliath");
 const round = Number(q.get("round") ?? 3);
 
 /** A page without storage (an artifact, say) keeps the battle in memory. */
@@ -98,6 +103,9 @@ function storage(): Storage {
   }
 }
 const store = storage();
+// A proposal: the tiles of the map in another hand.
+const tiles = q.get("tiles");
+if (isTileLook(tiles)) setTileLook(tiles);
 if (isWorld(q.get("world"))) setWorld(q.get("world") as Parameters<typeof setWorld>[0]);
 
 /** The last order of the battle that is on screen: the moments at the end begin just before it. */
@@ -261,7 +269,7 @@ function prepare(at: Moment) {
   holds = false;
   if (at === "computer" || at === "rouse" || at === "banner" || at === "reserve" || at === "joins" || at === "pinned" || at === "played" || at === "dice" || at === "supply" || at === "round" || at === "reshuffle") store.setItem("mordaunted:v1", JSON.stringify(againstComputer(at)));
   if (at === "end" || at === "lost") store.setItem("mordaunted:v1", JSON.stringify(beforeTheEnd(at === "end" ? side : other(side))));
-  if (at === "camp" || at === "style" || at === "sounds" || at === "computer" || at === "rouse" || at === "banner" || at === "reserve" || at === "joins" || at === "pinned" || at === "played" || at === "dice" || at === "supply" || at === "round" || at === "reshuffle" || at === "end" || at === "lost") return;
+  if (at === "camp" || at === "style" || at === "tiles" || at === "sounds" || at === "computer" || at === "rouse" || at === "banner" || at === "reserve" || at === "joins" || at === "pinned" || at === "played" || at === "dice" || at === "supply" || at === "round" || at === "reshuffle" || at === "end" || at === "lost") return;
   if (at === "battles") {
     const list = BATTLES.map(([stage, side, map, round, foe]) => {
       if (stage === "invite") server.invite(side, map);
@@ -334,7 +342,7 @@ async function start() {
   // Only now: the game reads its storage and the server's address as it loads.
   const [{ MordauntedGame }, { ErrorBoundary }] = await Promise.all([import("../src/game/MordauntedGame"), import("../src/game/ErrorBoundary")]);
   // After the game, whose styles it shows.
-  const [{ StyleSheet }, { SoundSheet }] = await Promise.all([import("./StyleSheet"), import("./SoundSheet")]);
+  const [{ StyleSheet }, { SoundSheet }, { TileSheet }] = await Promise.all([import("./StyleSheet"), import("./SoundSheet"), import("./TileSheet")]);
 
   function Game({ at, taps, onExit }: { at: Moment; taps: string[]; onExit: () => void }) {
     React.useEffect(() => {
@@ -370,19 +378,50 @@ async function start() {
       // First the waiting itself; then Thoran gets going.
       if (to === "wait" || to === "foe") server.letFoeMove(12_000);
     };
-    const game = at === "style" ? <StyleSheet /> : at === "sounds" ? <SoundSheet /> : <Game key={n} at={at} taps={taps} onExit={() => go(at)} />;
+    const game = at === "style" ? <StyleSheet /> : at === "tiles" ? <TileSheet only={isTileLook(tiles) ? tiles : null} /> : at === "sounds" ? <SoundSheet /> : <Game key={n} at={at} taps={taps} onExit={() => go(at)} />;
+    const look = useTileLook();
     if (!q.has("bar")) return game;
+    // `bar=tiles`: the bar of the proposal for the tiles alone, which chooses the hand they are drawn in and the battlefield.
+    const forTiles = q.get("bar") === "tiles";
     return (
       <>
         <div className="trial-bar md-root">
-          <label htmlFor="moment">Moment</label>
-          <select id="moment" value={at} onChange={(e) => go(e.target.value as Moment)}>
-            {Object.entries(MOMENTS).map(([id, name]) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
+          {forTiles ? (
+            <>
+              <div className="trial-choice" role="group" aria-label="Tiles">
+                {(Object.keys(TILE_LOOKS) as TileLook[]).map((id) => (
+                  <button key={id} type="button" aria-pressed={look === id} onClick={() => setTileLook(id)}>
+                    {TILE_LOOKS[id]}
+                  </button>
+                ))}
+              </div>
+              <select
+                aria-label="Battlefield"
+                value={mapAt(at)}
+                onChange={(e) => {
+                  field = e.target.value;
+                  go(at);
+                }}
+              >
+                {SCENARIOS.map((sc) => (
+                  <option key={sc.id} value={sc.id}>
+                    {sc.name}
+                  </option>
+                ))}
+              </select>
+            </>
+          ) : (
+            <>
+              <label htmlFor="moment">Moment</label>
+              <select id="moment" value={at} onChange={(e) => go(e.target.value as Moment)}>
+                {Object.entries(MOMENTS).map(([id, name]) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
         </div>
         <div className="trial-game">{game}</div>
       </>
