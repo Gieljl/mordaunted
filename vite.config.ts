@@ -62,6 +62,9 @@ export default defineConfig({
     // Setting up jsdom for every file took a third of the test run.
     environment: "node",
     include: ["src/**/*.test.{ts,tsx}", "server/src/**/*.test.ts"],
+    // A machine of GitHub is at times twice as slow as the computer a test was written on: one that plays a battle on
+    // every battlefield in three seconds then ran into the usual limit of five, and the whole run failed for it.
+    testTimeout: 20_000,
     // The tests need no styles, except the one that reads them as text (style.test.ts): without this it reads nothing.
     css: { include: [/\?raw/] },
   },
