@@ -55,7 +55,9 @@ yarn shots --tap '[data-card]' --tap '[data-act=move]'   # with a card chosen an
   every picture before you show it**: cut-off text, buttons over each other, a
   message still on screen.
 - A moment that is missing (a full reserve): add it to
-  `trial/main.tsx` and to `MOMENTS` in `trial/browser.test.ts`.
+  `trial/main.tsx` and to `MOMENTS` in `trial/browser.test.ts`. One that is
+  worth trying by hand also goes into `PICKS` in `trial/picks.ts`: the list the
+  owner picks from on /test/, which `trial/build.test.ts` opens one by one.
 
 ## Something to try: /test/
 
@@ -89,6 +91,16 @@ The owner may have /test/ on the home screen of a phone as an app of its own,
 "Mord Test". That app opens /test/ without a moment in its address, so always
 give the moment in the commit too (the `Trial:` line of step 1): then the app
 opens where the change shows.
+
+- **The owner's phone gets a notification of a new test version**, when it
+  asked for one: the deploy tells the online server to look, and the server
+  sends the first line of the newest commit. One more reason for that line to
+  say what the owner will see. The step "Tell the server to look for a new
+  test version" of the deploy says how many devices were told (`told`).
+- **In that app a tab at the edge of the screen opens the menu**, with the
+  moments to open the game at (`trial/picks.ts`), a battlefield and a side. So
+  the owner can go to another moment than the one you gave: say which one
+  shows the change when it is not where the app opens.
 
 ## Something to try: an artifact
 

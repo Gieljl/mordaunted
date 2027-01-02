@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import type { Browser, Page } from "playwright-core";
 import { build } from "vite";
-import { launch, openPage } from "./browser.mjs";
+import { launch, openPage, withPushService } from "./browser.mjs";
 
 const REPO = path.resolve(import.meta.dirname, "..");
 const TYPES: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".webp": "image/webp", ".png": "image/png", ".woff2": "font/woff2" };
@@ -28,7 +28,8 @@ beforeAll(async () => {
   }
   delete process.env.VITE_ONLINE_SERVER;
   // Beside the first one its test version, as a deploy puts it there (deploy.yml).
-  const built = spawnSync("node", ["scripts/test-version.mjs", "--ref", "HEAD", "--since", "HEAD~1", "--out", path.join(versions()[0], "test")], { cwd: REPO, encoding: "utf8", env: { ...process.env, NODE_ENV: "production" } });
+  // (With the online server that tells of a new test version, which has an address on the site itself here.)
+  const built = spawnSync("node", ["scripts/test-version.mjs", "--ref", "HEAD", "--since", "HEAD~1", "--out", path.join(versions()[0], "test")], { cwd: REPO, encoding: "utf8", env: { ...process.env, NODE_ENV: "production", VITE_ONLINE_SERVER: "/mordaunted/server" } });
   if (built.status !== 0) throw new Error(`scripts/test-version.mjs failed:\n${built.stdout}\n${built.stderr}`);
   browser = await launch();
 });
@@ -45,6 +46,8 @@ async function host(version: string) {
     site.asked.push(file);
     // Slow: no answer at all.
     if (site.state === "slow") return;
+    // The online server, as far as the test version asks it: its key for notifications, and a device that is told or not.
+    if (file.startsWith("server/")) return void res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(file === "server/vapid" ? { publicKey: Buffer.alloc(65, 4).toString("base64url") } : { on: file === "server/test/push" }));
     const at = path.join(site.root, file);
     if (site.state === "broken" || !existsSync(at) || !statSync(at).isFile()) return void res.writeHead(site.state === "broken" ? 503 : 404).end("Not here");
     res.writeHead(200, { "Content-Type": TYPES[path.extname(at)] ?? "application/octet-stream", "Cache-Control": "max-age=0" }).end(readFileSync(at));
@@ -148,14 +151,21 @@ it("opens a new version at once, keeps it, and opens as it is on the device when
   await site.stop();
 });
 
-it("the test version beside the game leaves the player's battle and the game on the device alone", async () => {
+it("the test version beside the game leaves the player's battle, notifications and the game on the device alone", async () => {
   const site = await host(versions()[0]);
   const page = await openPage(browser);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.stack ?? e.message));
-  // A player with the game on the device, and a battle in it.
+  await page.context().grantPermissions(["notifications"]);
+  await withPushService(page);
+  // A player with the game on the device, its notifications on, and a battle in it.
   await page.goto(`${site.url}play/`);
   await keeps(page, 1);
+  /** The subscriptions on the device, by the worker they are of. */
+  const subscribed = () => page.evaluate(async () => Object.fromEntries(await Promise.all((await navigator.serviceWorker.getRegistrations()).map(async (found) => [new URL(found.scope).pathname, (await found.pushManager.getSubscription())?.endpoint ?? null]))));
+  await page.evaluate(async () => void (await (await navigator.serviceWorker.ready).pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: new Uint8Array(65) })));
+  const notified = (await subscribed())["/mordaunted/"];
+  expect(notified).toBeTruthy();
   await page.locator(".md-tab", { hasText: "Skirmish" }).click();
   await page.getByRole("button", { name: "Start skirmish" }).click();
   await page.locator(".md-hand [data-card]").first().click();
@@ -170,6 +180,21 @@ it("the test version beside the game leaves the player's battle and the game on 
   await page.locator(".md-game .md-hex").first().waitFor({ timeout: 30_000 });
   expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
   expect(site.asked).toContain("test/index.html");
+  // Its own notification, of a new test version, is off: the game's are not its own. On and off again, it has a worker
+  // of its own for /test/ alone, and the player's notifications are as they were.
+  const told = page.locator(".tn-tell button");
+  await expect.poll(() => told.textContent()).toBe("Turn on");
+  await told.click();
+  await expect.poll(() => told.textContent()).toBe("Turn off");
+  expect(site.asked).toContain("server/test/push");
+  const both = await subscribed();
+  expect(Object.keys(both).sort()).toEqual(["/mordaunted/", "/mordaunted/test/"]);
+  expect(both["/mordaunted/"]).toBe(notified);
+  expect(both["/mordaunted/test/"]).not.toBe(notified);
+  await told.click();
+  await expect.poll(() => told.textContent()).toBe("Turn on");
+  expect(site.asked).toContain("server/test/unpush");
+  expect(await subscribed()).toEqual({ "/mordaunted/": notified, "/mordaunted/test/": null });
   await page.locator(".tn-close").click();
   // It is another battle, and the game there does not find the player's notifications.
   expect(await battle()).not.toBe(mine);
@@ -182,6 +207,8 @@ it("the test version beside the game leaves the player's battle and the game on 
   await page.locator(".md-hex, .md-tab").first().waitFor();
   expect(await battle()).toBe(mine);
   expect(await onDevice(page)).toHaveLength(1);
+  expect((await subscribed())["/mordaunted/"]).toBe(notified);
+  expect(await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL.endsWith("/mordaunted/sw.js"))).toBe(true);
   expect(errors).toEqual([]);
   await page.context().close();
   await site.stop();
