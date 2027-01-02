@@ -1,0 +1,25 @@
+name: Node and the packages
+description: Node 22 and the packages of yarn.lock, after a checkout. For the packages of server/ a job installs those itself.
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Node.js
+      uses: actions/setup-node@v6
+      with:
+        node-version: '22'
+
+    # The packages as they were installed, kept for as long as yarn.lock stays the same: they are there in a few
+    # seconds. Before, yarn's own cache was kept (over a gigabyte with the server's), which took some twenty seconds
+    # to fetch, and then the install. Every job of a pull request begins with this, on a machine of its own.
+    - name: The packages, when they were installed before
+      id: packages
+      uses: actions/cache@v5
+      with:
+        path: node_modules
+        key: packages-${{ runner.os }}-${{ runner.arch }}-node22-${{ hashFiles('yarn.lock') }}
+
+    - name: Install dependencies
+      if: steps.packages.outputs.cache-hit != 'true'
+      shell: bash
+      run: yarn install --frozen-lockfile

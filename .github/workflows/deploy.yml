@@ -20,8 +20,11 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  test:
-    name: Test
+  # A pull request is tested on several machines at once, each with a part of the work: it waits for the slowest of
+  # them, some two minutes, and not for all of it after each other, which took eight to ten. The repository is public,
+  # so the machines cost nothing.
+  check:
+    name: Types, saved battles and build
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
@@ -31,29 +34,14 @@ jobs:
           # The version before this change too (HEAD^1): it saves the battles in progress that this one must open.
           fetch-depth: 2
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: '22'
-          cache: 'yarn'
-          # Both lockfiles: the server's packages are cached too.
-          cache-dependency-path: |
-            yarn.lock
-            server/yarn.lock
-
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
+      - name: Node and the packages
+        uses: ./.github/actions/setup
 
       - name: Typecheck
         run: yarn typecheck
 
       - name: Typecheck the online server
         run: yarn --cwd server install --frozen-lockfile && yarn --cwd server typecheck
-
-      - name: Run tests
-        run: yarn test --run
-        env:
-          CI: true
 
       # CLAUDE.md: battles in progress must survive every update. The version before this change
       # plays battles on the device and on the server; this one opens them and plays on.
@@ -62,13 +50,69 @@ jobs:
         env:
           CI: true
 
-      # A build error shows in the pull request, not only after the merge.
+      # A build error shows in the pull request, not only after the merge. (`yarn build` checks the types first, which
+      # the step above has done.)
       - name: Build
-        run: yarn build
+        run: yarn vite build
 
-      # In the runner's own Chrome, on phones and a computer.
+  test:
+    name: Test
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Node and the packages
+        uses: ./.github/actions/setup
+
+      - name: Run tests
+        run: yarn test --run
+        env:
+          CI: true
+
+  # In the runner's own Chrome, on phones and a computer. A machine keeps four pages busy at once and no more, and
+  # these tests open over four hundred: each machine has a part of them (trial/part.ts). How many parts there are
+  # follows from this list, which names them all from 1 on.
+  browser:
+    name: Play in a browser
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    strategy:
+      # A part that fails leaves the others to finish: what they find is in the same run.
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Node and the packages
+        uses: ./.github/actions/setup
+
       - name: Play in a browser
-        run: yarn test:browser
+        run: yarn test:browser browser.test.ts
+        env:
+          PART: ${{ matrix.part }}/${{ strategy.job-total }}
+
+  # The other tests in a browser, whichever there are: the site and the trial version as they are built, the site
+  # without a connection, and the sounds.
+  built:
+    name: The built site in a browser
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          # The commit before this one too: the test version says what is new since then.
+          fetch-depth: 2
+
+      - name: Node and the packages
+        uses: ./.github/actions/setup
+
+      - name: Play the built site in a browser
+        run: yarn test:browser --exclude browser.test.ts
 
   # The site of main, and beside it the test version: the trial version of the branch `test`, at /test/. Pages takes the
   # site whole, so every deploy has both, whichever of the two branches was pushed to.
