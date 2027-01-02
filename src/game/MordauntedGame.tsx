@@ -266,10 +266,6 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   /** The discard pile laid open over the map. */
   const [pileOpen, setPileOpen] = React.useState<"pile" | "played" | "foe" | null>(null);
   /**
-   * The sheet over the map (Sheet.tsx): one at a time, and a card's details over the one they were opened from.
-   * On a wide screen Forces, the log and the chat have a column of their own beside the map.
-   */
-  /**
    * The reserves of both sides lie on the table beside the board, the player's own right of it and the enemy's left
    * (`supplies` in MapView.tsx): the one the map has been brought to, by the button or a swipe from the edge. The 3D
    * table has no room beside its board: there the button opens them as a sheet.
@@ -278,6 +274,10 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const table3d = useMapLook().table;
   /** The button of the reserve is there: not in History and not once the battle is over. */
   const supplyBtn = React.useRef(false);
+  /**
+   * The sheet over the map (Sheet.tsx): one at a time, and a card's details over the one they were opened from.
+   * On a wide screen Forces, the log and the chat have a column of their own beside the map.
+   */
   const sheet = info ? "details" : pileOpen ? pileOpen : wide ? null : chatOpen ? "chat" : drawer ? "forces" : null;
   const closeSheets = () => {
     setInfo(null);

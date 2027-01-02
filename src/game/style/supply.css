@@ -134,15 +134,3 @@
 .md-supply section + section {
   margin-top: var(--space-5);
 }
-
-/* a phone on its side (landscape.css): the column of buttons has one more to fit under the piles */
-@media (orientation: landscape) and (max-height: 520px) {
-  .md-game {
-    --map-btn: min(40px, calc((100dvh - 84px) / 7 - var(--space-2)));
-  }
-  @media (pointer: fine) {
-    .md-game {
-      --map-btn: min(40px, calc((100dvh - 84px) / 9 - var(--space-2)));
-    }
-  }
-}

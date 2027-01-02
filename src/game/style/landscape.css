@@ -240,13 +240,13 @@
     position: absolute;
     inset: 0 calc(0px - var(--beside) - var(--right)) 0 calc(0px - var(--beside));
   }
-  /* the column of buttons under the piles: as large as six of them fit there, eight with a mouse */
+  /* the column of buttons under the piles: as large as seven of them fit there, nine with a mouse */
   .md-game {
-    --map-btn: min(40px, calc((100dvh - 84px) / 6 - var(--space-2)));
+    --map-btn: min(40px, calc((100dvh - 84px) / 7 - var(--space-2)));
   }
   @media (pointer: fine) {
     .md-game {
-      --map-btn: min(40px, calc((100dvh - 84px) / 8 - var(--space-2)));
+      --map-btn: min(40px, calc((100dvh - 84px) / 9 - var(--space-2)));
     }
   }
   /* (no bar over the map for the piles to hang from) */

@@ -50,6 +50,17 @@ export interface NewsItem {
 
 export const RELEASES: Release[] = [
   {
+    id: "2027-01-02",
+    title: "The reserves lie beside the board",
+    date: "2 January 2027",
+    items: [
+      { tag: "new", text: "The reserves of both sides lie on the table, as in the board game: yours right of the board, the enemy's left. Each card has a stack of its own, with how many are left of it." },
+      { tag: "new", text: "A new button at the top of the column on the map brings the map to your reserve, and back. A swipe from the edge of the map does the same, also to the enemy's." },
+      { tag: "new", text: "Or drag and zoom the map there yourself, as to any part of the table. Tap a stack to read what its card does." },
+      { tag: "improved", text: "Show the whole map shows the board alone, as it did: the reserves lie just out of sight then." },
+    ],
+  },
+  {
     id: "2027-01-01b",
     title: "The map zooms in on a hex",
     date: "1 January 2027",

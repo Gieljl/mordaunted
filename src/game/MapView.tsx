@@ -1656,9 +1656,7 @@ function FlatMap(props: MapScene) {
   const sup = props.supplies ?? null;
   const supNow = React.useRef(sup);
   supNow.current = sup;
-  const mineRef = React.useRef<HTMLDivElement>(null);
-  const foeRef = React.useRef<HTMLDivElement>(null);
-  const besideRefs = { mine: mineRef, foe: foeRef };
+  const besideEls = React.useRef<Record<Beside, HTMLDivElement | null>>({ mine: null, foe: null });
   const [lay, setLay] = React.useState<BesideLay | null>(null);
   const layNow = React.useRef<BesideLay | null>(null);
   const besideHome = React.useRef<View | null>(null);
@@ -1746,7 +1744,7 @@ function FlatMap(props: MapScene) {
       liftRef.current.style.setProperty("--r", p.r.toFixed(1));
     }
     for (const side of BESIDES) {
-      const [el, b, at] = [besideRefs[side].current, besideOf(side), view.current];
+      const [el, b, at] = [besideEls.current[side], besideOf(side), view.current];
       if (!el || !b) continue;
       el.style.transform = `translate(${(at.x + at.k * b.x).toFixed(1)}px, ${(at.y + at.k * b.y).toFixed(1)}px) scale(${(at.k / b.k).toFixed(4)})`;
       el.style.visibility = "visible";
@@ -1761,7 +1759,6 @@ function FlatMap(props: MapScene) {
     const stretch = v.k / drawn.current;
     svg.style.transform = `translate(${v.x.toFixed(1)}px, ${v.y.toFixed(1)}px)${Math.abs(stretch - 1) > 1e-4 ? ` scale(${stretch.toFixed(4)})` : ""}`;
     setWhole(isWhole(v, raised.current));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pointOf, besideOf]);
 
   /** Draw the map again at the zoom it has now. */
@@ -1966,6 +1963,7 @@ function FlatMap(props: MapScene) {
       cancelAnimationFrame(frame.current);
       cancelAnimationFrame(glide.current);
       window.clearTimeout(settle.current);
+      window.clearTimeout(still.current);
     };
   }, [setView]);
 
@@ -2316,8 +2314,10 @@ function FlatMap(props: MapScene) {
       // Beside the drawing, once the map has been slid: a tap there is one beside the board, and a mouse drags the map from there too.
       onPointerDown={(e) => e.target === e.currentTarget && ((dragged.current = caught.current = false), onPointerDown(e))}
       onPointerMove={own(onPointerMove)}
-      onPointerUp={own(onPointerEnd)}
-      onPointerCancel={own(onPointerEnd)}
+      // (Let go of over anything in the box: what the drawing or a reserve has ended already ends once.)
+      onPointerUp={onPointerEnd}
+      onPointerCancel={onPointerEnd}
+      onPointerLeave={onPointerEnd}
       onClick={(e) => e.target === e.currentTarget && onClick(e)}
     >
       <svg
@@ -2353,11 +2353,12 @@ function FlatMap(props: MapScene) {
             key={side}
             className="md-beside"
             data-side={side}
-            ref={besideRefs[side]}
+            ref={(el) => void (besideEls.current[side] = el)}
             style={{ width: lay.w, "--stack": `${lay.stack}px`, "--cols": lay.cols } as React.CSSProperties}
             {...drags}
             // A drag that began on a stack moved the map: it is no tap on that stack.
-            onClickCapture={(e) => (dragged.current || caught.current) && (e.stopPropagation(), e.preventDefault())}
+            // (A click without a pointer is the Enter key on a stack.)
+            onClickCapture={(e) => e.detail > 0 && (dragged.current || caught.current) && (e.stopPropagation(), e.preventDefault())}
             // A tap on a reserve that lies in sight brings the map to it; one on a stack tells what that card does.
             onClick={(e) => !(e.target as Element).closest("button") && sup.at !== side && sup.go(side)}
           >

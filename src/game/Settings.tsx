@@ -255,7 +255,7 @@ export function ButtonGuide() {
   return (
     <ul className="md-guide">
       <Row icon={<span className="md-guide-plate"><Sign of="menu" /></span>} name="Menu.">
-        Settings, ending the battle and the way to camp; a number counts other battles waiting for you.
+        Settings, ending the battle and the way to camp; a number counts battles that wait.
       </Row>
       <Row
         icon={
@@ -265,7 +265,7 @@ export function ButtonGuide() {
         }
         name="Victory points and goal."
       >
-        What each side has and needs to win, with the round between them.
+        What each side has and needs to win, and the round.
       </Row>
       <Row
         icon={
@@ -275,7 +275,7 @@ export function ButtonGuide() {
         }
         name="Initiative."
       >
-        The side with this seal goes first when the bids are equal.
+        With equal bids the side with this seal goes first.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="book" /></span>} name="Rulebook.">
         All the rules, opened at this battlefield.
@@ -292,6 +292,9 @@ export function ButtonGuide() {
       <Row icon={<span className="md-guide-plate"><Sign of="undo" /></span>} name="Undo.">
         Takes back your last order, until dice roll, a card is drawn or your turn ends.
       </Row>
+      <Row icon={<span className="md-guide-plate"><Sign of="reserve" /></span>} name={say("Reserve.")}>
+        {say("Your reserve beside the board; the enemy's lies left.")}
+      </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="helm" /></span>} name="Forces.">
         {say("Every unit's cards: in play, in reserve and lost.")}
       </Row>
@@ -299,7 +302,7 @@ export function ButtonGuide() {
         Every order, one by one; tap your hand to leave.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="timeline" /></span>} name="Timeline.">
-        The whole battle in History: tap a place to go there.
+        The whole battle: tap a place to go there.
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="log" /></span>} name="Log.">
         Every order in words: tap one to see it.
@@ -323,7 +326,7 @@ export function ButtonGuide() {
         Tap a card, or swipe it up, to see what it can do.
       </Row>
       <Row icon={<span className="md-guide-plate">Esc</span>} name="Keyboard.">
-        Esc goes back, 1 to 9 pick a card, Enter confirms, U takes back, F opens Forces, L History and ? the rulebook, and the arrows step through History.
+        Esc goes back, 1 to 9 pick a card, Enter confirms, U takes back, F opens Forces, L History, ? the rulebook; arrows step through History.
       </Row>
     </ul>
   );

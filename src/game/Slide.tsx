@@ -4,7 +4,7 @@ import * as React from "react";
  * A panel that slides in over the map (from the bottom or the left) and slides
  * back out when closed. While it slides out it keeps showing its last content.
  */
-export function Slide({ show, from, className, children }: { show: boolean; from: "bottom" | "left" | "right"; className?: string; children?: React.ReactNode }) {
+export function Slide({ show, from, className, children }: { show: boolean; from: "bottom" | "left"; className?: string; children?: React.ReactNode }) {
   const last = React.useRef<React.ReactNode>(children);
   if (show) last.current = children;
   const [mounted, setMounted] = React.useState(show);
