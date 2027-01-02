@@ -560,6 +560,10 @@ a proposal in six steps. Do not go back on it without asking.
     site of main as it was tested and built (kept by its commit), so the game
     is not built again for it. When `test` cannot be built, /test/ says so;
     when it has nothing that main has not, /test/ is the game as it is.
+- **The README draws the way of a change to /test/ and into the game**
+  (`docs/setup.svg`, under Deployment), with a table of how long each way
+  takes. The owner asked for both on 2 January 2027: keep them true when a
+  workflow, a branch or what a deploy does changes.
 - The skill `trial-version` tells how to give the owner something to try, on
   /test/ or as an artifact, the skill `new-battlefield` how to add a
   battlefield from a scenario.

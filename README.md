@@ -159,6 +159,16 @@ The statistics page also lists what goes wrong at players and on the server, so 
 
 ## Deployment
 
+![From a change to the site. To try it: a push to the branch test, for which test.yml asks for a deploy that builds the test version, at /test/ after about a minute. Into the game: a pull request, its tests, a merge into main and a push, for which the deploy tests and builds the game, at / after about 10 minutes.](docs/setup.svg)
+
+| Way | Until a change is on a phone | Where |
+|---|---|---|
+| A push to `test` | about a minute | at [`/test/`](https://mordaunted.yasat.nl/test/), always the same address, and not for the players |
+| An artifact in Claude | about half a minute | in Claude only, with a new link each time |
+| A merge into `main` | about 10 minutes: the tests of the pull request 8, the deploy 2 | in the game, for every player at once |
+
+The times of a merge are the median of the runs on GitHub from 31 December 2026 to 2 January 2027 (10 runs of the tests, 8 deploys). That of a push to `test` is worked out from the steps such a deploy still takes: it leaves out the tests, the battles of older versions and the build of the game (92 of the 136 seconds), and the test version itself is built in 2 seconds.
+
 `.github/workflows/deploy.yml` runs the tests on pull requests. Every push to `main` builds the site and deploys it to GitHub Pages. The build takes its base path from the Pages settings, so a custom domain works without changes.
 
 Every deploy also builds the test version, the trial version of the branch `test`, into `/test/` (see "Trial version"). A push to `test` starts the same deploy (`.github/workflows/test.yml`): it takes the site of main as it was tested and built for that commit, from the cache of the workflow, and only builds the test version again. A test version that cannot be built leaves a page that says so, and the site is deployed all the same.
