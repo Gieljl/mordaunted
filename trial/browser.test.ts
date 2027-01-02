@@ -64,8 +64,9 @@ const outOfView = (page: Page) =>
   page.evaluate(() =>
     [...document.querySelectorAll(".md-game button")]
       .filter((b) => b.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
-      // Forces scrolls in its column where the screen is too low for the longest armies.
-      .filter((b) => !b.closest(".md-forces"))
+      // Forces scrolls in its column where the screen is too low for the longest armies. The reserves lie on the table
+      // beside the board, out of sight until the map is brought to them.
+      .filter((b) => !b.closest(".md-forces, .md-beside"))
       .map((b) => ({ name: b.getAttribute("aria-label") ?? b.textContent!.trim(), at: b.getBoundingClientRect() }))
       // A card may stand partly below the edge: enough of it to tap must show.
       .filter(({ at }) => at.width && at.height && (at.left < -1 || at.right > innerWidth + 1 || at.top < -1 || at.top > innerHeight - 30))
@@ -75,8 +76,9 @@ const outOfView = (page: Page) =>
 /** The pairs of buttons that lie over each other (the cards of the hand may, on a small phone). */
 const overlapping = (page: Page) =>
   page.evaluate(() => {
-    // (A row of Forces that is scrolled out of its column lies under nothing: it is not on screen.)
-    const all = [...document.querySelectorAll(".md-game button:not(.md-hand *, .md-forces *)")]
+    // (A row of Forces that is scrolled out of its column lies under nothing: it is not on screen. The reserves lie on
+    // the table as the board does: what stands over the map stands over them.)
+    const all = [...document.querySelectorAll(".md-game button:not(.md-hand *, .md-forces *, .md-beside *)")]
       .filter((b) => b.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
       .map((b) => {
         const { left, top, right, bottom } = b.getBoundingClientRect();
@@ -210,7 +212,8 @@ describe.concurrent("the dice of an attack", () => {
             const at = (e: Element) => e.getBoundingClientRect();
             const meets = (a: DOMRect, b: DOMRect) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
             const dice = [...document.querySelectorAll(".md-throw-row .md-die")];
-            const beside = [...document.querySelectorAll(`.md-banner .tt, .md-throw small, .md-main button, .md-top, .md-bottom, .md-hex[data-hex="${target}"]`)];
+            // (The reserves beside the board are part of the table: where the map draws back for an attack, they come into sight.)
+            const beside = [...document.querySelectorAll(`.md-banner .tt, .md-throw small, .md-main button:not(.md-beside *), .md-top, .md-bottom, .md-hex[data-hex="${target}"]`)];
             const outside = dice.filter((d) => at(d).left < 0 || at(d).right > innerWidth || at(d).top < 0);
             return [...outside.map(() => "off the screen"), ...dice.flatMap((d, i) => [...beside, ...dice.slice(i + 1)].filter((b) => (b as HTMLElement).checkVisibility({ visibilityProperty: true }) && meets(at(d), at(b))).map((b) => b.getAttribute("class")))];
           }, target);

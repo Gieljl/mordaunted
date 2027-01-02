@@ -3,7 +3,10 @@ import * as React from "react";
 import { SmallCard } from "./CardPicture";
 import { CARD_TYPES, CardType, Side } from "./engine/data";
 import { GameState } from "./engine/engine";
-import { cardDef, useWorld } from "./world";
+import { SIDES, cardDef, useWorld } from "./world";
+import type { EdgeLook } from "./edgeLook";
+import type { Beside } from "./MapView";
+import { Sign } from "./Sign";
 
 /** The cards a side can still take, a stack for each card that has any: in the order of Forces, as the board game sorts them by title. */
 export const stacksOf = (game: GameState, side: Side) =>
@@ -48,6 +51,46 @@ export function SupplyOnTable({ game, side, mine, reach, onInfo }: { game: GameS
       </h2>
       <SupplyStacks game={game} side={side} mine={mine} reach={reach} onInfo={onInfo} />
     </section>
+  );
+}
+
+/**
+ * PROPOSAL (2 January 2027; edgeLook.ts): a sign at an edge of the map of what lies past it, in place of the button at
+ * the top of the column: a reserve, or the board once the map has gone to a reserve. A swipe from that edge brings it
+ * in, and so does a tap on the sign.
+ */
+export function EdgeSign({ look, where, to, side, count, onGo }: { look: Exclude<EdgeLook, "button">; where: "left" | "right"; /** What lies past this edge. */ to: Beside | "board"; side: Side; count: number; onGo: () => void }) {
+  const name = to === "board" ? "Back to the board" : to === "mine" ? "Your reserve, beside the board" : "The enemy's reserve, beside the board";
+  const arrow = where === "right" ? "next" : "prev";
+  // The board has no cards to show: its sign is the arrow alone.
+  const shows = to === "board" && look !== "line" ? "board" : look;
+  return (
+    <button className="md-edge" data-look={shows} data-where={where} data-to={to} style={{ "--side": SIDES[side].color } as React.CSSProperties} onClick={onGo} aria-label={name} title={name}>
+      {shows === "tab" && (
+        <>
+          <Sign of="reserve" size={16} />
+          <b>{count}</b>
+          <Sign of={arrow} size={16} />
+        </>
+      )}
+      {shows === "cards" && (
+        <span className="md-edge-cards" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+      )}
+      {shows === "line" && (
+        <>
+          <span className="md-edge-line" aria-hidden="true" />
+          <span className="md-edge-arrow">
+            <Sign of={arrow} size={20} />
+            <Sign of={arrow} size={20} />
+          </span>
+        </>
+      )}
+      {shows === "board" && <Sign of={arrow} size={16} />}
+    </button>
   );
 }
 

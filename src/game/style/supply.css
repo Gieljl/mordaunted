@@ -134,3 +134,179 @@
 .md-supply section + section {
   margin-top: var(--space-5);
 }
+
+/* ---------- PROPOSAL (edgeLook.ts): a sign at an edge of the map of what lies past it, in place of the button at the top
+   of the column: a reserve, or the board once the map has gone to a reserve. A swipe from that edge brings it in, and so
+   does a tap on the sign. How far down the edge it stands, the map works out for its box (layBeside in MapView.tsx) */
+.md-edges {
+  display: contents;
+}
+.md-root .md-edge {
+  position: absolute;
+  top: var(--edge-y);
+  z-index: var(--layer-corner);
+  display: grid;
+  place-items: center;
+  align-content: center;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  transform: translateY(-50%);
+}
+/* (on a phone on its side the table is in sight left of the map's box, up to the hand) */
+.md-edge[data-where="left"] {
+  left: calc(-1 * var(--edge-out));
+}
+.md-edge[data-where="right"] {
+  right: 0;
+}
+/* small to see, but larger to touch */
+.md-edge::after {
+  content: "";
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  width: 36px;
+}
+.md-edge[data-where="left"]::after {
+  left: 0;
+}
+.md-edge[data-where="right"]::after {
+  right: 0;
+}
+/* the signs on it are not the map's own drawing (.md-map svg) */
+.md-map .md-edge .md-sign {
+  position: static;
+  flex: none;
+  width: auto;
+  height: auto;
+  will-change: auto;
+}
+/* on a phone it goes away with the piles while a sheet lies over the foot of the map: never half in sight */
+.md-game:not(.md-game-wide) .md-main:has(> .md-slide-bottom.md-slide-open) .md-edge {
+  visibility: hidden;
+}
+
+/* a tab: parchment that sticks out from the edge, as the number does at a pile, with the sign of the reserve in the
+   colour of its side, how many cards it has, and an arrow to where it lies. The board has the arrow alone */
+.md-root .md-edge:is([data-look="tab"], [data-look="board"]) {
+  gap: var(--space-1);
+  width: 26px;
+  height: 64px;
+  border: 1px solid var(--print-bark);
+  background: var(--print-sheet);
+  box-shadow: var(--lies);
+  color: var(--print-bark);
+}
+.md-root .md-edge[data-look="board"] {
+  width: 22px;
+  height: 44px;
+}
+.md-root .md-edge[data-where="left"]:is([data-look="tab"], [data-look="board"]) {
+  border-left: 0;
+  border-radius: 0 var(--corner-plate) var(--corner-plate) 0;
+}
+.md-root .md-edge[data-where="right"]:is([data-look="tab"], [data-look="board"]) {
+  border-right: 0;
+  border-radius: var(--corner-plate) 0 0 var(--corner-plate);
+}
+.md-edge[data-look="tab"] > .md-sign:first-child {
+  color: var(--side);
+}
+.md-edge > b {
+  color: var(--print-ink);
+  font: 700 var(--text-xs)/1 var(--book);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* cards: the edges of the reserve's own cards, which lie just past the edge, in the colour of their side */
+.md-root .md-edge[data-look="cards"] {
+  width: 20px;
+  height: 64px;
+  overflow: hidden;
+}
+.md-edge-cards i {
+  position: absolute;
+  width: 40px;
+  height: 50px;
+  border-radius: var(--corner-plate);
+  background: var(--side);
+  box-shadow: inset 0 0 0 2px var(--print), 0 0 0 1px var(--edge);
+}
+/* a line round the back of the top one, as on a real card */
+.md-edge-cards i:nth-child(3)::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1px solid color-mix(in srgb, var(--print) 70%, transparent);
+  border-radius: var(--corner-plate);
+}
+.md-edge-cards i:nth-child(1) {
+  top: 11px;
+}
+.md-edge-cards i:nth-child(2) {
+  top: 7px;
+}
+.md-edge-cards i:nth-child(3) {
+  top: 3px;
+}
+.md-edge[data-where="right"] .md-edge-cards i:nth-child(1) {
+  left: 10px;
+}
+.md-edge[data-where="right"] .md-edge-cards i:nth-child(2) {
+  left: 6px;
+}
+.md-edge[data-where="right"] .md-edge-cards i:nth-child(3) {
+  left: 2px;
+}
+.md-edge[data-where="left"] .md-edge-cards i:nth-child(1) {
+  right: 10px;
+}
+.md-edge[data-where="left"] .md-edge-cards i:nth-child(2) {
+  right: 6px;
+}
+.md-edge[data-where="left"] .md-edge-cards i:nth-child(3) {
+  right: 2px;
+}
+
+/* a line: dashed along the edge, as what can be chosen on the map, with an arrow to what lies past it. Light on a dark
+   edge of its own, so that it is clear on every ground */
+.md-root .md-edge[data-look="line"] {
+  width: 26px;
+  height: 64px;
+}
+.md-edge-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  border-radius: var(--corner-plate);
+  background:
+    repeating-linear-gradient(to bottom, var(--print) 0 7px, transparent 7px 12px) center / 3px calc(100% - 4px) no-repeat,
+    color-mix(in srgb, var(--print-ink) 72%, transparent);
+}
+.md-edge[data-where="left"] .md-edge-line {
+  left: 2px;
+}
+.md-edge[data-where="right"] .md-edge-line {
+  right: 2px;
+}
+.md-edge-arrow {
+  display: grid;
+}
+.md-edge[data-where="left"] .md-edge-arrow {
+  margin-left: var(--space-3);
+}
+.md-edge[data-where="right"] .md-edge-arrow {
+  margin-right: var(--space-3);
+}
+.md-edge-arrow .md-sign {
+  grid-area: 1 / 1;
+  color: var(--print);
+}
+.md-edge-arrow .md-sign:first-child {
+  color: var(--print-ink);
+  stroke-width: 5.5;
+}

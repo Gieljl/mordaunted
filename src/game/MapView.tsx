@@ -1011,6 +1011,8 @@ export interface Supplies {
   at: Beside | null;
   /** The map is to go to one (a swipe from that edge, a tap on it where it lies in sight), or has left it (null): the player moved the map. */
   go: (to: Beside | null) => void;
+  /** PROPOSAL (edgeLook.ts): the signs at the left and the right edge of the map of what lies past them. */
+  edges?: { left: React.ReactNode; right: React.ReactNode } | null;
 }
 
 /** The whole map, so many pixels above the middle of its box (clearOfCorners). */
@@ -1052,6 +1054,9 @@ const STACK_HEAD = 40;
 const SWIPE_EDGE = 24;
 const SWIPE_FAR = 28;
 const SWIPE_FAST = 0.3;
+/** PROPOSAL: half the height of the sign at an edge (px; style/supply.css), and how far it keeps from the piles above it and the buttons under it. */
+const EDGE_HALF = 32;
+const EDGE_CLEAR = 6;
 
 /** How a reserve is laid out: so many stacks beside each other, each so wide, at the zoom where it is life-size; and how large that makes it (CSS px). */
 interface BesideLay {
@@ -1060,11 +1065,15 @@ interface BesideLay {
   k: number;
   w: number;
   h: number;
+  /** PROPOSAL: how far down the edges of the box their signs stand (px): between the piles and the column of buttons. */
+  edge: number;
+  /** PROPOSAL: how far left of the box the table is in sight (px), on a phone on its side: the sign there stands at its edge. */
+  out: number;
 }
 
 /**
  * What lies over the corners of the map's box where a reserve comes to lie (CSS px): how far down the card piles reach,
- * and how far in the column of buttons.
+ * how far in the column of buttons, and how far down that column begins.
  */
 function roomBeside(el: HTMLElement) {
   const box = el.getBoundingClientRect();
@@ -1073,6 +1082,7 @@ function roomBeside(el: HTMLElement) {
   return {
     top: Math.max(0, ...over(".md-map-piles i, .md-map-piles b, .md-foe-pile > i, .md-foe-pile > b").map((r) => r.bottom - box.top)),
     right: Math.max(0, ...over(".md-tools button, .md-zoom button").map((r) => box.right - r.left)),
+    low: Math.min(box.height, ...over(".md-tools button, .md-zoom button").map((r) => r.top - box.top)),
   };
 }
 
@@ -1080,7 +1090,7 @@ function roomBeside(el: HTMLElement) {
  * Lay a reserve of so many stacks out for a box: as few beside each other as leaves them all in sight under the piles, at
  * their largest; where they cannot all be, as many beside each other as can be read, and the player drags the map for the rest.
  */
-function layBeside(w: number, h: number, room: { top: number; right: number }, stacks: number): BesideLay {
+function layBeside(w: number, h: number, room: { top: number; right: number; low: number }, stacks: number, out = 0): BesideLay {
   const k = w >= BESIDE_WIDE ? 1 : BESIDE_ZOOM;
   const strip = Math.max(56, Math.round(w * BESIDE_STRIP));
   const [wide, high] = [w - strip - k * BESIDE_GAP - room.right - BESIDE_PAD, h - room.top - 2 * BESIDE_PAD];
@@ -1093,7 +1103,9 @@ function layBeside(w: number, h: number, room: { top: number; right: number }, s
     best = { cols, stack };
     if (tall(cols, stack) <= high) break;
   }
-  return { ...best, k, w: best.cols * best.stack + (best.cols - 1) * STACK_GAP, h: tall(best.cols, best.stack) };
+  // The signs at the edges: at half the height of the box, or as near it as the piles and the buttons leave room.
+  const edge = Math.round(Math.max(room.top + EDGE_HALF + EDGE_CLEAR, Math.min(h / 2, room.low - EDGE_HALF - EDGE_CLEAR)));
+  return { ...best, k, w: best.cols * best.stack + (best.cols - 1) * STACK_GAP, h: tall(best.cols, best.stack), edge, out };
 }
 
 const NO_TARGETS: number[] = [];
@@ -1905,13 +1917,20 @@ function FlatMap(props: MapScene) {
   const layOut = React.useRef(() => {});
   layOut.current = () => {
     const [el, was] = [boxRef.current, layNow.current];
-    const next = el && stacks >= 0 ? layBeside(box.current.w, box.current.h, roomBeside(el), stacks) : null;
-    if (next ? was && next.cols === was.cols && next.stack === was.stack && next.k === was.k && next.h === was.h : !was) return;
+    const next = el && stacks >= 0 ? layBeside(box.current.w, box.current.h, roomBeside(el), stacks, Math.round(margin.current.left)) : null;
+    if (next ? was && next.cols === was.cols && next.stack === was.stack && next.k === was.k && next.h === was.h && next.edge === was.edge && next.out === was.out : !was) return;
     layNow.current = next;
     setLay(next);
     if (next && besideHome.current && supNow.current?.at) toBeside(supNow.current.at, 0);
   };
   React.useLayoutEffect(() => layOut.current(), [stacks]);
+  // PROPOSAL: the signs at the edges stand clear of the buttons, whose number changes with the battle (measured once they are laid out).
+  const signs = !!sup?.edges;
+  React.useEffect(() => {
+    if (!signs) return;
+    const frame = requestAnimationFrame(() => layOut.current());
+    return () => cancelAnimationFrame(frame);
+  });
 
   /** Let the map glide on after a quick swipe (speed in px per ms), slowing down, until it stops or meets its limits. */
   const glideOn = React.useCallback(
@@ -2359,12 +2378,20 @@ function FlatMap(props: MapScene) {
             // A drag that began on a stack moved the map: it is no tap on that stack.
             // (A click without a pointer is the Enter key on a stack.)
             onClickCapture={(e) => e.detail > 0 && (dragged.current || caught.current) && (e.stopPropagation(), e.preventDefault())}
-            // A tap on a reserve that lies in sight brings the map to it; one on a stack tells what that card does.
-            onClick={(e) => !(e.target as Element).closest("button") && sup.at !== side && sup.go(side)}
+            // A tap on a reserve that lies in sight brings the map to it; one on a stack tells what that card does. While a hex
+            // is large it is a tap beside that hex, as anywhere on the table.
+            onClick={(e) => !(e.target as Element).closest("button") && (crowd ? onClick(e) : sup.at !== side && sup.go(side))}
           >
             {sup[side]}
           </div>
         ))}
+      {sup?.edges && lay && (
+        // PROPOSAL: a tap on one goes there; a finger or a mouse that comes down on one and moves on drags the map, as anywhere on it.
+        <div className="md-edges" style={{ "--edge-y": `${lay.edge}px`, "--edge-out": `${lay.out}px` } as React.CSSProperties} {...drags} onClickCapture={(e) => e.detail > 0 && (dragged.current || caught.current) && (e.stopPropagation(), e.preventDefault())}>
+          {sup.edges.left}
+          {sup.edges.right}
+        </div>
+      )}
       {crowd && <BigHex ref={liftRef} crowd={crowd} map={props} where={() => liftAt.current && pointOf(liftAt.current)} dragged={() => dragged.current || caught.current} bring={zoomsIn ? bringNear : undefined} />}
       {!props.still && <div className="md-zoom" data-tut="zoom">
         {props.toggle}

@@ -157,7 +157,8 @@ import { UnitState } from "./UnitState";
 import { useSettling } from "./useSettling";
 import { useScore } from "./bannerAnim";
 import { useMapLook } from "./mapLook";
-import { SupplyOnTable, SupplyStacks, stacksOf, supplyCount, useSupplySwipe } from "./Supply";
+import { EdgeSign, SupplyOnTable, SupplyStacks, stacksOf, supplyCount, useSupplySwipe } from "./Supply";
+import { useEdgeLook } from "./edgeLook";
 
 // What other files and the tests use from here.
 export { useEscape } from "./Modal";
@@ -272,6 +273,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
    */
   const [supplyAt, setSupplyAt] = React.useState<Beside | null>(null);
   const table3d = useMapLook().table;
+  /** PROPOSAL: a sign at the edges of the map in place of the button (edgeLook.ts). */
+  const edgeLook = useEdgeLook();
   /** The button of the reserve is there: not in History and not once the battle is over. */
   const supplyBtn = React.useRef(false);
   /**
@@ -1522,9 +1525,20 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const supplySheet = !!supplyAt && table3d && !tutStep;
   const supplyView = !!supplyAt && !supplySheet;
   supplyBtn.current = !inReplay && !over;
+  /**
+   * PROPOSAL: the signs at the edges of the flat map, each of what lies past its edge: a reserve, or the board once the
+   * map has gone to the other reserve. The 3D table has no room beside its board, and keeps the button.
+   */
+  const onTable3d = table3d && !tutStep;
+  const edgeSigns = edgeLook !== "button" && supplyBtn.current && !onTable3d ? edgeLook : null;
+  const edges = edgeSigns && {
+    left: supplyAt !== "foe" && <EdgeSign look={edgeSigns} where="left" to={supplyAt ? "board" : "foe"} side={foe} count={supplyCount(cardsNow, foe)} onGo={() => goSupply(supplyAt ? null : "foe")} />,
+    right: supplyAt !== "mine" && <EdgeSign look={edgeSigns} where="right" to={supplyAt ? "board" : "mine"} side={viewer} count={supplyCount(cardsNow, viewer)} onGo={() => goSupply(supplyAt ? null : "mine")} />,
+  };
   /** Both reserves as they lie on the table beside the board: in History as they lay then. */
   const supplies = {
-    key: `${[viewer, foe].map((side) => stacksOf(cardsNow, side).map((s) => `${s.type}${s.n}`).join()).join("|")}|${supplyAt}`,
+    edges,
+    key: `${[viewer, foe].map((side) => stacksOf(cardsNow, side).map((s) => `${s.type}${s.n}`).join()).join("|")}|${supplyAt}|${edgeSigns}`,
     mine: <SupplyOnTable game={cardsNow} side={viewer} mine reach={supplyView && supplyAt === "mine"} onInfo={(type) => setInfo({ type, side: viewer })} />,
     foe: <SupplyOnTable game={cardsNow} side={foe} mine={false} reach={supplyView && supplyAt === "foe"} onInfo={(type) => setInfo({ type, side: foe })} />,
     stacks: Math.max(stacksOf(cardsNow, viewer).length, stacksOf(cardsNow, foe).length),
@@ -2409,7 +2423,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         )}
         {inspect !== null && <HexNote hex={inspect} sc={sc} state={shown} onInfo={(type, side) => setInfo({ type, side })} onClose={() => setInspect(null)} />}
         <div className="md-tools" data-tut={wide ? undefined : "tools"}>
-          {!lookingBack && !over && (
+          {!lookingBack && !over && !edgeSigns && (
             <button className="md-supply-btn" onClick={() => goSupply(supplyAt === "mine" ? null : "mine")} aria-pressed={supplyAt === "mine"} aria-label="Reserve" title="Your reserve: the cards you can still take, beside the board" data-tut="supply">
               <Sign of="reserve" />
             </button>
