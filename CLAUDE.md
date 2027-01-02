@@ -321,22 +321,23 @@ What the owner has decided. Do not go back on it without asking.
   - **"Show the whole map" shows the board alone.** They lie just out of sight
     then (`besideOf`), also where the board is narrower than its box and on a
     phone on its side.
-  - **The cards of a reserve stick out at its edge of the map, just under the
-    piles of its side** (`EdgeSign`; `layBeside`): three cards in the colour of
-    their side, no button in the column. A tap on them, or a swipe from that
+  - **The cards of a reserve stick out at its edge of the map, a little under
+    the piles of its side** (`EdgeSign`; `EDGE_DROP`): three cards in the colour
+    of their side, no button in the column. A tap on them, or a swipe from that
     edge, brings the map to that reserve (`toBeside`), as the map goes to a hex:
     it lies life-size under the piles and beside the buttons. On a phone the
     map comes nearer for it; a box from 600 px wide only slides the board aside.
     The owner chose them on 2 January 2027 over a button at the top of the
     column, a parchment tab with a number and a dashed line with an arrow, and
-    asked for them near the piles.
+    asked for them near the piles: not right under them, but a little lower.
   - At the edge the map has left, an arrow on a small tab goes back to the
     board; so do a tap on the board, a swipe back and Escape. A tap on a
     reserve that lies in sight brings the map to it. A player who moves the map
     keeps it where they leave it.
   - They make room: on a wide screen they stand under what the enemy has
-    played down the side of the map, and beside the column of buttons where
-    that begins as high as they do.
+    played down the side of the map; on a small phone nearer to the piles,
+    above the column of buttons, and beside that column where it begins as
+    high as they do.
   - How many stacks lie beside each other follows from the box (`layBeside`):
     as few as leaves them all in sight, and where they cannot all be, the
     player drags the map for the rest.

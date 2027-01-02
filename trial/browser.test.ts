@@ -612,11 +612,12 @@ describe.concurrent("the reserves lie on the table beside the board", () => {
         await expect.poll(async () => (await table(page)).edges, { timeout: 5000 }).toBe(BOARD);
       }));
 
-  // The cards of each reserve stick out at its edge just under the piles, in the colour of their side, clear of every button
-  // and of what the enemy plays down the side of the map on a wide screen.
+  // The cards of each reserve stick out at its edge a little under the piles, in the colour of their side, clear of every
+  // button and of what the enemy plays down the side of the map on a wide screen. Where the column of buttons leaves less
+  // room, on a small phone, they stand nearer to the piles.
   for (const screen of ["phone", "small", "landscape", "desktop"] as Screen[])
     for (const at of ["orders", "foe"])
-      it(`the cards at the edges stand just under the piles, clear of what stands there: ${screen}, ${at}`, ({ expect }) =>
+      it(`the cards at the edges stand a little under the piles, clear of what stands there: ${screen}, ${at}`, ({ expect }) =>
         onPage({ screen }, async (page) => {
           await openTrial(page, site.url, `at=${at}`);
           await cards(page, "left").waitFor();
@@ -641,10 +642,15 @@ describe.concurrent("the reserves lie on the table beside the board", () => {
                 };
               });
             });
-          await expect.poll(stand, { timeout: 5000 }).toEqual([
-            { where: "left", colour: expect.any(String), under: 6, meets: 0, inSight: true },
-            { where: "right", colour: expect.any(String), under: 6, meets: 0, inSight: true },
-          ]);
+          // So far under the piles where there is the room for it, as on a phone held upright; no nearer than this to anything.
+          const [LOWER, CLEAR] = [24, 6];
+          const roomy = screen !== "small" && at === "orders";
+          await expect
+            .poll(async () => (await stand()).map((e) => ({ ...e, under: roomy ? e.under : e.under >= CLEAR && e.under <= LOWER })), { timeout: 5000 })
+            .toEqual([
+              { where: "left", colour: expect.any(String), under: roomy ? LOWER : true, meets: 0, inSight: true },
+              { where: "right", colour: expect.any(String), under: roomy ? LOWER : true, meets: 0, inSight: true },
+            ]);
           const [left, right] = await stand();
           expect(left.colour).not.toBe(right.colour);
         }));

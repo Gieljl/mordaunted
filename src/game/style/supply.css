@@ -136,7 +136,7 @@
 }
 
 /* ---------- what stands at an edge of the map of what lies past it (EdgeSign in Supply.tsx): the cards of a reserve, which
-   stick out from past the edge just under the piles of their side, or the way back to the board once the map has gone to
+   stick out from past the edge a little under the piles of their side, or the way back to the board once the map has gone to
    a reserve. A swipe from that edge brings it in, and so does a tap. How far down the edge it stands, the map works out
    for its box (layBeside in MapView.tsx): it makes room for what the enemy plays down the side of the map */
 .md-edges {

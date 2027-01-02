@@ -1057,9 +1057,14 @@ const STACK_HEAD = 40;
 const SWIPE_EDGE = 24;
 const SWIPE_FAR = 28;
 const SWIPE_FAST = 0.3;
-/** What stands at an edge of the map of what lies past it (style/supply.css): its width and half its height (px), and how far under the card piles it stands. */
+/**
+ * What stands at an edge of the map of what lies past it (style/supply.css): its width and half its height (px), how far
+ * under the card piles it stands where it has the room (the owner asked for it a little lower than right under them, on
+ * 2 January 2027), and how far it keeps from what lies at its edge at the least.
+ */
 const EDGE_WIDE = 20;
 const EDGE_HALF = 32;
+const EDGE_DROP = 24;
 const EDGE_CLEAR = 6;
 
 /** How a reserve is laid out: so many stacks beside each other, each so wide, at the zoom where it is life-size; and how large that makes it (CSS px). */
@@ -1069,7 +1074,7 @@ interface BesideLay {
   k: number;
   w: number;
   h: number;
-  /** How far down each edge of the box the cards of a reserve stick out (px): just under the card piles, and under what the enemy played where that lies down the side of the map. */
+  /** How far down each edge of the box the cards of a reserve stick out (px): a little under the card piles, and under what the enemy played where that lies down the side of the map. */
   edge: Record<Beside, number>;
   /** How far left of the box the table is in sight (px), on a phone on its side: what stands at that edge stands at the edge of the table. */
   out: number;
@@ -1079,9 +1084,10 @@ interface BesideLay {
 
 /**
  * What lies over the corners of the map's box where a reserve comes to lie (CSS px): how far down the card piles reach
- * over the box, how far in the column of buttons, and under what the cards at each edge stand (`head`): the piles of both
- * sides, beside the box too on a phone on its side, and at its own edge what the enemy played where that lies down the
- * side of the map. `out`: how far left of the box the table is in sight.
+ * over the box, how far in the column of buttons, and where the cards at each edge begin (`head`): a little under the
+ * piles of both sides (which stand beside the box on a phone on its side), nearer to them where the column of buttons
+ * leaves less room, and at its own edge under what the enemy played where that lies down the side of the map. `out`: how
+ * far left of the box the table is in sight.
  */
 function roomBeside(el: HTMLElement, out = 0) {
   const box = el.getBoundingClientRect();
@@ -1090,11 +1096,15 @@ function roomBeside(el: HTMLElement, out = 0) {
   const PILES = ".md-map-piles i, .md-map-piles b, .md-foe-pile > i, .md-foe-pile > b";
   const piles = Math.max(0, ...all(PILES).map((r) => r.bottom - box.top));
   const played = all(".md-foe-played");
-  const under = (x: number) => Math.max(piles, ...played.filter((r) => r.left < x + EDGE_WIDE && r.right > x).map((r) => r.bottom - box.top));
   const tools = over(".md-tools button, .md-zoom button");
+  // The column of buttons where it stands at the right edge of the box: the cards there end above it.
+  const column = tools.filter((r) => r.right > box.right - EDGE_WIDE);
+  const room = Math.min(Infinity, ...column.map((r) => r.top - box.top)) - piles - 2 * EDGE_HALF - EDGE_CLEAR;
+  const drop = Math.max(EDGE_CLEAR, Math.min(EDGE_DROP, room));
+  const under = (x: number) => Math.max(piles + drop, ...played.filter((r) => r.left < x + EDGE_WIDE && r.right > x).map((r) => r.bottom - box.top + EDGE_CLEAR));
   const head = { left: under(box.left - out), right: under(box.right - EDGE_WIDE) };
-  // Where the column of buttons begins that high at the right edge, the cards there stand beside it.
-  const inWay = tools.filter((r) => r.right > box.right - EDGE_WIDE && r.top - box.top < head.right + 2 * (EDGE_CLEAR + EDGE_HALF));
+  // Where the column begins that high all the same, the cards there stand beside it.
+  const inWay = column.filter((r) => r.top - box.top < head.right + 2 * EDGE_HALF + EDGE_CLEAR);
   return {
     top: Math.max(0, ...over(PILES).map((r) => r.bottom - box.top)),
     right: Math.max(0, ...tools.map((r) => box.right - r.left)),
@@ -1120,7 +1130,7 @@ function layBeside(w: number, h: number, room: ReturnType<typeof roomBeside>, st
     best = { cols, stack };
     if (tall(cols, stack) <= high) break;
   }
-  const edge = { left: Math.round(room.head.left + EDGE_CLEAR + EDGE_HALF), right: Math.round(room.head.right + EDGE_CLEAR + EDGE_HALF) };
+  const edge = { left: Math.round(room.head.left + EDGE_HALF), right: Math.round(room.head.right + EDGE_HALF) };
   return { ...best, k, w: best.cols * best.stack + (best.cols - 1) * STACK_GAP, h: tall(best.cols, best.stack), edge, out, aside: room.aside };
 }
 
@@ -1138,7 +1148,7 @@ function EdgesOver({ edges }: { edges: NonNullable<Supplies["edges"]> }) {
     if (!main || !map) return;
     const [m, b] = [main.getBoundingClientRect(), map.getBoundingClientRect()];
     const { head, aside } = roomBeside(map);
-    const y = (seat: Beside) => Math.round(b.top - m.top + head[seat] + EDGE_CLEAR + EDGE_HALF);
+    const y = (seat: Beside) => Math.round(b.top - m.top + head[seat] + EDGE_HALF);
     const next = { y: { left: y("left"), right: y("right") }, left: Math.round(b.left - m.left), right: Math.round(m.right - b.right) + aside };
     if (!at || next.y.left !== at.y.left || next.y.right !== at.y.right || next.left !== at.left || next.right !== at.right) setAt(next);
   };
