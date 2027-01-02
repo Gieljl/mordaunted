@@ -85,6 +85,11 @@ version of the branch `test`, and a push puts it there in about a minute.
 The deploy never builds the game again for it, and a battle of the owner's own
 on that phone is left alone: a build keeps its things apart from the game's.
 
+The owner may have /test/ on the home screen of a phone as an app of its own,
+"Mord Test". That app opens /test/ without a moment in its address, so always
+give the moment in the commit too (the `Trial:` line of step 1): then the app
+opens where the change shows.
+
 ## Something to try: an artifact
 
 For proposals that stand beside each other, each its own trial version, or

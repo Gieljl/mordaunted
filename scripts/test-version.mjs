@@ -150,6 +150,8 @@ try {
   // and is in no other's way: two tests build it at the same time.
   run("yarn", commit === head ? ["trial:build", "--bypass-lock"] : ["trial:build"], commit === head ? ROOT : tree, "Building the test version", {
     TRIAL_OUT: out,
+    // An app of its own on the home screen of a phone, with its own name and icon (trial/app/).
+    TRIAL_APP: "1",
     VITE_TRIAL_NOTES: JSON.stringify({ commit: short, changes }),
     ...(opens ? { VITE_TRIAL: opens } : {}),
   });

@@ -21,13 +21,40 @@ const edges = {
   },
 };
 
+// The test version on the site (scripts/test-version.mjs, which asks for it with TRIAL_APP) is an app of its own on the
+// home screen of a phone, beside the game: with its own name and icon (trial/app/), and it opens at /test/. Those files
+// go into the build as they are, and the page names them: the page alone, not the one in a phone on a computer. A
+// trial version built by hand, as for an artifact, has none.
+const APP = process.env.TRIAL_APP ? path.join(import.meta.dirname, "app") : null;
+const head = (tag: string, attrs: Record<string, string>) => ({ tag, attrs, injectTo: "head" as const });
+const asApp = {
+  name: "trial-app",
+  transformIndexHtml: {
+    order: "post" as const,
+    handler: (_html: string, { filename }: { filename: string }) =>
+      path.basename(filename) !== "index.html"
+        ? []
+        : [
+            head("link", { rel: "manifest", href: "./manifest.webmanifest" }),
+            head("link", { rel: "icon", type: "image/svg+xml", href: "./icon.svg" }),
+            head("link", { rel: "apple-touch-icon", href: "./apple-touch-icon.png" }),
+            head("meta", { name: "apple-mobile-web-app-capable", content: "yes" }),
+            head("meta", { name: "mobile-web-app-capable", content: "yes" }),
+            head("meta", { name: "apple-mobile-web-app-title", content: "Mord Test" }),
+            head("meta", { name: "apple-mobile-web-app-status-bar-style", content: "default" }),
+            // (The game gives it the colour of its bar, in the light and the dark theme: theme.ts.)
+            head("meta", { name: "theme-color", content: "#d6c295" }),
+          ],
+  },
+};
+
 export default defineConfig(({ command }) => ({
   root: command === "build" ? import.meta.dirname : repo,
   base: command === "build" ? "./" : "/mordaunted/",
-  publicDir: command === "build" ? false : path.join(repo, "public"),
+  publicDir: command === "build" ? (APP ?? false) : path.join(repo, "public"),
   // Not the one of `yarn dev`: two servers at work in one cache get in each other's way.
   cacheDir: path.join(repo, "node_modules/.vite-trial"),
-  plugins: [react()],
+  plugins: [react(), ...(command === "build" && APP ? [asApp] : [])],
   css: { postcss: { plugins: [edges] } },
   build: {
     outDir: process.env.TRIAL_OUT ?? path.join(repo, "dist-trial"),

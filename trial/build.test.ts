@@ -12,7 +12,7 @@ import { build } from "vite";
 import { launch, openPage } from "./browser.mjs";
 
 const REPO = path.resolve(import.meta.dirname, "..");
-const TYPES: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".webp": "image/webp", ".png": "image/png", ".woff2": "font/woff2", ".json": "application/json" };
+const TYPES: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".webp": "image/webp", ".png": "image/png", ".woff2": "font/woff2", ".json": "application/json", ".webmanifest": "application/manifest+json" };
 const GAME = ".md-game .md-hex";
 
 /** Has each style file say at its head which one it is: a build puts them together, in an order of its own. */
@@ -164,6 +164,48 @@ describe("the test version on the site", () => {
       await page.waitForSelector(GAME, { timeout: 30_000 });
       expect(await page.locator(".tn").count()).toBe(0);
       expect((await kept(page))["mordaunted:v1"]).toBe("my battle");
+    } finally {
+      await page.context().close();
+    }
+  });
+
+  it("is an app of its own on the home screen of a phone, with its own name and icon", async () => {
+    // Its page names the files; the page in a phone on a computer does not, and neither does a trial version built by hand.
+    const named = (file: string) => [...readFileSync(path.join(work, file), "utf8").matchAll(/<link rel="(manifest|icon|apple-touch-icon)"/g)].map((found) => found[1]);
+    expect(named("test/index.html")).toEqual(["manifest", "icon", "apple-touch-icon"]);
+    expect(named("test/phone.html")).toEqual([]);
+    expect(named("trial/index.html")).toEqual([]);
+    const game = JSON.parse(readFileSync(path.join(REPO, "public/manifest.webmanifest"), "utf8")) as { name: string; short_name: string };
+    const page = await openPage(browser, { screen: "phone" });
+    try {
+      await page.goto(test);
+      await page.waitForSelector(GAME, { timeout: 30_000 });
+      // Chrome reads it and finds nothing wrong with it, but that a test has no home screen.
+      const chrome = await page.context().newCDPSession(page);
+      const { url: at, errors, data } = await chrome.send("Page.getAppManifest");
+      expect(errors).toEqual([]);
+      const { installabilityErrors } = await chrome.send("Page.getInstallabilityErrors");
+      expect(installabilityErrors.map((error) => error.errorId).filter((id) => id !== "in-incognito")).toEqual([]);
+      const app = JSON.parse(data!) as { name: string; short_name: string; start_url: string; scope: string; display: string; icons: { src: string; sizes: string; purpose: string }[] };
+      // Not the game: another name, which fits under an icon, and it opens at /test/, wherever the site stands.
+      expect([game.name, game.short_name]).not.toContain(app.name);
+      expect([game.name, game.short_name]).not.toContain(app.short_name);
+      expect(app.short_name.length).toBeLessThanOrEqual(12);
+      expect(await page.locator('meta[name="apple-mobile-web-app-title"]').getAttribute("content")).toBe(app.short_name);
+      expect([new URL(app.start_url, at).href, new URL(app.scope, at).href, app.display]).toEqual([test, test, "standalone"]);
+      // Its icons are there, each as large as it says, and none is the game's.
+      const touch = await page.locator('link[rel="apple-touch-icon"]').evaluate((link: HTMLLinkElement) => link.href);
+      const icons = [...app.icons.map((icon) => ({ ...icon, src: new URL(icon.src, at).href })), { src: touch, sizes: "180x180", purpose: "any" }];
+      expect(icons.map((icon) => `${icon.sizes} ${icon.purpose}`).sort()).toEqual(["180x180 any", "192x192 any", "512x512 any", "512x512 maskable"]);
+      for (const icon of icons) {
+        const drawn = await page.evaluate(async (src) => {
+          const picture = await createImageBitmap(await (await fetch(src)).blob());
+          return `${picture.width}x${picture.height}`;
+        }, icon.src);
+        expect(drawn, icon.src).toBe(icon.sizes);
+        const file = path.basename(new URL(icon.src).pathname);
+        expect(readFileSync(path.join(work, "test", file)).equals(readFileSync(path.join(REPO, "public/icons", file))), file).toBe(false);
+      }
     } finally {
       await page.context().close();
     }

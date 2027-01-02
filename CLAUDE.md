@@ -543,6 +543,14 @@ a proposal in six steps. Do not go back on it without asking.
     opens at when its address names none.
   - **A page that is open goes to a newer test version**: by itself when it has
     only just opened, else with a notice and a button.
+  - **On a phone it is an app of its own on the home screen**, beside the
+    game: "Mord Test", which opens at /test/ (`trial/app/`; `TRIAL_APP` in
+    `trial/vite.config.ts`). Its icon is the crest of the game by candlelight
+    over a strip of parchment with the word TEST: the owner asked for an icon
+    of its own on 2 January 2027, and the drawing is Claude's choice. The PNG
+    files are the drawings `icon.svg` and `icon-maskable.svg` at the sizes a
+    phone asks for: change them together. A trial version built by hand has
+    none of this.
   - **It leaves the game alone.** The owner plays on the same phone: a build
     keeps its things on the device under names of its own (`trial/...`), and
     finds none of the game's notifications (`leaveTheGameAlone` in
