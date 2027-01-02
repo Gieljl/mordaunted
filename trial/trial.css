@@ -31,3 +31,7 @@
   transform: translateZ(0);
   overflow: hidden;
 }
+/* In one of the iPhones a computer shows (Phones.tsx): scroll bars take no room, as on an iPhone. */
+.trial-phone * {
+  scrollbar-width: none;
+}

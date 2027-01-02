@@ -91,5 +91,8 @@ export async function openTrial(page, url, query) {
   const at = new URLSearchParams(query).get("at");
   // A battle that is over ends with a screen of its own (before that was made, with a popup).
   const there = { camp: ".md-tab", battles: ".md-tab", settings: ".md-tab", style: ".trial-sheet", tiles: ".trial-sheet", sounds: ".trial-sheet", stats: ".st-kpis", end: ".be, .md-modal", lost: ".be, .md-modal", rematch: ".be, .md-modal" };
-  await page.waitForSelector(there[at] ?? ".md-game .md-hex", { timeout: 30_000 });
+  const game = there[at] ?? ".md-game .md-hex";
+  await page.waitForSelector(`.tp iframe, ${game}`, { timeout: 30_000 });
+  // With `phones` a computer shows the game in iPhones (Phones.tsx): it is there once it is in each of them.
+  for (const frame of page.frames().slice(1)) await frame.waitForSelector(game, { timeout: 30_000 });
 }

@@ -83,6 +83,7 @@ yarn build      # typecheck and build into dist/
 
 - `yarn trial` serves it: `/mordaunted/trial/?at=orders&map=osgiliath`. `at` is one of `bid`, `wait`, `orders`, `foe` (online, against a computer, on a server inside the page), `computer`, `tutorial`, `camp`, `battles` (the camp, with a battle in every group of its list), `end` and `lost` (the last order against the computer, won and lost) and `rematch` (an online battle that is over), `style` for the style sheet with everything the screen is made of, or `stats` for the statistics page with made-up figures; `side`, `round` and `bar` are explained in `trial/main.tsx`.
 - `yarn trial:build` builds it into `dist-trial/`, to put anywhere. What it opens with comes from `VITE_TRIAL`: `VITE_TRIAL="at=orders&map=wold" yarn trial:build`.
+- On a computer a build shows the game as a phone has it (`trial/Phones.tsx`): in an iPhone 13 mini and an iPhone 17, beside each other or one alone, upright or on its side, or as wide as the window, with a list to go to another moment. Each screen is a frame with `phone.html` in it, the same page, and has a battle of its own. On a phone a build is the game itself. `yarn trial` shows the iPhones with `phones` in the address (`phones=17` for that one alone, `turned` for on its side); `phones=off` leaves them out of a build.
 - `yarn shots` takes screenshots of it on phones and a computer, `yarn shots --before` with the version before your change beside them (in `shots/`).
 
 ## Online play (1 versus 1)

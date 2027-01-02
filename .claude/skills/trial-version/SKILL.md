@@ -43,7 +43,9 @@ yarn shots --tap '[data-card]' --tap '[data-act=move]'   # with a card chosen an
   (`hex`: a hex whose units come large comes out of the map alone, as Settings,
   Look can set it; without, the map zooms in on it), `round`, `tap`
   (what to tap once it is open) and `bar` for a bar on top to go from one
-  moment to another. `notify=on` gives the device notifications, which a
+  moment to another. `phones` shows the game on a computer in an iPhone 13 mini
+  and an iPhone 17, as a build does by itself (below): `phones=17` that one
+  alone, `turned` on its side. `notify=on` gives the device notifications, which a
   browser without a push service cannot have: Settings then has the row that
   sends a test notification (`notify=lapsed`: and that test fails).
 - A proposal with a switch in the address: `yarn shots --with <switch>=<on>`
@@ -60,13 +62,27 @@ yarn shots --tap '[data-card]' --tap '[data-act=move]'   # with a card chosen an
    `VITE_TRIAL="at=orders&map=osgiliath" yarn trial:build`. The result is in
    `dist-trial/`, with relative addresses, so it works from any folder.
 2. Open that build once yourself (`python3 -m http.server` in `dist-trial/`).
-3. Publish the folder as an artifact, `index.html` and everything in `assets/`
-   under the same paths. It needs no server and no storage.
+3. Publish the folder as an artifact: `index.html`, `phone.html` and everything
+   in `assets/` under the same paths. It needs no server and no storage.
 
 What the owner wants of a trial version:
 
-- **The game fills the whole screen.** No page around it, no phone frame, no
+- **On a phone the game fills the whole screen.** No page around it, no
   explanation above it. Explain in the message.
+- **On a computer the game stands in an iPhone 13 mini and an iPhone 17**
+  (`trial/Phones.tsx`), beside each other or one alone, upright or on its side,
+  or as wide as the window, as a computer has it. A build does this by itself;
+  the bar above them has every moment, so `bar` is for a phone only.
+  - Each screen is a frame with `phone.html` in it, the same page: it has a
+    battle of its own, and what the address says reaches it through the name of
+    its frame (`trial/screens.ts`). A change that is about one screen opens
+    there: `VITE_TRIAL="at=orders&phones=17&turned"`.
+  - An iPhone's screen has the edges of one: the status bar above the game, and
+    room for the camera and the home line that the game keeps clear itself. A
+    style that reads `env(safe-area-inset-*)` needs nothing for it
+    (`trial/vite.config.ts`).
+  - A bar of your own, for a switch between proposals, shows in each phone as
+    it does on a real one.
 - **A battle that is under way**, with its start and every order from the
   opening on, so that History and Undo work: `againstComputer` in
   `trial/main.tsx` plays one like that.

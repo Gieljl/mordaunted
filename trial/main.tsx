@@ -30,6 +30,9 @@
 //   notify on: this device has notifications on, so that Settings can send a test notification (no push service is
 //          behind it: the server in the page takes it); lapsed: the same, and the test fails as for a subscription
 //          that its push service no longer knows
+//   phones on a computer, the game in an iPhone 13 mini and an iPhone 17, or as wide as the window (Phones.tsx): a build
+//          has them without this, and `phones=off` leaves them out of it; a phone always shows the game itself.
+//          phones=13-mini, 17 or computer begins with that screen alone, and `turned` with the phones on their side
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 import { aiAction } from "../src/game/engine/ai";
@@ -40,6 +43,7 @@ import { useThemeChoice } from "../src/game/theme";
 import { isTileLook, setTileLook } from "../src/game/tiles/look";
 import { setMapLook } from "../src/game/mapLook";
 import { isWorld, setWorld } from "../src/game/world";
+import { type Colours, PHONES, edgesOf, frameOf } from "./screens";
 import * as server from "./server";
 import "./trial.css";
 
@@ -72,7 +76,9 @@ const MOMENTS = {
 };
 export type Moment = keyof typeof MOMENTS;
 
-const q = new URLSearchParams(location.search.length > 1 ? location.search : ((import.meta.env.VITE_TRIAL as string | undefined) ?? ""));
+/** One of the screens a computer shows the trial version in (Phones.tsx), when this page is in it. */
+const frame = frameOf(window.name);
+const q = new URLSearchParams(frame ? frame.query : location.search.length > 1 ? location.search : ((import.meta.env.VITE_TRIAL as string | undefined) ?? ""));
 const asked = q.get("at");
 const first: Moment = asked && asked in MOMENTS ? (asked as Moment) : "orders";
 const side: Side = q.get("side") === "1" ? 1 : 0;
@@ -82,13 +88,20 @@ const dice = q.get("dice") ?? "4";
 const mapAt = (at: Moment) => q.get("map") ?? (at === "dice" && dice === "3" ? "brandywine" : at === "dice" && dice === "blast" ? "entwash" : at === "rouse" ? "wold" : at === "pinned" ? "brandywine" : at === "banner" ? "walledtown" : at === "end" || at === "lost" || at === "rematch" ? "crossroads" : "osgiliath");
 const round = Number(q.get("round") ?? 3);
 
-/** A page without storage (an artifact, say) keeps the battle in memory. */
+/** A page without storage (an artifact, say) keeps the battle in memory. So does each screen a computer shows: they would write over each other's battle. */
 function storage(): Storage {
   try {
+    if (frame) throw new Error("a battle of its own");
     localStorage.setItem("trial", "1");
     return localStorage;
   } catch {
     const kept = new Map<string, string>();
+    // A screen on a computer begins with what the device has kept (its theme, say), and keeps its own from there.
+    try {
+      for (let i = 0; frame && i < localStorage.length; i++) kept.set(localStorage.key(i)!, localStorage.getItem(localStorage.key(i)!)!);
+    } catch {
+      /* the device keeps nothing */
+    }
     const memory: Storage = {
       getItem: (k) => kept.get(k) ?? null,
       setItem: (k, v) => void kept.set(k, String(v)),
@@ -328,6 +341,32 @@ function tapAll(selectors: string[]): () => void {
   return () => window.clearInterval(t);
 }
 
+/** In an iPhone that a computer shows: the edges of its screen, which are other ones when it lies on its side. */
+function asPhone(id: string) {
+  const phone = PHONES.find((p) => p.id === id);
+  if (!phone) return;
+  const root = document.documentElement;
+  root.classList.add("trial-phone");
+  // (trial/vite.config.ts: the styles read these in place of the screen's own.)
+  const edges = () => {
+    for (const [edge, px] of Object.entries(edgesOf(phone, innerWidth > innerHeight))) root.style.setProperty(`--trial-inset-${edge}`, `${px}px`);
+  };
+  edges();
+  window.addEventListener("resize", edges);
+}
+
+/** Tells the page around this one which colours a phone takes from it, now and when the theme changes. */
+function tellColours() {
+  const root = document.documentElement;
+  const tell = () => {
+    const style = getComputedStyle(root);
+    const colours: Colours = { trial: "colours", bar: style.getPropertyValue("--vellum").trim(), ink: style.getPropertyValue("--ink").trim() };
+    window.parent.postMessage(colours, "*");
+  };
+  new MutationObserver(tell).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  tell();
+}
+
 /** The statistics page, without the game: the two are never one page on the site, and both have styles for `.st`. */
 async function startStats() {
   store.setItem("mordaunted:stats-token", "trial");
@@ -335,9 +374,16 @@ async function startStats() {
   document.body.style.background = "";
   const { StatsPage } = await import("../src/stats/StatsPage");
   createRoot(document.getElementById("root")!).render(<StatsPage />);
+  if (frame) tellColours();
 }
 
 async function start() {
+  // On a computer: the screens of Phones.tsx, each of which opens this page again.
+  if (!frame && (q.has("phones") ? q.get("phones") !== "off" : import.meta.env.PROD) && window.matchMedia("(min-width: 500px) and (not (pointer: coarse))").matches) {
+    const { Phones } = await import("./Phones");
+    return createRoot(document.getElementById("root")!).render(<Phones moments={{ ...MOMENTS, stats: "The statistics" }} first={asked === "stats" ? asked : first} query={q} />);
+  }
+  if (frame) asPhone(frame.id);
   server.install();
   const notify = q.get("notify");
   if (notify === "on" || notify === "lapsed") server.deviceNotifies(notify);
@@ -347,6 +393,7 @@ async function start() {
   const [{ MordauntedGame }, { ErrorBoundary }] = await Promise.all([import("../src/game/MordauntedGame"), import("../src/game/ErrorBoundary")]);
   // After the game, whose styles it shows.
   const [{ StyleSheet }, { SoundSheet }, { TileSheet }] = await Promise.all([import("./StyleSheet"), import("./SoundSheet"), import("./TileSheet")]);
+  if (frame) tellColours();
 
   function Game({ at, taps, onExit }: { at: Moment; taps: string[]; onExit: () => void }) {
     React.useEffect(() => {
