@@ -10,6 +10,7 @@ import path from "node:path";
 import type { Browser, Page } from "playwright-core";
 import { build } from "vite";
 import { launch, openPage } from "./browser.mjs";
+import { PICKS } from "./picks";
 
 const REPO = path.resolve(import.meta.dirname, "..");
 const TYPES: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".webp": "image/webp", ".png": "image/png", ".woff2": "font/woff2", ".json": "application/json", ".webmanifest": "application/manifest+json" };
@@ -37,6 +38,13 @@ let test: string;
  * past what the device has kept (as a phone has it that opened /test/ a few minutes before a deploy).
  */
 let site: "built" | "newer" | "newer, kept" = "built";
+/**
+ * The online server, as far as a test version asks it: what it was asked, and what it answers a device that wants to
+ * hear of a new test version (nothing: that it does from now on).
+ */
+const online = { asked: [] as { path: string; body: unknown }[], refuses: null as { status: number; error: string } | null };
+/** The server's public key for notifications: 65 bytes, as a browser wants it. */
+const PUBLIC_KEY = Buffer.concat([Buffer.from([4]), Buffer.alloc(64, 7)]).toString("base64url");
 
 beforeAll(async () => {
   work = mkdtempSync(path.join(tmpdir(), "mordaunted-trial-"));
@@ -51,7 +59,8 @@ beforeAll(async () => {
   delete process.env.VITE_TRIAL;
   process.env.NODE_ENV = ran;
   // The test version, as a deploy builds it: this checkout, with its last commit as what is new in it.
-  const built = spawnSync("node", ["scripts/test-version.mjs", "--ref", "HEAD", "--since", "HEAD~1", "--out", path.join(work, "test")], { cwd: REPO, encoding: "utf8", env: { ...process.env, NODE_ENV: "production", VITE_TRIAL: "at=orders&map=osgiliath" } });
+  // (The online server has an address on the site itself here: a deploy gives it the real one.)
+  const built = spawnSync("node", ["scripts/test-version.mjs", "--ref", "HEAD", "--since", "HEAD~1", "--out", path.join(work, "test")], { cwd: REPO, encoding: "utf8", env: { ...process.env, NODE_ENV: "production", VITE_TRIAL: "at=orders&map=osgiliath", VITE_ONLINE_SERVER: "/mordaunted/server" } });
   if (built.status !== 0) throw new Error(`scripts/test-version.mjs failed:\n${built.stdout}\n${built.stderr}`);
   // A newer one: the same, with another name for its code, which is how a page tells (versionCheck.ts).
   cpSync(path.join(work, "test"), path.join(work, "newer"), { recursive: true });
@@ -63,8 +72,17 @@ beforeAll(async () => {
   }
   // The trial version from a folder, under an address of its own: its addresses are relative. And the test version,
   // where the site has it: beside the game.
-  server = createServer((req, res) => {
+  server = createServer(async (req, res) => {
     const { pathname, searchParams } = new URL(req.url!, "http://trial");
+    if (pathname.startsWith("/mordaunted/server/")) {
+      let sent = "";
+      for await (const part of req) sent += part;
+      const asks = pathname.slice("/mordaunted/server".length);
+      online.asked.push({ path: asks, body: sent ? JSON.parse(sent) : null });
+      const refused = asks === "/test/push" ? online.refuses : null;
+      const answer = refused ? { error: refused.error } : asks === "/vapid" ? { publicKey: PUBLIC_KEY } : { on: asks === "/test/push" };
+      return void res.writeHead(refused?.status ?? 200, { "Content-Type": "application/json" }).end(JSON.stringify(answer));
+    }
     const file = pathname.replace(/^\/(try|mordaunted\/test)\//, "").replace(/(^|\/)$/, "$1index.html");
     const past = searchParams.has("look") || searchParams.has("fresh");
     // (The code of both versions is there, as just after a deploy: the page says which one it is.)
@@ -267,6 +285,232 @@ describe("the test version on the site", () => {
       await page.waitForSelector("[data-guide]", { timeout: 30_000 });
       await page.locator(".tn-close").click();
       expect(await page.locator(".tn").count()).toBe(0);
+    } finally {
+      await page.context().close();
+    }
+  });
+
+  it("names its newest change for the notification of a new test version", () => {
+    const version = JSON.parse(readFileSync(path.join(work, "test/version.json"), "utf8")) as { newest: string | null };
+    expect(version.newest?.replaceAll("`", "")).toBe(change());
+  });
+
+  /**
+   * A test has no push service (Chrome gives a private window none), so the browser's part of signing up is stood in
+   * for: each worker has a subscription of its own, which lasts as long as the tab.
+   */
+  const withPushService = (page: Page) =>
+    page.addInitScript(() => {
+      const key = async (manager: PushManager) => `push:${(await navigator.serviceWorker.getRegistrations()).find((found) => found.pushManager === manager)?.scope}`;
+      const made = (name: string) => {
+        const json = { endpoint: `https://push.invalid/${encodeURIComponent(name)}`, keys: { p256dh: "key", auth: "secret" } };
+        return { ...json, toJSON: () => json, unsubscribe: async () => (sessionStorage.removeItem(name), true) } as unknown as PushSubscription;
+      };
+      PushManager.prototype.subscribe = async function (options) {
+        const name = await key(this);
+        sessionStorage.setItem(name, String(new Uint8Array(options!.applicationServerKey as ArrayBuffer).length));
+        return made(name);
+      };
+      PushManager.prototype.getSubscription = async function () {
+        const name = await key(this);
+        return sessionStorage.getItem(name) ? made(name) : null;
+      };
+    });
+
+  it("a device asks for a notification of a new test version, and its own worker shows it", async () => {
+    const page = await openPage(browser, { screen: "small" });
+    try {
+      await page.context().grantPermissions(["notifications"]);
+      await withPushService(page);
+      await page.goto(test);
+      await page.waitForSelector(GAME, { timeout: 30_000 });
+      // At the foot of the popup, in sight whatever is new: off, with a button that fits beside its sentence.
+      const foot = page.locator(".tn-tell");
+      const button = foot.getByRole("button");
+      await expect.poll(() => button.textContent()).toBe("Turn on");
+      expect(await foot.locator("p").first().textContent()).toMatch(/^Get a notification when there is a new test version/);
+      const sides = await page.evaluate(() => ["tn", "tn-tell", "tn-tell button"].map((name) => document.querySelector(`.${name}`)!.getBoundingClientRect().toJSON() as DOMRect));
+      expect(sides[2].right).toBeLessThanOrEqual(sides[0].right);
+      expect(sides[1].bottom).toBeLessThanOrEqual(sides[0].bottom + 1);
+      expect(sides[2].height).toBeGreaterThanOrEqual(44);
+      expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(0);
+
+      // A server that does not take the device says why, and it stays off: here too.
+      online.asked = [];
+      online.refuses = { status: 410, error: "Notifications have lapsed on this device: turn them off and on again." };
+      await button.click();
+      await expect.poll(() => foot.getByRole("alert").textContent()).toBe(online.refuses.error);
+      expect(await button.textContent()).toBe("Turn on");
+
+      // On: the server hears of the device, with the subscription of the test version's own worker.
+      online.refuses = null;
+      online.asked = [];
+      await button.click();
+      await expect.poll(() => button.textContent()).toBe("Turn off");
+      expect(await foot.getByRole("alert").count()).toBe(0);
+      const device = { endpoint: `https://push.invalid/${encodeURIComponent(`push:${test}`)}`, keys: { p256dh: "key", auth: "secret" } };
+      expect(online.asked).toEqual([
+        { path: "/vapid", body: null },
+        { path: "/test/push", body: { subscription: device } },
+      ]);
+      // (It was signed up with the server's key, whole.)
+      expect(await page.evaluate((name) => sessionStorage.getItem(name), `push:${test}`)).toBe("65");
+      expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).map((found) => [found.scope, found.active?.scriptURL]))).toEqual([[test, `${test}sw.js`]]);
+      // The game in the test version finds nothing of it: its Settings are about the game's own notifications.
+      expect(await page.evaluate(() => navigator.serviceWorker.getRegistration())).toBeUndefined();
+
+      // A push from the server: the worker shows it, with the icon of the test version.
+      const chrome = await page.context().newCDPSession(page);
+      const workers = new Map<string, string>();
+      chrome.on("ServiceWorker.workerRegistrationUpdated", ({ registrations }) => registrations.forEach((found) => workers.set(found.scopeURL, found.registrationId)));
+      await chrome.send("ServiceWorker.enable");
+      await expect.poll(() => workers.get(test)).toBeTruthy();
+      const news = { title: "New test version", body: "The reserves lie beside the board", url: test, tag: "mordaunted-test-version" };
+      await chrome.send("ServiceWorker.deliverPushMessage", { origin: new URL(test).origin, registrationId: workers.get(test)!, data: JSON.stringify(news) });
+      const shown = () => page.evaluate(async () => (await (await navigator.serviceWorker.getRegistrations())[0].getNotifications()).map(({ title, body, tag, icon }) => ({ title, body, tag, icon })));
+      await expect.poll(shown).toEqual([{ title: news.title, body: news.body, tag: news.tag, icon: `${test}icon-192.png` }]);
+      expect(existsSync(path.join(work, "test/icon-192.png"))).toBe(true);
+
+      // The next time the popup opens it is still on, and the server hears of the device again: it may have lost it.
+      online.asked = [];
+      await page.goto(`${test}?new`);
+      await expect.poll(() => button.textContent()).toBe("Turn off");
+      await expect.poll(() => online.asked).toEqual([{ path: "/test/push", body: { subscription: device } }]);
+      // Off again: on the device, and the server forgets it.
+      online.asked = [];
+      await button.click();
+      await expect.poll(() => button.textContent()).toBe("Turn on");
+      expect(online.asked).toEqual([{ path: "/test/unpush", body: { endpoint: device.endpoint } }]);
+      expect(await page.evaluate((name) => sessionStorage.getItem(name), `push:${test}`)).toBeNull();
+    } finally {
+      online.refuses = null;
+      await page.context().close();
+    }
+  });
+
+  it("says how an iPhone gets the notification, where its browser cannot", async () => {
+    const page = await openPage(browser, { screen: "phone" });
+    try {
+      // An iPhone gives notifications to an app on its home screen only: in its browser the popup says how to get there.
+      await page.addInitScript(() => Object.defineProperty(navigator, "userAgent", { value: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1" }));
+      await page.goto(test);
+      await page.waitForSelector(GAME, { timeout: 30_000 });
+      await expect.poll(() => page.locator(".tn-tell").textContent()).toMatch(/Home Screen/);
+      expect(await page.locator(".tn-tell button").count()).toBe(0);
+    } finally {
+      await page.context().close();
+    }
+  });
+
+  it("on a phone a tab at the edge opens its menu, with the moments to open the game at", async () => {
+    const page = await openPage(browser, { screen: "phone" });
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.stack ?? e.message));
+    try {
+      await page.goto(test);
+      await page.waitForSelector(GAME, { timeout: 30_000 });
+      // Not while the popup is open; then at the left edge, small, and clear of the hand and the buttons on the map.
+      const tab = page.locator(".tn-tab");
+      expect(await tab.count()).toBe(0);
+      await page.locator(".tn-close").click();
+      const lies = () => tab.evaluate((el) => el.getBoundingClientRect().toJSON() as DOMRect);
+      const began = await lies();
+      expect(began.left).toBe(0);
+      expect(began.width).toBeLessThanOrEqual(32);
+      expect(began.height).toBeGreaterThanOrEqual(44);
+      expect(await page.evaluate(({ left, right, top, bottom }) => [...document.querySelectorAll(".md-hand [data-card], .md-tools button, .md-zoom button, .md-hex")].filter((el) => el.checkVisibility()).map((el) => el.getBoundingClientRect()).filter((r) => r.left < right && r.right > left && r.top < bottom && r.bottom > top).length, began)).toBe(0);
+      // A finger drags it out of the way, which opens nothing, and it stays there.
+      const { x, y } = { x: began.left + began.width / 2, y: began.top + began.height / 2 };
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x, y - 60, { steps: 4 });
+      await page.mouse.up();
+      expect(await page.locator(".tn").count()).toBe(0);
+      expect(Math.round((await lies()).top - began.top)).toBe(-60);
+      await page.reload();
+      await page.waitForSelector(GAME, { timeout: 30_000 });
+      expect(Math.round((await lies()).top - began.top)).toBe(-60);
+
+      // A tap: the menu, at its moments, with the one the page is at marked.
+      await tab.click();
+      expect(await page.locator(".tn h2").textContent()).toBe("Open the game at");
+      expect(await page.getByRole("tab", { selected: true }).textContent()).toBe("Moments");
+      expect(await page.locator(".tn-moments [aria-current]").allTextContents()).toEqual(["Your orders"]);
+      expect(await page.locator(".tn-moments li button").count()).toBe(PICKS.flatMap((group) => group.picks).length);
+      // What is new is its other page.
+      await page.getByRole("tab", { name: "What is new" }).click();
+      expect(await page.locator(".tn h3").first().textContent()).toBe(change());
+      await page.getByRole("tab", { name: "Moments" }).click();
+
+      // A moment loads the page at it.
+      await page.getByRole("button", { name: "Your battles" }).click();
+      await page.waitForURL(/[?&]at=battles/);
+      await page.locator("[data-battle]").first().waitFor({ timeout: 30_000 });
+      expect(await page.locator(".tn").count()).toBe(0);
+      // With a battlefield and a side; a moment that only its own get to takes neither.
+      await tab.click();
+      const [field, side] = [page.locator(".tn-with select").first(), page.locator(".tn-with select").last()];
+      await field.selectOption("wold");
+      await side.selectOption({ label: "The Shadow" });
+      await page.getByRole("button", { name: "A battle in progress" }).click();
+      await page.waitForURL(/[?&]at=computer/);
+      await page.waitForSelector(GAME, { timeout: 30_000 });
+      expect(Object.fromEntries(new URL(page.url()).searchParams)).toEqual({ map: "wold", side: "1", at: "computer" });
+      await tab.click();
+      expect([await field.inputValue(), await side.inputValue()]).toEqual(["wold", "1"]);
+      await page.getByRole("button", { name: "Rouse the Ents" }).click();
+      await page.waitForURL(/[?&]at=rouse/);
+      await page.waitForSelector(GAME, { timeout: 30_000 });
+      expect(Object.fromEntries(new URL(page.url()).searchParams)).toEqual({ at: "rouse" });
+      expect(errors).toEqual([]);
+    } finally {
+      await page.context().close();
+    }
+  });
+
+  it("opens at every moment of the menu", async () => {
+    const page = await openPage(browser, { screen: "phone" });
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.stack ?? e.message));
+    // What is on screen once a moment is there: the game, unless it is the camp, the end of a battle or a sheet.
+    const there: Record<string, string> = { first: ".md-tab", camp: ".md-tab", battles: ".md-tab", news: ".md-modal", tutorial: "[data-guide]", end: ".be", lost: ".be", rematch: ".be", style: ".trial-sheet", sounds: ".trial-sheet", tiles: ".trial-sheet", stats: ".st-kpis" };
+    try {
+      for (const pick of PICKS.flatMap((group) => group.picks)) {
+        await page.goto(`${test}?${pick.query}`);
+        await page.waitForSelector(there[new URLSearchParams(pick.query).get("at")!] ?? GAME, { timeout: 30_000 }).catch(() => errors.push(`${pick.name} is not there`));
+        expect(errors, pick.name).toEqual([]);
+      }
+      // A new player is offered the tutorial, and a new battle begins with a bid.
+      await page.goto(`${test}?at=first`);
+      await page.locator(".md-primary", { hasText: "tutorial" }).waitFor();
+      await page.goto(`${test}?at=start`);
+      await page.waitForSelector(GAME, { timeout: 30_000 });
+      await page.locator(".tn-close").click().catch(() => undefined);
+      await page.locator(".md-hand [data-card]").first().click();
+      await page.locator('.md-opt[data-tut="bid"]').waitFor();
+      // A moment that no battle gets to on the battlefield that was picked opens on its own.
+      await page.goto(`${test}?at=rouse&map=stonering`);
+      await page.waitForURL((at) => !at.searchParams.has("map"), { timeout: 30_000 });
+      await page.waitForSelector(GAME, { timeout: 30_000 });
+      expect(errors).toEqual([]);
+    } finally {
+      await page.context().close();
+    }
+  }, 180_000);
+
+  it("on a computer the bar has the same moments, in their groups", async () => {
+    const page = await openPage(browser, { screen: "desktop" });
+    try {
+      await page.goto(test);
+      await page.waitForSelector(".tp iframe");
+      await page.keyboard.press("Escape");
+      // No tab there: the bar has the list.
+      expect(await page.locator(".tn-tab").count()).toBe(0);
+      const list = page.locator(".tp-moment select");
+      expect(await list.locator("optgroup").evaluateAll((groups) => groups.map((group) => (group as HTMLOptGroupElement).label))).toEqual(PICKS.map((group) => group.group));
+      expect(await list.inputValue()).toBe("at=orders");
+      await list.selectOption({ label: "Your Blast, on more than one unit" });
+      await expect.poll(() => page.frames().slice(1).map((frame) => frame.name())).toEqual(["trial-13-mini?map=osgiliath&at=dice&dice=blast", "trial-17?map=osgiliath&at=dice&dice=blast"]);
     } finally {
       await page.context().close();
     }

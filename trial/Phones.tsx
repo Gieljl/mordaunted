@@ -7,6 +7,7 @@ import "../src/fonts.css";
 import "../src/style/tokens.css";
 import "./phones.css";
 import { NOTES, fresh, onSeen, seen, showNotes } from "./notes";
+import { PICKS, addressOf, pickOf } from "./picks";
 import { BARS, type Colours, PHONES, frameName, pageOn, screensOf } from "./screens";
 
 /** The body of a phone round its screen, the room round a phone on the table, and the line with its name under it. */
@@ -34,16 +35,18 @@ function keep(key: string, value: string) {
 
 const isColour = (value: unknown): value is string => typeof value === "string" && /^#[\da-f]{3,8}$/i.test(value);
 
+/** In the list of moments: the one the page was opened at, when the list has no name for it. */
+const AS_OPENED = "";
+
 /**
- * @param moments every moment the trial version opens at, with its name
- * @param first the moment to begin with
- * @param query what the trial version was opened with: the frames get it too, each with the moment that is chosen.
- *   `phones` names the screens to begin with (screensOf) and `turned` lays the phones on their side; without, it is
- *   as it was left, and the first time the two iPhones
+ * @param query what the trial version was opened with: the frames get it too, each with the moment that is chosen
+ *   (picks.ts), and it begins with the moment this says. `phones` names the screens to begin with (screensOf) and
+ *   `turned` lays the phones on their side; without, it is as it was left, and the first time the two iPhones
  */
-export function Phones({ moments, first, query }: { moments: Record<string, string>; first: string; query: URLSearchParams }) {
+export function Phones({ query }: { query: URLSearchParams }) {
   const [ids, setIds] = React.useState(() => screensOf(query.get("phones")) ?? screensOf(kept("trial:screen")) ?? screensOf("both")!);
   const [turned, setTurned] = React.useState(() => query.has("turned") || kept("trial:turned") === "1");
+  const first = pickOf(query)?.query ?? AS_OPENED;
   const [at, setAt] = React.useState(first);
   const show = (screens: string[]) => {
     setIds(screens);
@@ -86,11 +89,10 @@ export function Phones({ moments, first, query }: { moments: Record<string, stri
 
   /** A frame with the trial version in it, at the moment that is chosen. Another moment is another frame: the page begins again. */
   const frame = (id: string, title: string, size?: { width: number; height: number }) => {
-    const opens = new URLSearchParams(query);
-    for (const own of ["phones", "turned", "bar"]) opens.delete(own);
-    // What to tap belongs to the moment the page was opened at.
-    if (at !== first) opens.delete("tap");
-    opens.set("at", at);
+    const opened = new URLSearchParams(query);
+    for (const own of ["phones", "turned", "bar"]) opened.delete(own);
+    // The moment the page was opened at is as the address has it; another one keeps what that says besides its moment.
+    const opens = at === first ? opened : addressOf({ name: "", query: at }, opened);
     return (
       <iframe
         key={at}
@@ -134,10 +136,15 @@ export function Phones({ moments, first, query }: { moments: Record<string, stri
         <label className="tp-moment">
           Moment
           <select value={at} onChange={(e) => setAt(e.target.value)}>
-            {Object.entries(moments).map(([id, name]) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
+            {first === AS_OPENED && <option value={AS_OPENED}>As it was opened</option>}
+            {PICKS.map(({ group, picks }) => (
+              <optgroup key={group} label={group}>
+                {picks.map(({ name, query: says }) => (
+                  <option key={says} value={says}>
+                    {name}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </select>
         </label>

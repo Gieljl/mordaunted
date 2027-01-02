@@ -33,6 +33,11 @@
 //   POST /games/:id/mute             { muted } → view: no chat notifications from the opponent
 //   POST /push/test                  { subscription } → { sent: true }: one notification to that device, which
 //                                    asks for it in Settings to see that they arrive
+//   POST /test/push                  { subscription } → { on: true }: that device hears of a new test version (the
+//                                    trial version at /test/ on the site), and gets a notification at once that says so
+//   POST /test/unpush                { endpoint } → { on: false }: no longer
+//   POST /test/built                 → { commit, told }: a deploy says that the site may have a new test version. The
+//                                    server looks at the site itself, and tells the devices when it is another one
 //   GET  /games/:id/ws?token=…       WebSocket: { type: "view", view } on every change;
 //                                    send { type: "visible", visible, hidden } when the app is shown or hidden
 //                                    (hidden: this player has turned the online status off);
@@ -54,6 +59,7 @@ import {
   Match,
   MatchError,
   Presence,
+  PushSub,
   act,
   addPush,
   callOf,
@@ -87,7 +93,8 @@ import {
   viewOf,
 } from "./match";
 import { OpenBattle, Posting, board, outdated, postingOf, roomFor } from "./waitingRoom";
-import { PushMessage, TESTS_PER_HOUR, Vapid, sendPush, sendTest } from "./webpush";
+import { ASKS_PER_HOUR, LOOKS_PER_HOUR, isNews, newsOf, tellAll, versionOf, versionUrl, welcome, withTester, withoutTester } from "./testers";
+import { PushMessage, TESTS_PER_HOUR, Vapid, sendNow, sendPush, sendTest } from "./webpush";
 import { ACTIVE_SQL, ADD_PLAYER_SQL, Active, ActiveRow, DROP_PLAYER_SQL, PLAYERS_SCHEMA_SQL, RUNNING_INDEX_SQL, STARTED_INDEX_SQL, activeOf, activeSince, countedOn, moveOf } from "./active";
 import { DROP_ERRORS_SQL, ERRORS_SCHEMA_SQL, ERRORS_SQL, ERROR_SQL, ErrorRecord, errorValues, reportedError, serverError } from "./errors";
 import { FEEDBACK_PER_HOUR, FeedbackInput, feedbackIssue } from "./feedback";
@@ -112,6 +119,7 @@ export interface Env {
   LIMITS: DurableObjectNamespace<FeedbackLimiter>;
   STATS: DurableObjectNamespace<Stats>;
   WAITING: DurableObjectNamespace<WaitingRoom>;
+  TESTERS: DurableObjectNamespace<Testers>;
   /** Opens GET /stats (a secret, at least 32 characters). Unset: the statistics are closed to everyone. */
   STATS_TOKEN?: string;
   /** GitHub token allowed to create issues in FEEDBACK_REPO (a secret). */
@@ -126,6 +134,8 @@ export interface Env {
   ALLOWED_ORIGINS: string;
   /** Where the game is played, for links in notifications, e.g. https://example.github.io/mordaunted/play/ */
   PLAY_URL: string;
+  /** Where the site has its test version, e.g. https://example.github.io/mordaunted/test/. Unset: nobody hears of one. */
+  TEST_URL?: string;
 }
 
 const randomId = (bytes: number) => {
@@ -169,6 +179,9 @@ const SENDER_HEADER = "X-Mordaunted-Sender";
 
 /** The one Durable Object that keeps the board of the waiting room. */
 const waitingOf = (env: Env) => env.WAITING.get(env.WAITING.idFromName("all"));
+
+/** The one Durable Object that keeps who hears of a new test version. */
+const testersOf = (env: Env) => env.TESTERS.get(env.TESTERS.idFromName("all"));
 
 /** The one Durable Object that keeps the statistics. */
 const statsOf = (env: Env) => env.STATS.get(env.STATS.idFromName("all"));
@@ -236,6 +249,46 @@ async function testPush(req: Request, env: Env): Promise<Response> {
   if (limit.status === 429) return json({ error: "You have sent a lot of test notifications this hour: please try again later." }, 429);
   const failed = await sendTest(vapid, sub, env.PLAY_URL || "/");
   return failed ? json({ error: failed.error }, failed.status) : json({ sent: true });
+}
+
+/** True when this sender has asked for this too often in the last hour. The address is only hashed. */
+async function tooOften(req: Request, env: Env, purpose: string, max: number): Promise<boolean> {
+  const limit = await env.LIMITS.get(env.LIMITS.idFromName(await senderKey(req, purpose))).fetch(`https://limit/?max=${max}`);
+  return limit.status === 429;
+}
+
+/**
+ * The test version on the site → a notification of a newer one, on this device. A device that is new gets one at
+ * once, which says so: it shows that they arrive, and a subscription that no push service knows is not kept.
+ */
+async function tellTester(req: Request, env: Env): Promise<Response> {
+  const vapid = vapidOf(env);
+  if (!vapid || !env.TEST_URL) return json({ error: "The server has no notifications of a test version set up." }, 503);
+  const sub = pushSubOf((await body<{ subscription?: unknown }>(req)).subscription);
+  if (await tooOften(req, env, "test-push", ASKS_PER_HOUR)) return json({ error: "You have asked for this a lot this hour: please try again later." }, 429);
+  const testers = testersOf(env);
+  if (await testers.add(sub)) {
+    const failed = await sendNow(vapid, sub, welcome(env.TEST_URL));
+    if (failed) {
+      await testers.drop(sub.endpoint);
+      return json({ error: failed.error }, failed.status);
+    }
+  }
+  return json({ on: true });
+}
+
+/** That device hears of no test version any more. */
+async function untellTester(req: Request, env: Env): Promise<Response> {
+  const { endpoint } = await body<{ endpoint?: unknown }>(req);
+  if (typeof endpoint !== "string") throw new MatchError("Not a valid push subscription.");
+  await testersOf(env).drop(endpoint);
+  return json({ on: false });
+}
+
+/** A deploy of the site says there may be a new test version: the server looks, and tells the devices when there is. */
+async function testBuilt(req: Request, env: Env): Promise<Response> {
+  if (await tooOften(req, env, "test-built", LOOKS_PER_HOUR)) return json({ error: "Too many looks this hour: please try again later." }, 429);
+  return json(await testersOf(env).look());
 }
 
 /** The app reports an offline battle: when it begins, and when it is over. */
@@ -321,6 +374,9 @@ export default {
       }
       if (parts.length === 1 && parts[0] === "feedback" && req.method === "POST") return cors(req, env, await feedback(req, env));
       if (parts.length === 2 && parts[0] === "push" && parts[1] === "test" && req.method === "POST") return cors(req, env, await testPush(req, env));
+      if (parts.length === 2 && parts[0] === "test" && parts[1] === "push" && req.method === "POST") return cors(req, env, await tellTester(req, env));
+      if (parts.length === 2 && parts[0] === "test" && parts[1] === "unpush" && req.method === "POST") return cors(req, env, await untellTester(req, env));
+      if (parts.length === 2 && parts[0] === "test" && parts[1] === "built" && req.method === "POST") return cors(req, env, await testBuilt(req, env));
       if (parts.length === 1 && parts[0] === "stats" && req.method === "GET") return cors(req, env, await stats(req, env));
       if (parts.length === 2 && parts[0] === "stats" && parts[1] === "game" && req.method === "POST") return cors(req, env, await reportGame(req, env));
       if (parts.length === 2 && parts[0] === "stats" && parts[1] === "error" && req.method === "POST") return cors(req, env, await reportError(req, env));
@@ -787,6 +843,56 @@ export class WaitingRoom extends DurableObject<Env> {
 
   async list(): Promise<OpenBattle[]> {
     return board(await this.all(), Date.now());
+  }
+}
+
+// ------------------------------------------------------------------ the test version
+
+/**
+ * Keeps the devices that hear of a new test version, and which one the site had when it was last looked at (see
+ * testers.ts).
+ */
+export class Testers extends DurableObject<Env> {
+  private async devices(): Promise<PushSub[]> {
+    return (await this.ctx.storage.get<PushSub[]>("devices")) ?? [];
+  }
+
+  /** This device hears of a new test version from now on. True when it did not yet. */
+  async add(sub: PushSub): Promise<boolean> {
+    const { devices, added } = withTester(await this.devices(), sub);
+    await this.ctx.storage.put("devices", devices);
+    return added;
+  }
+
+  async drop(endpoint: string): Promise<void> {
+    await this.ctx.storage.put("devices", withoutTester(await this.devices(), endpoint));
+  }
+
+  /**
+   * Look which test version the site has, and tell the devices when it is a new one. Gives that version's commit (null:
+   * the site has none, or cannot be reached) and how many devices were told of it now.
+   */
+  async look(): Promise<{ commit: string | null; told: number }> {
+    const vapid = vapidOf(this.env);
+    const testUrl = this.env.TEST_URL;
+    if (!testUrl) return { commit: null, told: 0 };
+    let site: ReturnType<typeof versionOf> = null;
+    try {
+      const res = await fetch(versionUrl(testUrl, Date.now()), { cache: "no-store" });
+      if (res.ok) site = versionOf(await res.json());
+    } catch (e) {
+      console.error("the test version could not be looked at", e);
+    }
+    if (!site) return { commit: null, told: 0 };
+    // Read and kept in one go: a second look that comes while the devices are told finds it kept, and tells nobody.
+    const last = (await this.ctx.storage.get<string>("last")) ?? null;
+    if (last !== site.commit) await this.ctx.storage.put("last", site.commit);
+    if (!vapid || !isNews(site, last)) return { commit: site.commit, told: 0 };
+    const msg = newsOf(site, testUrl);
+    const { told, gone } = await tellAll(await this.devices(), (sub) => sendPush(vapid, sub, msg));
+    // (As the list is by now: a device may have asked in the meantime.)
+    if (gone.length) await this.ctx.storage.put("devices", (await this.devices()).filter((d) => !gone.includes(d.endpoint)));
+    return { commit: site.commit, told };
   }
 }
 

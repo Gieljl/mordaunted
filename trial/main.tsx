@@ -5,6 +5,9 @@
 // The address says what to show (or, in a build, VITE_TRIAL; see README.md). A build that is opened at an address
 // without a moment opens as it was built, with what else the address says laid over that:
 //   at     bid, wait, orders, foe (online, against a computer called Thoran), computer, tutorial, camp,
+//          first (the camp as a new player finds it: nothing of the game on the device yet),
+//          news (the camp after an update: What's new opens over it),
+//          start (against the computer: a new battle, at its first bid),
 //          battles (the camp, with a battle that waits for you, one that waits for Kwok, an invite and one that is lost),
 //          away (online: History, at what Thoran did while you were away),
 //          dice (against the computer: an attack is thrown as it opens; dice=<how many>, dice=blast for an engine's Blast,
@@ -37,7 +40,9 @@
 //          with those two, phones=androids or all with those, and `turned` with the phones on their side
 //
 // A build also stands on the site, at /test/ (scripts/test-version.mjs): there it says what is new in it as it opens
-// (TestNotes.tsx; `new` in the address shows that again), and keeps its own things on the device apart from the game's.
+// (TestNotes.tsx; `new` in the address shows that again), a device can ask for a notification of a new test version
+// (tellMe.ts), and it keeps its own things on the device apart from the game's. On a phone a tab at the edge of the
+// screen opens its menu, with the moments to pick from (picks.ts), as the bar of a computer has them.
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 import { aiAction } from "../src/game/engine/ai";
@@ -60,6 +65,7 @@ const MOMENTS = {
   orders: "Your orders",
   foe: "Thoran's orders",
   away: "While you were away",
+  start: "A new battle",
   computer: "Against the computer",
   rouse: "Rouse the Ents",
   banner: "Raise a banner",
@@ -73,6 +79,8 @@ const MOMENTS = {
   reshuffle: "A new round, with a shuffle",
   tutorial: "The tutorial",
   camp: "The camp",
+  first: "A first visit",
+  news: "What's new",
   battles: "Your battles",
   end: "The end: won",
   lost: "The end: lost",
@@ -153,6 +161,10 @@ function storage(): Storage {
  * On the site the game's service worker has this page too (its scope is the whole site), and its notifications and the
  * badge on its icon are the player's own. The game in a build finds none of them: it could turn the notifications off.
  * (`notify` gives it notifications of its own, which go nowhere: server.ts.)
+ *
+ * The test version has one notification of its own, of a new test version, with a worker of its own that has /test/
+ * alone (tellMe.ts, app/sw.js). That took the device's own as the page loaded, before these stand-ins, and the game in
+ * the build finds nothing of it either.
  */
 function leaveTheGameAlone() {
   if (!import.meta.env.PROD) return;
@@ -323,19 +335,30 @@ const BATTLES: [stage: server.Stage | "invite" | "lost", side: Side, map: string
   ["lost", 0, "brandywine", 6, "Kwok"],
 ];
 
+/** A battle against the computer that has just begun: both sides are to bid. */
+function newBattle() {
+  const start = newGame(mapAt("start"), 7);
+  return { mode: "ai", ai: "veteran", me: side, start, actions: [], game: start, startedAt: Date.now(), times: [] };
+}
+
 /** Puts in storage what the game finds there at this moment. */
 function prepare(at: Moment) {
   server.stop();
   for (const key of ["mordaunted:v1", "mordaunted:online"]) store.removeItem(key);
-  store.setItem("mordaunted:news-seen", RELEASES[0].id);
+  // A new player has nothing of the game on the device: no settings either, and no news that was seen.
+  if (at === "first") return void Array.from({ length: store.length }, (_, i) => store.key(i)!).filter((key) => key.startsWith("mordaunted:")).forEach((key) => store.removeItem(key));
+  // After an update the newest release has not been seen: the one before it has, when there is one.
+  if (at === "news" && RELEASES[1]) store.setItem("mordaunted:news-seen", RELEASES[1].id);
+  else store.setItem("mordaunted:news-seen", RELEASES[0].id);
   if (at === "tutorial") return store.removeItem("mordaunted:tutorial-done");
   store.setItem("mordaunted:tutorial-done", "1");
   opens = null;
   throws = null;
   holds = false;
+  if (at === "start") store.setItem("mordaunted:v1", JSON.stringify(newBattle()));
   if (at === "computer" || at === "rouse" || at === "banner" || at === "reserve" || at === "joins" || at === "pinned" || at === "played" || at === "dice" || at === "supply" || at === "round" || at === "reshuffle") store.setItem("mordaunted:v1", JSON.stringify(againstComputer(at)));
   if (at === "end" || at === "lost") store.setItem("mordaunted:v1", JSON.stringify(beforeTheEnd(at === "end" ? side : other(side))));
-  if (at === "camp" || at === "style" || at === "tiles" || at === "sounds" || at === "computer" || at === "rouse" || at === "banner" || at === "reserve" || at === "joins" || at === "pinned" || at === "played" || at === "dice" || at === "supply" || at === "round" || at === "reshuffle" || at === "end" || at === "lost") return;
+  if (at === "camp" || at === "news" || at === "start" || at === "style" || at === "tiles" || at === "sounds" || at === "computer" || at === "rouse" || at === "banner" || at === "reserve" || at === "joins" || at === "pinned" || at === "played" || at === "dice" || at === "supply" || at === "round" || at === "reshuffle" || at === "end" || at === "lost") return;
   if (at === "battles") {
     const list = BATTLES.map(([stage, side, map, round, foe]) => {
       if (stage === "invite") server.invite(side, map);
@@ -367,7 +390,7 @@ function finish(tries: number): boolean {
 /** One step from the camp towards the battle: called until the battle is on screen. */
 function enter(at: Moment) {
   if (at === "tutorial") press("button", /tutorial/i);
-  else if (at === "computer" || at === "pinned" || at === "played" || at === "supply" || at === "round" || at === "reshuffle" || at in ABOUT || at === "end" || at === "lost") press("[data-battle=skirmish]", /./);
+  else if (at === "start" || at === "computer" || at === "pinned" || at === "played" || at === "supply" || at === "round" || at === "reshuffle" || at in ABOUT || at === "end" || at === "lost") press("[data-battle=skirmish]", /./);
   else press("[data-battle]", new RegExp(server.FOE)) || press(".md-tab", /^Battles/);
 }
 
@@ -426,20 +449,33 @@ async function startStats() {
   if (frame) tellColours();
 }
 
+/** What the address says of the battle besides its moment: a moment that no battle gets to with these is opened without. */
+const OF_BATTLE = ["map", "side", "round"];
+
 async function start() {
-  // A test version says what is new in it: over this page, not in each screen a computer shows.
-  if (!frame && NOTES) createRoot(document.body.appendChild(document.createElement("div"))).render(<TestNotes notes={NOTES} />);
   // On a computer: the screens of Phones.tsx, each of which opens this page again.
-  if (!frame && (q.has("phones") ? q.get("phones") !== "off" : import.meta.env.PROD) && window.matchMedia("(min-width: 500px) and (not (pointer: coarse))").matches) {
+  const phones = !frame && (q.has("phones") ? q.get("phones") !== "off" : import.meta.env.PROD) && window.matchMedia("(min-width: 500px) and (not (pointer: coarse))").matches;
+  // A test version says what is new in it: over this page, not in each screen a computer shows. On a phone that is its
+  // menu too, with the moments that the bar of a computer has.
+  if (!frame && NOTES) createRoot(document.body.appendChild(document.createElement("div"))).render(<TestNotes notes={NOTES} menu={!phones} at={q} />);
+  if (phones) {
     const { Phones } = await import("./Phones");
-    return createRoot(document.getElementById("root")!).render(<Phones moments={{ ...MOMENTS, stats: "The statistics" }} first={asked === "stats" ? asked : first} query={q} />);
+    return createRoot(document.getElementById("root")!).render(<Phones query={q} />);
   }
   if (frame) asPhone(frame.id);
   server.install();
   const notify = q.get("notify");
   if (notify === "on" || notify === "lapsed") server.deviceNotifies(notify);
   if (asked === "stats") return startStats();
-  prepare(first);
+  try {
+    prepare(first);
+  } catch (e) {
+    // No battle gets to this moment on the battlefield or the side that was picked with it (picks.ts): then on its own.
+    const own = new URLSearchParams(location.search);
+    if (frame || !OF_BATTLE.some((key) => own.has(key))) throw e;
+    for (const key of OF_BATTLE) own.delete(key);
+    return location.replace(`${location.pathname}?${own}`);
+  }
   // Only now: the game reads its storage and the server's address as it loads.
   const [{ MordauntedGame }, { ErrorBoundary }] = await Promise.all([import("../src/game/MordauntedGame"), import("../src/game/ErrorBoundary")]);
   // After the game, whose styles it shows.
@@ -448,7 +484,7 @@ async function start() {
 
   function Game({ at, taps, onExit }: { at: Moment; taps: string[]; onExit: () => void }) {
     React.useEffect(() => {
-      if (at === "camp" || at === "battles") return tapAll(taps);
+      if (at === "camp" || at === "first" || at === "news" || at === "battles") return tapAll(taps);
       let tries = 0;
       let stop: (() => void) | undefined;
       const t = window.setInterval(() => {

@@ -15,6 +15,10 @@
 // a popup as it opens (trial/TestNotes.tsx). A line `Trial: at=reserve&map=osgiliath` in the message of such a commit is
 // the moment it opens at, as VITE_TRIAL is for a trial version built by hand: the newest one counts.
 //
+// With VITE_ONLINE_SERVER (the address of the online server, as the site is built with) a device can ask the test
+// version for a notification of a new one (trial/tellMe.ts). The server reads version.json for what to say
+// (server/src/testers.ts), once the deploy has told it to look.
+//
 // When it cannot be built, the folder gets a page that says so, and the script fails: the site itself is deployed all
 // the same.
 import { execFileSync } from "node:child_process";
@@ -33,7 +37,7 @@ const { values } = parseArgs({
   },
 });
 if (values.help) {
-  console.log(readFileSync(import.meta.filename, "utf8").split("\n").slice(1, 19).join("\n").replace(/^\/\/ ?/gm, ""));
+  console.log(readFileSync(import.meta.filename, "utf8").split("\n").slice(1, 23).join("\n").replace(/^\/\/ ?/gm, ""));
   process.exit(0);
 }
 
@@ -153,11 +157,15 @@ try {
     // An app of its own on the home screen of a phone, with its own name and icon (trial/app/).
     TRIAL_APP: "1",
     VITE_TRIAL_NOTES: JSON.stringify({ commit: short, changes }),
+    // The online server, for the notification of a new test version. (Not under the name the game has for it: the
+    // game in a trial version plays on a server inside the page.)
+    ...(process.env.VITE_ONLINE_SERVER ? { VITE_TRIAL_SERVER: process.env.VITE_ONLINE_SERVER } : {}),
     ...(opens ? { VITE_TRIAL: opens } : {}),
   });
   if (!existsSync(join(out, "index.html"))) throw new Error(`The build left no page in ${out}.`);
-  // For a look from outside: which commit is there. (Not in the page: a deploy that changes nothing in it is no newer version.)
-  writeFileSync(join(out, "version.json"), `${JSON.stringify({ commit: short, changes: changes.length, built: new Date().toISOString() }, null, 2)}\n`);
+  // For a look from outside: which commit is there, and the first line of its newest change, which the server puts in
+  // the notification of a new test version. (Not in the page: a deploy that changes nothing in it is no newer version.)
+  writeFileSync(join(out, "version.json"), `${JSON.stringify({ commit: short, changes: changes.length, newest: changes[0]?.title ?? null, built: new Date().toISOString() }, null, 2)}\n`);
   console.log(`\nThe test version is in ${out}`);
   status = 0;
 } catch (e) {
