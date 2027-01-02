@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1062" role="img" aria-labelledby="t d">
+  <title id="t">From a change to the site</title>
+  <desc id="d">A change on a branch of its own goes to the site in two ways. To try it: a push to the branch test, for which test.yml asks for a deploy, which builds the test version; it is at /test/ about a minute later. Into the game: a pull request, its tests, a merge into main and a push, for which the deploy tests and builds the game; it is at / about ten minutes later. Both are parts of one site, which every deploy puts there whole.</desc>
+  <style>
+    text { font-family: "Brygada 1918", Georgia, "Times New Roman", serif; fill: #241a10; }
+    .title { font-size: 28px; font-weight: 700; }
+    .sub { font-size: 16px; fill: #46361f; }
+    .lane { font-size: 13px; font-weight: 700; letter-spacing: 1.5px; fill: #5f4730; }
+    .name { font-size: 19px; font-weight: 700; }
+    .says { font-size: 14.5px; fill: #46361f; }
+    .by { font-size: 14.5px; font-style: italic; fill: #46361f; }
+    .code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; font-size: 13px; }
+    .time { font-size: 14.5px; font-weight: 700; }
+    .mid { text-anchor: middle; }
+    .plate { fill: #f1e6c6; stroke: #5f4730; stroke-width: 1.5; }
+    .night { fill: #2a2119; stroke: #2a2119; stroke-width: 1.5; }
+    .night-text text, text.night-text { fill: #efe3c0; }
+    .night-text .says { fill: #d8ccb2; }
+    .frame { fill: none; stroke: #5f4730; stroke-width: 1.5; stroke-dasharray: 5 5; }
+    .way { fill: none; stroke: #5f4730; stroke-width: 2.5; }
+    .head { fill: #5f4730; }
+    .rule { fill: none; stroke: #5f4730; stroke-opacity: 0.45; stroke-width: 1; }
+  </style>
+  <defs>
+    <marker id="to" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker>
+    <clipPath id="app"><rect width="64" height="64" rx="14"/></clipPath>
+  </defs>
+  <rect width="900" height="1062" fill="#e6d6ad"/>
+
+  <text class="title mid" x="450" y="48">From a change to the site</text>
+  <text class="sub mid" x="450" y="74">Two ways: to /test/ to try it, and into the game for the players.</text>
+
+  <!-- a change -->
+  <rect class="plate" x="330" y="96" width="240" height="62" rx="4"/>
+  <text class="name mid" x="450" y="123">A change</text>
+  <text class="says mid" x="450" y="144">on a branch of its own</text>
+
+  <!-- to try it -->
+  <text class="lane" x="90" y="227">TO TRY IT</text>
+  <path class="way" d="M390 158V190H240V234" marker-end="url(#to)"/>
+  <text class="code mid" x="216" y="182">git push --force origin HEAD:test</text>
+  <g class="night-text">
+    <rect class="night" x="90" y="238" width="300" height="70" rx="4"/>
+    <text class="name mid" x="240" y="268">Branch test</text>
+    <text class="says mid" x="240" y="290">what was pushed last stands there</text>
+  </g>
+  <path class="way" d="M240 308V492" marker-end="url(#to)"/>
+  <text class="code" x="254" y="398">test.yml</text>
+  <text class="by" x="254" y="418">asks for a deploy</text>
+
+  <!-- into the game -->
+  <text class="lane" x="810" y="227" text-anchor="end">INTO THE GAME</text>
+  <path class="way" d="M510 158V190H660V234" marker-end="url(#to)"/>
+  <text class="by mid" x="700" y="182">a pull request</text>
+  <rect class="plate" x="510" y="238" width="300" height="92" rx="4"/>
+  <text class="name mid" x="660" y="266">Tests</text>
+  <text class="says mid" x="660" y="288">the rules, battles of older versions,</text>
+  <text class="says mid" x="660" y="307">the game in Chrome: about 8 minutes</text>
+  <path class="way" d="M660 330V372" marker-end="url(#to)"/>
+  <text class="by" x="674" y="357">merge</text>
+  <rect class="plate" x="510" y="376" width="300" height="52" rx="4"/>
+  <text class="name mid" x="660" y="409">Branch main</text>
+  <path class="way" d="M660 428V492" marker-end="url(#to)"/>
+  <text class="by" x="674" y="464">push</text>
+
+  <!-- the deploy -->
+  <rect class="frame" x="70" y="496" width="760" height="136" rx="4"/>
+  <text class="name" x="90" y="524">The deploy</text>
+  <text class="code" x="196" y="523">deploy.yml</text>
+  <text class="says" x="810" y="523" text-anchor="end">about 1 minute for test, 2 for main</text>
+  <g class="night-text">
+    <rect class="night" x="90" y="538" width="300" height="78" rx="4"/>
+    <text class="name mid" x="240" y="568">builds the test version</text>
+    <text class="says mid" x="240" y="591">the trial version of test</text>
+  </g>
+  <rect class="plate" x="510" y="538" width="300" height="78" rx="4"/>
+  <text class="name mid" x="660" y="566">tests and builds the game</text>
+  <text class="says mid" x="660" y="588">for test: takes it as it was built</text>
+  <text class="says mid" x="660" y="606">for this commit of main</text>
+  <path class="way" d="M240 616V690" marker-end="url(#to)"/>
+  <path class="way" d="M660 616V690" marker-end="url(#to)"/>
+
+  <!-- the site -->
+  <rect class="frame" x="70" y="648" width="760" height="158" rx="4"/>
+  <rect x="300" y="638" width="300" height="22" fill="#e6d6ad"/>
+  <text class="name mid" x="450" y="656">The site, put there whole</text>
+  <g class="night-text">
+    <rect class="night" x="90" y="694" width="300" height="96" rx="4"/>
+    <g transform="translate(106 714) scale(0.875)" clip-path="url(#app)"><rect width="64" height="64" fill="#2a2119" stroke="#cfb47a" stroke-width="2" rx="14"/><g transform="translate(4.48 3.2) scale(0.86)"><path d="M10 16h44v17c0 14-10 22-22 27-12-5-22-13-22-27z" fill="#b0382c"/><path d="M10 16h22v44c-12-5-22-13-22-27z" fill="#3d6fb6"/><path d="M13 46l9.5-19 5.5 10 4-6.5 4 6.5 5.5-10 9.5 19c-2 3-4 5-6 6.5H19c-2-1.5-4-3.5-6-6.5z" fill="#5f4730"/><path d="M28.8 14v34.5L32 55l3.2-6.5V14z" fill="#efe3c0" stroke="#5f4730" stroke-width="1.4" stroke-linejoin="round"/><path d="M32 16v33" stroke="#5f4730" stroke-opacity=".45"/><path d="M17 9.5c5 1.5 25 1.5 30 0v5c-5-1.5-25-1.5-30 0z" fill="#cfb47a" stroke="#cfb47a" stroke-width="1.4" stroke-linejoin="round"/><rect x="29.6" y="3.5" width="4.8" height="7" rx="1" fill="#cfb47a"/><circle cx="32" cy="3.4" r="3" fill="#cfb47a"/></g><rect y="44.5" width="64" height="19.5" fill="#d6c295"/><path transform="translate(10.31 48.90) scale(0.01582)" d="M602 0 642 179 609 189Q585 131 552 98Q518 64 480 50Q442 35 406 35V625L416 635H471V670H186V635H241L251 625V35Q215 35 178 50Q140 64 106 98Q72 131 48 189L15 179L55 0ZM1277 480H1312L1269 670H758V635H813L823 625V45L813 35H758V0H1259L1295 160L1262 170Q1238 117 1204 88Q1170 59 1128 47Q1087 35 1039 35H988L978 45V350L933 305H1031Q1074 305 1108 276Q1141 246 1141 195H1176V450H1141Q1141 399 1108 370Q1074 340 1031 340H933L978 295V625L988 635H1049Q1121 635 1181 597Q1241 559 1277 480ZM1614 115Q1614 150 1633 174Q1652 199 1684 217Q1715 235 1752 251Q1790 267 1828 286Q1865 305 1896 330Q1928 355 1947 392Q1966 428 1966 480Q1966 542 1936 587Q1906 632 1850 656Q1794 680 1715 680Q1660 680 1616 669Q1573 658 1541 639L1524 669H1489Q1487 635 1481 592Q1475 550 1468 508Q1461 467 1454 436L1487 426Q1522 507 1560 554Q1599 601 1640 620Q1682 640 1723 640Q1756 640 1782 630Q1807 619 1822 598Q1836 578 1836 548Q1836 512 1817 488Q1798 463 1766 444Q1735 426 1698 410Q1660 394 1622 376Q1585 357 1554 332Q1522 308 1503 274Q1484 239 1484 189Q1484 129 1514 84Q1543 40 1598 15Q1653 -10 1729 -10Q1771 -10 1808 -1Q1845 8 1878 31L1895 0H1930Q1934 51 1944 109Q1953 167 1963 214L1930 224Q1901 148 1863 106Q1825 64 1786 47Q1747 30 1712 30Q1669 30 1642 52Q1614 74 1614 115ZM2686 0 2726 179 2693 189Q2669 131 2636 98Q2602 64 2564 50Q2526 35 2490 35V625L2500 635H2555V670H2270V635H2325L2335 625V35Q2299 35 2262 50Q2224 64 2190 98Q2156 131 2132 189L2099 179L2139 0Z" fill="#241a10"/><rect width="64" height="64" rx="14" fill="none" stroke="#cfb47a" stroke-width="2"/></g>
+    <text class="code" x="178" y="728" style="font-size:16px;font-weight:700">/test/</text>
+    <text class="says" x="178" y="750">the test version</text>
+    <text class="time" x="178" y="773">after about a minute</text>
+  </g>
+  <rect class="plate" x="510" y="694" width="300" height="96" rx="4"/>
+  <g transform="translate(526 714) scale(0.875)" clip-path="url(#app)"><rect width="64" height="64" fill="#d6c295"/><g transform="translate(4 4) scale(0.875)"><path d="M10 16h44v17c0 14-10 22-22 27-12-5-22-13-22-27z" fill="#b0382c"/><path d="M10 16h22v44c-12-5-22-13-22-27z" fill="#3d6fb6"/><path d="M13 46l9.5-19 5.5 10 4-6.5 4 6.5 5.5-10 9.5 19c-2 3-4 5-6 6.5H19c-2-1.5-4-3.5-6-6.5z" fill="#5f4730"/><path d="M28.8 14v34.5L32 55l3.2-6.5V14z" fill="#efe3c0" stroke="#5f4730" stroke-width="1.4" stroke-linejoin="round"/><path d="M32 16v33" stroke="#5f4730" stroke-opacity=".45"/><path d="M17 9.5c5 1.5 25 1.5 30 0v5c-5-1.5-25-1.5-30 0z" fill="#5f4730" stroke="#5f4730" stroke-width="1.4" stroke-linejoin="round"/><rect x="29.6" y="3.5" width="4.8" height="7" rx="1" fill="#5f4730"/><circle cx="32" cy="3.4" r="3" fill="#5f4730"/></g><rect width="64" height="64" rx="14" fill="none" stroke="#5f4730" stroke-width="2"/></g>
+  <text class="code" x="598" y="728" style="font-size:16px;font-weight:700">/</text>
+  <text class="says" x="598" y="750">the game, for the players</text>
+  <text class="time" x="598" y="773">after about 10 minutes</text>
+
+  <text class="says mid" x="450" y="832">/test/ says what is new in it: the commits that main does not have. On a phone it is the app</text>
+  <text class="says mid" x="450" y="852">Mord Test on the home screen, on a computer it shows the game in iPhones and Android phones.</text>
+
+  <!-- how long each way takes -->
+  <text class="name" x="70" y="906">Until a change is on a phone</text>
+  <path class="rule" d="M70 920H830M70 962H830M70 1004H830M70 1046H830"/>
+  <text class="time" x="70" y="946">A push to test</text>
+  <text class="says" x="270" y="946">about a minute, always at the same address</text>
+  <text class="time" x="70" y="988">An artifact in Claude</text>
+  <text class="says" x="270" y="988">about half a minute, in Claude only, with a new link each time</text>
+  <text class="time" x="70" y="1030">A merge into main</text>
+  <text class="says" x="270" y="1030">about 10 minutes (tests 8, deploy 2), and the players have it at once</text>
+</svg>

@@ -5,8 +5,8 @@
 
 import * as React from "react";
 
-/** Always open: the guide, the zoom buttons, the units on the hex that is lifted out of the map, and any dialog on top of the battle, and the popup for a new version. */
-const OPEN = "[data-guide], .md-zoom, .md-lift-layer, .md-backdrop, .nv";
+/** Always open: the guide, the zoom buttons, the units on the hex that is lifted out of the map, and any dialog on top of the battle, the popup for a new version, and what a test version lays over the game (trial/TestNotes.tsx). */
+const OPEN = "[data-guide], .md-zoom, .md-lift-layer, .md-backdrop, .nv, [data-trial]";
 /** A press that moves further than this (px) slides the map: its end is no tap. */
 const SLIDE = 8;
 

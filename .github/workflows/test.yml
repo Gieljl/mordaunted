@@ -1,0 +1,21 @@
+name: Test version
+
+# A push to the branch `test` puts its trial version on the site, at /test/ (scripts/test-version.mjs). Pages takes the
+# site whole, so this asks for the deploy of main again (deploy.yml), which takes the newest `test` along: the game on
+# the site stays as it is. The branch that is pushed must have this file, as main has.
+on:
+  push:
+    branches: [test]
+
+permissions:
+  actions: write
+
+jobs:
+  deploy:
+    name: Ask for a deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy the site of main with this test version
+        run: gh workflow run deploy.yml --repo "$GITHUB_REPOSITORY" --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -1,13 +1,14 @@
-// On a computer the trial version shows the game as a phone has it: in an iPhone 13 mini and an iPhone 17, beside each
-// other or one alone, upright or on its side, and as the computer itself has it, as wide as the window.
+// On a computer the trial version shows the game as a phone has it: in an iPhone 13 mini and an iPhone 17, in a Galaxy
+// S25 and a Pixel 9, any of them beside each other or one alone, upright or on its side, and as the computer itself
+// has it, as wide as the window.
 // Each screen is a frame with the trial version itself in it (phone.html), so each has a battle of its own.
 import * as React from "react";
 import "../src/fonts.css";
 import "../src/style/tokens.css";
 import "./phones.css";
-import { type Colours, PHONES, type Phone, frameName } from "./screens";
+import { NOTES, fresh, onSeen, seen, showNotes } from "./notes";
+import { BARS, type Colours, PHONES, frameName, pageOn, screensOf } from "./screens";
 
-const VIEWS = [{ id: "both", name: "Both" }, ...PHONES, { id: "computer", name: "Computer" }];
 /** The body of a phone round its screen, the room round a phone on the table, and the line with its name under it. */
 const BEZEL = 12;
 const ROOM = 24;
@@ -37,20 +38,27 @@ const isColour = (value: unknown): value is string => typeof value === "string" 
  * @param moments every moment the trial version opens at, with its name
  * @param first the moment to begin with
  * @param query what the trial version was opened with: the frames get it too, each with the moment that is chosen.
- *   `phones` names the screen to begin with and `turned` lays the phones on their side; without, it is as it was left
+ *   `phones` names the screens to begin with (screensOf) and `turned` lays the phones on their side; without, it is
+ *   as it was left, and the first time the two iPhones
  */
 export function Phones({ moments, first, query }: { moments: Record<string, string>; first: string; query: URLSearchParams }) {
-  const [view, setView] = React.useState(() => (VIEWS.find((v) => v.id === query.get("phones")) ?? VIEWS.find((v) => v.id === kept("trial:screen")) ?? VIEWS[0]).id);
+  const [ids, setIds] = React.useState(() => screensOf(query.get("phones")) ?? screensOf(kept("trial:screen")) ?? screensOf("both")!);
   const [turned, setTurned] = React.useState(() => query.has("turned") || kept("trial:turned") === "1");
   const [at, setAt] = React.useState(first);
-  const choose = (id: string) => {
-    setView(id);
-    keep("trial:screen", id);
+  const show = (screens: string[]) => {
+    setIds(screens);
+    keep("trial:screen", screens.join(",") || "computer");
   };
+  /** One phone more or less beside the others; without any, the computer's own screen. */
+  const toggle = (id: string) => show(ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]);
   const turn = (to: boolean) => {
     setTurned(to);
     keep("trial:turned", to ? "1" : "0");
   };
+
+  // How many changes of a test version have not been seen on this device: the number on the button that shows them.
+  const [unseen, setUnseen] = React.useState(() => (NOTES ? fresh(NOTES.changes, seen()).length : 0));
+  React.useEffect(() => onSeen(() => setUnseen(0)), []);
 
   // The room there is for the phones, under the bar.
   const table = React.useRef<HTMLDivElement>(null);
@@ -96,22 +104,24 @@ export function Phones({ moments, first, query }: { moments: Record<string, stri
     );
   };
 
-  const shown = PHONES.filter((p) => view === "both" || view === p.id);
-  const screen = (p: Phone) => (turned ? { width: p.height, height: p.width } : { width: p.width, height: p.height });
-  // One scale for both, so that their sizes can be compared.
-  const wide = shown.reduce((sum, p) => sum + screen(p).width + 2 * BEZEL, 0);
-  const high = Math.max(0, ...shown.map((p) => screen(p).height + 2 * BEZEL));
+  const shown = PHONES.filter((p) => ids.includes(p.id));
+  // One scale for all, so that their sizes can be compared.
+  const wide = shown.reduce((sum, p) => sum + pageOn(p, turned).width + 2 * BEZEL, 0);
+  const high = Math.max(0, ...shown.map((p) => pageOn(p, turned).height + 2 * BEZEL));
   const scale = Math.max(SMALLEST, Math.min(1, (room.width - ROOM * (shown.length + 1)) / wide, (room.height - NAME - 2 * ROOM) / high));
 
   return (
     <div className="tp">
       <header className="tp-head">
-        <div className="tp-seg" role="group" aria-label="Screen">
-          {VIEWS.map(({ id, name }) => (
-            <button key={id} type="button" aria-pressed={view === id} onClick={() => choose(id)}>
+        <div className="tp-seg" role="group" aria-label="Screens">
+          {PHONES.map(({ id, name }) => (
+            <button key={id} type="button" aria-pressed={ids.includes(id)} onClick={() => toggle(id)}>
               {name}
             </button>
           ))}
+          <button type="button" aria-pressed={!ids.length} onClick={() => show([])}>
+            Computer
+          </button>
         </div>
         <div className="tp-seg" role="group" aria-label="How the phone is held">
           <button type="button" aria-pressed={!turned} disabled={!shown.length} onClick={() => turn(false)}>
@@ -131,27 +141,40 @@ export function Phones({ moments, first, query }: { moments: Record<string, stri
             ))}
           </select>
         </label>
+        {NOTES && (
+          <button type="button" className="tp-new" onClick={showNotes}>
+            What is new
+            {unseen > 0 && <b>{unseen}</b>}
+          </button>
+        )}
       </header>
       <div className="tp-table" ref={table}>
         {!shown.length && frame("computer", "Computer")}
         {shown.length > 0 && (
           <div className="tp-phones" style={{ gap: ROOM, padding: ROOM }}>
             {shown.map((p) => {
-              const { width, height } = screen(p);
-              const top = turned ? 0 : p.top;
+              const { width, height, page } = pageOn(p, turned);
+              const android = p.make === "android";
               const told = colours[p.id];
               return (
-                <figure key={p.id} className={turned ? "tp-turned" : undefined} style={told && ({ "--tp-bar": told.bar, "--tp-ink": told.ink } as React.CSSProperties)}>
+                <figure key={p.id} className={[android && "tp-android", turned && "tp-turned"].filter(Boolean).join(" ")} style={{ "--tp-top": `${p.top}px`, ...(told && { "--tp-bar": told.bar, "--tp-ink": told.ink }) } as React.CSSProperties}>
                   <div style={{ width: (width + 2 * BEZEL) * scale, height: (height + 2 * BEZEL) * scale }}>
                     <div className="tp-phone" style={{ padding: BEZEL, transform: `scale(${scale})` }}>
                       <div className="tp-screen" style={{ width, height }}>
-                        <div className="tp-status" style={{ height: top }} aria-hidden>
-                          <span>9:41</span>
-                          <i className="tp-battery" />
+                        <div className="tp-page" style={{ marginLeft: page.left }}>
+                          <div className="tp-status" style={{ height: page.top }} aria-hidden>
+                            <span>9:41</span>
+                            <i className="tp-battery" />
+                          </div>
+                          {frame(p.id, p.name, { width: page.width, height: page.height })}
+                          {android && (
+                            <div className="tp-gestures" style={{ height: BARS.gestures }} aria-hidden>
+                              <i />
+                            </div>
+                          )}
                         </div>
-                        {frame(p.id, p.name, { width, height: height - top })}
                         <i className={`tp-camera tp-${p.camera}`} aria-hidden />
-                        <i className="tp-home" aria-hidden />
+                        {!android && <i className="tp-home" aria-hidden />}
                       </div>
                     </div>
                   </div>
