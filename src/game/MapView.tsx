@@ -797,6 +797,11 @@ export interface MapProps {
   turned?: boolean;
   /** Offers a compass on the map that turns it round. */
   onTurn?: () => void;
+  /**
+   * PROPOSAL: the reserve, which lies on the table right of the board. While it is given the map has glided on to it, as it
+   * does to a hex that comes large, and a tap on the board brings it back. `key` changes when what it shows does.
+   */
+  beside?: { key: string; node: React.ReactNode } | null;
 }
 
 /** What both forms of the map draw: the props, with the position to show and the attack being played out on it. */
@@ -1008,6 +1013,10 @@ const settleDown = (p: number) => 1 - Math.pow(1 - p, 3);
 const NEAR_MS = 380;
 /** How near it comes for that at most, in times its size in its box: the player's own zoom stops at 4. */
 const NEAREST = 6;
+/** PROPOSAL, the reserve beside the board: how near the map comes for it, the part of the box in which the board stays in sight, and the room between the two (px). */
+const BESIDE_ZOOM = 1.6;
+const BESIDE_STRIP = 0.22;
+const BESIDE_GAP = 14;
 
 const NO_TARGETS: number[] = [];
 
@@ -1361,6 +1370,7 @@ const sameMap = (a: MapProps, b: MapProps) =>
   a.viewer === b.viewer &&
   crowdKey(a.crowd) === crowdKey(b.crowd) &&
   a.lineStays === b.lineStays &&
+  (a.beside?.key ?? null) === (b.beside?.key ?? null) &&
   (a.picks ?? []).join() === (b.picks ?? []).join() &&
   (a.targets === b.targets || (a.targets.length === b.targets.length && a.targets.every((h, i) => h === b.targets[i])));
 
@@ -1560,6 +1570,17 @@ function FlatMap(props: MapScene) {
   const goingBack = React.useRef<View | null>(null);
   /** The map glides to a hex that comes large, or back from it: a tap in that time is a tap, and does not stop it. */
   const toHex = React.useRef(false);
+  /**
+   * PROPOSAL: the reserve on the table right of the board. Its layer, where its corner lies on the table (px of the map's
+   * layer at zoom 1) with the zoom at which it is life-size, and where the map lay before it glided on to it.
+   */
+  const besideRef = React.useRef<HTMLDivElement>(null);
+  const besideAt = React.useRef<{ x: number; y: number; k: number } | null>(null);
+  const besideHome = React.useRef<View | null>(null);
+  const besideLast = React.useRef(props.beside);
+  if (props.beside) besideLast.current = props.beside;
+  /** It stays drawn while the map glides back from it. */
+  const [besideBox, setBesideBox] = React.useState<{ w: number; h: number } | null>(null);
 
   /** Measure the free part of the box: panels that slide up from below cover the rest (measured without their slide). */
   const measureFree = React.useCallback(() => {
@@ -1574,6 +1595,8 @@ function FlatMap(props: MapScene) {
    */
   const clamp = React.useCallback(
     (v: View, least = 1): View => {
+      // On the reserve beside the board the map lies where its glide put it.
+      if (besideHome.current) return v;
       const { w, h } = box.current;
       // Only an attack makes the map smaller than its box (see below); then it may stay so, but not shrink further.
       // And only a hex that comes large brings it nearer than 4 times (bringNear): then it may stay so, but not come nearer.
@@ -1613,6 +1636,11 @@ function FlatMap(props: MapScene) {
       const p = pointOf(liftAt.current);
       liftRef.current.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
       liftRef.current.style.setProperty("--r", p.r.toFixed(1));
+    }
+    if (besideRef.current && besideAt.current) {
+      const [b, at] = [besideAt.current, view.current];
+      besideRef.current.style.transform = `translate(${(at.x + at.k * b.x).toFixed(1)}px, ${(at.y + at.k * b.y).toFixed(1)}px) scale(${(at.k / b.k).toFixed(4)})`;
+      besideRef.current.style.visibility = "visible";
     }
     const svg = svgRef.current;
     if (!svg) return;
@@ -1718,6 +1746,45 @@ function FlatMap(props: MapScene) {
     toHex.current = true;
   }, [near, glideTo]);
 
+  /**
+   * PROPOSAL: glide on to the reserve, which lies on the table right of the board: the board comes nearer and goes off to
+   * the left until a strip of it is left, and the reserve comes in from the right and grows with it.
+   */
+  const toBeside = React.useCallback(
+    (ms: number) => {
+      const { w, h } = box.current;
+      const fit = Math.min(w / W, h / H);
+      const v = besideHome.current ?? goingBack.current ?? view.current;
+      besideHome.current ??= { ...v };
+      const strip = Math.max(56, Math.round(w * BESIDE_STRIP));
+      const k = Math.max(v.k, BESIDE_ZOOM);
+      const goal = { k, x: strip - k * ((w - W * fit) / 2 + W * fit), y: h / 2 - ((h / 2 - v.y) * k) / v.k };
+      const left = strip + BESIDE_GAP;
+      besideAt.current = { x: (left - goal.x) / k, y: -goal.y / k, k };
+      setBesideBox((was) => (was && was.w === w - left && was.h === h ? was : { w: w - left, h }));
+      glideTo(goal, ms, settleDown, () => (toHex.current = false));
+      toHex.current = true;
+    },
+    [W, H, glideTo],
+  );
+  const besideOn = !!props.beside;
+  const reBeside = React.useRef(() => {});
+  reBeside.current = () => besideOn && besideHome.current && toBeside(0);
+  React.useEffect(() => {
+    if (besideOn) return toBeside(reduceMotion() ? 0 : NEAR_MS);
+    const home = besideHome.current;
+    if (!home) return;
+    besideHome.current = null;
+    glideTo(home, reduceMotion() ? 0 : NEAR_MS, settleDown, () => {
+      goingBack.current = null;
+      toHex.current = false;
+      besideAt.current = null;
+      setBesideBox(null);
+    });
+    goingBack.current = home;
+    toHex.current = true;
+  }, [besideOn, toBeside, glideTo]);
+
   /** Let the map glide on after a quick swipe (speed in px per ms), slowing down, until it stops or meets its limits. */
   const glideOn = React.useCallback(
     (vx: number, vy: number) => {
@@ -1753,6 +1820,7 @@ function FlatMap(props: MapScene) {
       box.current = { w: el.clientWidth || 1, h: el.clientHeight || 1 };
       raise.current();
       setView((v) => (stays ? wholeView(raised.current) : v));
+      reBeside.current();
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -1787,6 +1855,7 @@ function FlatMap(props: MapScene) {
     const el = boxRef.current!;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
+      if (besideHome.current) return;
       takeOver();
       const p = inBox(e.clientX, e.clientY);
       // Zoom as far as the wheel turns: a notch of a mouse wheel (about 100 px) zooms by about 1.2, a touchpad
@@ -1802,6 +1871,8 @@ function FlatMap(props: MapScene) {
   // One set of gesture steps for every kind of input: a finger (touch events), a mouse or a pen (pointer events).
   /** A finger, mouse button or pen comes down at (x, y) at time t (ms). */
   const press = (id: number, x: number, y: number, t: number) => {
+    // On the reserve beside the board the map is not moved: a tap on the board goes back to it.
+    if (besideHome.current) return void (dragged.current = caught.current = false);
     // Gliding to a hex that comes large, the map goes on: the tap may be for a unit on that hex.
     const stopped = !toHex.current && stopGlide();
     measureFree();
@@ -2126,6 +2197,11 @@ function FlatMap(props: MapScene) {
         </g>
       </svg>
       {scene && <HitFx scene={scene} box={boxRef} where={(i) => onMap(pointOf(cardArrives(scene, i)))} />}
+      {besideBox && besideLast.current && (
+        <div className="md-beside" ref={besideRef} style={{ width: besideBox.w, height: besideBox.h }} aria-hidden={!props.beside}>
+          {(props.beside ?? besideLast.current).node}
+        </div>
+      )}
       {crowd && <BigHex ref={liftRef} crowd={crowd} map={props} where={() => liftAt.current && pointOf(liftAt.current)} dragged={() => dragged.current || caught.current} bring={zoomsIn ? bringNear : undefined} />}
       {!props.still && <div className="md-zoom" data-tut="zoom">
         {props.toggle}

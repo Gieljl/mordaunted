@@ -31,3 +31,27 @@
   transform: translateZ(0);
   overflow: hidden;
 }
+
+/* PROPOSAL: the three ways to look at your reserve, to go from one to the other (trial/main.tsx, supply=pick). */
+.trial-pick.md-root {
+  height: 40px;
+  justify-content: center;
+}
+.trial-pick button {
+  flex: 1 1 0;
+  max-width: 150px;
+  height: 32px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--corner-plate);
+  background: color-mix(in srgb, var(--paper) 22%, transparent);
+  color: var(--paper);
+  font: 700 var(--text-s) var(--book);
+}
+.trial-pick button[aria-pressed="true"] {
+  background: var(--paper);
+  color: var(--ink);
+}
+.trial-game-pick {
+  top: 40px;
+}

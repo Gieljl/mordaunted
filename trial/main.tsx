@@ -26,6 +26,8 @@
 //   round  how far the battle is         bar    a bar on top to go to another moment
 //   tiles  print: the tiles of the map as a woodcut (Settings changes it too); without: seen from above
 //   zoom   hex: a hex whose units come large comes out of the map alone (Settings changes it too); without: the map zooms in on it
+//   supply PROPOSAL, your reserve beside the map: sheet (a sheet from the right), zoom (the map glides on to it) or strip (a
+//          strip beside the board); pick for a bar at the head of the map to go from one to the other; without: no reserve there
 //   tap    what to tap once it is open: a CSS selector, more than once for one after the other
 //   notify on: this device has notifications on, so that Settings can send a test notification (no push service is
 //          behind it: the server in the page takes it); lapsed: the same, and the test fails as for a subscription
@@ -39,6 +41,7 @@ import { RELEASES } from "../src/game/news";
 import { useThemeChoice } from "../src/game/theme";
 import { isTileLook, setTileLook } from "../src/game/tiles/look";
 import { setMapLook } from "../src/game/mapLook";
+import { type SupplyLook, isSupplyLook, setSupplyLook, useSupplyLook } from "../src/game/supplyLook";
 import { isWorld, setWorld } from "../src/game/world";
 import * as server from "./server";
 import "./trial.css";
@@ -111,6 +114,15 @@ if (isTileLook(tiles)) setTileLook(tiles);
 const zoom = q.get("zoom");
 if (zoom === "hex" || zoom === "map") setMapLook({ near: zoom === "map" });
 if (isWorld(q.get("world"))) setWorld(q.get("world") as Parameters<typeof setWorld>[0]);
+// PROPOSAL: the way to look at your reserve beside the map.
+const supply = q.get("supply");
+if (supply) setSupplyLook(isSupplyLook(supply) ? supply : "sheet");
+/** The three proposals, by what they look like. */
+const SUPPLY: [SupplyLook, string][] = [
+  ["sheet", "1 Blad"],
+  ["zoom", "2 Zoom"],
+  ["strip", "3 Strook"],
+];
 
 /** The last order of the battle that is on screen: the moments at the end begin just before it. */
 let lastOrder: { card: string; act: string } | null = null;
@@ -382,7 +394,22 @@ async function start() {
       // First the waiting itself; then Thoran gets going.
       if (to === "wait" || to === "foe") server.letFoeMove(12_000);
     };
+    const supplyNow = useSupplyLook();
     const game = at === "style" ? <StyleSheet /> : at === "tiles" ? <TileSheet only={isTileLook(tiles) ? tiles : null} /> : at === "sounds" ? <SoundSheet /> : <Game key={n} at={at} taps={taps} onExit={() => go(at)} />;
+    // The three proposals for the reserve, to go from one to the other: a bar on top, as `bar` has.
+    if (supply === "pick")
+      return (
+        <>
+          <div className="trial-bar trial-pick md-root" role="group" aria-label="Voorstel">
+            {SUPPLY.map(([id, name]) => (
+              <button key={id} aria-pressed={supplyNow === id} onClick={() => setSupplyLook(id)}>
+                {name}
+              </button>
+            ))}
+          </div>
+          <div className="trial-game trial-game-pick">{game}</div>
+        </>
+      );
     if (!q.has("bar")) return game;
     return (
       <>

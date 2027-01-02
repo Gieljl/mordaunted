@@ -40,5 +40,6 @@
 @import "./style/crowd.css"; /* one hex, lifted out of the map with its units on it */
 @import "./style/strip.css"; /* the game in one strip: the rules in brief; the homepage reads it too */
 @import "./style/order.css"; /* the order that waits for Confirm */
+@import "./style/supply.css"; /* PROPOSAL: your reserve beside the map, in three ways */
 @import "./style/landscape.css"; /* a phone on its side: the bars and the hand beside the map */
 @import "./style/battleEnd.css"; /* the end of a battle, in the place of the hand */

@@ -48,6 +48,11 @@ function cog(half: boolean): string {
   return `M24 2.2${tooth(0).slice(2).join("")}${next}${between(1, 3)}${next}${tooth(180).slice(0, 2).join("")}L24 45.8z`;
 }
 
+/** A playing card of 24 by 32 with its corner at x, y; or only its right half. */
+function playingCard(x: number, y: number, half = false): string {
+  return half ? `M${x + 12} ${y}h9a3 3 0 0 1 3 3v26a3 3 0 0 1-3 3h-9z` : `M${x + 3} ${y}h18a3 3 0 0 1 3 3v26a3 3 0 0 1-3 3h-18a3 3 0 0 1-3-3v-26a3 3 0 0 1 3-3z`;
+}
+
 /** The parts of the game. Drawn as small as they are, their cuts are wider than those of an action on its stamp. */
 export const PARTS = {
   book: [
@@ -72,6 +77,16 @@ export const PARTS = {
     XK("M15.500 19.500h17M19.500 28h9", 3),
   ],
   chat: [L("M4 6h40v28H23l-10 10V34H4z"), M("M24 6h20v28H24z"), XK("M11 16h26M11 25h17", 3)],
+  // PROPOSAL: the reserve, three cards of a stack that lie a little apart.
+  reserve: [
+    L(playingCard(19, 3)),
+    M(playingCard(19, 3, true)),
+    H(playingCard(12, 8)),
+    M(playingCard(12, 8, true)),
+    H(playingCard(5, 13)),
+    M(playingCard(5, 13, true)),
+    X("M17 21.500l4.500 7.500-4.500 7.500-4.500-7.500z"),
+  ],
 } satisfies Record<string, Op[]>;
 
 /** The part of the game as the world on screen draws it. */

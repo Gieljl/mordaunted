@@ -1,0 +1,317 @@
+/* ================ PROPOSAL (2 January 2027): your reserve beside the map, in three ways (supplyLook.ts, Supply.tsx).
+   The stacks are the same in all three; what differs is where they lie and what the map does for them. ================ */
+
+/* ---------- the stacks: each card of the reserve a stack of its own, open, with how many are left on a tab, as at a pile */
+.md-stacks {
+  --stack: 50px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--stack), 1fr));
+  justify-items: center;
+  gap: var(--space-6) var(--space-3);
+  margin: 0;
+  padding: 0 var(--space-2) var(--space-6) 0;
+  list-style: none;
+}
+.md-root .md-stack {
+  position: relative;
+  z-index: var(--layer-base);
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  line-height: 0;
+}
+.md-stack .md-small {
+  --w: var(--stack);
+}
+/* the cards under the top one: the stack is as thick as it has cards, up to four */
+.md-stack[data-n="2"] {
+  --under: 2px;
+}
+.md-stack[data-n="3"] {
+  --under: 4px;
+}
+.md-stack[data-n="4"] {
+  --under: 6px;
+}
+.md-stack[data-n="2"] .md-small {
+  box-shadow: 0 0 0 1px var(--edge), 2px 2px 0 -0.5px var(--card), 2px 2px 0 0.5px var(--edge), var(--lies);
+}
+.md-stack[data-n="3"] .md-small {
+  box-shadow: 0 0 0 1px var(--edge), 2px 2px 0 -0.5px var(--card), 2px 2px 0 0.5px var(--edge), 4px 4px 0 -0.5px var(--card), 4px 4px 0 0.5px var(--edge), var(--lies);
+}
+.md-stack[data-n="4"] .md-small {
+  box-shadow: 0 0 0 1px var(--edge), 2px 2px 0 -0.5px var(--card), 2px 2px 0 0.5px var(--edge), 4px 4px 0 -0.5px var(--card), 4px 4px 0 0.5px var(--edge), 6px 6px 0 -0.5px var(--card), 6px 6px 0 0.5px var(--edge), var(--lies);
+}
+/* how many: on a parchment tab that sticks out from behind the stack, as the number of a pile does */
+.md-stack > b {
+  position: absolute;
+  z-index: var(--layer-under);
+  bottom: calc(-15px - var(--under, 0px)); /* own size: as the tab of a pile (piles.css), under the lowest card */
+  left: calc(50% - 13px + var(--under, 0px) / 2);
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 26px;
+  height: 24px;
+  padding-top: var(--space-3);
+  border: 1px solid var(--print-bark);
+  border-radius: 0 0 var(--corner-plate) var(--corner-plate);
+  background: var(--print-sheet);
+  color: var(--print-ink);
+  font: 700 var(--text-xs)/1 var(--book);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+/* its initiative counts for nothing while it lies in the reserve */
+.md-stack .md-init {
+  display: none;
+}
+.md-stack .md-small .md-pic {
+  transform: translateY(-9%) scale(1.22);
+}
+@media (hover: hover) {
+  .md-stack:hover .md-small {
+    transform: translateY(-2px);
+  }
+}
+.md-stack .md-small {
+  transition: transform var(--quick) ease;
+}
+
+/* ---------- the edge of the map that a swipe to the left starts from */
+.md-supply-edge {
+  position: absolute;
+  top: calc(var(--head) + 60px);
+  right: 0;
+  bottom: 0;
+  z-index: var(--layer-over);
+  width: 22px;
+  touch-action: none;
+}
+.md-supply {
+  touch-action: pan-y;
+}
+
+/* ---------- 1. a sheet from the right: over that side of the map, which stays where it lies */
+.md-slide-right {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(66%, 300px);
+  transform: translateX(105%);
+}
+.md-slide-right.md-slide-open {
+  transform: none;
+}
+.md-slide-right > .md-sheet {
+  flex: 1;
+  min-height: 0;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+}
+.md-slide-right .md-sheet-body {
+  padding: var(--space-5) var(--space-3) var(--space-4) var(--space-4);
+}
+@media (min-width: 720px) {
+  .md-slide-right {
+    width: 320px;
+  }
+  .md-slide-right .md-stacks {
+    --stack: 56px;
+  }
+}
+
+/* ---------- 2. the map glides on to it: the reserve lies on the table right of the board, and grows as the map comes nearer (MapView.tsx) */
+.md-beside {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: var(--layer-over);
+  transform-origin: 0 0;
+  visibility: hidden;
+  will-change: transform;
+}
+.md-beside[aria-hidden="true"] {
+  pointer-events: none;
+}
+/* the drawings in it are not the map's own (.md-map svg) */
+.md-beside .md-sign {
+  position: static;
+  width: 20px;
+  height: 20px;
+  will-change: auto;
+}
+.md-beside .md-small .md-pic {
+  transform-origin: 50% 50%;
+  will-change: auto;
+}
+/* on the table itself: no sheet under it, its name lettered over it */
+.md-supply-table {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: 100%;
+}
+.md-supply-table > header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: var(--space-3) var(--space-3) var(--space-3) 0;
+}
+.md-supply-table h2 {
+  flex: 1;
+  min-width: 0;
+  color: var(--print);
+  font: 700 var(--text-xl)/1.1 var(--display);
+}
+.md-supply-table h2 small {
+  margin-left: var(--space-2);
+  font: 600 var(--text-m)/1 var(--book);
+  font-variant-numeric: lining-nums tabular-nums;
+  opacity: 0.8;
+}
+.md-root .md-supply-table > header .md-icon {
+  background: var(--on-map);
+  color: var(--bark);
+  box-shadow: var(--lies);
+}
+.md-supply-body {
+  flex: 1;
+  min-height: 0;
+  padding-top: var(--space-2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.md-beside .md-stacks {
+  --stack: 56px;
+  gap: 28px var(--space-4); /* own size: the tab of a stack and room under it */
+}
+@media (min-width: 1100px) and (min-height: 600px) {
+  .md-beside .md-stacks {
+    --stack: 76px;
+    gap: var(--space-7) var(--space-5);
+  }
+}
+/* what lies over the map goes while it has glided on: the piles and the buttons would lie over the reserve */
+.md-with-supply-zoom > :is(.md-tools, .md-map-piles, .md-foe, .md-at-foot),
+.md-with-supply-zoom .md-zoom {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* ---------- 3. a strip beside the board: the board makes room for it and stays whole and in use; the strip stays while you play */
+.md-main {
+  --strip: 146px;
+  --supply-room: 0px;
+}
+@media (max-width: 359px) {
+  .md-main {
+    --strip: 134px;
+  }
+}
+@media (min-width: 720px) {
+  .md-main {
+    --strip: 196px;
+  }
+}
+.md-with-supply-strip {
+  --supply-room: var(--strip);
+}
+.md-main > .md-map {
+  width: calc(100% - var(--supply-room));
+  transition: width 380ms cubic-bezier(0.215, 0.61, 0.355, 1); /* own time: as the map brings a hex near (NEAR_MS) */
+}
+.md-main > .md-tools {
+  right: calc(8px + var(--supply-room));
+}
+.md-main > :is(.md-map-piles, .md-foe)[data-side="1"] {
+  right: calc(10px + var(--supply-room));
+}
+.md-main > .md-at-foot {
+  right: calc(var(--map-btn) + 16px + var(--supply-room));
+}
+.md-main > :is(.md-tools, .md-map-piles, .md-foe) {
+  transition: opacity var(--quick), visibility var(--quick), right 380ms cubic-bezier(0.215, 0.61, 0.355, 1); /* own time: with the map */
+}
+.md-supply-strip {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--layer-corner);
+  box-sizing: border-box;
+  width: var(--strip);
+  padding-left: var(--space-3);
+  border-left: 1px solid color-mix(in srgb, var(--print) 30%, transparent);
+  transform: translateX(100%);
+  visibility: hidden;
+  transition: transform 380ms cubic-bezier(0.215, 0.61, 0.355, 1), visibility 380ms; /* own time: with the map */
+}
+.md-supply-strip-open {
+  transform: none;
+  visibility: visible;
+}
+.md-supply-strip .md-stacks {
+  --stack: 40px;
+  gap: 20px var(--space-2); /* own size: the tab of a stack and room under it */
+  padding-right: var(--space-3);
+}
+@media (max-width: 359px) {
+  .md-supply-strip .md-stacks {
+    --stack: 36px;
+  }
+}
+.md-supply-strip .md-supply-table > header {
+  min-height: 0;
+  padding-top: var(--space-4);
+}
+.md-supply-strip .md-supply-table h2 {
+  font-size: var(--text-l);
+}
+@media (min-width: 720px) {
+  .md-supply-strip .md-stacks {
+    --stack: 52px;
+  }
+}
+/* a phone on its side (landscape.css): the map has a margin there for its buttons and piles, and the strip adds to it */
+@media (orientation: landscape) and (max-height: 520px) {
+  .md-game .md-main > .md-map:not(.md-table) {
+    margin-right: calc(var(--beside) + var(--right) + var(--supply-room));
+    transition: margin-right 380ms cubic-bezier(0.215, 0.61, 0.355, 1); /* own time: as the map brings a hex near (NEAR_MS) */
+  }
+  .md-game .md-main > :is(.md-map-piles, .md-foe)[data-side="1"] {
+    right: calc(10px + var(--right) + var(--supply-room));
+  }
+  .md-game .md-main > .md-tools {
+    right: calc(8px + var(--right) + var(--supply-room));
+  }
+  .md-game .md-main > .md-at-foot {
+    right: calc(var(--map-btn) + 16px + var(--right) + var(--supply-room));
+  }
+  .md-game .md-supply-strip {
+    padding-right: var(--right);
+  }
+  .md-game .md-supply-strip .md-stacks {
+    --stack: 40px;
+  }
+  .md-game .md-slide-right > .md-sheet {
+    max-height: none;
+  }
+  /* the column of buttons has one more to fit under the piles */
+  .md-game:has(.md-supply-btn) {
+    --map-btn: min(40px, calc((100dvh - 84px) / 7 - var(--space-2)));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .md-main > .md-map,
+  .md-main > :is(.md-tools, .md-map-piles, .md-foe),
+  .md-supply-strip {
+    transition: none;
+  }
+}

@@ -157,6 +157,8 @@ import { UnitState } from "./UnitState";
 import { useSettling } from "./useSettling";
 import { useScore } from "./bannerAnim";
 import { useMapLook } from "./mapLook";
+import { SupplyOnTable, SupplyStacks, stacksOf, supplyCount, useSupplySwipe } from "./Supply";
+import { useSupplyLook } from "./supplyLook";
 
 // What other files and the tests use from here.
 export { useEscape } from "./Modal";
@@ -268,11 +270,22 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
    * The sheet over the map (Sheet.tsx): one at a time, and a card's details over the one they were opened from.
    * On a wide screen Forces, the log and the chat have a column of their own beside the map.
    */
-  const sheet = info ? "details" : pileOpen ? pileOpen : wide ? null : chatOpen ? "chat" : drawer ? "forces" : null;
+  /**
+   * PROPOSAL: your reserve beside the map, in the way the trial version has chosen (supplyLook.ts): a sheet from the right,
+   * the map gliding on to it (on the 3D table a sheet too), or a strip beside the board that stays while you play.
+   */
+  const supplyWay = useSupplyLook();
+  const onTable3d = useMapLook().table;
+  const supplyAs = supplyWay === "zoom" && onTable3d ? "sheet" : supplyWay;
+  const [supplyOpen, setSupplyOpen] = React.useState(false);
+  /** The map has glided on to the reserve: what lies over the map waits. */
+  const supplyView = supplyOpen && supplyAs === "zoom";
+  const sheet = info ? "details" : pileOpen ? pileOpen : supplyOpen && supplyAs === "sheet" ? "supply" : wide ? null : chatOpen ? "chat" : drawer ? "forces" : null;
   const closeSheets = () => {
     setInfo(null);
     setPileOpen(null);
     setDrawer(false);
+    if (supplyAs !== "strip") setSupplyOpen(false);
     if (wide) return;
     setLogOpen(false);
     setChatOpen(false);
@@ -286,6 +299,13 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     else if (to === "chat") setChatOpen(true);
     else setDrawer(true);
   };
+  /** The button of the reserve, or a swipe from the edge, opens it and puts it away again. */
+  const toggleSupply = (to = !supplyOpen) => {
+    setInspect(null);
+    closeSheets();
+    setSupplyOpen(to);
+  };
+  useSupplySwipe(mainBox, !!supplyAs, supplyOpen, toggleSupply);
   const piles = usePileStyle();
   /** My discard pile as it lay before it was shuffled. */
   const lastPile = React.useRef<Card[]>([]);
@@ -834,6 +854,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   useEscape(() => {
     if (sheet === "details") setInfo(null);
     else if (sheet) closeSheets();
+    else if (supplyOpen) setSupplyOpen(false);
     else if (logOpen) setLogOpen(false);
     else if (chatOpen) setChatOpen(false);
     else if (inspect !== null) setInspect(null);
@@ -1463,6 +1484,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const foeName = net?.view.names?.[foe] ?? SIDES[foe].name;
   const hand = me.hand;
   const togglePile = () => toggleSheet("pile");
+  /** History and the end of a battle have no reserve to look at. */
+  const supplyOn = supplyOpen && !!supplyAs && !inReplay && !over;
   /** What the piles show, and what lies beside the hand: in Analyse those of that position. */
   /** What an attack that has not landed takes from me, and from the enemy. */
   const [myLoss, foeLoss] = [inReplay ? undefined : notLanded?.losses?.[viewer], inReplay ? undefined : notLanded?.losses?.[foe]];
@@ -1741,6 +1764,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
    * from a hex you look at, one on another hex with units goes on to that hex.
    */
   const onMapTap = (hex: number | null) => {
+    // The map has glided on to the reserve: a tap on the board brings it back.
+    if (supplyView) return closeSheets();
     if (crowd) {
       const other = hex !== null && hex !== crowd.hex;
       const choice = other && (driving ? retreat!.hexes : [...pendingTargets, ...leadPicks]).includes(hex);
@@ -2332,7 +2357,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
       {/* A computer has room for them in the middle of the bar, clear of the map; elsewhere they lie over the map. */}
       {wide && <div className="md-messages">{messages}</div>}
 
-      <main className="md-main" ref={mainBox}>
+      <main className={`md-main${supplyOn ? ` md-with-supply-${supplyAs}` : ""}`} ref={mainBox}>
         <MapView
           state={shown}
           scenario={sc}
@@ -2358,7 +2383,15 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           onTurn={!tutStep ? turnMap : undefined}
           previous={inReplay ? (replaySteps[replayIndex - 1] ?? null) : undefined}
           viewer={inReplay ? undefined : viewer}
+          beside={supplyView && supplyOn ? { key: stacksOf(cardsNow, viewer).map((s) => `${s.type}${s.n}`).join(), node: <SupplyOnTable game={cardsNow} side={viewer} onInfo={(type) => setInfo({ type, side: viewer })} onClose={() => setSupplyOpen(false)} /> } : null}
         />
+        {/* A swipe from this edge of the map opens the reserve. */}
+        {supplyAs && !supplyOn && !lookingBack && !over && <i className="md-supply-edge" aria-hidden="true" />}
+        {supplyAs === "strip" && (
+          <aside className={`md-supply md-supply-strip${supplyOn ? " md-supply-strip-open" : ""}`} aria-hidden={!supplyOn}>
+            <SupplyOnTable game={cardsNow} side={viewer} short onInfo={(type) => setInfo({ type, side: viewer })} />
+          </aside>
+        )}
         {cues.banner && <RoundToast key={cues.banner.n} {...cues.banner} />}
         {/* On a phone they come at the foot of the map, in the middle, beside the buttons. */}
         {!wide && (
@@ -2369,6 +2402,11 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         )}
         {inspect !== null && <HexNote hex={inspect} sc={sc} state={shown} onInfo={(type, side) => setInfo({ type, side })} onClose={() => setInspect(null)} />}
         <div className="md-tools" data-tut={wide ? undefined : "tools"}>
+          {supplyAs && !lookingBack && !over && (
+            <button className="md-supply-btn" onClick={() => toggleSupply()} aria-pressed={supplyOn} aria-label="Reserve" title="Your reserve: the cards you can still take">
+              <Sign of="reserve" />
+            </button>
+          )}
           {!wide && <button className="md-forces-btn" onClick={() => toggleSheet("forces")} aria-pressed={sheet === "forces"} aria-label="Forces" title="Forces: every unit's cards, in play, in reserve and lost" data-tut="forces">
             <Sign of="helm" />
           </button>}
@@ -2428,7 +2466,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           )}
         </div>
 
-        <Slide show={!!panel && !inReplay && !sheet && (wide || !logOpen)} from="bottom">
+        <Slide show={!!panel && !inReplay && !sheet && !supplyView && (wide || !logOpen)} from="bottom">
           {panel}
         </Slide>
         <Slide show={sheet === "pile" && !needHandover} from="bottom">
@@ -2467,6 +2505,11 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             </Sheet>
           </Slide>
         )}
+        <Slide show={sheet === "supply"} from="right" className="md-supply-sheet">
+          <Sheet className="md-supply" title={`Reserve · ${supplyCount(cardsNow, viewer)}`} onClose={closeSheets}>
+            <SupplyStacks game={cardsNow} side={viewer} onInfo={(type) => setInfo({ type, side: viewer })} />
+          </Sheet>
+        </Slide>
         <Slide show={sheet === "details"} from="bottom">
           {info && (
             <Sheet title={`${SIDES[info.side].name} ${cardDef(info.type, info.side).name}`} onClose={() => setInfo(null)}>
@@ -2520,7 +2563,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         </div>
         <ThrownCards flying={onTable.flying} side={viewer} onLand={onTable.land} />
         {deal.mine && <DealtCards deal={deal.mine} side={viewer} />}
-        <RisenCard show={!!openCard && !inReplay && !sheet && (wide || !logOpen)} id={sel} fate={(id) => {
+        <RisenCard show={!!openCard && !inReplay && !sheet && !supplyView && (wide || !logOpen)} id={sel} fate={(id) => {
           // What was played first: the last card of a round may be shuffled and drawn again already.
           if ([...onTable.cards, ...onTable.table.map((t) => t.card)].some((c) => c.id === id)) return "pile";
           return game.bids[viewer]?.id === id || me.hand.some((c) => c.id === id) ? "hand" : "reserve";
