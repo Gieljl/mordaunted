@@ -536,10 +536,11 @@ a proposal in six steps. Do not go back on it without asking.
     (`/test/?at=reserve`), once the run "Test and Deploy to GitHub Pages" that
     follows has passed.
   - **It says what is new as it opens** (`trial/TestNotes.tsx`): the commits
-    that main does not have, in a popup, once on each device, and on a computer
-    under "What is new" in the bar. So the first line of a commit says what the
-    owner will see, in plain words. A line `Trial: at=reserve&map=osgiliath` in
-    a commit message is the moment /test/ opens at when its address names none.
+    that main does not have, a merge apart, in a popup, once on each device,
+    and on a computer under "What is new" in the bar. So the first line of a
+    commit says what the owner will see, in plain words. A line
+    `Trial: at=reserve&map=osgiliath` in a commit message is the moment /test/
+    opens at when its address names none.
   - **A page that is open goes to a newer test version**: by itself when it has
     only just opened, else with a notice and a button.
   - **It leaves the game alone.** The owner plays on the same phone: a build

@@ -128,8 +128,8 @@ describe("the trial version as it is built", () => {
 
 // The test version stands on the site beside the game (/test/), on the device that has the player's own battles.
 describe("the test version on the site", () => {
-  /** The last change: what the test version says is new in it. */
-  const change = () => execFileSync("git", ["log", "-1", "--format=%s"], { cwd: REPO, encoding: "utf8" }).trim().replaceAll("`", "");
+  /** The last change: what the test version says is new in it. (No merge, which a pull request is tested as.) */
+  const change = () => execFileSync("git", ["log", "-1", "--no-merges", "--format=%s", "HEAD~1..HEAD"], { cwd: REPO, encoding: "utf8" }).trim().replaceAll("`", "");
   /** What the device itself keeps, past the names the trial version has for its own things. */
   const kept = (page: Page) =>
     page.evaluate(() => {
@@ -164,6 +164,34 @@ describe("the test version on the site", () => {
       await page.waitForSelector(GAME, { timeout: 30_000 });
       expect(await page.locator(".tn").count()).toBe(0);
       expect((await kept(page))["mordaunted:v1"]).toBe("my battle");
+    } finally {
+      await page.context().close();
+    }
+  });
+
+  it("keeps its cross on a small phone, whatever a commit says", async () => {
+    const page = await openPage(browser, { screen: "small" });
+    try {
+      await page.goto(test);
+      await page.waitForSelector(GAME, { timeout: 30_000 });
+      // A word too long for the screen, as an address or the name of a file is, and as a merge has two of.
+      await page.locator(".tn h3").first().evaluate((title) => (title.textContent = `Merge ${"18d561de4a".repeat(4)} into ${"787fb80c7c".repeat(4)}`));
+      await page.locator(".tn article").first().evaluate((change) => (change.appendChild(document.createElement("p")).textContent = `See https://example.invalid/${"a-long-address/".repeat(8)}`));
+      const { popup, cross, wide, width } = await page.evaluate(() => {
+        const sides = (selector: string) => {
+          const { left, right } = document.querySelector(selector)!.getBoundingClientRect();
+          return { left, right };
+        };
+        const text = document.querySelector(".tn-body")!;
+        return { popup: sides(".tn"), cross: sides(".tn-close"), wide: text.scrollWidth - text.clientWidth, width: innerWidth };
+      });
+      expect(popup.left).toBeGreaterThanOrEqual(0);
+      expect(popup.right).toBeLessThanOrEqual(width);
+      expect(cross.right).toBeLessThanOrEqual(popup.right);
+      // Nothing to slide sideways for.
+      expect(wide).toBe(0);
+      await page.locator(".tn-close").click();
+      expect(await page.locator(".tn").count()).toBe(0);
     } finally {
       await page.context().close();
     }

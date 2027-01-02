@@ -11,9 +11,9 @@
 // `test`; a push to `test` asks for such a deploy (.github/workflows/test.yml). Without a branch `test`, or when it has
 // nothing that main has not, it is the trial version of this checkout: the game as it is.
 //
-// The test version is told what is new in it: the commits that main does not have, which it shows in a popup as it
-// opens (trial/TestNotes.tsx). A line `Trial: at=reserve&map=osgiliath` in the message of such a commit is the moment it
-// opens at, as VITE_TRIAL is for a trial version built by hand: the newest one counts.
+// The test version is told what is new in it: the commits that main does not have (a merge is none), which it shows in
+// a popup as it opens (trial/TestNotes.tsx). A line `Trial: at=reserve&map=osgiliath` in the message of such a commit is
+// the moment it opens at, as VITE_TRIAL is for a trial version built by hand: the newest one counts.
 //
 // When it cannot be built, the folder gets a page that says so, and the script fails: the site itself is deployed all
 // the same.
@@ -71,7 +71,8 @@ function addsNothing(base, commit) {
 
 /** The commits of `commit` that `base` does not have, the newest first, and the moment the newest of them opens at. */
 function changesOf(base, commit) {
-  const log = git("log", `--max-count=${MOST}`, "--format=%h%x1f%cI%x1f%s%x1f%b%x1e", base ? `${base}..${commit}` : commit, ...(base ? [] : ["-1"]));
+  // (Not a merge: what it brings in is there commit by commit, and main itself is nothing new.)
+  const log = git("log", `--max-count=${MOST}`, "--no-merges", "--format=%h%x1f%cI%x1f%s%x1f%b%x1e", base ? `${base}..${commit}` : commit, ...(base ? [] : ["-1"]));
   const commits = log
     .split("\x1e")
     .map((entry) => entry.trim().split("\x1f"))
@@ -145,7 +146,9 @@ let status = 1;
 try {
   // This checkout is built as it is here; another version in a folder of its own, with its own code and packages.
   if (commit !== head) checkOut(commit, tree);
-  run("yarn", ["trial:build"], commit === head ? ROOT : tree, "Building the test version", {
+  // Here Vite lets no second build of the trial version begin while one is at work. This one has a folder of its own
+  // and is in no other's way: two tests build it at the same time.
+  run("yarn", commit === head ? ["trial:build", "--bypass-lock"] : ["trial:build"], commit === head ? ROOT : tree, "Building the test version", {
     TRIAL_OUT: out,
     VITE_TRIAL_NOTES: JSON.stringify({ commit: short, changes }),
     ...(opens ? { VITE_TRIAL: opens } : {}),

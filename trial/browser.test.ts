@@ -1340,14 +1340,22 @@ const placeOf = (page: Page, selector: string) =>
     return { x: left + width / 2, y: top + height / 2, height };
   });
 
-/** Waits until the map lies still: it glides to a hex that comes large, and back from it. */
+/**
+ * Waits until the map lies still: it glides to a hex that comes large, and back from it. Still is the same place three
+ * times over with frames drawn in between. The same place twice in a tenth of a second is not: where the other pages
+ * keep the computer busy, a page can go that long without drawing a frame, before a glide begins or in the middle of it.
+ */
 async function still(page: Page) {
   const lies = async () => JSON.stringify(await placeOf(page, ".md-hex"));
+  const drawn = () => page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
   let last = await lies();
-  for (let i = 0; i < 50; i++) {
-    await page.waitForTimeout(90);
+  let same = 0;
+  for (let i = 0; i < 80; i++) {
+    await page.waitForTimeout(60);
+    await drawn();
     const now = await lies();
-    if (now === last) return;
+    same = now === last ? same + 1 : 0;
+    if (same === 2) return;
     last = now;
   }
   throw new Error("The map keeps moving");
