@@ -13,10 +13,13 @@ import type { Saved } from "../src/game/MordauntedGame";
 import { TERRAIN } from "../src/game/engine/data";
 import { FIXTURES } from "../src/game/fixtures/sources";
 import { SCREENS, launch, openHome, openPage, openTrial, serve } from "./browser.mjs";
+// On GitHub each of several machines runs a part of these tests: `it` is a test of this machine's part.
+import { describe, it, share } from "./part";
 
 let browser: Browser;
 let site: Awaited<ReturnType<typeof serve>>;
 beforeAll(async () => {
+  if (share()) console.log(`The game in a browser, ${share()}.`);
   [browser, site] = await Promise.all([launch(), serve()]);
 });
 afterAll(async () => {
@@ -105,6 +108,27 @@ const mapRoom = (page: Page) =>
       covered: !!card && card.left < map.right && card.right > map.left && card.top < map.bottom && card.bottom > map.top,
     };
   });
+
+/**
+ * Puts the open sheet away by its cross, once the sheet has slid up and lies still. A tap on a cross that still moves
+ * is tried again, and from the second try on the browser first scrolls the cross to another place in its box: the
+ * table, which is larger than its box when the map is near, scrolls along, and the map lies elsewhere from then on.
+ * On a busy machine a sheet can be that late.
+ */
+async function closeSheet(page: Page) {
+  const cross = page.locator(".md-slide-open").getByRole("button", { name: "Close" });
+  await cross.evaluate(async (cross) => {
+    let [was, same] = ["", 0];
+    while (same < 3) {
+      await new Promise(requestAnimationFrame);
+      const { left, top, right, bottom } = cross.getBoundingClientRect();
+      const now = left >= 0 && top >= 0 && right <= innerWidth && bottom <= innerHeight ? `${left} ${top}` : "";
+      same = now && now === was ? same + 1 : 0;
+      was = now;
+    }
+  });
+  await cross.click();
+}
 
 /** Taps a marked hex that nothing lies over; false when there is none. */
 async function tapMarkedHex(page: Page): Promise<boolean> {
@@ -571,7 +595,7 @@ describe.concurrent("the reserves lie on the table beside the board", () => {
         // A stack tells what its card does; with that put away the map is still at the reserve.
         await page.locator('.md-beside[data-seat="left"] .md-stack').first().click();
         await page.locator(".md-slide-open .md-sheet h2").waitFor();
-        await page.locator(".md-slide-open").getByRole("button", { name: "Close" }).click();
+        await closeSheet(page);
         await expect.poll(() => table(page), { timeout: 5000 }).toMatchObject({ map: atMine, edges: "right board" });
         // The arrow at the other edge: back to where the map lay.
         await page.getByRole("button", { name: "Back to the board" }).click();
@@ -706,7 +730,7 @@ describe.concurrent("the reserves lie on the table beside the board", () => {
       expect(await whose()).toEqual([expect.stringMatching(/^Your reserve \d+$/), expect.stringMatching(/^Enemy reserve \d+$/)]);
       expect(await page.locator(".md-slide-open .md-stack").count()).toBeGreaterThan(10);
       // The reserve whose cards were tapped comes first.
-      await page.locator(".md-slide-open").getByRole("button", { name: "Close" }).click();
+      await closeSheet(page);
       await expect.poll(() => page.locator(".md-slide-open .md-supply").count(), { timeout: 5000 }).toBe(0);
       await cards(page, "right").click();
       await expect.poll(whose, { timeout: 5000 }).toEqual([expect.stringMatching(/^Enemy reserve \d+$/), expect.stringMatching(/^Your reserve \d+$/)]);
@@ -738,7 +762,7 @@ describe.concurrent("the enemy's cards lie at the head of the map", () => {
         // A tap shows what it played; the sheet lies over the foot of the map, and its cross closes it.
         await lies.click();
         await page.locator(".md-slide-open .md-sheet h2", { hasText: "played" }).waitFor();
-        await page.locator(".md-slide-open").getByRole("button", { name: "Close" }).click();
+        await closeSheet(page);
       }));
 });
 
