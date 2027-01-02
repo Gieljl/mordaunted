@@ -155,13 +155,13 @@ export const TEST_GONE = { error: "Notifications have lapsed on this device: tur
 export const TEST_FAILED = { error: "The notification could not be sent: try again later, or turn notifications off and on again.", status: 502 };
 
 /**
- * Send the test notification to one device. Null when its push service took it; otherwise what the app tells the
+ * Send one notification to one device, now. Null when its push service took it; otherwise what the app tells the
  * player, with the status of the answer.
  */
-export async function sendTest(vapid: Vapid, sub: PushSub, playUrl: string): Promise<{ error: string; status: number } | null> {
+export async function sendNow(vapid: Vapid, sub: PushSub, msg: PushMessage): Promise<{ error: string; status: number } | null> {
   let sent: Awaited<ReturnType<typeof sendPush>>;
   try {
-    sent = await sendPush(vapid, sub, testMessage(playUrl), TEST_TTL);
+    sent = await sendPush(vapid, sub, msg, TEST_TTL);
   } catch (e) {
     // Keys that are no keys, or a push service that does not answer: no error of the server's own.
     console.error("test push failed", e);
@@ -169,3 +169,6 @@ export async function sendTest(vapid: Vapid, sub: PushSub, playUrl: string): Pro
   }
   return sent === "gone" ? TEST_GONE : sent === "failed" ? TEST_FAILED : null;
 }
+
+/** Send the test notification to one device: null, or what stood in the way. */
+export const sendTest = (vapid: Vapid, sub: PushSub, playUrl: string) => sendNow(vapid, sub, testMessage(playUrl));

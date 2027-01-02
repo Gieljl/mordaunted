@@ -85,6 +85,31 @@ export async function openHome(page, url, active = { players: 86, battles: 214, 
   await page.waitForFunction(() => document.querySelector(".hn-board")?.complete && document.fonts.ready.then(() => true), null, { timeout: 30_000 });
 }
 
+/**
+ * Gives a page a push service, before it opens. A test has none (Chrome gives a private window none), so the browser's
+ * part of signing up for notifications is stood in for: each service worker has a subscription of its own, under
+ * "push:<its scope>", which lasts as long as the tab.
+ * @param {import("playwright-core").Page} page
+ */
+export const withPushService = (page) =>
+  page.addInitScript(() => {
+    const key = async (manager) => `push:${(await navigator.serviceWorker.getRegistrations()).find((found) => found.pushManager === manager)?.scope}`;
+    const made = (name) => {
+      const json = { endpoint: `https://push.invalid/${encodeURIComponent(name)}`, keys: { p256dh: "key", auth: "secret" } };
+      return { ...json, toJSON: () => json, unsubscribe: async () => (sessionStorage.removeItem(name), true) };
+    };
+    PushManager.prototype.subscribe = async function (options) {
+      const name = await key(this);
+      // (How long the server's key was: a browser takes one of 65 bytes.)
+      sessionStorage.setItem(name, String(new Uint8Array(options.applicationServerKey).length));
+      return made(name);
+    };
+    PushManager.prototype.getSubscription = async function () {
+      const name = await key(this);
+      return sessionStorage.getItem(name) ? made(name) : null;
+    };
+  });
+
 /** Opens the trial version at `query` ("at=orders&map=wold") and waits until it is there. */
 export async function openTrial(page, url, query) {
   await page.goto(`${url}trial/?${query}`);

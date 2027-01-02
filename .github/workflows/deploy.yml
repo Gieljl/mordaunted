@@ -76,6 +76,9 @@ jobs:
     name: Build
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    outputs:
+      # The commit of the test version that was built; nothing when it could not be.
+      test-version: ${{ steps.test.outputs.commit }}
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -144,8 +147,14 @@ jobs:
       # After the site is kept: the test version is no part of it, and never stands in the way of it. When it cannot be
       # built, /test/ says so (scripts/test-version.mjs).
       - name: Build the test version
+        id: test
         continue-on-error: true
-        run: node scripts/test-version.mjs --out dist/test
+        run: |
+          node scripts/test-version.mjs --out dist/test
+          echo "commit=$(node -p 'require("./dist/test/version.json").commit')" >> "$GITHUB_OUTPUT"
+        env:
+          # The online server tells a device that asked for it of a new test version (trial/tellMe.ts).
+          VITE_ONLINE_SERVER: ${{ vars.ONLINE_SERVER_URL }}
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
@@ -164,3 +173,22 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+
+      # The devices that asked for it get a notification of a new test version (server/src/testers.ts). This says no
+      # more than "look": the server reads from the site itself which test version is there, and tells them when it is
+      # another than before. The site can take a moment to give the new one, so it is asked until it does.
+      - name: Tell the server to look for a new test version
+        if: needs.build.outputs.test-version != '' && vars.ONLINE_SERVER_URL != ''
+        continue-on-error: true
+        run: |
+          for attempt in $(seq 1 12); do
+            answer=$(curl --silent --show-error --max-time 20 --request POST "${SERVER%/}/test/built" || true)
+            echo "$answer"
+            if [ "$(jq --raw-output '.commit // empty' <<< "$answer" 2> /dev/null)" = "$BUILT" ]; then exit 0; fi
+            sleep 5
+          done
+          echo "::warning::The server did not find test version $BUILT on the site: no notification of it."
+          exit 1
+        env:
+          SERVER: ${{ vars.ONLINE_SERVER_URL }}
+          BUILT: ${{ needs.build.outputs.test-version }}

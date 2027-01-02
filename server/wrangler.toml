@@ -12,6 +12,9 @@ preview_urls = false
 ALLOWED_ORIGINS = "https://mordaunted.yasat.nl,https://gieljl.github.io,http://localhost:5173,http://localhost:4173"
 # Opened when a notification is tapped.
 PLAY_URL = "https://mordaunted.yasat.nl/play/"
+# Where the site has its test version (the trial version of the branch `test`): the server looks there which one it is,
+# and a notification of a new one opens it.
+TEST_URL = "https://mordaunted.yasat.nl/test/"
 VAPID_SUBJECT = "https://mordaunted.yasat.nl/"
 # Feedback from the game becomes an issue in this repository.
 FEEDBACK_REPO = "Gieljl/mordaunted"
@@ -44,6 +47,11 @@ class_name = "Stats"
 name = "WAITING"
 class_name = "WaitingRoom"
 
+# The devices that hear of a new test version (one object).
+[[durable_objects.bindings]]
+name = "TESTERS"
+class_name = "Testers"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["GameRoom"]
@@ -59,3 +67,7 @@ new_sqlite_classes = ["Stats"]
 [[migrations]]
 tag = "v4"
 new_sqlite_classes = ["WaitingRoom"]
+
+[[migrations]]
+tag = "v5"
+new_sqlite_classes = ["Testers"]

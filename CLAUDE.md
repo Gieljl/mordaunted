@@ -526,8 +526,8 @@ a proposal in six steps. Do not go back on it without asking.
   (`https://mordaunted.yasat.nl/test/`): the trial version of the branch
   `test`, which every deploy builds and puts beside the game
   (`scripts/test-version.mjs`, `deploy.yml`). The owner asked for this on
-  2 January 2027, to try a change quickly: it is there about a minute after a
-  push.
+  2 January 2027, to try a change quickly: it is there within a minute of a
+  push (39 seconds when it was measured).
   - **To show the owner a change, push it to `test`**: `git push --force
     origin HEAD:test`. `test` is no history: what was pushed last stands
     there, and the owner has asked for this push. The branch must have main's
@@ -551,11 +551,49 @@ a proposal in six steps. Do not go back on it without asking.
     files are the drawings `icon.svg` and `icon-maskable.svg` at the sizes a
     phone asks for: change them together. A trial version built by hand has
     none of this.
+  - **On a phone a tab at the edge of the screen opens its menu** (`Tab` in
+    `trial/TestNotes.tsx`): the moments to open the game at (`trial/picks.ts`),
+    in groups, with a battlefield and a side to go with one, beside what is
+    new. The owner asked on 2 January 2027 to load a state in the test app,
+    such as a battle in progress; the tab, where it lies and the list of
+    moments are Claude's choice. A computer has the same list in its bar.
+    - A finger drags the tab along its edge, out of the way of what is tried,
+      and it stays there. On a phone on its side the left edge is the hand's:
+      there it hangs from the top edge.
+    - **A moment worth trying goes into `PICKS`**, with a name that says what
+      is on screen: `build.test.ts` opens every one. A moment that only its
+      own battlefield and side get to is `own`; any other that no battle gets
+      to with what was picked opens on its own (`start` in `main.tsx`).
+    - The menu says that Thoran is the computer, inside the page: the owner
+      took the battle against him for a real one.
+  - **A device can ask it for a notification of a new test version**, at the
+    foot of that popup (`trial/tellMe.ts`). The owner asked for this on
+    2 January 2027, for the test app on the phone.
+    - The online server keeps the devices and sends it (`server/src/testers.ts`,
+      `Testers` in `worker.ts`). A deploy says no more than "look" (`POST
+      /test/built`, the last step of `deploy.yml`): the server reads from the
+      site itself which test version is there (`version.json`), and tells the
+      devices when it is another one that has something the game does not,
+      with the first line of its newest commit. So nobody else can have one
+      sent, or put words in it.
+    - A device that asks gets one at once, which says that it is on: it shows
+      that they arrive, and the server keeps no device that gets none.
+    - The test version has a service worker of its own for it
+      (`trial/app/sw.js`), which has /test/ alone and keeps nothing on the
+      device. Until a device asks, the game's worker has /test/ too: `worker()`
+      in `tellMe.ts` takes only the one whose scope is /test/ itself, or the
+      player's own subscription would be turned off there.
+    - It is there only with the server's address, which a deploy gives the
+      build (`VITE_ONLINE_SERVER` for `scripts/test-version.mjs`). No push
+      service is behind a test: `withPushService` in `trial/browser.mjs`
+      stands in for the browser's part.
   - **It leaves the game alone.** The owner plays on the same phone: a build
     keeps its things on the device under names of its own (`trial/...`), and
     finds none of the game's notifications (`leaveTheGameAlone` in
     `trial/main.tsx`). What a trial version keeps or asks of the device goes
-    through there.
+    through there; its own notification took the device's own before that.
+    `trial/offline.test.ts` opens it beside the game, with the player's
+    notifications on.
   - **It never stands in the way of the site.** A deploy for `test` takes the
     site of main as it was tested and built (kept by its commit), so the game
     is not built again for it. When `test` cannot be built, /test/ says so;

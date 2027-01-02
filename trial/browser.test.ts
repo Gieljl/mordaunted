@@ -1237,7 +1237,7 @@ describe.concurrent("a computer shows the game in phones", () => {
       expect((await shown(page)).map((s) => s?.name)).toEqual(["trial-17"]);
       await page.getByRole("button", { name: "Computer" }).click();
       await expect.poll(async () => (await shown(page)).map((s) => s && [s.name, s.width, s.card])).toEqual([["trial-computer", 1280, "96px"]]);
-      await page.getByLabel("Moment").selectOption("camp");
+      await page.getByLabel("Moment").selectOption({ label: "The camp, without battles" });
       await page.frameLocator("iframe").locator(".md-tab").first().waitFor();
       expect(await page.frameLocator("iframe").locator(".md-game").count()).toBe(0);
     }));
