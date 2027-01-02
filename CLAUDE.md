@@ -506,6 +506,16 @@ a proposal in six steps. Do not go back on it without asking.
 - `yarn shots` takes screenshots of it on phones and a computer, `yarn shots
   --before` with the version before beside them. The owner likes to see every
   change on screen that way.
+- **On a computer a trial version shows the game in an iPhone 13 mini and an
+  iPhone 17** (`trial/Phones.tsx`): beside each other or one alone, upright or
+  on its side, each with the status bar, the camera and the home line of that
+  iPhone, or as wide as the window. The owner asked for this on 2 January 2027,
+  as the test versions of the owner's other game have it. A build does it by
+  itself; `yarn trial` and `yarn shots --with phones` with `phones` in the
+  address. On a phone a trial version is the game itself, on the whole screen.
+  - `trial/build.test.ts` (in `yarn test:browser`) builds it, and checks that
+    the game's styles come in the order the site has them: a build that puts
+    them together otherwise shows a screen the game does not have.
 - The skill `trial-version` tells how to give the owner something to try on a
   phone, the skill `new-battlefield` how to add a battlefield from a scenario.
 - Do not write a new test page or screenshot script: extend these.

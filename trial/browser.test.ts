@@ -1175,6 +1175,89 @@ describe.concurrent("the sound sheet plays every sound and fits", () => {
       }));
 });
 
+// With `phones` in its address (and in every build) the trial version shows the game on a computer as a phone has it (Phones.tsx).
+describe.concurrent("a computer shows the game in iPhones", () => {
+  /** The screens on the page: which, what room the game has in each, how high a card is at least, and where the bar at the top begins. */
+  const shown = (page: Page) =>
+    Promise.all(
+      page
+        .frames()
+        .slice(1)
+        .map((frame) =>
+          frame
+            .evaluate(() => {
+              const [card, top] = [document.querySelector(".md-hand .md-card"), document.querySelector(".md-top button")];
+              return card && top ? { name: window.name.split("?")[0], width: innerWidth, height: innerHeight, card: getComputedStyle(card).minHeight, left: top.getBoundingClientRect().left } : null;
+            })
+            // (A frame that is only just there, or on its way out.)
+            .catch(() => null),
+        ),
+    );
+
+  it("an iPhone 13 mini and an iPhone 17 beside each other, each with a battle of its own", ({ expect }) =>
+    onPage({ screen: "desktop" }, async (page) => {
+      await openTrial(page, site.url, "at=orders&phones");
+      // What a web app on the Home Screen has of each: the screen under the status bar. A card stands higher for the line at its foot.
+      expect(await shown(page)).toMatchObject([
+        { name: "trial-13-mini", width: 375, height: 762, card: "112px" },
+        { name: "trial-17", width: 402, height: 812, card: "112px" },
+      ]);
+      // Both are on the screen whole, at one scale.
+      const phones = await page.locator(".tp-phone").evaluateAll((all) => all.map((phone) => phone.getBoundingClientRect().toJSON() as DOMRect));
+      for (const { left, right, top, bottom } of phones) expect(left >= 0 && right <= 1280 && top > 44 && bottom <= 800, `${left}, ${top}, ${right}, ${bottom}`).toBe(true);
+      expect(phones[0].width / phones[1].width).toBeCloseTo((375 + 24) / (402 + 24), 2);
+      // A card picked up in the one lies in the hand of the other.
+      const [mini, large] = page.frames().slice(1);
+      await mini.locator(".md-hand [data-card]").first().click();
+      await mini.locator(".md-opt").first().waitFor();
+      expect(await large.locator(".md-opt").count()).toBe(0);
+      expect(await page.locator(".md-game").count()).toBe(0);
+    }));
+
+  it("on their side the game keeps clear of the camera, and the battle goes on", ({ expect }) =>
+    onPage({ screen: "desktopLarge" }, async (page) => {
+      await openTrial(page, site.url, "at=orders&phones");
+      const frames = page.frames().slice(1);
+      for (const frame of frames) await frame.evaluate(() => ((window as { before?: boolean }).before = true));
+      await page.getByRole("button", { name: "On its side" }).click();
+      await expect.poll(async () => (await shown(page)).map((s) => s && [s.name, s.width, s.height])).toEqual([
+        ["trial-13-mini", 812, 375],
+        ["trial-17", 874, 402],
+      ]);
+      const [mini, large] = await shown(page);
+      expect(mini!.left).toBeGreaterThanOrEqual(50);
+      expect(large!.left).toBeGreaterThanOrEqual(62);
+      // The same pages as before: a phone that is turned keeps its battle.
+      for (const frame of frames) expect(await frame.evaluate(() => (window as { before?: boolean }).before)).toBe(true);
+    }));
+
+  it("one alone, the computer's own screen, and another moment", ({ expect }) =>
+    onPage({ screen: "desktop" }, async (page) => {
+      await openTrial(page, site.url, "at=orders&phones=17");
+      expect((await shown(page)).map((s) => s?.name)).toEqual(["trial-17"]);
+      await page.getByRole("button", { name: "Computer" }).click();
+      await expect.poll(async () => (await shown(page)).map((s) => s && [s.name, s.width, s.card])).toEqual([["trial-computer", 1280, "96px"]]);
+      await page.getByLabel("Moment").selectOption("camp");
+      await page.frameLocator("iframe").locator(".md-tab").first().waitFor();
+      expect(await page.frameLocator("iframe").locator(".md-game").count()).toBe(0);
+    }));
+
+  it("the status bar has the colours of the game, by night too", ({ expect }) =>
+    onPage({ screen: "desktop", theme: "dark" }, async (page) => {
+      await openTrial(page, site.url, "at=orders&phones=13-mini");
+      const game = await page.frames()[1].evaluate(() => ({ theme: document.documentElement.dataset.theme, bar: getComputedStyle(document.documentElement).getPropertyValue("--vellum").trim() }));
+      expect(game.theme).toBe("dark");
+      await expect.poll(() => page.locator(".tp figure").evaluate((phone) => phone.style.getPropertyValue("--tp-bar"))).toBe(game.bar);
+    }));
+
+  it("a phone shows the game itself", ({ expect }) =>
+    onPage({ screen: "phone" }, async (page) => {
+      await openTrial(page, site.url, "at=orders&phones");
+      expect(await page.locator(".tp").count()).toBe(0);
+      expect(page.frames()).toHaveLength(1);
+    }));
+});
+
 describe.concurrent("a player gives orders", () => {
   for (const screen of screens)
     it(`against the computer, ${screen}`, () =>

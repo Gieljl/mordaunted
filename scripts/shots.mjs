@@ -11,6 +11,8 @@
 //   yarn shots --at camp,orders --with side=1 --titles 'The Alliance,The Shadow'
 //                                               the same screens with this added to the address: one picture for each
 //                                               moment, every screen and theme of it side by side
+//   yarn shots --screen desktop --with phones --titles 'Computer,iPhones'
+//                                               on a computer, the game in the iPhones of the trial version (Phones.tsx)
 //
 //   --at      bid, wait, orders, foe, away, computer, tutorial, camp, battles, end, lost, rematch (trial/main.tsx);
 //             style: the style sheet, home: the homepage, or stats: the statistics page, all from top to bottom
@@ -48,7 +50,7 @@ const { values } = parseArgs({
   },
 });
 if (values.help) {
-  console.log(readFileSync(import.meta.filename, "utf8").split("\n").slice(1, 20).join("\n").replace(/^\/\/ ?/gm, ""));
+  console.log(readFileSync(import.meta.filename, "utf8").split("\n").slice(1, 22).join("\n").replace(/^\/\/ ?/gm, ""));
   process.exit(0);
 }
 const list = (text) => text.split(",").map((x) => x.trim());
