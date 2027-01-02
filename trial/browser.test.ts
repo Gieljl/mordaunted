@@ -474,7 +474,7 @@ const mapButtons = (page: Page) =>
   });
 
 describe.concurrent("the buttons on the map stand in one column at its bottom right, all as large and without words, in a battle as in History", () => {
-  const PHONES: [name: string, width: number, height: number, size: number][] = [["320", 320, 568, 36], ["360", 360, 640, 40], ["390", 390, 760, 40], ["780 on its side", 780, 360, 35], ["568 on its side", 568, 320, 30]];
+  const PHONES: [name: string, width: number, height: number, size: number][] = [["320", 320, 568, 36], ["360", 360, 640, 40], ["390", 390, 760, 40], ["780 on its side", 780, 360, 40], ["568 on its side", 568, 320, 35]];
   for (const [name, width, height, size] of PHONES)
     it(name, ({ expect }) =>
       onPage({ screen: "phone" }, async (page) => {
@@ -484,8 +484,8 @@ describe.concurrent("the buttons on the map stand in one column at its bottom ri
         await page.locator(".md-banner .tt-cards").first().waitFor();
         const column = { sizes: [`${size}x${size}`], rights: [8], foot: 8, words: "", over: 0, off: 0, under: 0 };
         const battle = await mapButtons(page);
-        // The reserve, Forces, History and Chat; the compass, the 3D table and the whole map.
-        expect(battle).toMatchObject({ ...column, buttons: 7, own: 4, named: 7, order: "tools zoom" });
+        // Forces, History and Chat; the compass, the 3D table and the whole map.
+        expect(battle).toMatchObject({ ...column, buttons: 6, own: 3, named: 6, order: "tools zoom" });
         expect(battle.messages).toBeGreaterThan(0);
         await page.getByRole("button", { name: "History" }).click();
         await page.getByRole("button", { name: "Timeline" }).waitFor();
@@ -495,11 +495,14 @@ describe.concurrent("the buttons on the map stand in one column at its bottom ri
 });
 
 // The reserves of both sides lie on the table beside the board, as in the board game: out of sight on the whole map, and
-// the map goes to them: by the button, by a swipe from the edge, and by hand as to any part of the table.
+// the map goes to them: by a tap on the cards that stick out at their edge, by a swipe from that edge, and by hand as to
+// any part of the table. The Alliance's lies left and the Shadow's right, as their scores and piles stand: the player of
+// the trial version leads the Alliance.
 describe.concurrent("the reserves lie on the table beside the board", () => {
   /**
-   * How much of the width of each reserve is in sight (0 to 100), where the map lies, whether the button of the reserve is
-   * on, and how many stacks and names of the two lie under a pile or a button.
+   * How much of the width of each reserve is in sight (0 to 100), where the map lies, which reserve it has been brought
+   * to (told by what stands at the edges), and how many stacks and names of the two lie under a pile, a button or what
+   * stands at an edge.
    */
   const table = (page: Page) =>
     page.evaluate(() => {
@@ -507,21 +510,23 @@ describe.concurrent("the reserves lie on the table beside the board", () => {
       // What is in sight of the table: on a phone on its side more than the map's own box.
       const main = at(document.querySelector(".md-main")!);
       const wide = (side: string) => {
-        const r = at(document.querySelector(`.md-beside[data-side="${side}"]`)!);
+        const r = at(document.querySelector(`.md-beside[data-seat="${side}"]`)!);
         return Math.min(r.bottom, main.bottom) > Math.max(r.top, main.top) ? Math.round((100 * Math.max(0, Math.min(r.right, main.right) - Math.max(r.left, main.left))) / r.width) : 0;
       };
       const meets = (a: DOMRect, b: DOMRect) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
-      const over = [...document.querySelectorAll(".md-foe-pile > i, .md-foe-pile > b, .md-map-piles i, .md-map-piles b, .md-tools button, .md-zoom button")].map(at);
+      const over = [...document.querySelectorAll(".md-foe-pile > i, .md-foe-pile > b, .md-map-piles i, .md-map-piles b, .md-tools button, .md-zoom button, .md-edge")].map(at);
       const lying = [...document.querySelectorAll(".md-beside :is(.md-stack .md-small, h2)")].map(at);
       return {
-        mine: wide("mine"),
-        foe: wide("foe"),
+        left: wide("left"),
+        right: wide("right"),
         // (Where its drawing lies and how wide it is: the same before and after it is drawn sharp at a new zoom.)
         map: (({ left, top, width }) => [left, top, width].map(Math.round).join(" "))(at(document.querySelector(".md-map svg")!)),
-        on: document.querySelector(".md-supply-btn")!.getAttribute("aria-pressed"),
+        // At a reserve its own edge stands empty, and the other one has the way back to the board.
+        edges: [...document.querySelectorAll<HTMLElement>(".md-edge")].map((e) => `${e.dataset.where} ${e.dataset.to}`).join(", "),
         under: lying.filter((s) => over.some((o) => meets(s, o))).length,
       };
     });
+  const BOARD = "left mine, right foe";
   /** Waits until the map lies still, and returns where. */
   const atRest = async (page: Page) => {
     let was = "";
@@ -543,63 +548,113 @@ describe.concurrent("the reserves lie on the table beside the board", () => {
     await page.waitForTimeout(250);
     await page.mouse.up();
   };
+  const cards = (page: Page, where: "left" | "right") => page.locator(`.md-edge[data-where="${where}"]`);
 
   for (const screen of ["phone", "small", "landscape", "desktop"] as Screen[])
     it(`${screen}: out of sight on the whole map, and the map goes to them and back`, ({ expect }) =>
       onPage({ screen }, async (page) => {
         await openTrial(page, site.url, "at=orders");
-        await page.locator('.md-beside[data-side="mine"] .md-stack').first().waitFor({ state: "attached" });
+        await page.locator('.md-beside[data-seat="left"] .md-stack').first().waitFor({ state: "attached" });
+        await cards(page, "left").waitFor();
         // The whole map shows the board alone.
         const whole = await table(page);
-        expect(whole).toMatchObject({ mine: 0, foe: 0, on: "false" });
-        const button = page.getByRole("button", { name: "Reserve", exact: true });
+        expect(whole).toMatchObject({ left: 0, right: 0, edges: BOARD });
         const wholeMap = page.getByRole("button", { name: "Show whole map" });
 
-        // The button brings the map to the player's own, right of the board: under the piles and beside the buttons.
-        await button.click();
-        await expect.poll(() => table(page), { timeout: 5000 }).toMatchObject({ mine: 100, foe: 0, on: "true", under: 0 });
+        // The cards at the left edge bring the map to the player's own, left of the board: under the piles and clear of the buttons.
+        await cards(page, "left").click();
+        await expect.poll(() => table(page), { timeout: 5000 }).toMatchObject({ left: 100, right: 0, edges: "right board", under: 0 });
         const atMine = await atRest(page);
         // The piles at the head of the map and the buttons stay where they stand.
         expect(await page.locator(".md-map-piles, .md-foe").first().isVisible()).toBe(true);
         expect(await wholeMap.isVisible()).toBe(true);
         // A stack tells what its card does; with that put away the map is still at the reserve.
-        await page.locator('.md-beside[data-side="mine"] .md-stack').first().click();
+        await page.locator('.md-beside[data-seat="left"] .md-stack').first().click();
         await page.locator(".md-slide-open .md-sheet h2").waitFor();
         await page.locator(".md-slide-open").getByRole("button", { name: "Close" }).click();
-        await expect.poll(() => table(page), { timeout: 5000 }).toMatchObject({ map: atMine, on: "true" });
-        // The button once more: back to where the map lay.
-        await button.click();
-        await expect.poll(() => table(page), { timeout: 5000 }).toMatchObject({ map: whole.map, mine: 0, on: "false" });
+        await expect.poll(() => table(page), { timeout: 5000 }).toMatchObject({ map: atMine, edges: "right board" });
+        // The arrow at the other edge: back to where the map lay.
+        await page.getByRole("button", { name: "Back to the board" }).click();
+        await expect.poll(() => table(page), { timeout: 5000 }).toMatchObject({ map: whole.map, left: 0, edges: BOARD });
 
         // By hand, as to any part of the table: the player's own comes into sight, and the whole map is the board alone again.
         const { width } = (await page.locator(".md-map").boundingBox())!;
-        await drag(page, -0.6 * width);
-        await expect.poll(async () => (await table(page)).mine, { timeout: 5000 }).toBeGreaterThan(0);
-        expect((await table(page)).on).toBe("false");
-        await wholeMap.click();
-        await expect.poll(() => table(page), { timeout: 5000 }).toMatchObject({ map: whole.map, mine: 0, foe: 0 });
-
-        // The enemy's lies left of the board: a tap on it where it lies in sight brings the map to it, and Escape back.
         await drag(page, 0.6 * width);
-        await expect.poll(async () => (await table(page)).foe, { timeout: 5000 }).toBeGreaterThan(0);
+        await expect.poll(async () => (await table(page)).left, { timeout: 5000 }).toBeGreaterThan(0);
+        expect((await table(page)).edges).toBe(BOARD);
+        await wholeMap.click();
+        await expect.poll(() => table(page), { timeout: 5000 }).toMatchObject({ map: whole.map, left: 0, right: 0 });
+
+        // The enemy's lies right of the board: a tap on it where it lies in sight brings the map to it, and Escape back.
+        await drag(page, -0.6 * width);
+        await expect.poll(async () => (await table(page)).right, { timeout: 5000 }).toBeGreaterThan(0);
         const dragged = await atRest(page);
-        await page.locator('.md-beside[data-side="foe"] h2').click();
-        await expect.poll(() => table(page), { timeout: 5000 }).toMatchObject({ foe: 100, mine: 0, under: 0 });
+        // (On a part of it that is in sight and no stack: on a small phone its name lies under the piles by then.)
+        const spot = await page.evaluate(() => {
+          const r = document.querySelector('.md-beside[data-seat="right"]')!.getBoundingClientRect();
+          for (let y = r.top + 4; y < r.bottom; y += 6)
+            for (let x = r.left + 4; x < r.right; x += 6) {
+              const el = document.elementFromPoint(x, y);
+              if (el?.closest('.md-beside[data-seat="right"]') && !el.closest("button")) return { x, y };
+            }
+          return null;
+        });
+        expect(spot).not.toBeNull();
+        await page.mouse.click(spot!.x, spot!.y);
+        await expect.poll(() => table(page), { timeout: 5000 }).toMatchObject({ right: 100, left: 0, edges: "left board", under: 0 });
         await page.keyboard.press("Escape");
         await expect.poll(async () => (await table(page)).map, { timeout: 5000 }).toBe(dragged);
-        // The player who moves the map at a reserve keeps it where they leave it: the button is no longer on.
+        // The player who moves the map at a reserve keeps it where they leave it: the cards of both stand at the edges again.
         await wholeMap.click();
-        await button.click();
-        await expect.poll(async () => (await table(page)).on, { timeout: 5000 }).toBe("true");
+        await cards(page, "right").click();
+        await expect.poll(async () => (await table(page)).edges, { timeout: 5000 }).toBe("left board");
         await drag(page, 30);
-        await expect.poll(async () => (await table(page)).on, { timeout: 5000 }).toBe("false");
+        await expect.poll(async () => (await table(page)).edges, { timeout: 5000 }).toBe(BOARD);
       }));
+
+  // The cards of each reserve stick out at its edge just under the piles, in the colour of their side, clear of every button
+  // and of what the enemy plays down the side of the map on a wide screen.
+  for (const screen of ["phone", "small", "landscape", "desktop"] as Screen[])
+    for (const at of ["orders", "foe"])
+      it(`the cards at the edges stand just under the piles, clear of what stands there: ${screen}, ${at}`, ({ expect }) =>
+        onPage({ screen }, async (page) => {
+          await openTrial(page, site.url, `at=${at}`);
+          await cards(page, "left").waitFor();
+          if (at === "foe") await page.locator(".md-foe-played > span").first().waitFor();
+          const stand = () =>
+            page.evaluate(() => {
+              const at = (e: Element) => e.getBoundingClientRect();
+              const meets = (a: DOMRect, b: DOMRect) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+              const piles = Math.max(...[...document.querySelectorAll(".md-foe-pile > i, .md-foe-pile > b, .md-map-piles i, .md-map-piles b")].map((e) => at(e).bottom));
+              const others = [...document.querySelectorAll(".md-game button:not(.md-edge, .md-hand *, .md-forces *, .md-beside *), .md-foe-played")].map(at).filter((r) => r.width > 0);
+              const main = at(document.querySelector(".md-main")!);
+              return [...document.querySelectorAll<HTMLElement>(".md-edge")].map((e) => {
+                const r = at(e);
+                const played = [...document.querySelectorAll(".md-foe-played")].map(at).filter((p) => p.left < r.right && p.right > r.left);
+                return {
+                  where: e.dataset.where,
+                  colour: getComputedStyle(e.querySelector(".md-edge-cards i")!).backgroundColor,
+                  // How far under the piles, or under what was played where that lies at its edge.
+                  under: Math.round(r.top - Math.max(piles, ...played.map((p) => p.bottom))),
+                  meets: others.filter((o) => meets(r, o)).length,
+                  inSight: r.left >= main.left - 1 && r.right <= main.right + 1 && r.bottom <= main.bottom,
+                };
+              });
+            });
+          await expect.poll(stand, { timeout: 5000 }).toEqual([
+            { where: "left", colour: expect.any(String), under: 6, meets: 0, inSight: true },
+            { where: "right", colour: expect.any(String), under: 6, meets: 0, inSight: true },
+          ]);
+          const [left, right] = await stand();
+          expect(left.colour).not.toBe(right.colour);
+        }));
 
   // A finger's swipe, with the moments of its touches given: as quick on a slow machine.
   it("a swipe from the edge of the map throws it on to the reserve past that edge, and a swipe back returns it", ({ expect }) =>
     onPage({ screen: "phone" }, async (page) => {
       await openTrial(page, site.url, "at=orders");
-      await page.locator('.md-beside[data-side="mine"] .md-stack').first().waitFor({ state: "attached" });
+      await page.locator('.md-beside[data-seat="left"] .md-stack').first().waitFor({ state: "attached" });
+      await cards(page, "right").waitFor();
       const whole = await table(page);
       const cdp = await page.context().newCDPSession(page);
       const swipe = async (from: { x: number; y: number }, by: number) => {
@@ -611,36 +666,44 @@ describe.concurrent("the reserves lie on the table beside the board", () => {
         await touch("touchEnd", 8, true);
       };
       const map = (await page.locator(".md-map").boundingBox())!;
-      const [left, right, y] = [map.x + 6, map.x + map.width - 6, map.y + 110];
-      // From the right edge to the player's own, and a swipe to the right back to the board.
-      await swipe({ x: right, y }, -130);
-      await expect.poll(() => table(page), { timeout: 5000 }).toMatchObject({ mine: 100, on: "true", under: 0 });
+      const [left, right] = [map.x + 6, map.x + map.width - 6];
+      // From the cards at the right edge to the enemy's, and a swipe to the right back to the board.
+      const theirs = (await cards(page, "right").boundingBox())!;
+      await swipe({ x: right, y: theirs.y + theirs.height / 2 }, -130);
+      await expect.poll(() => table(page), { timeout: 5000 }).toMatchObject({ right: 100, edges: "left board", under: 0 });
       await swipe({ x: map.x + 60, y: map.y + map.height - 40 }, 130);
-      await expect.poll(() => table(page), { timeout: 5000 }).toMatchObject({ map: whole.map, mine: 0, on: "false" });
-      // From the left edge to the enemy's, and a swipe to the left back.
+      await expect.poll(() => table(page), { timeout: 5000 }).toMatchObject({ map: whole.map, right: 0, edges: BOARD });
+      // From the left edge, anywhere along it, to the player's own, and a swipe to the left back.
       await swipe({ x: left, y: map.y + map.height / 2 }, 130);
-      await expect.poll(() => table(page), { timeout: 5000 }).toMatchObject({ foe: 100, mine: 0, under: 0 });
+      await expect.poll(() => table(page), { timeout: 5000 }).toMatchObject({ left: 100, right: 0, edges: "right board", under: 0 });
       await swipe({ x: map.x + map.width - 80, y: map.y + map.height - 40 }, -130);
-      await expect.poll(() => table(page), { timeout: 5000 }).toMatchObject({ map: whole.map, foe: 0 });
+      await expect.poll(() => table(page), { timeout: 5000 }).toMatchObject({ map: whole.map, left: 0 });
       // A swipe that begins on the column of buttons, which stands at that edge, does as one from the edge itself.
       const forces = (await page.getByRole("button", { name: "Forces", exact: true }).boundingBox())!;
       await swipe({ x: forces.x + forces.width / 2, y: forces.y + forces.height / 2 }, -130);
-      await expect.poll(() => table(page), { timeout: 5000 }).toMatchObject({ mine: 100, on: "true" });
+      await expect.poll(() => table(page), { timeout: 5000 }).toMatchObject({ right: 100, edges: "left board" });
       expect(await page.locator(".md-slide-open").count()).toBe(0);
       // A slow drag from the edge only moves the map.
       await page.getByRole("button", { name: "Show whole map" }).click();
       await drag(page, -60);
-      expect((await table(page)).on).toBe("false");
+      expect((await table(page)).edges).toBe(BOARD);
     }));
 
-  it("on the 3D table, which has no room beside its board, the button opens both as a sheet", ({ expect }) =>
+  it("on the 3D table, which has no room beside its board, a tap on the cards at an edge opens both as a sheet", ({ expect }) =>
     onPage({ screen: "phone" }, async (page) => {
       await openTrial(page, site.url, "at=orders");
       await page.getByRole("button", { name: "Show the battle on a 3D table" }).click();
-      await page.getByRole("button", { name: "Reserve", exact: true }).click();
+      await page.locator(".md-table").waitFor();
+      const whose = () => page.locator(".md-slide-open .md-supply-whose").allTextContents();
+      await cards(page, "left").click();
       await page.locator(".md-slide-open .md-sheet h2", { hasText: "Reserve" }).waitFor();
-      expect(await page.locator(".md-slide-open .md-supply-whose").allTextContents()).toEqual([expect.stringMatching(/^Your reserve \d+$/), expect.stringMatching(/^Enemy reserve \d+$/)]);
+      expect(await whose()).toEqual([expect.stringMatching(/^Your reserve \d+$/), expect.stringMatching(/^Enemy reserve \d+$/)]);
       expect(await page.locator(".md-slide-open .md-stack").count()).toBeGreaterThan(10);
+      // The reserve whose cards were tapped comes first.
+      await page.locator(".md-slide-open").getByRole("button", { name: "Close" }).click();
+      await expect.poll(() => page.locator(".md-slide-open .md-supply").count(), { timeout: 5000 }).toBe(0);
+      await cards(page, "right").click();
+      await expect.poll(whose, { timeout: 5000 }).toEqual([expect.stringMatching(/^Enemy reserve \d+$/), expect.stringMatching(/^Your reserve \d+$/)]);
     }));
 });
 

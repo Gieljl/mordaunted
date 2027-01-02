@@ -4,9 +4,15 @@ import { SmallCard } from "./CardPicture";
 import { CARD_TYPES, CardType, Side } from "./engine/data";
 import { GameState } from "./engine/engine";
 import { SIDES, cardDef, useWorld } from "./world";
-import type { EdgeLook } from "./edgeLook";
 import type { Beside } from "./MapView";
 import { Sign } from "./Sign";
+
+/**
+ * Whose reserve lies where beside the board: the Alliance's left of it and the Shadow's right, whichever side the player
+ * leads, as the score and the piles of both sides stand at the head of the map. The owner chose this on 2 January 2027
+ * over the player's own always on the right, for which the score and the piles would have changed sides.
+ */
+export const RESERVE_AT: Record<Beside, Side> = { left: 0, right: 1 };
 
 /** The cards a side can still take, a stack for each card that has any: in the order of Forces, as the board game sorts them by title. */
 export const stacksOf = (game: GameState, side: Side) =>
@@ -55,68 +61,54 @@ export function SupplyOnTable({ game, side, mine, reach, onInfo }: { game: GameS
 }
 
 /**
- * PROPOSAL (2 January 2027; edgeLook.ts): a sign at an edge of the map of what lies past it, in place of the button at
- * the top of the column: a reserve, or the board once the map has gone to a reserve. A swipe from that edge brings it
- * in, and so does a tap on the sign.
+ * What stands at an edge of the map of what lies past it: the edges of a reserve's cards, which stick out from past the
+ * edge in the colour of their side, just under that side's piles; or, once the map has gone to a reserve, an arrow back to
+ * the board. A swipe from that edge brings it in, and so does a tap.
  */
-export function EdgeSign({ look, where, to, side, count, onGo }: { look: Exclude<EdgeLook, "button">; where: "left" | "right"; /** What lies past this edge. */ to: Beside | "board"; side: Side; count: number; onGo: () => void }) {
+export function EdgeSign({ where, to, side, onGo }: { where: Beside; /** What lies past this edge. */ to: "mine" | "foe" | "board"; side: Side; onGo: () => void }) {
   const name = to === "board" ? "Back to the board" : to === "mine" ? "Your reserve, beside the board" : "The enemy's reserve, beside the board";
-  const arrow = where === "right" ? "next" : "prev";
-  // The board has no cards to show: its sign is the arrow alone.
-  const shows = to === "board" && look !== "line" ? "board" : look;
   return (
-    <button className="md-edge" data-look={shows} data-where={where} data-to={to} style={{ "--side": SIDES[side].color } as React.CSSProperties} onClick={onGo} aria-label={name} title={name}>
-      {shows === "tab" && (
-        <>
-          <Sign of="reserve" size={16} />
-          <b>{count}</b>
-          <Sign of={arrow} size={16} />
-        </>
-      )}
-      {shows === "cards" && (
-        <span className="md-edge-cards" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </span>
-      )}
-      {shows === "line" && (
-        <>
-          <span className="md-edge-line" aria-hidden="true" />
-          <span className="md-edge-arrow">
-            <Sign of={arrow} size={20} />
-            <Sign of={arrow} size={20} />
-          </span>
-        </>
-      )}
-      {shows === "board" && <Sign of={arrow} size={16} />}
+    <button className="md-edge" data-where={where} data-to={to} onClick={onGo} aria-label={name} title={name} data-tut="edge">
+      {to === "board" ? <Sign of={where === "right" ? "next" : "prev"} size={16} /> : <EdgeCards where={where} side={side} />}
     </button>
   );
 }
 
+/** The edges of a reserve's cards as they stick out from past an edge of the map, in the colour of their side. */
+export const EdgeCards = ({ where, side }: { where: Beside; side: Side }) => (
+  <span className="md-edge-cards" data-where={where} style={{ "--side": SIDES[side].color } as React.CSSProperties} aria-hidden="true">
+    <i />
+    <i />
+    <i />
+  </span>
+);
+
 /**
- * A swipe to the left that begins on the column of buttons, which stands at the right edge of the map: it throws the map
- * on to the player's own reserve, as one from the edge itself does (MapView.tsx). A finger that comes down on a button and
- * goes left has not tapped it.
+ * A swipe into the map that begins on what stands over its edge: the column of buttons, at its right edge, and on the
+ * 3D table the cards at either edge (on the flat map those are part of the map, which sees the swipe itself). It throws
+ * the map on to the reserve past that edge, as a swipe from the edge itself does (MapView.tsx). A finger that comes down
+ * on a button and goes on has not tapped it.
  */
-export function useSupplySwipe(box: React.RefObject<HTMLElement | null>, on: boolean, swiped: () => void) {
+export function useSupplySwipe(box: React.RefObject<HTMLElement | null>, on: boolean, swiped: (from: Beside) => void) {
   const now = React.useRef(swiped);
   now.current = swiped;
   React.useEffect(() => {
     if (!on) return;
     // On the page itself: the battle's box is not there yet while Camp is on screen.
     const el = document;
-    let from: { id: number; x: number; y: number } | null = null;
+    let from: { id: number; x: number; y: number; edge: Beside } | null = null;
     const down = (id: number, x: number, y: number, target: EventTarget | null) => {
       const t = target as Element | null;
-      from = t && box.current?.contains(t) && t.closest?.(".md-tools, .md-zoom") ? { id, x, y } : null;
+      const edge = !t || !box.current?.contains(t) ? null : t.closest?.(".md-tools, .md-zoom") ? "right" : ((t.closest?.(".md-edges-over .md-edge")?.getAttribute("data-where") as Beside | null) ?? null);
+      from = edge && { id, x, y, edge };
     };
     const move = (id: number, x: number, y: number) => {
       if (!from || id !== from.id) return;
-      const [dx, dy] = [x - from.x, y - from.y];
-      if (dx > -28 || -dx < 1.5 * Math.abs(dy)) return;
+      const [dx, dy] = [(x - from.x) * (from.edge === "right" ? -1 : 1), y - from.y];
+      if (dx < 28 || dx < 1.5 * Math.abs(dy)) return;
+      const { edge } = from;
       from = null;
-      now.current();
+      now.current(edge);
     };
     const up = () => void (from = null);
     // Fingers go through touch events, as on the map: the dependable way on every phone.

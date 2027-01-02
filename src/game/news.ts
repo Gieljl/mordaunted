@@ -54,8 +54,8 @@ export const RELEASES: Release[] = [
     title: "The reserves lie beside the board",
     date: "2 January 2027",
     items: [
-      { tag: "new", text: "The reserves of both sides lie on the table, as in the board game: yours right of the board, the enemy's left. Each card has a stack of its own, with how many are left of it." },
-      { tag: "new", text: "A new button at the top of the column on the map brings the map to your reserve, and back. A swipe from the edge of the map does the same, also to the enemy's." },
+      { tag: "new", text: "The reserves of both sides lie on the table, as in the board game: the Alliance's left of the board, the Shadow's right, each under its score and its piles. Each card has a stack of its own, with how many are left of it." },
+      { tag: "new", text: "Cards stick out at both edges of the map, just under the piles. Tap them, or swipe from that edge, and the map goes to that reserve; the arrow at the other edge goes back." },
       { tag: "new", text: "Or drag and zoom the map there yourself, as to any part of the table. Tap a stack to read what its card does." },
       { tag: "improved", text: "Show the whole map shows the board alone, as it did: the reserves lie just out of sight then." },
     ],

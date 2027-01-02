@@ -271,9 +271,8 @@ What the owner has decided. Do not go back on it without asking.
   sizes, 16, 20 or 24, and at each its lines are as thick. The style sheet shows
   them all in one grid: compare a new one there.
 - **The buttons on the map stand in one column at its bottom right, all as large
-  and without words** (`--map-btn` in `style/map.css`): the reserve, Forces,
-  History and Chat above the map's own (compass, 3D, whole map), in the battle
-  as in History, which has no button for the reserve. The
+  and without words** (`--map-btn` in `style/map.css`): Forces, History and Chat
+  above the map's own (compass, 3D, whole map), in the battle as in History. The
   owner chose this on 30 December 2026 over names under the signs, a row at the
   foot and a column on each side. The Button guide in Settings names them, and
   the tutorial shows their signs in its words (`{sign:helm}`).
@@ -306,32 +305,43 @@ What the owner has decided. Do not go back on it without asking.
     and the piles too while a sheet is: never half in sight. A message then has
     the whole width.
 - **The reserves of both sides lie on the table beside the board, as in the board
-  game** (`Supply.tsx`; `supplies` in `MapView.tsx`): the player's own right of
-  it, the enemy's left, as open as each other. Each card has a stack of its
-  own, as thick as it has cards up to four, with how many are left on a tab as
-  at a pile; a tap on one tells what the card does. The owner chose this on
-  2 January 2027 over a sheet from the right and a strip beside the board.
+  game** (`Supply.tsx`; `supplies` in `MapView.tsx`), as open as each other. Each
+  card has a stack of its own, as thick as it has cards up to four, with how
+  many are left on a tab as at a pile; a tap on one tells what the card does.
+  The owner chose this on 2 January 2027 over a sheet from the right and a
+  strip beside the board.
+  - **The Alliance's lies left of the board and the Shadow's right, whichever
+    side the player leads** (`RESERVE_AT`): each under the score and the piles
+    of its side at the head of the screen. The owner chose this on 2 January
+    2027 over the player's own always on the right, for which the score, the
+    bar under it and the piles would have changed sides.
   - **They are part of the table**: the player drags and zooms the map to them
     as to any part of it, with a finger and with a mouse. No panel, and nothing
     on the map goes away for them: the piles and the buttons stay.
   - **"Show the whole map" shows the board alone.** They lie just out of sight
     then (`besideOf`), also where the board is narrower than its box and on a
     phone on its side.
-  - **The button at the top of the column brings the map to the player's own,
-    and back to where it lay** (`toBeside`), as the map goes to a hex: it lies
-    life-size under the piles and beside the buttons. On a phone the map comes
-    nearer for it; a box from 600 px wide only slides the board aside. A swipe
-    from an edge of the map throws it on to the reserve past that edge, and a
-    tap on one that lies in sight brings the map to it. A tap on the board, a
-    swipe back or Escape returns. A player who moves the map keeps it where
-    they leave it.
-  - The enemy's has no button: the column is full with seven. That is Claude's
-    choice.
+  - **The cards of a reserve stick out at its edge of the map, just under the
+    piles of its side** (`EdgeSign`; `layBeside`): three cards in the colour of
+    their side, no button in the column. A tap on them, or a swipe from that
+    edge, brings the map to that reserve (`toBeside`), as the map goes to a hex:
+    it lies life-size under the piles and beside the buttons. On a phone the
+    map comes nearer for it; a box from 600 px wide only slides the board aside.
+    The owner chose them on 2 January 2027 over a button at the top of the
+    column, a parchment tab with a number and a dashed line with an arrow, and
+    asked for them near the piles.
+  - At the edge the map has left, an arrow on a small tab goes back to the
+    board; so do a tap on the board, a swipe back and Escape. A tap on a
+    reserve that lies in sight brings the map to it. A player who moves the map
+    keeps it where they leave it.
+  - They make room: on a wide screen they stand under what the enemy has
+    played down the side of the map, and beside the column of buttons where
+    that begins as high as they do.
   - How many stacks lie beside each other follows from the box (`layBeside`):
     as few as leaves them all in sight, and where they cannot all be, the
     player drags the map for the rest.
-  - The 3D table has no room beside its board: there the button opens both as
-    one sheet.
+  - The 3D table has no room beside its board: there a tap on those cards
+    opens both as one sheet, the tapped one first.
 - **The cards you play lie beside your hand until your turn ends**
   (`PlayedCards` in `Piles.tsx`), small and over each other, as in Undaunted's
   play area. The owner asked for this on 30 December 2026: they are not on the

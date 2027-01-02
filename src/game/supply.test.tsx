@@ -111,53 +111,68 @@ describe("the reserves in a battle", () => {
       root.remove();
     }
   }
-  const button = (root: HTMLElement) => root.querySelector<HTMLButtonElement>(".md-tools .md-supply-btn");
-  const lying = (root: HTMLElement, side: "mine" | "foe") => [...root.querySelectorAll<HTMLElement>(`.md-map .md-beside[data-side="${side}"] .md-stack`)];
+  type Edge = "left" | "right";
+  /** What stands at an edge of the map: the cards of the reserve past it, or the way back to the board. */
+  const edge = (root: HTMLElement, where: Edge) => root.querySelector<HTMLButtonElement>(`.md-map .md-edge[data-where="${where}"]`);
+  const lying = (root: HTMLElement, where: Edge) => [...root.querySelectorAll<HTMLElement>(`.md-map .md-beside[data-seat="${where}"] .md-stack`)];
+  const { game } = battles.walledtown as unknown as { game: Parameters<typeof stacksOf>[0] };
+  /** The edge past which the reserve of the player to move lies, and the other one. */
+  const [mine, foes]: Edge[] = game.active === 0 ? ["left", "right"] : ["right", "left"];
 
-  it("lie on the table on both sides of the board, the enemy's as open as the player's own", () =>
+  it("lie on the table on both sides of the board, the Alliance's left and the Shadow's right, as open as each other", () =>
     battle(async (root) => {
-      const { game } = battles.walledtown as unknown as { game: Parameters<typeof stacksOf>[0] };
-      const viewer = game.active;
-      expect(lying(root, "mine").map((s) => s.dataset.type)).toEqual(stacksOf(game, viewer).map((s) => s.type));
-      expect(lying(root, "foe").map((s) => s.dataset.type)).toEqual(stacksOf(game, viewer === 0 ? 1 : 0).map((s) => s.type));
-      // The enemy's lies left of the board, before the player's own.
-      expect([...root.querySelectorAll<HTMLElement>(".md-map .md-beside")].map((b) => b.dataset.side)).toEqual(["foe", "mine"]);
+      expect(lying(root, "left").map((s) => s.dataset.type)).toEqual(stacksOf(game, 0).map((s) => s.type));
+      expect(lying(root, "right").map((s) => s.dataset.type)).toEqual(stacksOf(game, 1).map((s) => s.type));
+      expect([...root.querySelectorAll<HTMLElement>(".md-map .md-beside")].map((b) => b.dataset.seat)).toEqual(["left", "right"]);
+      // Each is lettered as whose it is for the player who looks at it.
+      expect(root.querySelector(`.md-beside[data-seat="${mine}"] h2`)!.textContent).toMatch(/^Your reserve/);
+      expect(root.querySelector(`.md-beside[data-seat="${foes}"] h2`)!.textContent).toMatch(/^Enemy reserve/);
     }));
 
-  it("has a button that brings the map to the player's own and back, and a stack tells what its card does", () =>
+  it("has cards at each edge of the map that bring the map to that reserve, and no button in the column", () =>
     battle(async (root) => {
-      expect(button(root)!.getAttribute("aria-pressed")).toBe("false");
-      expect(lying(root, "mine").every((s) => s.tabIndex === -1)).toBe(true);
-      await act(async () => button(root)!.click());
-      expect(button(root)!.getAttribute("aria-pressed")).toBe("true");
-      expect(lying(root, "mine").every((s) => s.tabIndex === 0)).toBe(true);
-      // Its details lie over it as a sheet; putting them away leaves the map at the reserve.
-      await act(async () => lying(root, "mine")[0].click());
-      expect(root.querySelector(".md-main .md-sheet h2")!.textContent).toContain(lying(root, "mine")[0].getAttribute("aria-label")!.split(":")[0]);
+      expect(root.querySelector(".md-tools .md-supply-btn")).toBeNull();
+      expect([edge(root, mine)!.dataset.to, edge(root, foes)!.dataset.to]).toEqual(["mine", "foe"]);
+      expect(edge(root, mine)!.querySelectorAll(".md-edge-cards i")).toHaveLength(3);
+      expect(edge(root, foes)!.getAttribute("aria-label")).toBe("The enemy's reserve, beside the board");
+      expect(lying(root, mine).every((s) => s.tabIndex === -1)).toBe(true);
+      // The map has gone to it: at the other edge stands the way back, at this one nothing.
+      await act(async () => edge(root, mine)!.click());
+      expect(edge(root, mine)).toBeNull();
+      expect(edge(root, foes)!.dataset.to).toBe("board");
+      expect(lying(root, mine).every((s) => s.tabIndex === 0)).toBe(true);
+      // A stack tells what its card does: its details lie over it as a sheet; putting them away leaves the map at the reserve.
+      await act(async () => lying(root, mine)[0].click());
+      expect(root.querySelector(".md-main .md-sheet h2")!.textContent).toContain(lying(root, mine)[0].getAttribute("aria-label")!.split(":")[0]);
       await act(async () => root.querySelector<HTMLElement>(".md-main .md-sheet header button")!.click());
-      expect(button(root)!.getAttribute("aria-pressed")).toBe("true");
-      await act(async () => button(root)!.click());
-      expect(button(root)!.getAttribute("aria-pressed")).toBe("false");
+      expect(edge(root, mine)).toBeNull();
+      await act(async () => edge(root, foes)!.click());
+      expect([edge(root, mine)!.dataset.to, edge(root, foes)!.dataset.to]).toEqual(["mine", "foe"]);
+      // And so to the enemy's, at the other edge.
+      await act(async () => edge(root, foes)!.click());
+      expect(edge(root, foes)).toBeNull();
+      expect(edge(root, mine)!.dataset.to).toBe("board");
+      expect(lying(root, foes).every((s) => s.tabIndex === 0)).toBe(true);
     }));
 
   it("goes back from it when a card of the hand is picked, and Escape does too", () =>
     battle(async (root) => {
-      await act(async () => button(root)!.click());
+      await act(async () => edge(root, mine)!.click());
       await act(async () => root.querySelector<HTMLElement>(".md-hand [data-card]")!.click());
-      expect(button(root)!.getAttribute("aria-pressed")).toBe("false");
+      expect(edge(root, mine)!.dataset.to).toBe("mine");
       expect(root.querySelector('.md-risen[aria-hidden="false"]')).not.toBeNull();
       await act(async () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
-      await act(async () => button(root)!.click());
-      expect(button(root)!.getAttribute("aria-pressed")).toBe("true");
+      await act(async () => edge(root, mine)!.click());
+      expect(edge(root, mine)).toBeNull();
       await act(async () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
-      expect(button(root)!.getAttribute("aria-pressed")).toBe("false");
+      expect(edge(root, mine)!.dataset.to).toBe("mine");
     }));
 
-  it("keeps them on the table in History, as they lay then, without the button", () =>
+  it("keeps them on the table in History, as they lay then, without the cards at the edges", () =>
     battle(async (root) => {
       await act(async () => root.querySelector<HTMLElement>('.md-tools button[aria-label="History"]')!.click());
-      expect(button(root)).toBeNull();
-      expect(lying(root, "mine").length).toBeGreaterThan(0);
-      expect(lying(root, "foe").length).toBeGreaterThan(0);
+      expect(root.querySelector(".md-edge")).toBeNull();
+      expect(lying(root, "left").length).toBeGreaterThan(0);
+      expect(lying(root, "right").length).toBeGreaterThan(0);
     }));
 });

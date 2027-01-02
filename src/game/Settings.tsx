@@ -18,6 +18,7 @@ import { SmallCard } from "./CardPicture";
 import { isIos } from "./device";
 import { DeckPile } from "./Piles";
 import { Compass, Sign } from "./Sign";
+import { EdgeCards } from "./Supply";
 
 /** One of a few: the choice beside or under a setting's name. */
 export function Choice<T extends string | boolean>({ label, options, value, set, small, uneven }: { label: string; options: readonly (readonly [T, React.ReactNode])[]; value: T; set: (value: T) => void; small?: boolean; /** Not all as wide: one name is much longer than the others. */ uneven?: boolean }) {
@@ -284,7 +285,7 @@ export function ButtonGuide() {
         What each side does, and online its time; tap the outcome for the end screen.
       </Row>
       <Row icon={<span className="md-guide-pile"><DeckPile count={7} side={0} whole /></span>} name="Draw and discard pile.">
-        Tap your discard pile to see its cards.
+        Tap your discard pile for its cards.
       </Row>
       <Row icon={<SmallCard type="pathA" side={0} width={36} />} name="Played.">
         This turn's cards; tap yours or the enemy's.
@@ -292,8 +293,8 @@ export function ButtonGuide() {
       <Row icon={<span className="md-guide-plate"><Sign of="undo" /></span>} name="Undo.">
         Takes back your last order, until dice roll, a card is drawn or your turn ends.
       </Row>
-      <Row icon={<span className="md-guide-plate"><Sign of="reserve" /></span>} name={say("Reserve.")}>
-        {say("Your reserve beside the board; the enemy's lies left.")}
+      <Row icon={<span className="md-guide-edge"><EdgeCards where="right" side={0} /></span>} name={say("Reserves.")}>
+        {say("Beside the board: tap the cards at an edge, or swipe.")}
       </Row>
       <Row icon={<span className="md-guide-plate"><Sign of="helm" /></span>} name="Forces.">
         {say("Every unit's cards: in play, in reserve and lost.")}
@@ -317,7 +318,7 @@ export function ButtonGuide() {
         Turn it with one finger or the right mouse button.
       </Row>
       <Row icon={<span className="md-guide-plate"><Compass size={20} /></span>} name="Compass.">
-        Turns the map round; its arrow points north.
+        Turns the map; its arrow points north.
       </Row>
       <Row icon={<span className="md-guide-plate md-guide-hex" />} name={say("A hex.")}>
         Tap it to see its ground and units large.

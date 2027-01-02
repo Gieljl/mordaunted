@@ -1,5 +1,5 @@
 /* ================ the reserves of both sides, which lie on the table beside the board as in the board game (Supply.tsx;
-   `supplies` in MapView.tsx): the player's own right of it, the enemy's left ================ */
+   `supplies` in MapView.tsx): the Alliance's left of it and the Shadow's right, as their scores and piles stand ================ */
 
 /* ---------- the stacks: each card of a reserve a stack of its own, open, with how many are left on a tab, as at a pile */
 .md-stacks {
@@ -135,32 +135,34 @@
   margin-top: var(--space-5);
 }
 
-/* ---------- PROPOSAL (edgeLook.ts): a sign at an edge of the map of what lies past it, in place of the button at the top
-   of the column: a reserve, or the board once the map has gone to a reserve. A swipe from that edge brings it in, and so
-   does a tap on the sign. How far down the edge it stands, the map works out for its box (layBeside in MapView.tsx) */
+/* ---------- what stands at an edge of the map of what lies past it (EdgeSign in Supply.tsx): the cards of a reserve, which
+   stick out from past the edge just under the piles of their side, or the way back to the board once the map has gone to
+   a reserve. A swipe from that edge brings it in, and so does a tap. How far down the edge it stands, the map works out
+   for its box (layBeside in MapView.tsx): it makes room for what the enemy plays down the side of the map */
 .md-edges {
   display: contents;
 }
 .md-root .md-edge {
   position: absolute;
-  top: var(--edge-y);
   z-index: var(--layer-corner);
   display: grid;
   place-items: center;
-  align-content: center;
   box-sizing: border-box;
   margin: 0;
   padding: 0;
   border: 0;
   background: none;
   transform: translateY(-50%);
+  transition: top var(--quick);
 }
 /* (on a phone on its side the table is in sight left of the map's box, up to the hand) */
 .md-edge[data-where="left"] {
-  left: calc(-1 * var(--edge-out));
+  top: var(--edge-y-left);
+  left: var(--edge-left);
 }
 .md-edge[data-where="right"] {
-  right: 0;
+  top: var(--edge-y-right);
+  right: var(--edge-right);
 }
 /* small to see, but larger to touch */
 .md-edge::after {
@@ -176,7 +178,7 @@
 .md-edge[data-where="right"]::after {
   right: 0;
 }
-/* the signs on it are not the map's own drawing (.md-map svg) */
+/* the sign on it is not the map's own drawing (.md-map svg) */
 .md-map .md-edge .md-sign {
   position: static;
   flex: none;
@@ -189,40 +191,10 @@
   visibility: hidden;
 }
 
-/* a tab: parchment that sticks out from the edge, as the number does at a pile, with the sign of the reserve in the
-   colour of its side, how many cards it has, and an arrow to where it lies. The board has the arrow alone */
-.md-root .md-edge:is([data-look="tab"], [data-look="board"]) {
-  gap: var(--space-1);
-  width: 26px;
-  height: 64px;
-  border: 1px solid var(--print-bark);
-  background: var(--print-sheet);
-  box-shadow: var(--lies);
-  color: var(--print-bark);
-}
-.md-root .md-edge[data-look="board"] {
-  width: 22px;
-  height: 44px;
-}
-.md-root .md-edge[data-where="left"]:is([data-look="tab"], [data-look="board"]) {
-  border-left: 0;
-  border-radius: 0 var(--corner-plate) var(--corner-plate) 0;
-}
-.md-root .md-edge[data-where="right"]:is([data-look="tab"], [data-look="board"]) {
-  border-right: 0;
-  border-radius: var(--corner-plate) 0 0 var(--corner-plate);
-}
-.md-edge[data-look="tab"] > .md-sign:first-child {
-  color: var(--side);
-}
-.md-edge > b {
-  color: var(--print-ink);
-  font: 700 var(--text-xs)/1 var(--book);
-  font-variant-numeric: lining-nums tabular-nums;
-}
-
-/* cards: the edges of the reserve's own cards, which lie just past the edge, in the colour of their side */
-.md-root .md-edge[data-look="cards"] {
+/* the edges of the reserve's own cards, which lie just past the edge, in the colour of their side */
+.md-edge-cards {
+  position: relative;
+  display: block;
   width: 20px;
   height: 64px;
   overflow: hidden;
@@ -252,61 +224,43 @@
 .md-edge-cards i:nth-child(3) {
   top: 3px;
 }
-.md-edge[data-where="right"] .md-edge-cards i:nth-child(1) {
+.md-edge-cards[data-where="right"] i:nth-child(1) {
   left: 10px;
 }
-.md-edge[data-where="right"] .md-edge-cards i:nth-child(2) {
+.md-edge-cards[data-where="right"] i:nth-child(2) {
   left: 6px;
 }
-.md-edge[data-where="right"] .md-edge-cards i:nth-child(3) {
+.md-edge-cards[data-where="right"] i:nth-child(3) {
   left: 2px;
 }
-.md-edge[data-where="left"] .md-edge-cards i:nth-child(1) {
+.md-edge-cards[data-where="left"] i:nth-child(1) {
   right: 10px;
 }
-.md-edge[data-where="left"] .md-edge-cards i:nth-child(2) {
+.md-edge-cards[data-where="left"] i:nth-child(2) {
   right: 6px;
 }
-.md-edge[data-where="left"] .md-edge-cards i:nth-child(3) {
+.md-edge-cards[data-where="left"] i:nth-child(3) {
   right: 2px;
+}
+/* in the button guide, as they stick out on the map */
+.md-guide-edge {
+  display: inline-block;
 }
 
-/* a line: dashed along the edge, as what can be chosen on the map, with an arrow to what lies past it. Light on a dark
-   edge of its own, so that it is clear on every ground */
-.md-root .md-edge[data-look="line"] {
-  width: 26px;
-  height: 64px;
+/* back to the board: an arrow on a small tab of parchment that sticks out from the edge, as the number does at a pile */
+.md-root .md-edge[data-to="board"] {
+  width: 22px;
+  height: 44px;
+  border: 1px solid var(--print-bark);
+  background: var(--print-sheet);
+  box-shadow: var(--lies);
+  color: var(--print-bark);
 }
-.md-edge-line {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 5px;
-  border-radius: var(--corner-plate);
-  background:
-    repeating-linear-gradient(to bottom, var(--print) 0 7px, transparent 7px 12px) center / 3px calc(100% - 4px) no-repeat,
-    color-mix(in srgb, var(--print-ink) 72%, transparent);
+.md-root .md-edge[data-to="board"][data-where="left"] {
+  border-left: 0;
+  border-radius: 0 var(--corner-plate) var(--corner-plate) 0;
 }
-.md-edge[data-where="left"] .md-edge-line {
-  left: 2px;
-}
-.md-edge[data-where="right"] .md-edge-line {
-  right: 2px;
-}
-.md-edge-arrow {
-  display: grid;
-}
-.md-edge[data-where="left"] .md-edge-arrow {
-  margin-left: var(--space-3);
-}
-.md-edge[data-where="right"] .md-edge-arrow {
-  margin-right: var(--space-3);
-}
-.md-edge-arrow .md-sign {
-  grid-area: 1 / 1;
-  color: var(--print);
-}
-.md-edge-arrow .md-sign:first-child {
-  color: var(--print-ink);
-  stroke-width: 5.5;
+.md-root .md-edge[data-to="board"][data-where="right"] {
+  border-right: 0;
+  border-radius: var(--corner-plate) 0 0 var(--corner-plate);
 }
