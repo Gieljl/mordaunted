@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import type { Browser, Page } from "playwright-core";
 import { build } from "vite";
-import { launch, openPage } from "./browser.mjs";
+import { launch, openPage, withPushService } from "./browser.mjs";
 import { PICKS } from "./picks";
 
 const REPO = path.resolve(import.meta.dirname, "..");
@@ -294,28 +294,6 @@ describe("the test version on the site", () => {
     const version = JSON.parse(readFileSync(path.join(work, "test/version.json"), "utf8")) as { newest: string | null };
     expect(version.newest?.replaceAll("`", "")).toBe(change());
   });
-
-  /**
-   * A test has no push service (Chrome gives a private window none), so the browser's part of signing up is stood in
-   * for: each worker has a subscription of its own, which lasts as long as the tab.
-   */
-  const withPushService = (page: Page) =>
-    page.addInitScript(() => {
-      const key = async (manager: PushManager) => `push:${(await navigator.serviceWorker.getRegistrations()).find((found) => found.pushManager === manager)?.scope}`;
-      const made = (name: string) => {
-        const json = { endpoint: `https://push.invalid/${encodeURIComponent(name)}`, keys: { p256dh: "key", auth: "secret" } };
-        return { ...json, toJSON: () => json, unsubscribe: async () => (sessionStorage.removeItem(name), true) } as unknown as PushSubscription;
-      };
-      PushManager.prototype.subscribe = async function (options) {
-        const name = await key(this);
-        sessionStorage.setItem(name, String(new Uint8Array(options!.applicationServerKey as ArrayBuffer).length));
-        return made(name);
-      };
-      PushManager.prototype.getSubscription = async function () {
-        const name = await key(this);
-        return sessionStorage.getItem(name) ? made(name) : null;
-      };
-    });
 
   it("a device asks for a notification of a new test version, and its own worker shows it", async () => {
     const page = await openPage(browser, { screen: "small" });
