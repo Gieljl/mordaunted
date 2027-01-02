@@ -797,6 +797,8 @@ export interface MapProps {
   turned?: boolean;
   /** Offers a compass on the map that turns it round. */
   onTurn?: () => void;
+  /** The reserves of both sides, which lie on the table beside the board. Only the flat map has them. */
+  supplies?: Supplies | null;
 }
 
 /** What both forms of the map draw: the props, with the position to show and the attack being played out on it. */
@@ -990,6 +992,32 @@ interface View {
   k: number;
 }
 
+/**
+ * A reserve beside the board: the one left of it or the one right of it. The Alliance's lies left and the Shadow's right,
+ * whichever side the player leads: as the score and the piles of both sides stand at the head of the map.
+ */
+export type Beside = "left" | "right";
+const BESIDES: Beside[] = ["left", "right"];
+/**
+ * The reserves of both sides as they lie on the table beside the board, as in the board game: part of the table, so the
+ * player drags and zooms the map to them as to any part of it. "Show the whole map" shows the board alone: they lie just
+ * out of sight then.
+ */
+export interface Supplies {
+  /** Changes when what they show does. */
+  key: string;
+  left: React.ReactNode;
+  right: React.ReactNode;
+  /** How many stacks the larger one has: both are laid out alike. */
+  stacks: number;
+  /** The one the map has been brought to, by a tap on the cards at that edge or a swipe from it: the map glides there, and back from it. */
+  at: Beside | null;
+  /** The map is to go to one (a swipe from that edge, a tap on it where it lies in sight), or has left it (null): the player moved the map. */
+  go: (to: Beside | null) => void;
+  /** What stands at the left and the right edge of the map of what lies past it: the cards of a reserve, or the way back to the board. */
+  edges: { left: React.ReactNode; right: React.ReactNode } | null;
+}
+
 /** The whole map, so many pixels above the middle of its box (clearOfCorners). */
 const wholeView = (raised: number): View => ({ x: 0, y: -raised, k: 1 });
 const isWhole = (v: View, raised: number) => v.k <= 1.001 && Math.abs(v.x) < 1 && Math.abs(v.y + raised) < 1;
@@ -1008,6 +1036,139 @@ const settleDown = (p: number) => 1 - Math.pow(1 - p, 3);
 const NEAR_MS = 380;
 /** How near it comes for that at most, in times its size in its box: the player's own zoom stops at 4. */
 const NEAREST = 6;
+/**
+ * A reserve beside the board. On a phone the map comes this near for it, as for a hex, and it is life-size then; a box
+ * from BESIDE_WIDE px wide has room for it as it is, and the map only slides aside.
+ */
+const BESIDE_ZOOM = 1.6;
+const BESIDE_WIDE = 600;
+/** The part of the box in which the board stays in sight beside it, at least. */
+const BESIDE_STRIP = 0.22;
+/** Between the board (or the edge of the box, where the board is narrower) and a reserve, on the whole map (px), and round a reserve the map has gone to. */
+const BESIDE_GAP = 10;
+const BESIDE_PAD = 8;
+/** Its stacks (px, life-size; style/supply.css): how wide one is at least and at most, the room between two, what a row takes under its cards, and its name above them. */
+const STACK_MIN = 44;
+const STACK_MAX = 60;
+const STACK_GAP = 12;
+const STACK_ROW = 28;
+const STACK_HEAD = 40;
+/** A swipe that throws the map on to a reserve starts this near the edge of the box (px), goes this far and is this fast (px per ms). */
+const SWIPE_EDGE = 24;
+const SWIPE_FAR = 28;
+const SWIPE_FAST = 0.3;
+/**
+ * What stands at an edge of the map of what lies past it (style/supply.css): its width and half its height (px), how far
+ * under the card piles it stands where it has the room (the owner asked for it a little lower than right under them, on
+ * 2 January 2027), and how far it keeps from what lies at its edge at the least.
+ */
+const EDGE_WIDE = 20;
+const EDGE_HALF = 32;
+const EDGE_DROP = 24;
+const EDGE_CLEAR = 6;
+
+/** How a reserve is laid out: so many stacks beside each other, each so wide, at the zoom where it is life-size; and how large that makes it (CSS px). */
+interface BesideLay {
+  cols: number;
+  stack: number;
+  k: number;
+  w: number;
+  h: number;
+  /** How far down each edge of the box the cards of a reserve stick out (px): a little under the card piles, and under what the enemy played where that lies down the side of the map. */
+  edge: Record<Beside, number>;
+  /** How far left of the box the table is in sight (px), on a phone on its side: what stands at that edge stands at the edge of the table. */
+  out: number;
+  /** How far in from the right edge the cards there stand (px): beside the column of buttons, where that begins as high as they do. */
+  aside: number;
+}
+
+/**
+ * What lies over the corners of the map's box where a reserve comes to lie (CSS px): how far down the card piles reach
+ * over the box, how far in the column of buttons, and where the cards at each edge begin (`head`): a little under the
+ * piles of both sides (which stand beside the box on a phone on its side), nearer to them where the column of buttons
+ * leaves less room, and at its own edge under what the enemy played where that lies down the side of the map. `out`: how
+ * far left of the box the table is in sight.
+ */
+function roomBeside(el: HTMLElement, out = 0) {
+  const box = el.getBoundingClientRect();
+  const all = (which: string) => [...(el.closest(".md-main")?.querySelectorAll(which) ?? [])].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0);
+  const over = (which: string) => all(which).filter((r) => r.right > box.left && r.left < box.right && r.bottom > box.top && r.top < box.bottom);
+  const PILES = ".md-map-piles i, .md-map-piles b, .md-foe-pile > i, .md-foe-pile > b";
+  const piles = Math.max(0, ...all(PILES).map((r) => r.bottom - box.top));
+  const played = all(".md-foe-played");
+  const tools = over(".md-tools button, .md-zoom button");
+  // The column of buttons where it stands at the right edge of the box: the cards there end above it.
+  const column = tools.filter((r) => r.right > box.right - EDGE_WIDE);
+  const room = Math.min(Infinity, ...column.map((r) => r.top - box.top)) - piles - 2 * EDGE_HALF - EDGE_CLEAR;
+  const drop = Math.max(EDGE_CLEAR, Math.min(EDGE_DROP, room));
+  const under = (x: number) => Math.max(piles + drop, ...played.filter((r) => r.left < x + EDGE_WIDE && r.right > x).map((r) => r.bottom - box.top + EDGE_CLEAR));
+  const head = { left: under(box.left - out), right: under(box.right - EDGE_WIDE) };
+  // Where the column begins that high all the same, the cards there stand beside it.
+  const inWay = column.filter((r) => r.top - box.top < head.right + 2 * EDGE_HALF + EDGE_CLEAR);
+  return {
+    top: Math.max(0, ...over(PILES).map((r) => r.bottom - box.top)),
+    right: Math.max(0, ...tools.map((r) => box.right - r.left)),
+    head,
+    aside: Math.max(0, ...inWay.map((r) => Math.round(box.right - r.left))),
+  };
+}
+
+/**
+ * Lay a reserve of so many stacks out for a box: as few beside each other as leaves them all in sight under the piles, at
+ * their largest; where they cannot all be, as many beside each other as can be read, and the player drags the map for the rest.
+ */
+function layBeside(w: number, h: number, room: ReturnType<typeof roomBeside>, stacks: number, out = 0): BesideLay {
+  const k = w >= BESIDE_WIDE ? 1 : BESIDE_ZOOM;
+  const strip = Math.max(56, Math.round(w * BESIDE_STRIP));
+  const [wide, high] = [w - strip - k * BESIDE_GAP - room.right - BESIDE_PAD, h - room.top - 2 * BESIDE_PAD];
+  const n = Math.max(1, stacks);
+  const tall = (cols: number, stack: number) => STACK_HEAD + Math.ceil(n / cols) * (stack * 1.4 + STACK_ROW);
+  let best = { cols: 1, stack: STACK_MIN };
+  for (let cols = 1; cols <= n; cols++) {
+    const stack = Math.min(STACK_MAX, Math.floor((wide - (cols - 1) * STACK_GAP) / cols));
+    if (stack < STACK_MIN) break;
+    best = { cols, stack };
+    if (tall(cols, stack) <= high) break;
+  }
+  const edge = { left: Math.round(room.head.left + EDGE_HALF), right: Math.round(room.head.right + EDGE_HALF) };
+  return { ...best, k, w: best.cols * best.stack + (best.cols - 1) * STACK_GAP, h: tall(best.cols, best.stack), edge, out, aside: room.aside };
+}
+
+/**
+ * The 3D table has no room beside its board, but the cards of the reserves stick out at its edges as on the flat map:
+ * there a tap on them opens both reserves as a sheet. They stand over the table's box, just under the card piles.
+ */
+function EdgesOver({ edges }: { edges: NonNullable<Supplies["edges"]> }) {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const [at, setAt] = React.useState<{ y: Record<Beside, number>; left: number; right: number } | null>(null);
+  const measure = React.useRef(() => {});
+  measure.current = () => {
+    const main = ref.current?.closest<HTMLElement>(".md-main");
+    const map = main?.querySelector<HTMLElement>(":scope > .md-map");
+    if (!main || !map) return;
+    const [m, b] = [main.getBoundingClientRect(), map.getBoundingClientRect()];
+    const { head, aside } = roomBeside(map);
+    const y = (seat: Beside) => Math.round(b.top - m.top + head[seat] + EDGE_HALF);
+    const next = { y: { left: y("left"), right: y("right") }, left: Math.round(b.left - m.left), right: Math.round(m.right - b.right) + aside };
+    if (!at || next.y.left !== at.y.left || next.y.right !== at.y.right || next.left !== at.left || next.right !== at.right) setAt(next);
+  };
+  // (The piles are laid out by then: they come and go with the battle.)
+  React.useEffect(() => {
+    const frame = requestAnimationFrame(() => measure.current());
+    return () => cancelAnimationFrame(frame);
+  });
+  React.useEffect(() => {
+    const again = () => measure.current();
+    window.addEventListener("resize", again);
+    return () => window.removeEventListener("resize", again);
+  }, []);
+  return (
+    <div ref={ref} className="md-edges md-edges-over" style={at ? ({ "--edge-y-left": `${at.y.left}px`, "--edge-y-right": `${at.y.right}px`, "--edge-left": `${at.left}px`, "--edge-right": `${at.right}px` } as React.CSSProperties) : { visibility: "hidden" }}>
+      {edges.left}
+      {edges.right}
+    </div>
+  );
+}
 
 const NO_TARGETS: number[] = [];
 
@@ -1361,6 +1522,8 @@ const sameMap = (a: MapProps, b: MapProps) =>
   a.viewer === b.viewer &&
   crowdKey(a.crowd) === crowdKey(b.crowd) &&
   a.lineStays === b.lineStays &&
+  (a.supplies?.key ?? null) === (b.supplies?.key ?? null) &&
+  (a.supplies?.at ?? null) === (b.supplies?.at ?? null) &&
   (a.picks ?? []).join() === (b.picks ?? []).join() &&
   (a.targets === b.targets || (a.targets.length === b.targets.length && a.targets.every((h, i) => h === b.targets[i])));
 
@@ -1492,7 +1655,13 @@ export const MapView = React.memo(function MapView(props: MapProps) {
     </>
   );
   const map: MapScene = { ...props, scenario: sc, state: shown, targets: props.targets.length && !waiting ? props.targets : NO_TARGETS, crowd: scene ? null : props.crowd, scene, arrivals, raises, clash, trail, aims, byHex, layouts, toggle };
-  if (wanted && Table) return <Table {...map} onFail={fail} />;
+  if (wanted && Table)
+    return (
+      <>
+        <Table {...map} onFail={fail} />
+        {props.supplies?.edges && <EdgesOver edges={props.supplies.edges} />}
+      </>
+    );
   return (
     <>
       <FlatMap {...map} />
@@ -1560,6 +1729,42 @@ function FlatMap(props: MapScene) {
   const goingBack = React.useRef<View | null>(null);
   /** The map glides to a hex that comes large, or back from it: a tap in that time is a tap, and does not stop it. */
   const toHex = React.useRef(false);
+  /**
+   * The reserves on the table beside the board (props.supplies): their layers, how they are laid out for this box, and
+   * where the map lay before it was brought to one, to go back to; null once the player moves the map.
+   */
+  const sup = props.supplies ?? null;
+  const supNow = React.useRef(sup);
+  supNow.current = sup;
+  const besideEls = React.useRef<Record<Beside, HTMLDivElement | null>>({ left: null, right: null });
+  const [lay, setLay] = React.useState<BesideLay | null>(null);
+  const layNow = React.useRef<BesideLay | null>(null);
+  const besideHome = React.useRef<View | null>(null);
+  /** How much of the table is in sight beside the box: a phone on its side has its buttons and piles there (landscape.css). */
+  const margin = React.useRef({ left: 0, right: 0 });
+  /** They are layers of their own while the map moves, and drawn sharp again once it lies still. */
+  const still = React.useRef(0);
+  /** The view a swipe from the edge began at: where the map goes back to from the reserve it throws the map on to. */
+  const swiped = React.useRef<View | null>(null);
+  /** What the finger that came down found: the reserve the map was at with the view to go back to, the edge it came down at, and the view then. */
+  const grip = React.useRef<{ at: Beside | null; home: View | null; edge: "left" | "right" | null; view: View }>({ at: null, home: null, edge: null, view: { x: 0, y: 0, k: 1 } });
+
+  /** Where a reserve lies on the table: its corner and size in px of the map's layer at zoom 1, and the zoom at which it is life-size. */
+  const besideOf = React.useCallback(
+    (side: Beside) => {
+      const l = layNow.current;
+      if (!l) return null;
+      const { w, h } = box.current;
+      const fit = Math.min(w / W, h / H);
+      const [mw, mh] = [W * fit, H * fit];
+      const [ox, oy] = [(w - mw) / 2, (h - mh) / 2];
+      const [bw, bh] = [l.w / l.k, l.h / l.k];
+      // Just out of sight on the whole map, also where the board is narrower than its box or the table is in sight beside the box.
+      const x = side === "right" ? Math.max(ox + mw, w + margin.current.right) + BESIDE_GAP : Math.min(ox, -margin.current.left) - BESIDE_GAP - bw;
+      return { x, y: oy + mh / 2 - bh / 2, w: bw, h: bh, k: l.k };
+    },
+    [W, H],
+  );
 
   /** Measure the free part of the box: panels that slide up from below cover the rest (measured without their slide). */
   const measureFree = React.useCallback(() => {
@@ -1591,9 +1796,13 @@ function FlatMap(props: MapScene) {
         const edge = Math.min(size - keep, Math.max(up, pos + k * margin));
         return edge - k * margin;
       };
-      return { k, x: along(v.x, w, mw, ox), y: along(v.y, h, mh, oy, Math.max(60, Math.min(h, free.current))) };
+      // The reserves beside the board are part of what can be pulled into view.
+      const [left, right] = [besideOf("left"), besideOf("right")];
+      const [x0, x1] = left && right ? [left.x, right.x + right.w] : [ox, ox + mw];
+      const [y0, y1] = right ? [Math.min(oy, right.y), Math.max(oy + mh, right.y + right.h)] : [oy, oy + mh];
+      return { k, x: along(v.x, w, x1 - x0, x0), y: along(v.y, h, y1 - y0, y0, Math.max(60, Math.min(h, free.current))) };
     },
-    [W, H],
+    [W, H, besideOf],
   );
 
   /** Where a point of the drawing lies in the box now (CSS px), and the size of a hex there. */
@@ -1614,13 +1823,23 @@ function FlatMap(props: MapScene) {
       liftRef.current.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
       liftRef.current.style.setProperty("--r", p.r.toFixed(1));
     }
+    for (const side of BESIDES) {
+      const [el, b, at] = [besideEls.current[side], besideOf(side), view.current];
+      if (!el || !b) continue;
+      el.style.transform = `translate(${(at.x + at.k * b.x).toFixed(1)}px, ${(at.y + at.k * b.y).toFixed(1)}px) scale(${(at.k / b.k).toFixed(4)})`;
+      el.style.visibility = "visible";
+      if (side !== "right") continue;
+      boxRef.current?.classList.add("md-slides");
+      window.clearTimeout(still.current);
+      still.current = window.setTimeout(() => boxRef.current?.classList.remove("md-slides"), 200);
+    }
     const svg = svgRef.current;
     if (!svg) return;
     const v = view.current;
     const stretch = v.k / drawn.current;
     svg.style.transform = `translate(${v.x.toFixed(1)}px, ${v.y.toFixed(1)}px)${Math.abs(stretch - 1) > 1e-4 ? ` scale(${stretch.toFixed(4)})` : ""}`;
     setWhole(isWhole(v, raised.current));
-  }, [pointOf]);
+  }, [pointOf, besideOf]);
 
   /** Draw the map again at the zoom it has now. */
   const sharpen = React.useCallback(() => {
@@ -1655,12 +1874,21 @@ function FlatMap(props: MapScene) {
     return true;
   }, []);
 
+  /** The map is no longer at the reserve it was brought to; returns where it lay before it went there. */
+  const leaveBeside = React.useCallback(() => {
+    const home = besideHome.current;
+    besideHome.current = null;
+    if (home && supNow.current?.at) supNow.current.go(null);
+    return home;
+  }, []);
+
   /** The player moves the map: from here on it stays where they leave it, also once a hex that came large is let go of. */
   const takeOver = React.useCallback(() => {
     rest.current = null;
     away.current = null;
+    leaveBeside();
     stopGlide();
-  }, [stopGlide]);
+  }, [stopGlide, leaveBeside]);
 
   /** Glide the map to a view in so many ms; at once without movement on the device. */
   const glideTo = React.useCallback(
@@ -1718,6 +1946,61 @@ function FlatMap(props: MapScene) {
     toHex.current = true;
   }, [near, glideTo]);
 
+  /**
+   * Glide on to a reserve beside the board, as to a hex that comes large: it comes to lie life-size under the piles and
+   * beside the buttons, the right one at the right edge of the box and the left one at the left, with the board beside it.
+   */
+  const toBeside = React.useCallback(
+    (side: Beside, ms: number) => {
+      const [el, b] = [boxRef.current, besideOf(side)];
+      if (!el || !b) return;
+      const room = roomBeside(el);
+      besideHome.current ??= swiped.current ?? { ...(goingBack.current ?? view.current) };
+      swiped.current = null;
+      const x = side === "right" ? box.current.w - room.right - BESIDE_PAD - b.k * (b.x + b.w) : BESIDE_PAD - b.k * b.x;
+      glideTo({ k: b.k, x, y: room.top + BESIDE_PAD - b.k * b.y }, ms, settleDown, () => (toHex.current = false));
+      toHex.current = true;
+    },
+    [besideOf, glideTo],
+  );
+  /** Glide back to where the map lay. */
+  const fromBeside = React.useCallback(
+    (home: View) => {
+      glideTo(home, reduceMotion() ? 0 : NEAR_MS, settleDown, () => ((goingBack.current = null), (toHex.current = false)));
+      goingBack.current = home;
+      toHex.current = true;
+    },
+    [glideTo],
+  );
+  const besideAt = sup?.at ?? null;
+  React.useEffect(() => {
+    if (besideAt) return toBeside(besideAt, reduceMotion() ? 0 : NEAR_MS);
+    const home = besideHome.current;
+    besideHome.current = null;
+    if (home) fromBeside(home);
+  }, [besideAt, toBeside, fromBeside]);
+
+  // Lay the reserves out for this box and what they hold; the map stays at the one it was brought to.
+  const stacks = sup ? sup.stacks : -1;
+  const layOut = React.useRef(() => {});
+  layOut.current = () => {
+    const [el, was] = [boxRef.current, layNow.current];
+    const out = Math.round(margin.current.left);
+    const next = el && stacks >= 0 ? layBeside(box.current.w, box.current.h, roomBeside(el, out), stacks, out) : null;
+    if (next ? was && next.cols === was.cols && next.stack === was.stack && next.k === was.k && next.h === was.h && next.edge.left === was.edge.left && next.edge.right === was.edge.right && next.out === was.out && next.aside === was.aside : !was) return;
+    layNow.current = next;
+    setLay(next);
+    if (next && besideHome.current && supNow.current?.at) toBeside(supNow.current.at, 0);
+  };
+  React.useLayoutEffect(() => layOut.current(), [stacks]);
+  // What stands at the edges stands under the piles, which come and go with the battle (measured once they are laid out).
+  const signs = !!sup?.edges;
+  React.useEffect(() => {
+    if (!signs) return;
+    const frame = requestAnimationFrame(() => layOut.current());
+    return () => cancelAnimationFrame(frame);
+  });
+
   /** Let the map glide on after a quick swipe (speed in px per ms), slowing down, until it stops or meets its limits. */
   const glideOn = React.useCallback(
     (vx: number, vy: number) => {
@@ -1751,8 +2034,11 @@ function FlatMap(props: MapScene) {
     const measure = () => {
       const stays = isWhole(view.current, raised.current);
       box.current = { w: el.clientWidth || 1, h: el.clientHeight || 1 };
+      const [own, all] = [el.getBoundingClientRect(), el.closest(".md-main")?.getBoundingClientRect()];
+      margin.current = all ? { left: Math.max(0, own.left - all.left), right: Math.max(0, all.right - own.right) } : { left: 0, right: 0 };
       raise.current();
       setView((v) => (stays ? wholeView(raised.current) : v));
+      layOut.current();
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -1765,6 +2051,7 @@ function FlatMap(props: MapScene) {
       cancelAnimationFrame(frame.current);
       cancelAnimationFrame(glide.current);
       window.clearTimeout(settle.current);
+      window.clearTimeout(still.current);
     };
   }, [setView]);
 
@@ -1810,6 +2097,9 @@ function FlatMap(props: MapScene) {
       caught.current = stopped;
       travel.current = 0;
       down.current = { x, y };
+      swiped.current = null;
+      const at = inBox(x, y).x;
+      grip.current = { at: besideHome.current ? (supNow.current?.at ?? null) : null, home: besideHome.current, edge: at < SWIPE_EDGE ? "left" : at > box.current.w - SWIPE_EDGE ? "right" : null, view: { ...view.current } };
     }
     pointers.current.set(id, { x, y });
     trail.current = pointers.current.size === 1 ? [{ t, x, y }] : [];
@@ -1863,7 +2153,7 @@ function FlatMap(props: MapScene) {
     trail.current = [];
     // A swipe throws the map: it glides on at the speed of the last tenth of a second of the drag,
     // if the finger was still moving when it let go (it moved in the last 80 ms).
-    if (!lastFinger || !dragged.current || !up || reduceMotion()) return;
+    if (!lastFinger || !dragged.current || !up) return;
     const last = tr[tr.length - 1];
     if (!last || t - last.t > 80) return;
     const recent = tr.filter((s) => last.t - s.t <= 100);
@@ -1872,7 +2162,18 @@ function FlatMap(props: MapScene) {
     let vx = (b.x - a.x) / (b.t - a.t);
     let vy = (b.y - a.y) / (b.t - a.t);
     const speed = Math.hypot(vx, vy);
-    if (speed <= GLIDE_MIN) return;
+    // A swipe along the table throws the map on: from the edge of the box to the reserve that lies past it, and from a
+    // reserve the map was brought to back to where it lay.
+    const [was, far] = [grip.current, x - down.current.x];
+    if (supNow.current && layNow.current && speed >= SWIPE_FAST && Math.abs(far) >= SWIPE_FAR && Math.abs(vx) > 1.5 * Math.abs(vy)) {
+      if (was.at && was.home && (was.at === "right") === far > 0) return fromBeside(was.home);
+      const to = was.at ? null : was.edge === "right" && far < 0 ? "right" : was.edge === "left" && far > 0 ? "left" : null;
+      if (to) {
+        swiped.current = was.view;
+        return supNow.current.go(to);
+      }
+    }
+    if (reduceMotion() || speed <= GLIDE_MIN) return;
     if (speed > GLIDE_MAX) [vx, vy] = [(vx * GLIDE_MAX) / speed, (vy * GLIDE_MAX) / speed];
     glideOn(vx, vy);
   };
@@ -1931,6 +2232,9 @@ function FlatMap(props: MapScene) {
     });
   };
   const onPointerEnd = (e: React.PointerEvent) => mouse(e) && release(e.pointerId, e.clientX, e.clientY, e.timeStamp, e.type === "pointerup");
+  const drags = { onPointerDown, onPointerMove, onPointerUp: onPointerEnd, onPointerCancel: onPointerEnd, onPointerLeave: onPointerEnd };
+  /** The same for the table itself, where nothing lies on it: only what is meant for the box. */
+  const own = (f: (e: React.PointerEvent) => void) => (e: React.PointerEvent) => e.target === e.currentTarget && f(e);
 
   const onClick = (e: React.MouseEvent) => {
     if (dragged.current || caught.current) return;
@@ -1976,7 +2280,9 @@ function FlatMap(props: MapScene) {
         // On a computer no further than its own edge: the other side goes out of sight for nothing.
         if (props.settles) dy = dy < 0 ? Math.max(dy, Math.min(0, open - last.y)) : Math.min(dy, Math.max(0, -first.y));
         if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
-        if (props.settles) rest.current ??= { ...v };
+        // From a reserve the map was brought to, it goes back later to where it lay before that.
+        const home = leaveBeside();
+        if (props.settles) rest.current ??= home ?? { ...v };
         glideTo(clamp({ k: v.k, x: v.x + dx, y: v.y + dy }), reduceMotion() ? 0 : 320, settleDown);
       });
     });
@@ -2025,7 +2331,8 @@ function FlatMap(props: MapScene) {
         const goal = clamp({ k, x: along(v.x, left, right, EDGE, w - EDGE), y: along(v.y, top, bottom, high, low) }, LEAST);
         if (!back) stopGlide();
         if (Math.abs(goal.x - v.x) < 1 && Math.abs(goal.y - v.y) < 1 && goal.k === v.k) return;
-        if (props.settles) rest.current ??= { ...v };
+        const home = leaveBeside();
+        if (props.settles) rest.current ??= home ?? { ...v };
         glideTo(goal, reduceMotion() ? 0 : CLASH_MS, gentle);
       });
     });
@@ -2092,19 +2399,20 @@ function FlatMap(props: MapScene) {
     <div
       className="md-map"
       ref={boxRef}
-      // Beside the drawing, once the map has been slid: a tap there is one beside the board.
-      onPointerDown={(e) => e.target === e.currentTarget && (dragged.current = caught.current = false)}
+      // Beside the drawing, once the map has been slid: a tap there is one beside the board, and a mouse drags the map from there too.
+      onPointerDown={(e) => e.target === e.currentTarget && ((dragged.current = caught.current = false), onPointerDown(e))}
+      onPointerMove={own(onPointerMove)}
+      // (Let go of over anything in the box: what the drawing or a reserve has ended already ends once.)
+      onPointerUp={onPointerEnd}
+      onPointerCancel={onPointerEnd}
+      onPointerLeave={onPointerEnd}
       onClick={(e) => e.target === e.currentTarget && onClick(e)}
     >
       <svg
         ref={svgRef}
         viewBox={`0 0 ${W} ${H}`}
         preserveAspectRatio="xMidYMid meet"
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerEnd}
-        onPointerCancel={onPointerEnd}
-        onPointerLeave={onPointerEnd}
+        {...drags}
         onClick={onClick}
         role="img"
         aria-label="Battlefield map"
@@ -2126,6 +2434,33 @@ function FlatMap(props: MapScene) {
         </g>
       </svg>
       {scene && <HitFx scene={scene} box={boxRef} where={(i) => onMap(pointOf(cardArrives(scene, i)))} />}
+      {sup &&
+        lay &&
+        BESIDES.map((side) => (
+          <div
+            key={side}
+            className="md-beside"
+            data-seat={side}
+            ref={(el) => void (besideEls.current[side] = el)}
+            style={{ width: lay.w, "--stack": `${lay.stack}px`, "--cols": lay.cols } as React.CSSProperties}
+            {...drags}
+            // A drag that began on a stack moved the map: it is no tap on that stack.
+            // (A click without a pointer is the Enter key on a stack.)
+            onClickCapture={(e) => e.detail > 0 && (dragged.current || caught.current) && (e.stopPropagation(), e.preventDefault())}
+            // A tap on a reserve that lies in sight brings the map to it; one on a stack tells what that card does. While a hex
+            // is large it is a tap beside that hex, as anywhere on the table.
+            onClick={(e) => !(e.target as Element).closest("button") && (crowd ? onClick(e) : sup.at !== side && sup.go(side))}
+          >
+            {sup[side]}
+          </div>
+        ))}
+      {sup?.edges && lay && (
+        // A tap on one goes there; a finger or a mouse that comes down on one and moves on drags the map, as anywhere on it.
+        <div className="md-edges" style={{ "--edge-y-left": `${lay.edge.left}px`, "--edge-y-right": `${lay.edge.right}px`, "--edge-left": `${-lay.out}px`, "--edge-right": `${lay.aside}px` } as React.CSSProperties} {...drags} onClickCapture={(e) => e.detail > 0 && (dragged.current || caught.current) && (e.stopPropagation(), e.preventDefault())}>
+          {sup.edges.left}
+          {sup.edges.right}
+        </div>
+      )}
       {crowd && <BigHex ref={liftRef} crowd={crowd} map={props} where={() => liftAt.current && pointOf(liftAt.current)} dragged={() => dragged.current || caught.current} bring={zoomsIn ? bringNear : undefined} />}
       {!props.still && <div className="md-zoom" data-tut="zoom">
         {props.toggle}

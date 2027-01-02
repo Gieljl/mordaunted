@@ -34,6 +34,7 @@ export type TutorialSpot =
   | "hand"
   | "forces"
   | "tools"
+  | "edge"
   | "zoom";
 
 /**
@@ -387,14 +388,14 @@ const steps = (): TutorialStep[] => [
   },
   {
     title: "The buttons",
-    text: `The buttons at the bottom right of the map have no names. {sign:helm} is Forces: every unit's cards. {sign:history} is History: every order of the battle again. The book holds the rules; the menu has Settings and the way back to camp. At the top of the map lie the piles of both sides: tap your discard pile to see its cards.`,
+    text: `The buttons at the bottom right of the map have no names. {sign:helm} is Forces: every unit's cards. {sign:history} is History: every order of the battle again. The book holds the rules; the menu has Settings and the way back to camp. At the top of the map lie the piles of both sides: tap your discard pile to see its cards. The cards that stick out under them are the reserves: tap them, or swipe.`,
     more: `History can show a timeline and the whole log: tap a place in them to see that moment on the map. The cross or a tap on your hand goes back to the battle. On a wide screen both are under Log, beside the map. After the battle a tap on the outcome in the bar at the top opens the end screen again. In your own battles Undo takes back an order, as long as no dice rolled and no card was drawn.`,
-    spot: ["tools", "rulebook", "menu"],
+    spot: ["tools", "edge", "rulebook", "menu"],
   },
   {
     title: "You are ready",
     text: `You hold {vp:8}: {vp:2} more and you win. Now play on by yourself. Tap a card and then Details to read what it can do.`,
-    more: `The Button guide in Settings says what every button on the screen is for, such as {sign:whole} for the whole map. The cards the enemy plays lie by its piles at the top of the map until its turn ends: tap them to look at them. When neither side has infantry left on the map, the most victory points win. The end screen then shows what decided the battle, and Last order in History goes back to it.`,
+    more: `The Button guide in Settings says what every button on the screen is for, such as {sign:whole} for the whole map, which leaves the reserves beside the board out of sight: drag the map to them, or tap the cards at its edges. The cards the enemy plays lie by its piles at the top of the map until its turn ends: tap them to look at them. When neither side has infantry left on the map, the most victory points win. The end screen then shows what decided the battle, and Last order in History goes back to it.`,
     spot: ["vp"],
   },
 ];

@@ -73,7 +73,7 @@ const OTHERS = [
 ] as const;
 type Other = (typeof OTHERS)[number];
 /** What the rules speak of in Middle-earth, and 1944 calls otherwise (TERMS in worlds/ww2.ts). Not "camp": that is a screen too. */
-const OLD_WORDS = ["[Hh]ex(?:es)?", "[Cc]ompan(?:y|ies)", "[Bb]anners?", "[Rr]eserve", "[Ii]nfantry", "[Tt]okens?", "[Aa]rmour", "[Pp]aths?", "[Hh]ero(?:es)?", "[Ss]iege", "[Ee]ngines?", "[Aa]rchers", "Lieutenant", "[Rr]egroups?", "[Rr]einforce[sd]?", "[Ff]alls? [Bb]ack", "[Tt]ak(?:es|ing) cover", "[Ii]n cover", "[Ff]ell(?:ed|s)?", "[Ss]words?", "[Kk]nights?", "[Ll]ords?"];
+const OLD_WORDS = ["[Hh]ex(?:es)?", "[Cc]ompan(?:y|ies)", "[Bb]anners?", "[Rr]eserves?", "[Ii]nfantry", "[Tt]okens?", "[Aa]rmour", "[Pp]aths?", "[Hh]ero(?:es)?", "[Ss]iege", "[Ee]ngines?", "[Aa]rchers", "Lieutenant", "[Rr]egroups?", "[Rr]einforce[sd]?", "[Ff]alls? [Bb]ack", "[Tt]ak(?:es|ing) cover", "[Ii]n cover", "[Ff]ell(?:ed|s)?", "[Ss]words?", "[Kk]nights?", "[Ll]ords?"];
 const strange = new Map<string, RegExp>();
 /** The words only Middle-earth has, of all it does not share with that other world. */
 const foreignTo = ({ of, names, fields }: Other) => {

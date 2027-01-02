@@ -17,6 +17,7 @@ import { Modal } from "../src/game/Modal";
 import { OrderCard, OrderLine, OrderNote } from "../src/game/OrderCard";
 import { FoeCards } from "../src/game/FoeCards";
 import { DeckPile, DiscardPile, PlayedCards } from "../src/game/Piles";
+import { EdgeSign, SupplyOnTable } from "../src/game/Supply";
 import { ReinforceOrder } from "../src/game/ReinforceOrder";
 import { OpenCard } from "../src/game/RisenCard";
 import { OnOff, Setting } from "../src/game/Settings";
@@ -362,6 +363,21 @@ export function StyleSheet() {
             <DiscardPile cards={[card("riflesA", 1), card("pathA", 2), card("static", 3)]} side={0} open={false} whole onOpen={none} />
           </div>
           <FoeCards table={{ deck: 5, discard: 4, played: [card("riflesA", 1), card("pathA", 2)], falls: [], leaves: false }} side={1} open={false} onOpen={none} />
+        </Frame>
+        <Frame name="the reserves on the table beside the board: a stack for each card, with how many are left of it" height={480} table>
+          <div className="trial-besides">
+            {([0, 1] as const).map((side) => (
+              <div key={side} className="md-beside trial-beside" style={{ width: 236, "--stack": "50px", "--cols": 4 } as React.CSSProperties}>
+                <SupplyOnTable game={RESERVE} side={side} mine={side === 0} reach onInfo={none} />
+              </div>
+            ))}
+          </div>
+        </Frame>
+        <Frame name="the cards of a reserve, which stick out at its edge of the map, and the way back to the board" height={84} table>
+          <div className="md-edges" style={{ "--edge-y-left": "42px", "--edge-y-right": "42px", "--edge-left": "0px", "--edge-right": "0px" } as React.CSSProperties}>
+            <EdgeSign where="left" to="mine" side={0} onGo={none} />
+            <EdgeSign where="right" to="board" side={1} onGo={none} />
+          </div>
         </Frame>
         <Frame name="the chosen card, with its actions" height={200} table>
           <div className="md-risen md-risen-up">

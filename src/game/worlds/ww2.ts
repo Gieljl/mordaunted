@@ -89,6 +89,8 @@ const TERMS: [RegExp, string][] = [
   [/\bCompany\b/g, "Squad"],
   [/\breserve\b/g, "supply"],
   [/\bReserve\b/g, "Supply"],
+  [/\breserves\b/g, "supplies"],
+  [/\bReserves\b/g, "Supplies"],
   [/\bback from the camp/g, "back on the board"],
   [/\bCamp marks\b/g, "Spawn markers"],
   [/\bMove Camp\b/g, "Move Spawn"],

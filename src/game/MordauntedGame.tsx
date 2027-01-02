@@ -57,7 +57,7 @@ import { DefenceSum } from "./Dice";
 import { OrderCard, OrderLine, OrderNote } from "./OrderCard";
 import { reduceMotion } from "./AttackFx";
 import { ATTACK_END, lateBy } from "./attackAnim";
-import { MapView } from "./MapView";
+import { type Beside, MapView } from "./MapView";
 import { startsAbove } from "./facing";
 import { TUTORIAL, cardTypeOf, furthest, goToStep, stepIn } from "./tutorial";
 import { RoundMark, type SideStatus, type Status, StatusBar, type TimeLeft } from "./StatusBar";
@@ -157,6 +157,7 @@ import { UnitState } from "./UnitState";
 import { useSettling } from "./useSettling";
 import { useScore } from "./bannerAnim";
 import { useMapLook } from "./mapLook";
+import { EdgeSign, RESERVE_AT, SupplyOnTable, SupplyStacks, stacksOf, supplyCount, useSupplySwipe } from "./Supply";
 
 // What other files and the tests use from here.
 export { useEscape } from "./Modal";
@@ -265,6 +266,15 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   /** The discard pile laid open over the map. */
   const [pileOpen, setPileOpen] = React.useState<"pile" | "played" | "foe" | null>(null);
   /**
+   * The reserves of both sides lie on the table beside the board, the Alliance's left of it and the Shadow's right, as
+   * their scores and piles stand (`supplies` in MapView.tsx): the one the map has been brought to, by a tap on the cards
+   * that stick out at that edge or a swipe from it. The 3D table has no room beside its board: there they open as a sheet.
+   */
+  const [supplyAt, setSupplyAt] = React.useState<Beside | null>(null);
+  const table3d = useMapLook().table;
+  /** The cards of the reserves stand at the edges: not in History and not once the battle is over. */
+  const edgesOn = React.useRef(false);
+  /**
    * The sheet over the map (Sheet.tsx): one at a time, and a card's details over the one they were opened from.
    * On a wide screen Forces, the log and the chat have a column of their own beside the map.
    */
@@ -273,6 +283,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     setInfo(null);
     setPileOpen(null);
     setDrawer(false);
+    setSupplyAt(null);
     if (wide) return;
     setLogOpen(false);
     setChatOpen(false);
@@ -286,6 +297,17 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
     else if (to === "chat") setChatOpen(true);
     else setDrawer(true);
   };
+  /** The map goes to a reserve (a tap on the cards at its edge, a swipe from there, a tap on one that lies in sight), or back from it (null). */
+  const goSupply = (to: Beside | null) => {
+    if (to === supplyAt) return;
+    if (to) {
+      setInspect(null);
+      closeSheets();
+    }
+    setSupplyAt(to);
+  };
+  // (A swipe from the edge the map has gone to leads nowhere; from the other one it goes back to the board.)
+  useSupplySwipe(mainBox, true, (from) => edgesOn.current && supplyAt !== from && goSupply(supplyAt ? null : from));
   const piles = usePileStyle();
   /** My discard pile as it lay before it was shuffled. */
   const lastPile = React.useRef<Card[]>([]);
@@ -834,6 +856,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   useEscape(() => {
     if (sheet === "details") setInfo(null);
     else if (sheet) closeSheets();
+    else if (supplyAt) setSupplyAt(null);
     else if (logOpen) setLogOpen(false);
     else if (chatOpen) setChatOpen(false);
     else if (inspect !== null) setInspect(null);
@@ -1118,6 +1141,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   const cueKey = `${battleKey}:${viewer}`;
   // Another battle, another player at this device or the tutorial's next step: the discard pile closes.
   React.useEffect(() => setPileOpen(null), [cueKey, battleOn, handover, saved?.tutorial?.step]);
+  // The map goes back from a reserve it was brought to when History opens, or the device goes to the other player.
+  React.useEffect(() => setSupplyAt(null), [replaying, battleOn, handover]);
   // Until the first bids are revealed nothing has happened that Analyse could show.
   const nothingYet = !!game && game.phase === "bid" && game.round === 1;
   React.useEffect(() => setNoHistory(0), [cueKey, battleOn, nothingYet]);
@@ -1494,6 +1519,33 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
   // Tutorial: the step may ask for one card and certain actions only.
   const tutIndex = session.tutorial?.step ?? TUTORIAL.length;
   const tutStep = !inReplay && game.phase !== "over" ? stepIn(game, tutIndex) : undefined;
+  /** On the 3D table the reserves are a sheet; on the flat map the map has glided on to one, and what lies over its foot waits. */
+  const onTable3d = table3d && !tutStep;
+  const supplySheet = !!supplyAt && onTable3d;
+  const supplyView = !!supplyAt && !supplySheet;
+  edgesOn.current = !inReplay && !over;
+  const reserveAt = (where: Beside) => (
+    <SupplyOnTable game={cardsNow} side={RESERVE_AT[where]} mine={RESERVE_AT[where] === viewer} reach={supplyView && supplyAt === where} onInfo={(type) => setInfo({ type, side: RESERVE_AT[where] })} />
+  );
+  /**
+   * What stands at an edge of the map of what lies past it: the cards of that reserve, or the way back to the board once
+   * the map has gone to the other one. On the 3D table the cards open the sheet, and close it.
+   */
+  const edgeAt = (where: Beside) =>
+    (onTable3d || supplyAt !== where) && (
+      <EdgeSign where={where} to={supplyAt && !onTable3d ? "board" : RESERVE_AT[where] === viewer ? "mine" : "foe"} side={RESERVE_AT[where]} onGo={() => goSupply(supplyAt ? null : where)} />
+    );
+  /** Both reserves as they lie on the table beside the board: in History as they lay then. */
+  const supplies = {
+    // (What the enemy has played lies down the side of the map on a wide screen: the cards at that edge make room for it.)
+    key: `${[viewer, foe].map((side) => stacksOf(cardsNow, side).map((s) => `${s.type}${s.n}`).join()).join("|")}|${supplyAt}|${edgesOn.current}|${onTable3d}|${foePiles.played.length}`,
+    left: reserveAt("left"),
+    right: reserveAt("right"),
+    stacks: Math.max(stacksOf(cardsNow, viewer).length, stacksOf(cardsNow, foe).length),
+    at: supplyView ? supplyAt : null,
+    go: goSupply,
+    edges: edgesOn.current ? { left: edgeAt("left"), right: edgeAt("right") } : null,
+  };
   // While a step explains (Next), the cards wait; while it asks for an order, only that order can be given.
   const tutAsks = !!tutStep?.expect;
   const tutWaits = !!tutStep && !tutStep.expect && !tutStep.when;
@@ -1741,6 +1793,8 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
    * from a hex you look at, one on another hex with units goes on to that hex.
    */
   const onMapTap = (hex: number | null) => {
+    // The map has glided on to a reserve: a tap on the board brings it back, once the details of a card are put away.
+    if (supplyView) return info ? setInfo(null) : closeSheets();
     if (crowd) {
       const other = hex !== null && hex !== crowd.hex;
       const choice = other && (driving ? retreat!.hexes : [...pendingTargets, ...leadPicks]).includes(hex);
@@ -2358,6 +2412,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           onTurn={!tutStep ? turnMap : undefined}
           previous={inReplay ? (replaySteps[replayIndex - 1] ?? null) : undefined}
           viewer={inReplay ? undefined : viewer}
+          supplies={supplies}
         />
         {cues.banner && <RoundToast key={cues.banner.n} {...cues.banner} />}
         {/* On a phone they come at the foot of the map, in the middle, beside the buttons. */}
@@ -2428,7 +2483,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
           )}
         </div>
 
-        <Slide show={!!panel && !inReplay && !sheet && (wide || !logOpen)} from="bottom">
+        <Slide show={!!panel && !inReplay && !sheet && !supplyAt && (wide || !logOpen)} from="bottom">
           {panel}
         </Slide>
         <Slide show={sheet === "pile" && !needHandover} from="bottom">
@@ -2467,6 +2522,19 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
             </Sheet>
           </Slide>
         )}
+        <Slide show={supplySheet && !sheet} from="bottom">
+          <Sheet className="md-supply" title="Reserve" onClose={closeSheets}>
+            {/* The one whose cards were tapped comes first. */}
+            {(supplyAt && RESERVE_AT[supplyAt] === foe ? [foe, viewer] : [viewer, foe]).map((side) => (
+              <section key={side}>
+                <p className="md-supply-whose">
+                  {side === viewer ? "Your reserve" : "Enemy reserve"} <small>{supplyCount(cardsNow, side)}</small>
+                </p>
+                <SupplyStacks game={cardsNow} side={side} mine={side === viewer} onInfo={(type) => setInfo({ type, side })} />
+              </section>
+            ))}
+          </Sheet>
+        </Slide>
         <Slide show={sheet === "details"} from="bottom">
           {info && (
             <Sheet title={`${SIDES[info.side].name} ${cardDef(info.type, info.side).name}`} onClose={() => setInfo(null)}>
@@ -2508,7 +2576,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
                   setLogOpen(false);
                   setChatOpen(false);
                   closeSheets();
-                  const open = card.id === sel && !sheet && !inReplay ? null : card.id;
+                  const open = card.id === sel && !sheet && !supplyAt && !inReplay ? null : card.id;
                   if (open !== null) playSfx("pick");
                   setSel(open);
                 }}
@@ -2520,7 +2588,7 @@ export function MordauntedGame({ onExit }: { onExit: () => void }) {
         </div>
         <ThrownCards flying={onTable.flying} side={viewer} onLand={onTable.land} />
         {deal.mine && <DealtCards deal={deal.mine} side={viewer} />}
-        <RisenCard show={!!openCard && !inReplay && !sheet && (wide || !logOpen)} id={sel} fate={(id) => {
+        <RisenCard show={!!openCard && !inReplay && !sheet && !supplyAt && (wide || !logOpen)} id={sel} fate={(id) => {
           // What was played first: the last card of a round may be shuffled and drawn again already.
           if ([...onTable.cards, ...onTable.table.map((t) => t.card)].some((c) => c.id === id)) return "pile";
           return game.bids[viewer]?.id === id || me.hand.some((c) => c.id === id) ? "hand" : "reserve";

@@ -166,3 +166,16 @@
   background: var(--umber);
   border-radius: var(--corner-plate);
 }
+/* the reserves lie where the map puts them: here beside each other, the enemy's on the left */
+.trial-besides {
+  height: 100%;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.trial-beside {
+  position: static;
+  display: inline-block;
+  margin: var(--space-4) var(--space-5);
+  vertical-align: top;
+  visibility: visible;
+}
