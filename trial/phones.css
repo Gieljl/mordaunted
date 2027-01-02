@@ -1,5 +1,5 @@
-/* The trial version on a computer (Phones.tsx): the game in two iPhones on the table, under a bar to choose with.
-   A phone is a drawing in the iPhone's own points: its corners and its camera keep those sizes. */
+/* The trial version on a computer (Phones.tsx): the game in phones on the table, under a bar to choose with.
+   A phone is a drawing in its own points: its corners and its camera keep those sizes. */
 .tp {
   position: fixed;
   inset: 0;
@@ -72,6 +72,34 @@
   color: var(--ink);
   font: 600 var(--text-m) var(--book);
 }
+/* what is new in a test version (TestNotes.tsx), with how many changes have not been seen */
+.tp-new {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-radius: var(--corner-plate);
+  background: var(--plate-btn);
+  color: var(--ink);
+  font: 600 var(--text-m)/1.2 var(--book);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tp-new b {
+  min-width: 24px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--corner-round);
+  background: var(--bark);
+  color: var(--cream);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+@media (hover: hover) {
+  .tp-new:hover {
+    background: var(--plate-btn-hover);
+  }
+}
 .tp-head :focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
@@ -104,6 +132,8 @@
 .tp figure {
   --tp-bar: var(--vellum);
   --tp-ink: var(--ink);
+  /* how high its status bar is, for the camera in it: each phone's own (Phones.tsx) */
+  --tp-top: 0px;
   margin: 0;
 }
 .tp figcaption {
@@ -127,6 +157,10 @@
   border-radius: 46px; /* own size: the corners of an iPhone's screen */
   background: var(--tp-bar);
   color: var(--tp-ink);
+}
+/* what the phone shows round the page, and the page: the status bar above it, and under it Android's bar for gestures */
+.tp-page {
+  background: var(--tp-bar);
 }
 .tp-status {
   display: flex;
@@ -188,6 +222,50 @@
   border-radius: var(--corner-round);
   background: var(--tp-ink);
 }
+
+/* ---------- an Android phone: the time on the left, the camera in the status bar, and a bar with the line for gestures */
+.tp-android .tp-phone {
+  border-radius: 46px; /* own size: the corners of an Android phone */
+}
+.tp-android .tp-screen {
+  border-radius: 34px; /* own size: the corners of an Android phone's screen */
+}
+.tp-android .tp-status {
+  padding: 0 var(--space-6);
+  font-size: var(--text-s);
+}
+.tp-android .tp-status span {
+  min-width: 0;
+}
+.tp-android .tp-battery {
+  margin: 0;
+}
+.tp-hole {
+  top: calc((var(--tp-top) - 20px) / 2);
+  width: 20px;
+  height: 20px;
+  border-radius: var(--corner-round);
+}
+.tp-gestures {
+  display: grid;
+  place-items: center;
+}
+.tp-gestures i {
+  width: 108px;
+  height: 4px;
+  border-radius: var(--corner-round);
+  background: var(--tp-ink);
+}
+/* on its side the camera has a dark strip of its own at the left end, and the status bar is Android's own height */
+.tp-android.tp-turned .tp-screen {
+  background: var(--press);
+}
+.tp-android.tp-turned .tp-camera {
+  left: calc((var(--tp-top) - 20px) / 2);
+  transform: translateY(-50%);
+  background: var(--grey-dark);
+}
+
 /* on its side: the camera at the left end, and a longer line */
 .tp-turned .tp-camera {
   top: 50%;

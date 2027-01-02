@@ -1,0 +1,152 @@
+/* What is new in a test version (TestNotes.tsx): a popup as the game has them (panels.css), the title on the left and the
+   cross on the right, over the game on a phone and over the page with the phones on a computer. It stands on its own:
+   the page with the phones has none of the game's styles. */
+.tn-dim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-notice);
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  padding-top: calc(env(safe-area-inset-top, 0px) + var(--space-4));
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--space-4));
+  background: var(--pop-dim);
+}
+.tn-dim,
+.tn-dim *,
+.tn-newer,
+.tn-newer * {
+  box-sizing: border-box;
+}
+.tn {
+  display: flex;
+  flex-direction: column;
+  width: min(480px, 100%);
+  max-height: 100%;
+  min-height: 0;
+  background: var(--pop);
+  box-shadow: var(--lifted);
+  color: var(--ink);
+  font: var(--text-m)/1.45 var(--book);
+  text-align: left;
+}
+.tn > header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+.tn h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font: 700 var(--text-2xl)/1.05 var(--display);
+}
+.tn-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--corner-plate);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.tn-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: var(--space-5);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.tn article + article,
+.tn-known + article {
+  margin-top: var(--space-5);
+}
+.tn h3 {
+  margin: 0;
+  font: 700 var(--text-l)/1.25 var(--display);
+}
+.tn p,
+.tn ul {
+  margin: var(--space-3) 0 0;
+}
+.tn ul {
+  padding-left: var(--space-6);
+}
+.tn li + li {
+  margin-top: var(--space-2);
+}
+.tn .tn-when {
+  margin-top: var(--space-1);
+  color: var(--faded);
+  font-size: var(--text-s);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.tn code {
+  padding: 0 var(--space-1);
+  border-radius: var(--corner-plate);
+  background: var(--field);
+  font: inherit;
+}
+/* the changes that were shown before, under a line */
+.tn .tn-known {
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+  font-weight: 600;
+}
+.tn .tn-version {
+  margin-top: var(--space-6);
+  color: var(--faded);
+  font-size: var(--text-s);
+}
+.tn :focus-visible,
+.tn-newer :focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* ---------- a newer test version is ready: a small sheet at the head of the page, as the game has for a new version (newVersion.css) */
+.tn-newer {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + var(--space-4));
+  left: 50%;
+  z-index: var(--layer-notice);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  width: min(360px, calc(100vw - 32px));
+  transform: translateX(-50%);
+  padding: var(--space-4) var(--space-5);
+  background: var(--pop);
+  box-shadow: var(--lifted);
+  color: var(--ink);
+  font: var(--text-m)/1.4 var(--book);
+}
+.tn-newer p {
+  flex: 1 0 100%;
+  margin: 0;
+  font-weight: 600;
+}
+.tn-newer button {
+  min-height: 44px;
+  padding: var(--space-3) var(--space-5);
+  border: 0;
+  border-radius: var(--corner-plate);
+  background: var(--plate-btn);
+  color: inherit;
+  font: 600 var(--text-m)/1.2 var(--book);
+  cursor: pointer;
+}
+.tn-newer .tn-load {
+  flex: 1;
+  background: var(--bark);
+  color: var(--cream);
+}

@@ -1,6 +1,8 @@
 // The game without a connection, part of `yarn test:browser`: the site as it is
 // built (the development server keeps nothing on the device), opened once with a
-// connection and then without. Also what an update does to what is kept.
+// connection and then without. Also what an update does to what is kept, and
+// the test version that stands beside the game on the site (/test/).
+import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { type Server, createServer } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -25,6 +27,9 @@ beforeAll(async () => {
     await build({ configFile: path.join(REPO, "vite.config.ts"), root: REPO, mode: "production", logLevel: "error", build: { outDir, emptyOutDir: true } });
   }
   delete process.env.VITE_ONLINE_SERVER;
+  // Beside the first one its test version, as a deploy puts it there (deploy.yml).
+  const built = spawnSync("node", ["scripts/test-version.mjs", "--ref", "HEAD", "--since", "HEAD~1", "--out", path.join(versions()[0], "test")], { cwd: REPO, encoding: "utf8", env: { ...process.env, NODE_ENV: "production" } });
+  if (built.status !== 0) throw new Error(`scripts/test-version.mjs failed:\n${built.stdout}\n${built.stderr}`);
   browser = await launch();
 });
 afterAll(async () => {
@@ -139,6 +144,45 @@ it("opens a new version at once, keeps it, and opens as it is on the device when
   site.hangUp();
   await page.goto(`${site.url}play/`);
   await expect.poll(() => onDevice(page), { timeout: 20_000 }).toEqual([before[1], "mordaunted-app-three"]);
+  await page.context().close();
+  await site.stop();
+});
+
+it("the test version beside the game leaves the player's battle and the game on the device alone", async () => {
+  const site = await host(versions()[0]);
+  const page = await openPage(browser);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.stack ?? e.message));
+  // A player with the game on the device, and a battle in it.
+  await page.goto(`${site.url}play/`);
+  await keeps(page, 1);
+  await page.locator(".md-tab", { hasText: "Skirmish" }).click();
+  await page.getByRole("button", { name: "Start skirmish" }).click();
+  await page.locator(".md-hand [data-card]").first().click();
+  await page.locator('.md-opt[data-tut="bid"]').click();
+  const battle = () => page.evaluate(() => localStorage.getItem("mordaunted:v1"));
+  await expect.poll(async () => (JSON.parse((await battle())!) as { actions: unknown[] }).actions.length, { timeout: 20_000 }).toBeGreaterThan(1);
+  const mine = await battle();
+
+  // The test version opens under the game's service worker, whose scope is the whole site: from the site itself.
+  site.asked = [];
+  await page.goto(`${site.url}test/`);
+  await page.locator(".md-game .md-hex").first().waitFor({ timeout: 30_000 });
+  expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  expect(site.asked).toContain("test/index.html");
+  await page.locator(".tn-close").click();
+  // It is another battle, and the game there does not find the player's notifications.
+  expect(await battle()).not.toBe(mine);
+  expect(await page.evaluate(() => navigator.serviceWorker.getRegistration())).toBeUndefined();
+  await page.locator(".md-hand [data-card]").first().click();
+  await page.locator(".md-opt").first().waitFor();
+
+  // Back in the game the battle is as it was left, and the game is still whole on the device.
+  await page.goto(`${site.url}play/`);
+  await page.locator(".md-hex, .md-tab").first().waitFor();
+  expect(await battle()).toBe(mine);
+  expect(await onDevice(page)).toHaveLength(1);
+  expect(errors).toEqual([]);
   await page.context().close();
   await site.stop();
 });

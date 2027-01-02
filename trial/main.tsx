@@ -2,7 +2,8 @@
 // trying out a change on a phone, for screenshots (scripts/shots.mjs) and for
 // the test in a real browser (browser.test.ts). It is not part of the site.
 //
-// The address says what to show (or, in a build, VITE_TRIAL; see README.md):
+// The address says what to show (or, in a build, VITE_TRIAL; see README.md). A build that is opened at an address
+// without a moment opens as it was built, with what else the address says laid over that:
 //   at     bid, wait, orders, foe (online, against a computer called Thoran), computer, tutorial, camp,
 //          battles (the camp, with a battle that waits for you, one that waits for Kwok, an invite and one that is lost),
 //          away (online: History, at what Thoran did while you were away),
@@ -30,9 +31,13 @@
 //   notify on: this device has notifications on, so that Settings can send a test notification (no push service is
 //          behind it: the server in the page takes it); lapsed: the same, and the test fails as for a subscription
 //          that its push service no longer knows
-//   phones on a computer, the game in an iPhone 13 mini and an iPhone 17, or as wide as the window (Phones.tsx): a build
-//          has them without this, and `phones=off` leaves them out of it; a phone always shows the game itself.
-//          phones=13-mini, 17 or computer begins with that screen alone, and `turned` with the phones on their side
+//   phones on a computer, the game in phones (an iPhone 13 mini and an iPhone 17, a Galaxy S25 and a Pixel 9) or as
+//          wide as the window (Phones.tsx): a build has them without this, and `phones=off` leaves them out of it; a
+//          phone always shows the game itself. phones=17 or computer begins with that screen alone, phones=17,pixel-9
+//          with those two, phones=androids or all with those, and `turned` with the phones on their side
+//
+// A build also stands on the site, at /test/ (scripts/test-version.mjs): there it says what is new in it as it opens
+// (TestNotes.tsx; `new` in the address shows that again), and keeps its own things on the device apart from the game's.
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 import { aiAction } from "../src/game/engine/ai";
@@ -43,8 +48,10 @@ import { useThemeChoice } from "../src/game/theme";
 import { isTileLook, setTileLook } from "../src/game/tiles/look";
 import { setMapLook } from "../src/game/mapLook";
 import { isWorld, setWorld } from "../src/game/world";
+import { NOTES } from "./notes";
 import { type Colours, PHONES, edgesOf, frameOf } from "./screens";
 import * as server from "./server";
+import { TestNotes } from "./TestNotes";
 import "./trial.css";
 
 const MOMENTS = {
@@ -78,7 +85,10 @@ export type Moment = keyof typeof MOMENTS;
 
 /** One of the screens a computer shows the trial version in (Phones.tsx), when this page is in it. */
 const frame = frameOf(window.name);
-const q = new URLSearchParams(frame ? frame.query : location.search.length > 1 ? location.search : ((import.meta.env.VITE_TRIAL as string | undefined) ?? ""));
+const q = new URLSearchParams(frame ? frame.query : location.search);
+// The address without a moment: the one the build was made for, with what goes with it. (A page that is loaded again
+// for a newer version has only that in its address.)
+if (!frame && !q.has("at")) for (const [key, value] of new URLSearchParams((import.meta.env.VITE_TRIAL as string | undefined) ?? "")) if (!q.has(key)) q.append(key, value);
 const asked = q.get("at");
 const first: Moment = asked && asked in MOMENTS ? (asked as Moment) : "orders";
 const side: Side = q.get("side") === "1" ? 1 : 0;
@@ -88,35 +98,74 @@ const dice = q.get("dice") ?? "4";
 const mapAt = (at: Moment) => q.get("map") ?? (at === "dice" && dice === "3" ? "brandywine" : at === "dice" && dice === "blast" ? "entwash" : at === "rouse" ? "wold" : at === "pinned" ? "brandywine" : at === "banner" ? "walledtown" : at === "end" || at === "lost" || at === "rematch" ? "crossroads" : "osgiliath");
 const round = Number(q.get("round") ?? 3);
 
-/** A page without storage (an artifact, say) keeps the battle in memory. So does each screen a computer shows: they would write over each other's battle. */
-function storage(): Storage {
+/**
+ * A build can stand on the site, beside the game (/test/): on a device that has the player's own battles and settings
+ * there. So a build keeps its things under names of its own, and leaves the game's alone. The development server has
+ * the game's names: the tests and the pictures put a battle there.
+ */
+const OWN = import.meta.env.PROD ? "trial/" : "";
+
+/** What the device keeps, when it keeps anything. */
+function device(): Storage | null {
   try {
-    if (frame) throw new Error("a battle of its own");
-    localStorage.setItem("trial", "1");
+    localStorage.setItem(`${OWN}trial`, "1");
     return localStorage;
   } catch {
-    const kept = new Map<string, string>();
-    // A screen on a computer begins with what the device has kept (its theme, say), and keeps its own from there.
-    try {
-      for (let i = 0; frame && i < localStorage.length; i++) kept.set(localStorage.key(i)!, localStorage.getItem(localStorage.key(i)!)!);
-    } catch {
-      /* the device keeps nothing */
-    }
-    const memory: Storage = {
-      getItem: (k) => kept.get(k) ?? null,
-      setItem: (k, v) => void kept.set(k, String(v)),
-      removeItem: (k) => void kept.delete(k),
-      key: (i) => [...kept.keys()][i] ?? null,
-      clear: () => kept.clear(),
-      get length() {
-        return kept.size;
-      },
-    };
-    Object.defineProperty(window, "localStorage", { configurable: true, value: memory });
-    return memory;
+    return null;
   }
 }
+
+/** A page without storage (an artifact, say) keeps the battle in memory. So does each screen a computer shows: they would write over each other's battle. */
+function storage(): Storage {
+  const real = device();
+  if (real && !frame && !OWN) return real;
+  const own = (): string[] => (real ? Object.keys(real).filter((key) => key.startsWith(OWN)) : []);
+  const kept = new Map<string, string>();
+  // A screen on a computer begins with what the device has kept (its theme, say), and keeps its own from there.
+  if (real && frame) for (const key of own()) kept.set(key.slice(OWN.length), real.getItem(key)!);
+  const memory: Storage = {
+    getItem: (k) => kept.get(k) ?? null,
+    setItem: (k, v) => void kept.set(k, String(v)),
+    removeItem: (k) => void kept.delete(k),
+    key: (i) => [...kept.keys()][i] ?? null,
+    clear: () => kept.clear(),
+    get length() {
+      return kept.size;
+    },
+  };
+  /** The device's own storage, with the names of the trial version. */
+  const apart: Storage | null = real && {
+    getItem: (k) => real.getItem(OWN + k),
+    setItem: (k, v) => real.setItem(OWN + k, String(v)),
+    removeItem: (k) => real.removeItem(OWN + k),
+    key: (i) => own()[i]?.slice(OWN.length) ?? null,
+    clear: () => own().forEach((key) => real.removeItem(key)),
+    get length() {
+      return own().length;
+    },
+  };
+  const mine = (!frame && apart) || memory;
+  Object.defineProperty(window, "localStorage", { configurable: true, value: mine });
+  return mine;
+}
+
+/**
+ * On the site the game's service worker has this page too (its scope is the whole site), and its notifications and the
+ * badge on its icon are the player's own. The game in a build finds none of them: it could turn the notifications off.
+ * (`notify` gives it notifications of its own, which go nowhere: server.ts.)
+ */
+function leaveTheGameAlone() {
+  if (!import.meta.env.PROD) return;
+  const set = (on: object, name: string, value: unknown) => Object.defineProperty(on, name, { configurable: true, value });
+  for (const badge of ["setAppBadge", "clearAppBadge"]) if (badge in navigator) set(navigator, badge, async () => undefined);
+  if (!("serviceWorker" in navigator)) return;
+  set(navigator.serviceWorker, "getRegistration", async () => undefined);
+  set(navigator.serviceWorker, "register", async () => {
+    throw new Error("A trial version has no notifications of its own.");
+  });
+}
 const store = storage();
+leaveTheGameAlone();
 // The hand the tiles of the map are drawn in.
 const tiles = q.get("tiles");
 if (isTileLook(tiles)) setTileLook(tiles);
@@ -378,6 +427,8 @@ async function startStats() {
 }
 
 async function start() {
+  // A test version says what is new in it: over this page, not in each screen a computer shows.
+  if (!frame && NOTES) createRoot(document.body.appendChild(document.createElement("div"))).render(<TestNotes notes={NOTES} />);
   // On a computer: the screens of Phones.tsx, each of which opens this page again.
   if (!frame && (q.has("phones") ? q.get("phones") !== "off" : import.meta.env.PROD) && window.matchMedia("(min-width: 500px) and (not (pointer: coarse))").matches) {
     const { Phones } = await import("./Phones");

@@ -34,6 +34,7 @@ Play it at **https://gieljl.github.io/mordaunted/**.
 - GitHub Actions:
   - every pull request runs typecheck, tests, `yarn test:saves`, build and `yarn test:browser`;
   - every push to main runs tests, `yarn test:saves` and build, then deploys to Pages;
+  - every push to the branch `test` puts its trial version on the site, at `/test/`;
   - a separate workflow deploys the server, only when something in `server/` or the rules engine changes.
 - yarn, Node 22.12 or later.
 
@@ -83,7 +84,8 @@ yarn build      # typecheck and build into dist/
 
 - `yarn trial` serves it: `/mordaunted/trial/?at=orders&map=osgiliath`. `at` is one of `bid`, `wait`, `orders`, `foe` (online, against a computer, on a server inside the page), `computer`, `tutorial`, `camp`, `battles` (the camp, with a battle in every group of its list), `end` and `lost` (the last order against the computer, won and lost) and `rematch` (an online battle that is over), `style` for the style sheet with everything the screen is made of, or `stats` for the statistics page with made-up figures; `side`, `round` and `bar` are explained in `trial/main.tsx`.
 - `yarn trial:build` builds it into `dist-trial/`, to put anywhere. What it opens with comes from `VITE_TRIAL`: `VITE_TRIAL="at=orders&map=wold" yarn trial:build`.
-- On a computer a build shows the game as a phone has it (`trial/Phones.tsx`): in an iPhone 13 mini and an iPhone 17, beside each other or one alone, upright or on its side, or as wide as the window, with a list to go to another moment. Each screen is a frame with `phone.html` in it, the same page, and has a battle of its own. On a phone a build is the game itself. `yarn trial` shows the iPhones with `phones` in the address (`phones=17` for that one alone, `turned` for on its side); `phones=off` leaves them out of a build.
+- On a computer a build shows the game as a phone has it (`trial/Phones.tsx`): in an iPhone 13 mini and an iPhone 17, in a Galaxy S25 and a Pixel 9, any of them beside each other or one alone, upright or on its side, or as wide as the window, with a list to go to another moment. Each screen is a frame with `phone.html` in it, the same page, and has a battle of its own. On a phone a build is the game itself. `yarn trial` shows the phones with `phones` in the address (`phones=17` for that one alone, `phones=androids` or `all`, `turned` for on its side); `phones=off` leaves them out of a build.
+- **The test version**: the site has the newest trial version at [`/test/`](https://mordaunted.yasat.nl/test/), to try a change before it is in the game. It is the trial version of the branch `test`: `git push --force origin HEAD:test` puts a change there in about a minute (`.github/workflows/test.yml` asks for the deploy of main, which builds `test` beside the site with `scripts/test-version.mjs`). As it opens it shows what is new in it, the commits that main does not have, once on each device, and a page that is open goes on to a newer one. It keeps its own things on the device apart from the game's, so the battles of a player on that device stay as they are. `node scripts/test-version.mjs --ref HEAD --out dist-trial` builds it from a checkout.
 - `yarn shots` takes screenshots of it on phones and a computer, `yarn shots --before` with the version before your change beside them (in `shots/`).
 
 ## Online play (1 versus 1)
@@ -158,5 +160,7 @@ The statistics page also lists what goes wrong at players and on the server, so 
 ## Deployment
 
 `.github/workflows/deploy.yml` runs the tests on pull requests. Every push to `main` builds the site and deploys it to GitHub Pages. The build takes its base path from the Pages settings, so a custom domain works without changes.
+
+Every deploy also builds the test version, the trial version of the branch `test`, into `/test/` (see "Trial version"). A push to `test` starts the same deploy (`.github/workflows/test.yml`): it takes the site of main as it was tested and built for that commit, from the cache of the workflow, and only builds the test version again. A test version that cannot be built leaves a page that says so, and the site is deployed all the same.
 
 For news worth telling players (a new battlefield, rules that change, a big new feature), add an entry at the top of `RELEASES` in `src/game/news.ts` before the push. Players who come back after the update see it once, in a "What's new" popup on the start screen; new players do not. Give each line a tag (`new`, `improved`, `changed` or `fixed`), shown as a label before it. An update without a new entry shows nothing. Menu → What's new shows the last 10 releases again.

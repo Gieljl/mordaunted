@@ -45,7 +45,8 @@ yarn shots --tap '[data-card]' --tap '[data-act=move]'   # with a card chosen an
   (what to tap once it is open) and `bar` for a bar on top to go from one
   moment to another. `phones` shows the game on a computer in an iPhone 13 mini
   and an iPhone 17, as a build does by itself (below): `phones=17` that one
-  alone, `turned` on its side. `notify=on` gives the device notifications, which a
+  alone, `phones=17,pixel-9` beside a Pixel 9, `phones=androids` the Galaxy S25
+  and the Pixel 9, `phones=all` all four, `turned` on its side. `notify=on` gives the device notifications, which a
   browser without a push service cannot have: Settings then has the row that
   sends a test notification (`notify=lapsed`: and that test fails).
 - A proposal with a switch in the address: `yarn shots --with <switch>=<on>`
@@ -56,7 +57,38 @@ yarn shots --tap '[data-card]' --tap '[data-act=move]'   # with a card chosen an
 - A moment that is missing (a full reserve): add it to
   `trial/main.tsx` and to `MOMENTS` in `trial/browser.test.ts`.
 
-## Something to try on a phone
+## Something to try: /test/
+
+The site has the newest trial version at `https://mordaunted.yasat.nl/test/`:
+on a phone the game itself, on a computer the game in phones. It is the trial
+version of the branch `test`, and a push puts it there in about a minute.
+
+1. Commit the change. The first line of the message says what the owner will
+   see: /test/ shows the commits that main does not have in a popup as it
+   opens. A line `Trial: at=orders&map=osgiliath` in the message is the moment
+   /test/ opens at when its address names none.
+2. Look at it yourself: `node scripts/test-version.mjs --ref HEAD --out
+   dist-trial` builds what /test/ will be, popup and all (`python3 -m
+   http.server` in `dist-trial/`).
+3. `git push --force origin HEAD:test`. The owner asked for this push; `test`
+   is no history, and what another thread put there gives way. The branch must
+   have `.github/workflows/test.yml` (merge main into an older one): it asks
+   for the deploy of main, which builds `test` beside the site.
+4. Wait for the run "Test and Deploy to GitHub Pages" that follows (`gh api
+   "repos/<owner>/<repo>/actions/runs?event=workflow_dispatch&per_page=1"`),
+   and look at its step "Build the test version": when that failed, /test/ says
+   so in place of the game. `/test/version.json` names the commit that is there.
+5. Give the owner the address with the moment in it
+   (`https://mordaunted.yasat.nl/test/?at=reserve`), and say what is different
+   and what to choose.
+
+The deploy never builds the game again for it, and a battle of the owner's own
+on that phone is left alone: a build keeps its things apart from the game's.
+
+## Something to try: an artifact
+
+For proposals that stand beside each other, each its own trial version, or
+when /test/ has another thread's change that the owner is still trying.
 
 1. Build it, opened where the change shows:
    `VITE_TRIAL="at=orders&map=osgiliath" yarn trial:build`. The result is in
@@ -71,7 +103,8 @@ What the owner wants of a trial version:
   explanation above it. Explain in the message.
 - **On a computer the game stands in an iPhone 13 mini and an iPhone 17**
   (`trial/Phones.tsx`), beside each other or one alone, upright or on its side,
-  or as wide as the window, as a computer has it. A build does this by itself;
+  or as wide as the window, as a computer has it. A Galaxy S25 and a Pixel 9
+  are in the bar too: each phone is on or off. A build does this by itself;
   the bar above them has every moment, so `bar` is for a phone only.
   - Each screen is a frame with `phone.html` in it, the same page: it has a
     battle of its own, and what the address says reaches it through the name of

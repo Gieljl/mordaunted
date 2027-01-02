@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # By hand, and for a push to the branch `test` (test.yml): the site of main again, with the newest test version.
   workflow_dispatch:
 
 permissions:
@@ -69,6 +70,8 @@ jobs:
       - name: Play in a browser
         run: yarn test:browser
 
+  # The site of main, and beside it the test version: the trial version of the branch `test`, at /test/. Pages takes the
+  # site whole, so every deploy has both, whichever of the two branches was pushed to.
   build:
     name: Build
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
@@ -88,28 +91,61 @@ jobs:
       - name: Install dependencies
         run: yarn install --frozen-lockfile
 
+      - name: Setup Pages
+        id: pages
+        uses: actions/configure-pages@v6
+
+      # The site of a commit is kept once it is tested and built. A deploy for a new test version takes it from there:
+      # it is on the site in about a minute, and the game on it is the very one that was tested. What the site is built
+      # with counts too.
+      - name: What the site is built with
+        id: given
+        run: echo "hash=$(printf '%s\n%s\n' "$BASE_PATH" "$VITE_ONLINE_SERVER" | sha256sum | cut -c1-12)" >> "$GITHUB_OUTPUT"
+        env:
+          # "/mordaunted/" on gieljl.github.io, "/" once a custom domain is set.
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}/
+          # Address of the online server (server/). Without it, online play is shown as not available.
+          VITE_ONLINE_SERVER: ${{ vars.ONLINE_SERVER_URL }}
+
+      - name: The site of this commit, when it was built before
+        id: site
+        uses: actions/cache/restore@v5
+        with:
+          path: dist
+          key: site-${{ github.sha }}-${{ steps.given.outputs.hash }}
+
       - name: Run tests
+        if: steps.site.outputs.cache-hit != 'true'
         run: yarn test --run
         env:
           CI: true
 
       # Not deployed when battles that players have in progress would not open in it.
       - name: Battles in progress open in this version
+        if: steps.site.outputs.cache-hit != 'true'
         run: yarn test:saves --ref HEAD^1
         env:
           CI: true
 
-      - name: Setup Pages
-        id: pages
-        uses: actions/configure-pages@v6
-
       - name: Build
+        if: steps.site.outputs.cache-hit != 'true'
         run: yarn build
         env:
-          # "/mordaunted/" on gieljl.github.io, "/" once a custom domain is set.
           BASE_PATH: ${{ steps.pages.outputs.base_path }}/
-          # Address of the online server (server/). Without it, online play is shown as not available.
           VITE_ONLINE_SERVER: ${{ vars.ONLINE_SERVER_URL }}
+
+      - name: Keep the site of this commit
+        if: steps.site.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: dist
+          key: ${{ steps.site.outputs.cache-primary-key }}
+
+      # After the site is kept: the test version is no part of it, and never stands in the way of it. When it cannot be
+      # built, /test/ says so (scripts/test-version.mjs).
+      - name: Build the test version
+        continue-on-error: true
+        run: node scripts/test-version.mjs --out dist/test
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5

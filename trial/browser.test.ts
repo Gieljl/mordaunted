@@ -1176,7 +1176,7 @@ describe.concurrent("the sound sheet plays every sound and fits", () => {
 });
 
 // With `phones` in its address (and in every build) the trial version shows the game on a computer as a phone has it (Phones.tsx).
-describe.concurrent("a computer shows the game in iPhones", () => {
+describe.concurrent("a computer shows the game in phones", () => {
   /** The screens on the page: which, what room the game has in each, how high a card is at least, and where the bar at the top begins. */
   const shown = (page: Page) =>
     Promise.all(
@@ -1240,6 +1240,36 @@ describe.concurrent("a computer shows the game in iPhones", () => {
       await page.getByLabel("Moment").selectOption("camp");
       await page.frameLocator("iframe").locator(".md-tab").first().waitFor();
       expect(await page.frameLocator("iframe").locator(".md-game").count()).toBe(0);
+    }));
+
+  it("a Galaxy S25 and a Pixel 9: the page between Android's bars, upright and on its side", ({ expect }) =>
+    onPage({ screen: "desktopLarge" }, async (page) => {
+      await openTrial(page, site.url, "at=orders&phones=androids");
+      // What a web app from the home screen has of each: the screen between the status bar and the bar for gestures. No
+      // line lies over the page, so a card is as high as on a computer.
+      expect(await shown(page)).toMatchObject([
+        { name: "trial-s25", width: 360, height: 726, card: "96px" },
+        { name: "trial-pixel-9", width: 412, height: 859, card: "96px" },
+      ]);
+      const frames = page.frames().slice(1);
+      for (const frame of frames) await frame.evaluate(() => ((window as { before?: boolean }).before = true));
+      await page.getByRole("button", { name: "On its side" }).click();
+      // The camera has a strip of its own at the left end, and the status bar lies over the whole page.
+      await expect.poll(async () => (await shown(page)).map((s) => s && [s.name, s.width, s.height])).toEqual([
+        ["trial-s25", 750, 312],
+        ["trial-pixel-9", 883, 364],
+      ]);
+      // An iPhone beside them: the phones that were there keep their battle.
+      await page.getByRole("button", { name: "iPhone 17" }).click();
+      await expect.poll(async () => (await shown(page)).map((s) => s?.name).sort()).toEqual(["trial-17", "trial-pixel-9", "trial-s25"]);
+      expect(await page.locator(".tp figcaption").allTextContents()).toEqual([expect.stringContaining("iPhone 17"), expect.stringContaining("Galaxy S25"), expect.stringContaining("Pixel 9")]);
+      for (const frame of frames) expect(await frame.evaluate(() => (window as { before?: boolean }).before)).toBe(true);
+      // Without any phone it is the computer's own screen, and what was chosen is kept for the next time.
+      for (const name of ["iPhone 17", "Galaxy S25", "Pixel 9"]) await page.getByRole("button", { name }).click();
+      await expect.poll(async () => (await shown(page)).map((s) => s?.name)).toEqual(["trial-computer"]);
+      await page.getByRole("button", { name: "Pixel 9" }).click();
+      await openTrial(page, site.url, "at=orders&phones");
+      expect((await shown(page)).map((s) => s?.name)).toEqual(["trial-pixel-9"]);
     }));
 
   it("the status bar has the colours of the game, by night too", ({ expect }) =>

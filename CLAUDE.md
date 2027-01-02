@@ -513,11 +513,47 @@ a proposal in six steps. Do not go back on it without asking.
   as the test versions of the owner's other game have it. A build does it by
   itself; `yarn trial` and `yarn shots --with phones` with `phones` in the
   address. On a phone a trial version is the game itself, on the whole screen.
+  - **A Galaxy S25 and a Pixel 9 stand beside them at a tap** (`PHONES` in
+    `trial/screens.ts`): the owner asked for Android too, on 2 January 2027.
+    Each phone in the bar is on or off, so an iPhone stands beside an Android
+    phone; the two iPhones are what it begins with. An Android phone has the
+    page between its status bar and its bar for gestures, and no edge to keep
+    clear. The heights of those bars are about right, not measured.
   - `trial/build.test.ts` (in `yarn test:browser`) builds it, and checks that
     the game's styles come in the order the site has them: a build that puts
     them together otherwise shows a screen the game does not have.
-- The skill `trial-version` tells how to give the owner something to try on a
-  phone, the skill `new-battlefield` how to add a battlefield from a scenario.
+- **The newest trial version is always on the site, at /test/**
+  (`https://mordaunted.yasat.nl/test/`): the trial version of the branch
+  `test`, which every deploy builds and puts beside the game
+  (`scripts/test-version.mjs`, `deploy.yml`). The owner asked for this on
+  2 January 2027, to try a change quickly: it is there about a minute after a
+  push.
+  - **To show the owner a change, push it to `test`**: `git push --force
+    origin HEAD:test`. `test` is no history: what was pushed last stands
+    there, and the owner has asked for this push. The branch must have main's
+    `.github/workflows/test.yml`, which asks for the deploy: merge main into an
+    older one. Then give the address with the moment where the change shows
+    (`/test/?at=reserve`), once the run "Test and Deploy to GitHub Pages" that
+    follows has passed.
+  - **It says what is new as it opens** (`trial/TestNotes.tsx`): the commits
+    that main does not have, in a popup, once on each device, and on a computer
+    under "What is new" in the bar. So the first line of a commit says what the
+    owner will see, in plain words. A line `Trial: at=reserve&map=osgiliath` in
+    a commit message is the moment /test/ opens at when its address names none.
+  - **A page that is open goes to a newer test version**: by itself when it has
+    only just opened, else with a notice and a button.
+  - **It leaves the game alone.** The owner plays on the same phone: a build
+    keeps its things on the device under names of its own (`trial/...`), and
+    finds none of the game's notifications (`leaveTheGameAlone` in
+    `trial/main.tsx`). What a trial version keeps or asks of the device goes
+    through there.
+  - **It never stands in the way of the site.** A deploy for `test` takes the
+    site of main as it was tested and built (kept by its commit), so the game
+    is not built again for it. When `test` cannot be built, /test/ says so;
+    when it has nothing that main has not, /test/ is the game as it is.
+- The skill `trial-version` tells how to give the owner something to try, on
+  /test/ or as an artifact, the skill `new-battlefield` how to add a
+  battlefield from a scenario.
 - Do not write a new test page or screenshot script: extend these.
 
 ## Without a connection
