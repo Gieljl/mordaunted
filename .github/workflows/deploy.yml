@@ -126,14 +126,9 @@ jobs:
         with:
           fetch-depth: 2
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: '22'
-          cache: 'yarn'
-
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
+      # (Main keeps the installed packages here for the pull requests too: they find what main has kept.)
+      - name: Node and the packages
+        uses: ./.github/actions/setup
 
       - name: Setup Pages
         id: pages

@@ -32,7 +32,7 @@ Play it at **https://gieljl.github.io/mordaunted/**.
 **Hosting and CI**
 - The site is on GitHub Pages, at the custom domain mordaunted.yasat.nl.
 - GitHub Actions:
-  - every pull request runs typecheck, tests, `yarn test:saves`, build and `yarn test:browser`;
+  - every pull request runs typecheck, tests, `yarn test:saves`, build and `yarn test:browser`, on several machines at once: about 2 minutes;
   - every push to main runs tests, `yarn test:saves` and build, then deploys to Pages;
   - every push to the branch `test` puts its trial version on the site, at `/test/`;
   - a separate workflow deploys the server, only when something in `server/` or the rules engine changes.
@@ -46,7 +46,7 @@ Play it at **https://gieljl.github.io/mordaunted/**.
 - Battles in progress outlive updates (see `CLAUDE.md`):
   - `savedBattles.test.ts` and `oldBattle.test.tsx` open every battle an older version saved (`src/game/fixtures/`): in the engine, by the computer, on the server and in the whole game on screen;
   - `yarn test:saves` has the version before a change play battles in a git worktree, and opens them with this one. It also stops at a fixture that was changed or removed. CI runs it on every pull request and before every deploy.
-- `yarn test:browser` (`trial/browser.test.ts`) plays in Chrome, with playwright-core: every moment of a battle on phones and a computer, orders given on each, and battles of older versions played on. `trial/offline.test.ts` builds the site and plays it without a connection, after an update too. Both use the Chrome on the machine (`CHROME_PATH` names another).
+- `yarn test:browser` (`trial/browser.test.ts`) plays in Chrome, with playwright-core: every moment of a battle on phones and a computer, orders given on each, and battles of older versions played on. `trial/offline.test.ts` builds the site and plays it without a connection, after an update too. Both use the Chrome on the machine (`CHROME_PATH` names another). They take six minutes on one machine, which keeps four pages busy at once and no more. So on GitHub the tests of `browser.test.ts` run in five parts, each on a machine of its own (`trial/part.ts`): `PART=2/5 yarn test:browser` runs the second of five. A new test goes to a part by itself, and a new test file in `trial/` runs on the machine of the built site.
 - The arena (`src/game/ai/arena.test.ts`, skipped unless `ARENA` is set) has the computer play itself many times, to measure a battlefield's balance.
 
 ## Project
@@ -159,17 +159,17 @@ The statistics page also lists what goes wrong at players and on the server, so 
 
 ## Deployment
 
-![From a change to the site. To try it: a push to the branch test, for which test.yml asks for a deploy that builds the test version, at /test/ after about a minute. Into the game: a pull request, its tests, a merge into main and a push, for which the deploy tests and builds the game, at / after about 10 minutes.](docs/setup.svg)
+![From a change to the site. To try it: a push to the branch test, for which test.yml asks for a deploy that builds the test version, at /test/ after about a minute. Into the game: a pull request, its tests, a merge into main and a push, for which the deploy tests and builds the game, at / after about 4 minutes.](docs/setup.svg)
 
 | Way | Until a change is on a phone | Where |
 |---|---|---|
 | A push to `test` | about a minute | at [`/test/`](https://mordaunted.yasat.nl/test/), always the same address, and not for the players |
 | An artifact in Claude | about half a minute | in Claude only, with a new link each time |
-| A merge into `main` | about 10 minutes: the tests of the pull request 8, the deploy 2 | in the game, for every player at once |
+| A merge into `main` | about 4 minutes: the tests of the pull request 2, the deploy 2 | in the game, for every player at once |
 
-The times of a merge are the median of the runs on GitHub from 31 December 2026 to 2 January 2027 (10 runs of the tests, 8 deploys). That of a push to `test` is worked out from the steps such a deploy still takes: it leaves out the tests, the battles of older versions and the build of the game (92 of the 136 seconds), and the test version itself is built in 2 seconds.
+The time of a deploy is the median of the 8 on GitHub from 31 December 2026 to 2 January 2027. The tests of a pull request took 8 minutes then (the median of 10 runs), on one machine; since 2 January 2027 they run on nine machines at once, and take as long as the slowest of those, about 2 minutes (the first runs of that day). That of a push to `test` is worked out from the steps such a deploy still takes: it leaves out the tests, the battles of older versions and the build of the game (92 of the 136 seconds), and the test version itself is built in 2 seconds.
 
-`.github/workflows/deploy.yml` runs the tests on pull requests. Every push to `main` builds the site and deploys it to GitHub Pages. The build takes its base path from the Pages settings, so a custom domain works without changes.
+`.github/workflows/deploy.yml` runs the tests on pull requests, as four kinds of job side by side: the checks (types, `yarn test:saves`, build), the tests, the five parts of the tests in the browser, and the built site in a browser. Each begins with `.github/actions/setup`, which takes the installed packages from a cache for as long as `yarn.lock` stays the same. Every push to `main` builds the site and deploys it to GitHub Pages. The build takes its base path from the Pages settings, so a custom domain works without changes.
 
 Every deploy also builds the test version, the trial version of the branch `test`, into `/test/` (see "Trial version"). A push to `test` starts the same deploy (`.github/workflows/test.yml`): it takes the site of main as it was tested and built for that commit, from the cache of the workflow, and only builds the test version again. A test version that cannot be built leaves a page that says so, and the site is deployed all the same.
 

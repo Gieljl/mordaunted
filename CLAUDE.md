@@ -569,6 +569,36 @@ a proposal in six steps. Do not go back on it without asking.
   battlefield from a scenario.
 - Do not write a new test page or screenshot script: extend these.
 
+## The tests on GitHub
+
+A pull request waited eight to ten minutes for its tests, on one machine. The
+owner asked on 2 January 2027 why, and to have them faster: since then they
+run on nine machines at once (`deploy.yml`) and take about two minutes, as
+long as the slowest of those. The repository is public, so machines cost
+nothing.
+
+- **Each kind of work has a machine of its own**: the checks (types, `yarn
+  test:saves`, build), `yarn test`, the tests in the browser, and the built
+  site in a browser. A new step goes into the job it belongs to, or into one
+  of its own: not in a row behind the slowest.
+- **The tests of `browser.test.ts` run in five parts, each on its own machine**
+  (`trial/part.ts`): `PART=2/5 yarn test:browser browser.test.ts` runs the
+  second. A machine keeps four pages busy at once (`maxConcurrency`): more only
+  wait for each other. A new test goes to a part by itself, and so does a new
+  group, as long as it is a `describe.concurrent` with its tests straight in
+  it. When the parts take over two minutes, add one to the list in
+  `deploy.yml`.
+- **A new test file in `trial/` runs on the machine of the built site**, by
+  itself: that one runs every file but `browser.test.ts`.
+- **In a test, tap a thing once it lies still** (`closeSheet` in
+  `browser.test.ts`). Playwright tries a tap on a thing that moves again, and
+  from the second try on it first scrolls that thing to another place in its
+  box. The table (`.md-main`) scrolls along where the map is larger than its
+  box, and the map lies elsewhere from then on. Such a test passes alone and
+  fails on a busy machine.
+- Every job begins with `.github/actions/setup`: Node, and the installed
+  packages from a cache for as long as `yarn.lock` stays the same.
+
 ## Without a connection
 
 The game must open and play offline (`public/sw.js`, `offline.ts`). The build

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1062" role="img" aria-labelledby="t d">
   <title id="t">From a change to the site</title>
-  <desc id="d">A change on a branch of its own goes to the site in two ways. To try it: a push to the branch test, for which test.yml asks for a deploy, which builds the test version; it is at /test/ about a minute later. Into the game: a pull request, its tests, a merge into main and a push, for which the deploy tests and builds the game; it is at / about ten minutes later. Both are parts of one site, which every deploy puts there whole.</desc>
+  <desc id="d">A change on a branch of its own goes to the site in two ways. To try it: a push to the branch test, for which test.yml asks for a deploy, which builds the test version; it is at /test/ about a minute later. Into the game: a pull request, its tests, a merge into main and a push, for which the deploy tests and builds the game; it is at / about four minutes later. Both are parts of one site, which every deploy puts there whole.</desc>
   <style>
     text { font-family: "Brygada 1918", Georgia, "Times New Roman", serif; fill: #241a10; }
     .title { font-size: 28px; font-weight: 700; }
@@ -55,7 +55,7 @@
   <rect class="plate" x="510" y="238" width="300" height="92" rx="4"/>
   <text class="name mid" x="660" y="266">Tests</text>
   <text class="says mid" x="660" y="288">the rules, battles of older versions,</text>
-  <text class="says mid" x="660" y="307">the game in Chrome: about 8 minutes</text>
+  <text class="says mid" x="660" y="307">the game in Chrome: about 2 minutes</text>
   <path class="way" d="M660 330V372" marker-end="url(#to)"/>
   <text class="by" x="674" y="357">merge</text>
   <rect class="plate" x="510" y="376" width="300" height="52" rx="4"/>
@@ -95,7 +95,7 @@
   <g transform="translate(526 714) scale(0.875)" clip-path="url(#app)"><rect width="64" height="64" fill="#d6c295"/><g transform="translate(4 4) scale(0.875)"><path d="M10 16h44v17c0 14-10 22-22 27-12-5-22-13-22-27z" fill="#b0382c"/><path d="M10 16h22v44c-12-5-22-13-22-27z" fill="#3d6fb6"/><path d="M13 46l9.5-19 5.5 10 4-6.5 4 6.5 5.5-10 9.5 19c-2 3-4 5-6 6.5H19c-2-1.5-4-3.5-6-6.5z" fill="#5f4730"/><path d="M28.8 14v34.5L32 55l3.2-6.5V14z" fill="#efe3c0" stroke="#5f4730" stroke-width="1.4" stroke-linejoin="round"/><path d="M32 16v33" stroke="#5f4730" stroke-opacity=".45"/><path d="M17 9.5c5 1.5 25 1.5 30 0v5c-5-1.5-25-1.5-30 0z" fill="#5f4730" stroke="#5f4730" stroke-width="1.4" stroke-linejoin="round"/><rect x="29.6" y="3.5" width="4.8" height="7" rx="1" fill="#5f4730"/><circle cx="32" cy="3.4" r="3" fill="#5f4730"/></g><rect width="64" height="64" rx="14" fill="none" stroke="#5f4730" stroke-width="2"/></g>
   <text class="code" x="598" y="728" style="font-size:16px;font-weight:700">/</text>
   <text class="says" x="598" y="750">the game, for the players</text>
-  <text class="time" x="598" y="773">after about 10 minutes</text>
+  <text class="time" x="598" y="773">after about 4 minutes</text>
 
   <text class="says mid" x="450" y="832">/test/ says what is new in it: the commits that main does not have. On a phone it is the app</text>
   <text class="says mid" x="450" y="852">Mord Test on the home screen, on a computer it shows the game in iPhones and Android phones.</text>
@@ -108,5 +108,5 @@
   <text class="time" x="70" y="988">An artifact in Claude</text>
   <text class="says" x="270" y="988">about half a minute, in Claude only, with a new link each time</text>
   <text class="time" x="70" y="1030">A merge into main</text>
-  <text class="says" x="270" y="1030">about 10 minutes (tests 8, deploy 2), and the players have it at once</text>
+  <text class="says" x="270" y="1030">about 4 minutes (tests 2, deploy 2), and the players have it at once</text>
 </svg>
